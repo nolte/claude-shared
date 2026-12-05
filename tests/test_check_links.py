@@ -81,3 +81,14 @@ def test_dead_mixed_with_server_errors_stays_transient(scripted):
 def test_server_errors_on_every_attempt_are_transient(scripted):
     scripted([503])
     assert probe()[:2] == ("Warning", "transient")
+
+
+# --- #819: a mkdocs.yml that isn't UTF-8 is named, exit 2, never a traceback ---
+
+def test_mkdocs_yml_that_is_not_utf8_is_an_internal_error_naming_it(tmp_path, capsys):
+    (tmp_path / "mkdocs.yml").write_bytes(b"site_name: caf\xe9\ndocs_dir: docs\n")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "index.md").write_text("# Index\n", encoding="utf-8")
+    assert check_links.main(["--repo", str(tmp_path), "--offline"]) == 2
+    err = capsys.readouterr().err
+    assert f"Critical: {tmp_path / 'mkdocs.yml'} is not valid UTF-8" in err

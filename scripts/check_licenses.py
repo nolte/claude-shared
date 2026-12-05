@@ -31,7 +31,8 @@ Usage:
 same change that commits a fresh full license-check record).
 
 Exit codes: 0 = clean, 1 = unadjudicated, stale, or reasonless identifiers,
-2 = SBOM or baseline missing/unreadable.
+2 = SBOM or baseline missing, unreadable, or not valid UTF-8 (the message names
+the file).
 """
 
 from __future__ import annotations
@@ -45,8 +46,20 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 BASELINE = REPO_ROOT / ".audits" / "license-check" / "license-baseline.json"
 
 
+def _read_text(path: Path) -> str:
+    """The file's text, or exit 2 naming the file when it can't be read or decoded."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        reason = f"is not valid UTF-8 ({exc})"
+    except OSError as exc:
+        reason = f"can't be read ({exc})"
+    sys.stderr.write(f"license gate: {path} {reason}\n")
+    raise SystemExit(2)
+
+
 def sbom_license_ids(sbom_path: Path) -> set[str]:
-    doc = json.loads(sbom_path.read_text(encoding="utf-8"))
+    doc = json.loads(_read_text(sbom_path))
     if not isinstance(doc, dict):
         raise SystemExit(f"license gate: {sbom_path} must be a CycloneDX JSON object")
     components = doc.get("components", [])
@@ -145,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def _read_baseline_doc(path: Path) -> dict:
     """The baseline file's top-level object, or SystemExit naming the file."""
-    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc = json.loads(_read_text(path))
     if not isinstance(doc, dict):
         raise SystemExit(f"license gate: {path} must be a JSON object with an `adjudicated` mapping")
     return doc

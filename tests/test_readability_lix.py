@@ -6,6 +6,8 @@ exactly LIX = A/B + (C * 100)/A, never the transposed textstat docstring form.
 """
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -165,3 +167,25 @@ def test_pipeline_metadata_shape():
     assert "decompounding" not in en  # DE-only field
     de = lix.compute("Kurzer Text.", "de", "reference")["pipeline_metadata"]
     assert de["decompounding"] is False
+
+
+# --- #819: input that isn't UTF-8 is named, exit 1, never a traceback ----------
+
+def test_a_file_that_is_not_utf8_is_named_with_exit_1(tmp_path, capsys):
+    path = tmp_path / "page.md"
+    path.write_bytes(b"# Page\n\nCaf\xe9 prose.\n")
+    rc = lix.main(["--file", str(path), "--language", "en", "--content-mode", "tutorial"])
+    assert rc == 1
+    assert f"readability_lix: {path} is not valid UTF-8" in capsys.readouterr().err
+
+
+def test_stdin_that_is_not_utf8_is_named_with_exit_1():
+    proc = subprocess.run(
+        [sys.executable, str(SCRIPTS / "readability_lix.py"),
+         "--file", "-", "--language", "en", "--content-mode", "tutorial"],
+        input=b"Caf\xe9 prose.\n", capture_output=True, check=False,
+        env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"},
+    )
+    assert proc.returncode == 1
+    assert b"readability_lix: stdin is not valid UTF-8" in proc.stderr
+    assert b"Traceback" not in proc.stderr

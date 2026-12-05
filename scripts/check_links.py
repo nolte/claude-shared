@@ -17,7 +17,8 @@ Link classes (one per extracted link):
 Exit codes:
   0  no finding at or above the failing severity floor (default: critical)
   1  at least one finding at or above the failing floor
-  2  internal error (file unreadable, mkdocs.yml/config unparseable, etc.)
+  2  internal error (file unreadable, mkdocs.yml not valid UTF-8,
+     mkdocs.yml/config unparseable, etc.)
 
 Usage:
   python scripts/check_links.py                  # full scope, online
@@ -186,8 +187,16 @@ def load_config(repo: Path) -> Config:
 # --------------------------------------------------------------------------- #
 # Scope discovery
 # --------------------------------------------------------------------------- #
+class UndecodableInput(Exception):
+    """An input file that isn't valid UTF-8; the message names it (exit 2)."""
+
+
 def discover_docs_dir(repo: Path) -> Path | None:
-    """Read `docs_dir` from mkdocs.yml without a YAML dependency."""
+    """Read `docs_dir` from mkdocs.yml without a YAML dependency.
+
+    A mkdocs.yml that isn't valid UTF-8 raises `UndecodableInput` naming it: the
+    scope can't be derived from it, and guessing one would check the wrong files.
+    """
     mk = repo / "mkdocs.yml"
     if not mk.exists():
         return None
@@ -196,6 +205,8 @@ def discover_docs_dir(repo: Path) -> Path | None:
             m = re.match(r"\s*docs_dir\s*:\s*(\S+)", raw)
             if m:
                 return repo / m.group(1).strip().strip("\"'")
+    except UnicodeDecodeError as exc:
+        raise UndecodableInput(f"{mk} is not valid UTF-8 ({exc})") from exc
     except OSError:
         return None
     return repo / "docs"  # mkdocs default when key is absent
@@ -826,7 +837,7 @@ def main(argv: list[str]) -> int:
 
     try:
         kept, ignored = run(repo, args.targets, offline, classes, cfg)
-    except OSError as e:
+    except (OSError, UndecodableInput) as e:
         print(f"Critical: {e}", file=sys.stderr)
         return 2
 

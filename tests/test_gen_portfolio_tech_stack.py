@@ -214,3 +214,23 @@ def test_non_mapping_snapshot_raises_portfolio_error_naming_file(tmp_path, monke
     with pytest.raises(gp.PortfolioError, match="must be a mapping") as exc:
         gp.main()
     assert str(snap) in str(exc.value)
+
+
+# --- #819: a config or snapshot that isn't UTF-8 names the file (exit 1) -------
+
+def test_spec_config_that_is_not_utf8_raises_portfolio_error_naming_file(tmp_path, monkeypatch):
+    cfg = tmp_path / ".spec-config.yml"
+    cfg.write_bytes(b"languages: [en, de]\n# caf\xe9\n")
+    monkeypatch.setattr(gp, "SPEC_CONFIG", cfg)
+    with pytest.raises(gp.PortfolioError, match="is not valid UTF-8") as exc:
+        gp.load_languages()
+    assert str(exc.value).startswith(str(cfg))
+
+
+def test_snapshot_that_is_not_utf8_raises_portfolio_error_naming_file(tmp_path, monkeypatch):
+    snap = tmp_path / "aggregate.yml"
+    snap.write_bytes(b"members: []\n# \xff\n")
+    monkeypatch.setattr(gp, "AGGREGATE", snap)
+    with pytest.raises(gp.PortfolioError, match="is not valid UTF-8") as exc:
+        gp.main()
+    assert str(exc.value).startswith(str(snap))

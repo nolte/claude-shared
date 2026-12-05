@@ -65,8 +65,11 @@ coverage of the wrong-default-branch class:
 Both shapes were repaired by hand in the pull request that introduced this guard;
 neither is certified by a green run.
 
-Exit codes: 0 clean, 1 findings (stated claims or a stale allowlist entry),
-2 usage error.
+Exit codes: 0 clean, 1 findings (stated claims, a stale allowlist entry, or a
+scanned file that can't be read or isn't valid UTF-8, or a path `git ls-files`
+lists that isn't valid UTF-8 — each named, the other files still scanned),
+2 usage error (the settings file missing, unreadable, not valid UTF-8, or
+declaring no `default_branch:`).
 """
 
 from __future__ import annotations
@@ -147,23 +150,48 @@ def configured_branch(repo: Path) -> str:
     settings = repo / SETTINGS
     if not settings.is_file():
         raise LookupError(f"{SETTINGS.as_posix()} is missing; the expected branch is read from it, never assumed")
-    match = DEFAULT_BRANCH_KEY.search(settings.read_text(encoding="utf-8"))
+    try:
+        text = settings.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise LookupError(f"{SETTINGS.as_posix()} is not valid UTF-8 ({exc}); the expected branch cannot be read") from exc
+    except OSError as exc:
+        raise LookupError(f"{SETTINGS.as_posix()} can't be read ({exc}); the expected branch cannot be read") from exc
+    match = DEFAULT_BRANCH_KEY.search(text)
     if not match:
         raise LookupError(f"{SETTINGS.as_posix()} declares no `default_branch:`; the expected branch cannot be read")
     return match.group(1)
 
 
-def markdown_files(repo: Path) -> list[Path]:
-    """Tracked `*.md` files, minus the generated catalog."""
+LS_FILES = ("ls-files", "-z", "--", "*.md")
+
+
+def markdown_files(repo: Path) -> tuple[list[Path], list[Finding]]:
+    """Tracked `*.md` files, minus the generated catalog, plus the paths that can't be named.
+
+    `git ls-files -z` prints each path as raw bytes. Each one is decoded as strict
+    UTF-8 on its own: a path that isn't valid UTF-8 is never dropped silently or
+    decoded lossily; it becomes an `unreadable` finding naming the command and the
+    raw path, and the other paths are still scanned.
+    """
+    findings: list[Finding] = []
     try:
         listed = subprocess.run(
-            ["git", "-C", str(repo), "ls-files", "-z", "--", "*.md"],
-            capture_output=True, check=True, text=True,
+            ["git", "-C", str(repo), *LS_FILES],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True,
         ).stdout
-        rels = [r for r in listed.split("\0") if r]
     except (OSError, subprocess.CalledProcessError):
         rels = sorted(p.relative_to(repo).as_posix() for p in repo.rglob("*.md") if ".git/" not in p.as_posix())
-    return [repo / rel for rel in rels if not OUT_OF_SCOPE.match(rel)]
+    else:
+        rels = []
+        for raw in (r for r in listed.split(b"\0") if r):
+            try:
+                rels.append(raw.decode("utf-8"))
+            except UnicodeDecodeError as exc:
+                findings.append(Finding(
+                    "unreadable", repr(raw), 0,
+                    f"`git {' '.join(LS_FILES)}` lists a path that is not valid UTF-8 ({exc}); it can't be scanned",
+                ))
+    return [repo / rel for rel in rels if not OUT_OF_SCOPE.match(rel)], findings
 
 
 def units(text: str):
@@ -198,11 +226,19 @@ def sentences(unit: str):
 
 def check(repo: Path) -> list[Finding]:
     expected = configured_branch(repo)
-    findings: list[Finding] = []
+    paths, findings = markdown_files(repo)
     used: set[Allowed] = set()
-    for path in markdown_files(repo):
+    for path in paths:
         rel = path.relative_to(repo).as_posix()
-        for line, unit in units(path.read_text(encoding="utf-8")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError as exc:
+            findings.append(Finding("unreadable", rel, 0, f"{rel} is not valid UTF-8 ({exc}); it can't be scanned"))
+            continue
+        except OSError as exc:
+            findings.append(Finding("unreadable", rel, 0, f"{rel} can't be read ({exc}); it can't be scanned"))
+            continue
+        for line, unit in units(text):
             for sentence in sentences(unit):
                 if not MARKER.search(sentence):
                     continue

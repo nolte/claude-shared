@@ -7,7 +7,9 @@ test controls; the last tests run the guard over this repository itself.
 from __future__ import annotations
 
 import importlib.util
+import os
 import pathlib
+import subprocess
 import sys
 import textwrap
 
@@ -239,6 +241,45 @@ def test_main_exit_codes(repo):
     prose(repo, "# W\n\nThe repository's default branch is `main`.\n")
     assert guard.main(["--repo", str(repo)]) == 1
     assert guard.main(["--repo", str(repo / "nowhere")]) == 2
+
+
+# --------------------------------------------------------------------------- #
+# Input that isn't UTF-8 is named, never a traceback (#819)
+# --------------------------------------------------------------------------- #
+def test_a_settings_file_that_is_not_utf8_is_a_usage_error_naming_it(repo, capsys):
+    (repo / ".github" / "settings.yml").write_bytes(b"repository:\n  default_branch: develop # \xff\n")
+    assert guard.main(["--repo", str(repo)]) == 2
+    err = capsys.readouterr().err
+    assert ".github/settings.yml is not valid UTF-8" in err
+    assert "Traceback" not in err
+
+
+def test_a_scanned_file_that_is_not_utf8_is_named_and_the_others_still_scanned(repo, capsys):
+    write(repo, "spec/project/workflow/en.md", "# W\n\nThe repository's default branch is `main`.\n")
+    (repo / "spec" / "project" / "broken.md").write_bytes(b"# B\n\ncaf\xe9\n")
+    findings = guard.check(repo)
+    assert sorted(claims(findings)) == ["default-branch-claim", "unreadable"]
+    unreadable = next(f for f in findings if f.cls == "unreadable")
+    assert unreadable.file == "spec/project/broken.md"
+    assert "spec/project/broken.md is not valid UTF-8" in unreadable.message
+    assert guard.main(["--repo", str(repo)]) == 1
+
+
+def _git(repo, *args):
+    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+
+
+def test_a_tracked_path_that_is_not_utf8_is_named_with_the_git_command(repo):
+    _git(repo, "init", "-q")
+    write(repo, "spec/project/workflow/en.md", "# W\n\nThe repository's default branch is `main`.\n")
+    raw = b"bad-\xff.md"
+    (repo / os.fsdecode(raw)).write_bytes(b"# Bad\n")
+    _git(repo, "add", "-A")
+    findings = guard.check(repo)
+    assert sorted(claims(findings)) == ["default-branch-claim", "unreadable"]
+    unreadable = next(f for f in findings if f.cls == "unreadable")
+    assert unreadable.file == repr(raw)
+    assert "`git ls-files -z -- *.md` lists a path that is not valid UTF-8" in unreadable.message
 
 
 def test_report_lists_the_allowlist(repo, capsys):
