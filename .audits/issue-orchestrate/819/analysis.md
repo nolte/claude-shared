@@ -91,3 +91,5 @@ none
 |---|---|---|---|---|
 
 ## Dispatch log
+
+- 2026-12-06 P1 dispatched to nolte-engineering:fullstack-developer — 13 sites + readability_lix stdin guarded, 15 red-first tests (15 failed on 77a8b883), full suite 1972 passed / 21 skipped; committed e40a9680. Brief refuted once: check_licenses decode → exit 2 per its docstring (shape errors exit 1, reported).
