@@ -41,7 +41,7 @@ Configuration (all optional) lives in `.linkcheck.toml` at the repo root:
   fail_on      = "critical"  # critical | warning | info
 A value of the wrong type (a string for a list, a bool or string for a
 number, an unknown fail_on level) or a number out of range (negative, not
-finite, concurrency below 1) is a config error: exit 2, naming the key.
+finite, a zero timeout, concurrency below 1) is a config error: exit 2, naming the key.
 """
 from __future__ import annotations
 
@@ -208,6 +208,8 @@ def load_config(repo: Path) -> Config:
     cfg.ignore = list(_config_strings(data, "ignore", []))
     cfg.soft_403 = set(DEFAULT_SOFT_403) | set(_config_strings(data, "soft_403", []))
     cfg.timeout = float(_config_number(data, "timeout", cfg.timeout, integer=False))
+    if cfg.timeout == 0:  # a zero socket timeout is non-blocking: every probe "transient"
+        raise ValueError(".linkcheck.toml: `timeout` must be greater than 0, got 0")
     cfg.retries = int(_config_number(data, "retries", cfg.retries, integer=True))
     cfg.concurrency = int(_config_number(data, "concurrency", cfg.concurrency, integer=True,
                                          minimum=1))

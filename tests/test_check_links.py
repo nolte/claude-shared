@@ -131,6 +131,7 @@ def test_load_config_rejects_a_wrong_type_naming_the_file_and_key(tmp_path, toml
     ("retries = -1\n", "retries"),
     ("max_redirects = -1\n", "max_redirects"),
     ("timeout = -5\n", "timeout"),
+    ("timeout = 0\n", "timeout"),
     ("timeout = nan\n", "timeout"),
     ("per_host_delay = -0.1\n", "per_host_delay"),
     ("cache_ttl = inf\n", "cache_ttl"),
@@ -145,7 +146,7 @@ def test_load_config_rejects_a_number_out_of_range_naming_the_file_and_key(tmp_p
 def test_load_config_accepts_the_lower_bounds(tmp_path):
     cfg = check_links.load_config(_config(tmp_path, (
         "concurrency = 1\nretries = 0\nmax_redirects = 0\n"
-        "timeout = 0\nper_host_delay = 0\ncache_ttl = 0\n"
+        "timeout = 0.1\nper_host_delay = 0\ncache_ttl = 0\n"
     )))
     assert (cfg.concurrency, cfg.retries, cfg.max_redirects) == (1, 0, 0)
 
