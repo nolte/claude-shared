@@ -8,7 +8,7 @@ last_updated: 2026-05-19
 
 # Skills
 
-Skills sind wiederverwendbare Workflows, die Claude Code über das `Skill`-Tool aufruft. Im Quellbaum von `claude-shared` liegen sie im Ordner des besitzenden Plugins, `skills/<name>/SKILL.md` (`nolte-shared`) oder `plugins/<plugin>/skills/<name>/SKILL.md`, zur Laufzeit in einem konsumierenden Projekt unter `.claude/skills/<name>/` oder `~/.claude/skills/<name>/` — oder, wie hier, als Teil des `nolte-shared`-Plugins.
+Skills sind wiederverwendbare Workflows, die Claude Code über das `Skill`-Tool aufruft. Im Quellbaum von `claude-shared` liegen sie im Ordner des besitzenden Plugins, `skills/<name>/SKILL.md` (`nolte-shared`) oder `plugins/<plugin>/skills/<name>/SKILL.md`, zur Laufzeit in einem konsumierenden Projekt unter `.claude/skills/<name>/` oder `~/.claude/skills/<name>/` — oder, wie hier, als Teil des Plugins, dem sie gehören.
 
 ## Enthaltene Skills
 

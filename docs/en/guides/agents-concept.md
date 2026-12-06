@@ -8,7 +8,7 @@ last_updated: 2026-05-19
 
 # Agents
 
-Agents are specialized sub-agents with focused tool access and a system prompt. Claude dispatches them via the `Agent` tool with `subagent_type: <name>`. In the `claude-shared` source tree they live at `agents/<name>.md` (`nolte-shared`) or `plugins/<plugin>/agents/<name>.md`. At runtime Claude Code loads them from three places: `.claude/agents/<name>.md`, `~/.claude/agents/<name>.md`, or the `nolte-shared` plugin.
+Agents are specialized sub-agents with focused tool access and a system prompt. Claude dispatches them via the `Agent` tool with `subagent_type: <name>`. In the `claude-shared` source tree they live at `agents/<name>.md` (`nolte-shared`) or `plugins/<plugin>/agents/<name>.md`. At runtime Claude Code loads them from three places: `.claude/agents/<name>.md`, `~/.claude/agents/<name>.md`, or the installed plugin that owns them.
 
 ## Bundled agents
 

@@ -44,7 +44,8 @@ Not covered, tracked in #844: unglossed bold keywords (``**MUSS**`` without
 a bracket), an English keyword glossed by itself (``**MUST** [MUST]``) or by
 its German form (``**MUST** [MUSS]``), and the non-RFC ``[MAY NOT]`` that a
 canonical itself uses; also glosses split across a
-line break; lowercase modals; Setext headings or HTML blocks (checked like
+line break; lowercase modals and a lowercase split ``**nicht**`` (the corpus uses it
+for contrast); a gloss without bold before a split ``NICHT``; Setext headings or HTML blocks (checked like
 prose).
 """
 from __future__ import annotations

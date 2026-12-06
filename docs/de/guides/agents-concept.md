@@ -10,7 +10,7 @@ last_updated: 2026-05-19
 
 Agents sind spezialisierte Sub-Agents mit fokussiertem Tool-Zugriff und eigenem System-Prompt. Claude ruft sie über das `Agent`-Tool mit `subagent_type: <name>` auf.
 
-Im Quellbaum von `claude-shared` liegen sie unter `agents/<name>.md` (`nolte-shared`) oder `plugins/<plugin>/agents/<name>.md`. Zur Laufzeit liest Claude Code sie aus drei Orten: `.claude/agents/<name>.md`, `~/.claude/agents/<name>.md` oder dem `nolte-shared`-Plugin.
+Im Quellbaum von `claude-shared` liegen sie unter `agents/<name>.md` (`nolte-shared`) oder `plugins/<plugin>/agents/<name>.md`. Zur Laufzeit liest Claude Code sie aus drei Orten: `.claude/agents/<name>.md`, `~/.claude/agents/<name>.md` oder dem installierten Plugin, dem sie gehören.
 
 ## Enthaltene Agents
 
