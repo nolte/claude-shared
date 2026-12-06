@@ -36,7 +36,7 @@ Readers: auditors running a portfolio-wide sweep of the plugin inventory, the `s
 
 ### Sweep scope
 
-- **MUST** cover every skill under `skills/<name>/` and every agent under `agents/<name>.md` in the repository at the time the sweep is opened
+- **MUST** cover every skill under `skills/<name>/` and every agent under `agents/<name>.md` of every plugin root (the repository root and each `plugins/<plugin>/`) in the repository at the time the sweep is opened
 - **MUST** record the repository revision (git SHA) at which the sweep was opened, in the consolidated report frontmatter
 - **MUST** analyse the following cross-artifact dimensions: boundary conflicts and overlaps, workflow-chain documentation, spec-induced gaps, adoption friction, operations-vocabulary consistency, skill-vs-agent classification correctness, and naming consistency
 - **MAY** narrow the sweep to a subset of artifacts by lifecycle phase or frontmatter tag when the sweep is triggered by a specific concern, and **MUST** record the narrowing in the consolidated report's scope section so that reviewers know which artifacts were excluded

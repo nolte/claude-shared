@@ -8,7 +8,7 @@ last_updated: 2026-06-13
 
 # Testautomatisierung
 
-Das Plugin liefert eine zusammenhängende Familie von Testautomatisierungs-Capabilities: eine Reihe von Specs, die die Disziplin definieren, und eine Schicht aus Skills und Agents, die Tests gegen diese Specs entwickeln, ausführen, analysieren und auditieren. Dieser Guide ist die Landkarte. Er erklärt, wie die Teile zusammenspielen und wann man welches einsetzt; die Referenz je Artefakt liegt im auto-generierten Katalog der [Skills](../skills/index.md) und [Agents](../agents/index.md).
+Dieses Repository liefert eine zusammenhängende Familie von Testautomatisierungs-Capabilities: eine Reihe von Specs, die die Disziplin definieren, und im `nolte-engineering`-Plugin eine Schicht aus Skills und Agents, die Tests gegen diese Specs entwickeln, ausführen, analysieren und auditieren. Dieser Guide ist die Landkarte. Er erklärt, wie die Teile zusammenspielen und wann man welches einsetzt; die Referenz je Artefakt liegt im auto-generierten Katalog der [Skills](../skills/index.md) und [Agents](../agents/index.md).
 
 ## Zwei Achsen
 

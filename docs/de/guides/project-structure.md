@@ -64,7 +64,7 @@ agents/                      # wiederverwendbare Sub-Agent-Definitionen
 
 ## Plugin-Namespace
 
-Das Plugin heißt `nolte-shared` (siehe `.claude-plugin/plugin.json`). Skills sind entsprechend als `/nolte-shared:<skill>` aufrufbar. Der Plugin-Name bleibt stabil — er ist Teil aller Aufrufe und Dokumentationen.
+Den Namen jedes Plugins legt seine `.claude-plugin/plugin.json` fest: `nolte-shared` im Repository-Wurzelverzeichnis, `nolte-engineering`, `nolte-planning`, `nolte-claude-dev`, `nolte-media` und `nolte-linux` unter `plugins/`. Skills sind entsprechend als `/<plugin>:<skill>` aufrufbar. Plugin-Namen bleiben stabil — sie sind Teil aller Aufrufe und Dokumentationen.
 
 ## Tech-Stack
 

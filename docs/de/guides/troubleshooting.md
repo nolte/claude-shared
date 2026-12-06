@@ -14,7 +14,7 @@ Häufige Fehler, auf die Mitwirkende oder Betreiber bei der Arbeit an
 
 ## Skills erscheinen nach dem Bearbeiten nicht
 
-- **Symptom**: ein neuer oder geänderter `/nolte-shared:<skill>` taucht in der
+- **Symptom**: ein neuer oder geänderter `/<plugin>:<skill>` taucht in der
   Session nicht auf.
 - **Cause**: das Plugin wurde vor der Änderung geladen, und die Session hält noch
   die alte Definition.

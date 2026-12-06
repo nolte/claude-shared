@@ -8,7 +8,7 @@ last_updated: 2026-06-13
 
 # Test Automation
 
-The plugin ships a coherent family of test-automation capabilities: a set of specs that define the discipline, and a layer of skills and agents that develop, run, analyse, and audit tests against those specs. This guide is the map. It explains how the pieces fit together and when to reach for each one; the per-artifact reference lives in the generated [Skills](../skills/index.md) and [Agents](../agents/index.md) catalog.
+This repository ships a coherent family of test-automation capabilities: a set of specs that define the discipline, and, in the `nolte-engineering` plugin, a layer of skills and agents that develop, run, analyse, and audit tests against those specs. This guide is the map. It explains how the pieces fit together and when to reach for each one; the per-artifact reference lives in the generated [Skills](../skills/index.md) and [Agents](../agents/index.md) catalog.
 
 ## Two axes
 

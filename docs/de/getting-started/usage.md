@@ -34,7 +34,7 @@ Die Skill-Dateien sind konsequent auf Englisch — das senkt Claudes Kosten. Cla
 
 ## Namespace-Kollisionen
 
-Hat ein Projekt eigene Skills mit gleichem Namen, bleibt die Plugin-Version erreichbar. Ist der Name mehrdeutig, immer die volle Form `/nolte-shared:<skill>` nutzen.
+Hat ein Projekt eigene Skills mit gleichem Namen, bleibt die Plugin-Version erreichbar. Ist der Name mehrdeutig, immer die volle Form `/<plugin>:<skill>` nutzen (zum Beispiel `/nolte-shared:spec`).
 
 ## Nächste Schritte
 

@@ -146,7 +146,7 @@ Spiegelt `skill-management` §„Evaluations-Disziplin"; die ursprüngliche Rege
 - **MUSS [MUST]** Findings in dieser Reihenfolge erzeugen: externe-Validator-Findings → Frontmatter → Description/Trigger → System-Prompt-Body → Rationale-Abschnitt → referenzierte Assets → Duplikat-Prävention-Check → Best-Practices-Checks → Spec-Anchor-Check → research-plan-implement-Bindungsprüfungen → INFO-Beobachtungen
 - **MUSS [MUST]** genau eine `review-plan`-Datei unter `.audits/skill-review/<skill-name>.md` emittieren; der Reviewer **MUSS [MUST]** jede Lifecycle-Regel aus `review-plan` befolgen, einschließlich der Single-Plan-pro-Ziel-Invariante und des Löschungs-Commit-Message-Formats
 - **SOLLTE [SHOULD]** im `## Scope`-Abschnitt des Plans die Git-SHAs der angewandten Spec-Versionen einbetten, damit ein späteres Re-Review erkennen kann, ob Findings durch eine Spec-Revision veraltet sein könnten
-- **KANN [MAY]** rein stilistische Beobachtungen (Vale, Markdown-Linting) als `Info`-Findings aufnehmen, wenn sie dem Autor helfen, **DARF NICHT [MUST NOT]** sie aber zu `Warning` oder `Critical` erheben — die bleiben bei ihrem eigenen Tooling
+- **KANN [MAY]** rein stilistische Beobachtungen (Vale, Markdown-Linting) als `Info`-Findings aufnehmen, wenn sie dem Autor helfen, aber **DARF NICHT [MUST NOT]** solche Beobachtungen zu `Warning` oder `Critical` erheben — die bleiben bei ihrem eigenen Tooling
 
 Diese Prozedur wird als Skill (`plugins/nolte-claude-dev/skills/skill-review/`) ausgeliefert, gemäß der Orchestrator-ist-ein-Skill-Regel aus `skill-vs-agent`; der Plan persistiert unabhängig vom Einstiegspunkt unter `.audits/skill-review/` gemäß `review-plan`.
 

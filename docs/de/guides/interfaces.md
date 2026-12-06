@@ -17,8 +17,8 @@ und benennt, wo der jeweilige Vertrag definiert ist.
 
 ## Slash-Commands (Skills)
 
-Jeder Skill unter `skills/<name>/SKILL.md` ist als Slash-Command
-`/nolte-shared:<skill>` aufrufbar. Der Command-Name entspricht dem
+Jeder Skill unter `skills/<name>/SKILL.md` eines Plugins ist als Slash-Command
+`/<plugin>:<skill>` aufrufbar, zum Beispiel `/nolte-shared:spec`. Der Command-Name entspricht dem
 Skill-Ordnernamen. Der maßgebliche Vertrag pro Skill (Trigger-Formulierungen,
 Operationen, Eingaben) ist das Frontmatter und der Body der jeweiligen
 `SKILL.md`; der gerenderte Katalog liegt unter [Skills](../skills/index.md).

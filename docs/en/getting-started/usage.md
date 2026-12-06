@@ -34,7 +34,7 @@ Skill files themselves are kept in English to keep Claude's processing cost low.
 
 ## Namespace collisions
 
-A project may ship its own skill of the same name. Even then, the plugin version remains reachable. Use the namespaced form `/nolte-shared:<skill>` to resolve ambiguity.
+A project may ship its own skill of the same name. Even then, the plugin version remains reachable. Use the namespaced form `/<plugin>:<skill>` (for example `/nolte-shared:spec`) to resolve ambiguity.
 
 ## Next
 

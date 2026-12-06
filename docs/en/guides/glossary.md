@@ -31,8 +31,8 @@ this glossary captures only the project-specific delta.
   repo is one member.
 - **Primary checkout**: the integration-only working copy at
   `~/repos/github/claude-shared/` that MUST stay on `develop`.
-- **Skill**: a reusable slash command defined in `skills/<name>/SKILL.md`,
-  invocable as `/nolte-shared:<skill>`.
+- **Skill**: a reusable slash command defined in a plugin's
+  `skills/<name>/SKILL.md`, invocable as `/<plugin>:<skill>`.
 - **Spec**: a bilingual specification under `spec/<area>/<topic>/<lang>.md`, with
   one EN-canonical source and DE translation kept in sync.
 - **Track**: the `user-docs` / `developer-docs` audience-track signal carried in

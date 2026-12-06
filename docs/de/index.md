@@ -14,16 +14,16 @@ last_updated: 2026-06-06
 
 # Startseite
 
-`claude-shared` ist eine gemeinsame Basis aus [Claude Code](https://docs.claude.com/en/docs/claude-code)-**Agents** und **Skills**, die über mehrere Projekte hinweg wiederverwendet wird. Paketiert als Plugin **`nolte-shared`**, damit Teams überall dieselben Review-Gewohnheiten, Coding-Richtlinien und Helfer-Workflows nutzen — ohne sie in jedem Repository neu zu bauen.
+`claude-shared` ist eine gemeinsame Basis aus [Claude Code](https://docs.claude.com/en/docs/claude-code)-**Agents** und **Skills**, die über mehrere Projekte hinweg wiederverwendet wird. Paketiert als sechs Plugins – darunter **`nolte-shared`**, das jedes Projekt installiert –, damit Teams überall dieselben Review-Gewohnheiten, Coding-Richtlinien und Helfer-Workflows nutzen — ohne sie in jedem Repository neu zu bauen.
 
 **Auslieferungsweg: vom Quell-Repository zu den konsumierenden Projekten**
 
-Wie gelangt das `nolte-shared`-Plugin aus diesem Repository in die Projekte, die es nutzen?
+Wie gelangen die Plugins aus diesem Repository in die Projekte, die sie nutzen?
 
-<!-- diagram-source: user-described — claude-shared als nolte-shared-Plugin verpackt, das Skills/Agents/Specs an konsumierende Projekte ausliefert -->
+<!-- diagram-source: user-described — claude-shared als sechs Plugins verpackt, die Skills/Agents/Specs an konsumierende Projekte ausliefern -->
 ```mermaid
 flowchart LR
-    CS["claude-shared\nsource repo"] -->|"bundled as"| PL["nolte-shared\nplugin"]
+    CS["claude-shared\nsource repo"] -->|"bundled as"| PL["six plugins\nnolte-shared + 5"]
     PL -->|"delivers"| S["Skills\nslash commands"]
     PL -->|"delivers"| A["Agents\nsubagent_type"]
     PL -->|"references"| SP["Specs\nconventions"]
@@ -36,10 +36,10 @@ flowchart LR
 | Aspekt | Details |
 |--------|---------|
 | **Repository** | [nolte/claude-shared](https://github.com/nolte/claude-shared) |
-| **Plugin-Name** | `nolte-shared` |
-| **Slash-Namespace** | `/nolte-shared:<skill>` |
-| **Quellbaum Skills** | `skills/<name>/` |
-| **Quellbaum Agents** | `agents/<name>.md` |
+| **Plugins** | `nolte-shared`, `nolte-engineering`, `nolte-planning`, `nolte-claude-dev`, `nolte-media`, `nolte-linux` |
+| **Slash-Namespace** | `/<plugin>:<skill>` |
+| **Quellbaum Skills** | `skills/<name>/` (`nolte-shared`), `plugins/<plugin>/skills/<name>/` |
+| **Quellbaum Agents** | `agents/<name>.md` (`nolte-shared`), `plugins/<plugin>/agents/<name>.md` |
 | **Spezifikationen** | `spec/claude/<topic>/<lang>.md` |
 | **Status** | Aktive Entwicklung; Schnittstellen können sich ändern |
 
@@ -58,7 +58,7 @@ flowchart LR
 Wenn du das Plugin in deinem eigenen Projekt **nutzen** willst, beginne bei [nolte-shared nutzen](using.md). Wenn du an diesem Repository **entwickeln** willst, beginne bei [Erste Schritte](getting-started/index.md).
 
 - [nolte-shared nutzen](using.md) — das Plugin downstream installieren und nutzen — _Zielgruppe:_ `downstream-user`
-- [Erste Schritte](getting-started/index.md) — Plugin laden und eigene Skills nutzen — _Zielgruppe:_ `downstream-user`, `dogfooding-author`
+- [Erste Schritte](getting-started/index.md) — Plugins laden und eigene Skills nutzen — _Zielgruppe:_ `downstream-user`, `dogfooding-author`
 - [Skills](skills/index.md) — Überblick der mitgelieferten Skills — _Zielgruppe:_ `downstream-user`, `maintainer`
 - [Agents](agents/index.md) — Überblick der mitgelieferten Agents — _Zielgruppe:_ `downstream-user`, `maintainer`
 - [Spezifikationen](references/specs/index.md) — verbindliche Regeln für Autoren — _Zielgruppe:_ `maintainer`, `external-contributor`

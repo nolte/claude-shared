@@ -8,12 +8,12 @@ last_updated: 2026-05-19
 
 # Installation
 
-`claude-shared` ships as a single Claude Code plugin named **`nolte-shared`**. Layout:
+`claude-shared` ships six Claude Code plugins from one marketplace: `nolte-shared`, `nolte-engineering`, `nolte-planning`, `nolte-claude-dev`, `nolte-media`, `nolte-linux`. Every adopting repository installs **`nolte-shared`**; the others are installed alongside it as needed. Layout:
 
-- Plugin manifest: `.claude-plugin/plugin.json`
+- Plugin manifests: `.claude-plugin/plugin.json` (`nolte-shared`) and `plugins/<plugin>/.claude-plugin/plugin.json`
 - Marketplace descriptor: `.claude-plugin/marketplace.json`
-- Skills: `skills/<name>/`
-- Agents: `agents/<name>.md`
+- Skills: `skills/<name>/` (`nolte-shared`) or `plugins/<plugin>/skills/<name>/`
+- Agents: `agents/<name>.md` (`nolte-shared`) or `plugins/<plugin>/agents/<name>.md`
 
 ## Prerequisites
 
@@ -22,20 +22,25 @@ last_updated: 2026-05-19
 
 ## Load in a downstream project
 
-Add this repository as a marketplace and install the plugin:
+Add this repository as a marketplace and install the plugins you need:
 
 ```bash
 /plugin marketplace add nolte/claude-shared
 /plugin install nolte-shared@nolte-shared
+/plugin install nolte-engineering@nolte-shared   # code repos: implementation + test + code audits
+/plugin install nolte-media@nolte-shared         # optional; needs image-generation credentials/binaries
+/plugin install nolte-claude-dev@nolte-shared     # optional; only if you author Claude Code skills or agents
+/plugin install nolte-planning@nolte-shared      # optional; only if you plan in project/ (mission/roadmap/feature/sprint)
+/plugin install nolte-linux@nolte-shared         # optional; only if you build Linux images or appliances
 ```
 
-For local testing without the marketplace flow, load the plugin directly from a local path:
+For local testing without the marketplace flow, load the plugins directly from a local checkout, one `--plugin-dir` per plugin:
 
 ```bash
-claude --plugin-dir /path/to/claude-shared
+claude --plugin-dir /path/to/claude-shared --plugin-dir /path/to/claude-shared/plugins/nolte-media --plugin-dir /path/to/claude-shared/plugins/nolte-engineering --plugin-dir /path/to/claude-shared/plugins/nolte-claude-dev --plugin-dir /path/to/claude-shared/plugins/nolte-planning --plugin-dir /path/to/claude-shared/plugins/nolte-linux
 ```
 
-Skills from the plugin are invocable under their namespace:
+Skills are invocable under their plugin's namespace:
 
 ```
 /nolte-shared:spec
@@ -49,12 +54,12 @@ Skills from the plugin are invocable under their namespace:
     ```
     They show up in the `/skills` dialog and survive `claude --plugin-dir` switches.
 
-## Work on the plugin itself (dogfooding)
+## Work on the plugins themselves (dogfooding)
 
-When you develop inside the `claude-shared` repo, point Claude Code at the repo root. Claude Code then discovers the skills in place—no file duplication needed:
+When you develop inside the `claude-shared` repo, pass every in-repo plugin with its own `--plugin-dir` (`task plugin:reload` runs exactly this). Claude Code then discovers the skills in place—no file duplication needed:
 
 ```bash
-claude --plugin-dir .
+claude --plugin-dir . --plugin-dir ./plugins/nolte-media --plugin-dir ./plugins/nolte-engineering --plugin-dir ./plugins/nolte-claude-dev --plugin-dir ./plugins/nolte-planning --plugin-dir ./plugins/nolte-linux
 ```
 
 Reload changes during a session with:
@@ -63,7 +68,7 @@ Reload changes during a session with:
 /reload-plugins
 ```
 
-## Verify the plugin loaded
+## Verify the plugins loaded
 
 After startup, `/skills` lists the entries from this repo—for example `nolte-shared:spec` and `nolte-claude-dev:skill-management`. If something is missing, check:
 

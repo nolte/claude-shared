@@ -144,7 +144,7 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 
 ## Open Questions
 
-- For a portfolio that's mostly a single Claude Code plugin and small services rather than a large microservice estate, is the contract tier typically **omitted as a justified non-applicable tier** (per the foundation's tier-omission rule), and should this spec say so explicitly?
+- For a portfolio that's mostly Claude Code plugins and small services rather than a large microservice estate, is the contract tier typically **omitted as a justified non-applicable tier** (per the foundation's tier-omission rule), and should this spec say so explicitly?
 - Should the portfolio standardise on one contract framework and one broker (so `can-i-deploy` gates are uniform across repos), or stay per-project with only the broker + gate requirement?
 - Does the contract tier's develop/execute/analyse triad need its own agents, given that it spans two repositories (consumer and provider) and a broker—or is it better operationalised as a cross-repo workflow than as per-repo skills?
 - Where a provider serves an external (non-portfolio) consumer, does the bi-directional flavour (publish OpenAPI) become the default, since the external consumer can't run the portfolio's framework?

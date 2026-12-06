@@ -15,8 +15,8 @@ page enumerates the interface *kinds* and where each one's contract is defined.
 
 ## Slash commands (skills)
 
-Each skill under `skills/<name>/SKILL.md` is invocable as a slash command
-`/nolte-shared:<skill>`. The command name equals the skill folder name. The
+Each skill under a plugin's `skills/<name>/SKILL.md` is invocable as a slash
+command `/<plugin>:<skill>`, for example `/nolte-shared:spec`. The command name equals the skill folder name. The
 authoritative per-skill contract (trigger phrasing, operations, inputs) is the
 skill's own `SKILL.md` frontmatter and body; the rendered catalog is at
 [Skills](../skills/index.md).

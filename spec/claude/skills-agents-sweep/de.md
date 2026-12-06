@@ -36,7 +36,7 @@ Leser: Auditoren, die einen portfolioweiten Sweep des Plugin-Inventars durchfüh
 
 ### Sweep-Scope
 
-- **MUSS** jeden Skill unter `skills/<name>/` und jeden Agent unter `agents/<name>.md` im Repository zum Zeitpunkt der Sweep-Eröffnung erfassen
+- **MUSS** jeden Skill unter `skills/<name>/` und jeden Agent unter `agents/<name>.md` jeder Plugin-Wurzel (Repository-Wurzel und jedes `plugins/<plugin>/`) im Repository zum Zeitpunkt der Sweep-Eröffnung erfassen
 - **MUSS** die Repository-Revision (Git-SHA), bei der der Sweep eröffnet wurde, im Frontmatter des konsolidierten Berichts festhalten
 - **MUSS** folgende Cross-Artefakt-Dimensionen analysieren: Abgrenzungskonflikte und Overlaps, Workflow-Ketten-Dokumentation, spec-induzierte Lücken, Adoption-Friction, Operations-Vokabular-Konsistenz, Korrektheit der Skill-vs-Agent-Klassifikation und Namens-Konsistenz
 - **KANN** den Sweep auf eine Teilmenge von Artefakten nach Lifecycle-Phase oder Frontmatter-Tag eingrenzen, wenn der Sweep durch ein konkretes Problem ausgelöst wird; in diesem Fall **MUSS** die Eingrenzung im Scope-Abschnitt des konsolidierten Berichts festgehalten werden, damit Reviewer wissen, welche Artefakte ausgeschlossen wurden
