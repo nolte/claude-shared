@@ -131,5 +131,8 @@ P1 → **operator spec decision** → P2 → P3 → P4
 
 | Finding | Source | Outcome | Reproduction | Issue |
 |---|---|---|---|---|
+| `spec/claude/skill-management/de.md` lacks the EN sections `### Tag vocabulary` and `### Source location (\`claude-shared\` repository)` (pre-existing translation drift; EN 21 headings / 81 requirement bullets vs DE 19 / 78 on origin/develop) | P1 specialist (spec drift check) | open — operator decision: fix in lane or file | `git show origin/develop:spec/claude/skill-management/{en,de}.md`, heading diff | — |
 
 ## Dispatch log
+
+2026-12-06 P1 dispatched to nolte-shared:spec (skill) — new subsection `### Naming a skill in prose` / `### Einen Skill im Fließtext nennen` + one acceptance criterion each, EN+DE (+9 lines each, uncommitted); Vale 0/0/0 on en.md, markdownlint and pre-commit hooks green, guard 4 passed. STOP for the operator's spec decision.
