@@ -302,7 +302,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.file == "-":
         try:
-            text = sys.stdin.read()
+            # Read the raw bytes: text-mode stdin uses surrogateescape under
+            # the C / C.UTF-8 locale and UTF-8 mode, which would hide bad input.
+            text = sys.stdin.buffer.read().decode("utf-8")
         except UnicodeDecodeError as exc:
             print(f"readability_lix: stdin is not valid UTF-8: {exc}", file=sys.stderr)
             return 1

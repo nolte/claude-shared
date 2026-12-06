@@ -282,6 +282,42 @@ def test_a_tracked_path_that_is_not_utf8_is_named_with_the_git_command(repo):
     assert "`git ls-files -z -- *.md` lists a path that is not valid UTF-8" in unreadable.message
 
 
+def _no_git(*args, **kwargs):
+    raise FileNotFoundError("git")
+
+
+@pytest.mark.parametrize("content", [b"# Bad\n\ncaf\xe9\n", b"# Bad\n\nThe repository's default branch is `main`.\n"],
+                         ids=["undecodable-content", "decodable-claim"])
+def test_without_git_a_path_that_is_not_utf8_is_named_like_the_git_branch(repo, monkeypatch, content):
+    monkeypatch.setattr(guard.subprocess, "run", _no_git)
+    write(repo, "spec/project/workflow/en.md", "# W\n\nThe repository's default branch is `main`.\n")
+    raw = b"docs/bad-\xff.md"
+    (repo / "docs").mkdir()
+    (repo / os.fsdecode(raw)).write_bytes(content)
+    findings = guard.check(repo)
+    assert sorted(claims(findings)) == ["default-branch-claim", "unreadable"]
+    unreadable = next(f for f in findings if f.cls == "unreadable")
+    assert unreadable.file == repr(raw)
+    assert "the `*.md` walk (git unavailable) finds a path that is not valid UTF-8" in unreadable.message
+    for finding in findings:
+        str(finding).encode("utf-8")  # strict: no surrogate reaches the report
+
+
+def test_without_git_a_path_that_is_not_utf8_never_breaks_a_strict_stdout(repo):
+    raw = b"docs/bad-\xff.md"
+    (repo / "docs").mkdir()
+    (repo / os.fsdecode(raw)).write_bytes(b"# Bad\n\ncaf\xe9\n")
+    env = {k: v for k, v in os.environ.items() if k not in {"LC_ALL", "LANG", "LC_CTYPE", "PYTHONUTF8"}}
+    env.update({"PATH": str(repo / "no-bin"), "PYTHONIOENCODING": "utf-8:strict", "PYTHONDONTWRITEBYTECODE": "1"})
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "check_default_branch_claims.py"), "--repo", str(repo)],
+        capture_output=True, check=False, env=env,
+    )
+    assert b"Traceback" not in proc.stderr, proc.stderr
+    assert proc.returncode == 1
+    assert repr(raw).encode() + b":0: unreadable:" in proc.stdout
+
+
 def test_report_lists_the_allowlist(repo, capsys):
     assert guard.main(["--repo", str(repo), "--report"]) == 0
     assert "allowlist: skills/excused/references/scoping.md" in capsys.readouterr().out

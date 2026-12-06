@@ -75,6 +75,7 @@ declaring no `default_branch:`).
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -171,7 +172,9 @@ def markdown_files(repo: Path) -> tuple[list[Path], list[Finding]]:
     `git ls-files -z` prints each path as raw bytes. Each one is decoded as strict
     UTF-8 on its own: a path that isn't valid UTF-8 is never dropped silently or
     decoded lossily; it becomes an `unreadable` finding naming the command and the
-    raw path, and the other paths are still scanned.
+    raw path, and the other paths are still scanned. Without git, the `rglob`
+    walk names a path that isn't valid UTF-8 the same way (its raw bytes via
+    `os.fsencode`), so no surrogate-bearing name ever reaches the report.
     """
     findings: list[Finding] = []
     try:
@@ -180,7 +183,17 @@ def markdown_files(repo: Path) -> tuple[list[Path], list[Finding]]:
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True,
         ).stdout
     except (OSError, subprocess.CalledProcessError):
-        rels = sorted(p.relative_to(repo).as_posix() for p in repo.rglob("*.md") if ".git/" not in p.as_posix())
+        rels = []
+        walked = sorted(p.relative_to(repo).as_posix() for p in repo.rglob("*.md") if ".git/" not in p.as_posix())
+        for rel in walked:
+            raw = os.fsencode(rel)
+            try:
+                rels.append(raw.decode("utf-8"))
+            except UnicodeDecodeError as exc:
+                findings.append(Finding(
+                    "unreadable", repr(raw), 0,
+                    f"the `*.md` walk (git unavailable) finds a path that is not valid UTF-8 ({exc}); it can't be scanned",
+                ))
     else:
         rels = []
         for raw in (r for r in listed.split(b"\0") if r):

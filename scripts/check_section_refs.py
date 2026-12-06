@@ -45,6 +45,7 @@ Exit codes: 0 clean, 1 blocking findings, 2 usage error.
 from __future__ import annotations
 
 import argparse
+import posixpath
 import re
 import sys
 import unicodedata
@@ -268,7 +269,9 @@ def path_findings(repo: Path, path: Path, rel: str) -> list[Finding]:
 def check(repo: Path) -> list[Finding]:
     corpus = Corpus(repo)
     findings: list[Finding] = []
-    reported: set[Path] = set()
+    # Keyed by the normalised repo-relative name: a citation such as `spec/a/../b/`
+    # reaches the same file as the scan under another spelling, and must not report it twice.
+    reported: set[str] = set()
     for path in sorted(repo.rglob("*.md")):
         rel = path.relative_to(repo).as_posix()
         if not rel.startswith(LIVE_DOCS):
@@ -283,12 +286,13 @@ def check(repo: Path) -> list[Finding]:
             # Only this file's own read raises here: Corpus.headings() records the
             # reference targets it can't decode instead of raising.
             findings.append(Finding("unreadable", rel, 0, f"{rel} is {exc.reason}; it can't be checked"))
-            reported.add(path)
+            reported.add(rel)
             continue
         findings += file_findings
     for path, reason in sorted(corpus.undecodable.items()):
-        if path not in reported:
-            rel = path.relative_to(repo).as_posix()
+        rel = posixpath.normpath(path.relative_to(repo).as_posix())
+        if rel not in reported:
+            reported.add(rel)
             findings.append(Finding("unreadable", rel, 0, f"{rel} is {reason}; references can't resolve against it"))
     return findings
 

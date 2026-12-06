@@ -17,16 +17,22 @@ Predicate (G3). In each selected file, a *decode site* is a call that turns
 bytes into ``str``:
 
 - ``<x>.read_text(...)``;
-- a text-mode open that reads: builtin ``open(...)`` (mode is the second
-  positional or ``mode=``) or ``<x>.open(...)`` (``Path.open``: mode is the
-  first positional or ``mode=``), where the mode is absent or a string constant
-  without ``b`` that contains ``r`` or ``+``. A pure write/append/create mode
-  (``"w"``, ``"a"``, ``"x"``) encodes and never decodes, so it isn't a site.
-  An ``<x>.open(<non-constant>, ...)`` (``urllib`` ``OpenerDirector.open(req)``)
-  isn't a file open and isn't a site;
+- a text-mode open that reads: builtin ``open(...)`` and ``io.open(...)``
+  (mode is the second positional or ``mode=``) or any other ``<x>.open(...)``
+  (``Path.open``: mode is the first positional or ``mode=``), where the mode is
+  absent or a string constant without ``b`` that contains ``r`` or ``+``. A pure
+  write/append/create mode (``"w"``, ``"a"``, ``"x"``) encodes and never
+  decodes, so it isn't a site. ``gzip.open`` / ``bz2.open`` / ``lzma.open``
+  default to binary and are a site only with a text mode (``t`` plus ``r`` or
+  ``+``). A non-constant first argument to ``<x>.open`` is read as a mode and
+  assumed text-read, so a non-file opener such as ``urllib``'s
+  ``OpenerDirector.open(req)`` is a site too and stays out only through an
+  explicit ALLOWLIST entry; ``os.open`` / ``tarfile.open`` / ``webbrowser.open``
+  never decode and aren't sites;
 - any call with ``text=True`` or ``universal_newlines=True`` (``subprocess.run``
-  and an injected runner alike), and ``subprocess.run`` / ``check_output`` /
-  ``Popen`` / ``call`` / ``check_call`` with ``encoding=``;
+  and an injected runner alike); ``subprocess.run`` / ``check_output`` /
+  ``Popen`` / ``call`` / ``check_call`` with ``encoding=`` or ``errors=``; and
+  ``subprocess.getoutput`` / ``getstatusoutput``, which always decode;
 - ``<x>.decode(...)``;
 - ``sys.stdin.read()`` / ``readline()`` / ``readlines()``, and any call that
   receives ``sys.stdin`` as an argument (``json.load(sys.stdin)``).
@@ -42,6 +48,10 @@ A ``try`` outside a nested ``def`` / ``lambda`` doesn't guard the nested body,
 which runs later. A site passing ``errors=`` (a lossy decode) is a member even
 when guarded: lossy-by-design must be allowlisted, never auto-passed.
 
+Callees are resolved through the file's own imports (``import subprocess as
+sp``, ``from subprocess import run``, ``from gzip import open as gopen``), so a
+bare imported name counts like its qualified form.
+
 Every unguarded or lossy site must be covered by exactly one ALLOWLIST entry,
 keyed by (file, enclosing function qualname, site kind, with ``[errors=]``
 appended for a lossy site so a lossy entry can't cover a strict one) and carrying the exact
@@ -54,6 +64,11 @@ Not covered (check these by hand when deciding whether a new case is caught):
   text handle outside the ``try`` that encloses its ``open(...)``; ``for line
   in sys.stdin``; ``json.load(fh)`` on a text handle (the site is its open);
 - a non-constant mode (``open(p, mode)``) is treated as text-read;
+- ``encoding=`` / ``errors=`` without ``text=True`` on a callee that doesn't
+  resolve to a ``subprocess`` function through the file's imports (an injected
+  ``runner(..., encoding=...)``, a re-bound alias ``r = subprocess.run``);
+- a module opener reached through an attribute chain or a re-bound name
+  (``import gzip as g; opener = g.open``);
 - ``codecs``, ``io.TextIOWrapper``, ``str(b, "utf-8")``, ``bytes.decode`` via
   an alias (``dec = raw.decode``), ``locale``-dependent ``os.popen``;
 - whether a handler actually reports the path: catching and passing counts as
@@ -73,6 +88,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 PATHSPECS = ("scripts/*.py", "scripts/**/*.py")
 SUBPROCESS_FUNCS = {"run", "check_output", "Popen", "call", "check_call"}
+SUBPROCESS_TEXT_KWARGS = ("encoding", "errors")  # either one switches subprocess to text mode
+SUBPROCESS_ALWAYS_TEXT = {"subprocess.getoutput", "subprocess.getstatusoutput"}
+BUILTIN_LIKE_OPENERS = {"open", "io.open"}  # mode: second positional, default text
+COMPRESSED_OPENERS = {"gzip.open", "bz2.open", "lzma.open"}  # mode: second positional, default binary
+NON_TEXT_OPENERS = {"os.open", "tarfile.open", "webbrowser.open"}  # never decode
 STDIN_READS = {"read", "readline", "readlines"}
 
 Key = tuple[str, str, str]  # (path relative to ROOT, enclosing qualname, site kind)
@@ -84,6 +104,12 @@ ALLOWLIST: dict[Key, tuple[int, str]] = {
         "lossy by design (errors='replace'): link and heading extraction only needs the "
         "ASCII link syntax, so a stray non-UTF-8 byte in prose becomes U+FFFD instead of "
         "hiding the file's links; named as deliberately lenient in #819",
+    ),
+    ("scripts/check_links.py", "_one_request", "open"): (
+        1,
+        "not a file open: `_OPENER.open(req, timeout=...)` is urllib's OpenerDirector.open "
+        "on a Request and decodes nothing; listed because the guard reads a non-constant "
+        "first argument to `<x>.open` as a text mode",
     ),
     ("scripts/check_links.py", "slugify_material", "decode"): (
         1,
@@ -202,15 +228,64 @@ def _reads_text(mode: ast.AST | None) -> bool:
     return "b" not in text and ("r" in text or "+" in text)
 
 
-def site_kind(call: ast.Call) -> str | None:
+def import_aliases(tree: ast.AST) -> dict[str, str]:
+    """Local name -> qualified name for every absolute import in the file."""
+    aliases: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for a in node.names:
+                if a.asname:
+                    aliases[a.asname] = a.name
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            for a in node.names:
+                aliases[a.asname or a.name] = f"{node.module}.{a.name}"
+    return aliases
+
+
+def _callee(f: ast.AST, aliases: dict[str, str]) -> str | None:
+    """`name` or `module.attr`, resolved through the file's imports; None for longer chains."""
+    if isinstance(f, ast.Name):
+        return aliases.get(f.id, f.id)
+    if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name):
+        return f"{aliases.get(f.value.id, f.value.id)}.{f.attr}"
+    return None
+
+
+def _mode_arg(call: ast.Call, position: int) -> ast.AST | None:
+    mode_kw = _kw(call, "mode")
+    if mode_kw is not None:
+        return mode_kw.value
+    return call.args[position] if len(call.args) > position else None
+
+
+def _reads_compressed_text(mode: ast.AST | None) -> bool:
+    if mode is None:
+        return False  # gzip/bz2/lzma default to "rb"
+    text = _const_str(mode)
+    if text is None:
+        return True  # non-constant mode: assume the worst
+    return "t" in text and ("r" in text or "+" in text)
+
+
+def site_kind(call: ast.Call, aliases: dict[str, str] | None = None) -> str | None:
     """The decode-site kind of `call`, or None when it decodes nothing."""
+    aliases = aliases or {}
     f = call.func
     if _is_true(_kw(call, "text")) or _is_true(_kw(call, "universal_newlines")):
         return "subprocess"
+    callee = _callee(f, aliases)
+    if callee in SUBPROCESS_ALWAYS_TEXT:
+        return "subprocess"
+    if callee is not None and callee.startswith("subprocess.") \
+            and callee.removeprefix("subprocess.") in SUBPROCESS_FUNCS:
+        return "subprocess" if any(_kw(call, k) is not None for k in SUBPROCESS_TEXT_KWARGS) else None
+    if callee in BUILTIN_LIKE_OPENERS:
+        return "open" if _reads_text(_mode_arg(call, 1)) else None
+    if callee in COMPRESSED_OPENERS:
+        return "open" if _reads_compressed_text(_mode_arg(call, 1)) else None
+    if callee in NON_TEXT_OPENERS:
+        return None
     if isinstance(f, ast.Attribute):
-        if f.attr in SUBPROCESS_FUNCS and isinstance(f.value, ast.Name) and f.value.id == "subprocess" \
-                and _kw(call, "encoding") is not None:
-            return "subprocess"
         if f.attr == "read_text":
             return "read_text"
         if f.attr == "decode":
@@ -218,17 +293,10 @@ def site_kind(call: ast.Call) -> str | None:
         if f.attr in STDIN_READS and _is_sys_stdin(f.value):
             return "stdin"
         if f.attr == "open":
-            first = call.args[0] if call.args else None
-            if first is not None and _const_str(first) is None:
-                return None  # OpenerDirector.open(req) and the like: not a file open
-            mode_kw = _kw(call, "mode")
-            if _reads_text(mode_kw.value if mode_kw else first):
-                return "open"
-            return None
-    if isinstance(f, ast.Name) and f.id == "open":
-        mode_kw = _kw(call, "mode")
-        mode = mode_kw.value if mode_kw else (call.args[1] if len(call.args) > 1 else None)
-        return "open" if _reads_text(mode) else None
+            # Path.open: mode is the first positional. A non-constant first argument
+            # (a mode variable, or a urllib Request) is assumed text-read; a known
+            # non-file opener needs an explicit ALLOWLIST entry.
+            return "open" if _reads_text(_mode_arg(call, 0)) else None
     if any(_is_sys_stdin(a) for a in call.args):
         return "stdin"
     return None
@@ -252,6 +320,7 @@ _SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
 def find_sites(rel: str, source: str) -> list[Site]:
     """Every decode site in one source file, with its guard state."""
     tree = ast.parse(source, filename=rel)
+    aliases = import_aliases(tree)
     sites: list[Site] = []
 
     def walk(node: ast.AST, qual: str, guarded: bool) -> None:
@@ -262,7 +331,7 @@ def find_sites(rel: str, source: str) -> list[Site]:
                 child_qual = name if qual == "<module>" else f"{qual}.{name}"
                 child_guarded = False  # an enclosing try doesn't guard a body that runs later
             if isinstance(child, ast.Call):
-                kind = site_kind(child)
+                kind = site_kind(child, aliases)
                 if kind is not None:
                     sites.append(Site(rel, child.lineno, qual, kind, guarded,
                                       _kw(child, "errors") is not None))
@@ -376,11 +445,61 @@ def test_each_site_kind_is_recognised_and_non_sites_are_not():
         "    raw.decode('utf-8')\n    sys.stdin.read()\n    json.load(sys.stdin)\n"
         "def not_sites(p, opener, req):\n"
         "    open(p, 'rb')\n    p.open('wb')\n    p.open('a', encoding='utf-8')\n    open(p, 'w')\n"
-        "    opener.open(req, timeout=5)\n    subprocess.run(['git'], capture_output=True)\n"
+        "    subprocess.run(['git'], capture_output=True)\n"
         "    p.write_text('x', encoding='utf-8')\n    p.read_bytes()\n"
     )
     kinds = [k for scope, k, _, _ in _kinds(source)]
     assert kinds == ["open"] * 4 + ["subprocess"] * 4 + ["decode", "stdin", "stdin"]
+
+
+def test_module_openers_and_non_constant_open_are_sites():
+    """Positive controls: the `<x>.open` forms that used to slip through the exemption."""
+    source = (
+        "import io, gzip, bz2, lzma\n"
+        "from gzip import open as gopen\n"
+        "from io import open as io_open\n"
+        "def sites(p, mode, opener, req):\n"
+        "    io.open(p)\n    io.open(p, 'r', encoding='utf-8')\n    io_open(p)\n"
+        "    gzip.open(p, 'rt')\n    bz2.open(p, mode='rt')\n    lzma.open(p, 'r+t')\n"
+        "    gopen(p, 'rt')\n    gzip.open(p, mode)\n"
+        "    p.open(mode)\n    opener.open(req, timeout=5)\n"
+        "def not_sites(p, fd_flags):\n"
+        "    io.open(p, 'rb')\n    gzip.open(p)\n    gzip.open(p, 'rb')\n    bz2.open(p, 'wt')\n"
+        "    gopen(p)\n    lzma.open(p, mode='ab')\n"
+        "    import os\n    os.open(p, fd_flags)\n"
+    )
+    assert [(scope, k) for scope, k, _, _ in _kinds(source)] == [("sites", "open")] * 10
+
+
+def test_subprocess_text_mode_is_a_site_however_the_callee_is_named():
+    """Positive controls: `encoding=` / `errors=` on a subprocess function reached by any import form."""
+    source = (
+        "import subprocess\n"
+        "import subprocess as sp\n"
+        "from subprocess import run, check_output as co, getoutput\n"
+        "def sites():\n"
+        "    run(['git'], encoding='utf-8')\n    co(['git'], encoding='utf-8')\n"
+        "    sp.Popen(['git'], encoding='utf-8')\n    subprocess.call(['git'], encoding='utf-8')\n"
+        "    subprocess.getoutput('git')\n    subprocess.getstatusoutput('git')\n    getoutput('git')\n"
+        "    subprocess.run(['git'], errors='replace')\n"
+        "def not_sites(runner):\n"
+        "    run(['git'], capture_output=True)\n    sp.check_output(['git'])\n"
+        "    runner(['vale'], encoding='utf-8')\n"
+    )
+    kinds = _kinds(source)
+    assert [(scope, k) for scope, k, _, _ in kinds] == [("sites", "subprocess")] * 8
+    assert [lossy for *_, lossy in kinds] == [False] * 7 + [True]
+
+
+def test_the_non_file_opener_in_check_links_needs_its_explicit_entry():
+    """The urllib opener is no longer exempt by shape: only its allowlist entry keeps it out."""
+    rel = "scripts/check_links.py"
+    key = (rel, "_one_request", "open")
+    assert key in ALLOWLIST
+    sites = [s for s in find_all_sites(ROOT) if s.path == rel]
+    without = {k: v for k, v in ALLOWLIST.items() if k != key}
+    problems = [p for p in evaluate(sites, without) if p.startswith("new member:")]
+    assert len(problems) == 1 and f"{rel}:" in problems[0] and "_one_request, open" in problems[0]
 
 
 def test_lossy_decode_is_a_member_even_when_guarded():
