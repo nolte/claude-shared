@@ -14,13 +14,13 @@ last_updated: 2026-06-06
 
 # Startseite
 
-`claude-shared` ist eine gemeinsame Basis aus [Claude Code](https://docs.claude.com/en/docs/claude-code)-**Agents** und **Skills**, die über mehrere Projekte hinweg wiederverwendet wird. Paketiert als Plugin **`nolte-shared`**, damit Teams überall dieselben Review-Gewohnheiten, Coding-Richtlinien und Helfer-Workflows nutzen — ohne sie in jedem Repository neu zu bauen.
+`claude-shared` ist eine gemeinsame Basis aus [Claude Code](https://docs.claude.com/en/docs/claude-code)-**Agents** und **Skills**, die über mehrere Projekte hinweg wiederverwendet wird. Paketiert als sechs Plugins, von denen jedes Projekt **`nolte-shared`** installiert, damit Teams überall dieselben Review-Gewohnheiten, Coding-Richtlinien und Helfer-Workflows nutzen — ohne sie in jedem Repository neu zu bauen.
 
 **Auslieferungsweg: vom Quell-Repository zu den konsumierenden Projekten**
 
 Wie gelangen die Plugins aus diesem Repository in die Projekte, die sie nutzen?
 
-<!-- diagram-source: user-described — claude-shared als sechs Plugins verpackt, das Skills/Agents/Specs an konsumierende Projekte ausliefert -->
+<!-- diagram-source: user-described — claude-shared als sechs Plugins verpackt, die Skills/Agents/Specs an konsumierende Projekte ausliefern -->
 ```mermaid
 flowchart LR
     CS["claude-shared\nsource repo"] -->|"bundled as"| PL["six plugins\nnolte-shared + 5"]

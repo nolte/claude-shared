@@ -14,7 +14,7 @@ last_updated: 2026-06-06
 
 # Home
 
-`claude-shared` is a shared foundation of [Claude Code](https://docs.claude.com/en/docs/claude-code) **agents** and **skills**, intended to be reused across multiple projects. It's packaged as the **`nolte-shared`** plugin so teams get the same review habits, coding guidelines and helper workflows everywhere—without rebuilding them in every repository.
+`claude-shared` is a shared foundation of [Claude Code](https://docs.claude.com/en/docs/claude-code) **agents** and **skills**, intended to be reused across multiple projects. It's packaged as six plugins, with **`nolte-shared`** as the one every project installs, so teams get the same review habits, coding guidelines and helper workflows everywhere—without rebuilding them in every repository.
 
 **Distribution path: from source repo to consumer projects**
 

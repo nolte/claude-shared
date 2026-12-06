@@ -45,7 +45,7 @@ Die nicht-trivialen Trade-offs sind als Konventionen in `spec/` und in
 `CLAUDE.md` festgehalten, nicht als eigenständige ADRs (das Repo führt noch
 keinen `docs/<lang>/adrs/`-Baum):
 
-- **Auslieferung nur über das Plugin** — Skills werden nie in Consumer kopiert;
+- **Auslieferung nur über die Plugins** — Skills werden nie in Consumer kopiert;
   der Marketplace ist der einzige Auslieferungsweg.
 - **EN-kanonische Specs, zweisprachige Docs** — eine Quelle der Wahrheit pro
   Spec, strikt übersetzungssynchron gehalten.

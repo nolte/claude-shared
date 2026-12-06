@@ -27,8 +27,11 @@ Add this repository as a marketplace and install the plugins you need:
 ```bash
 /plugin marketplace add nolte/claude-shared
 /plugin install nolte-shared@nolte-shared
-/plugin install nolte-engineering@nolte-shared   # code repos
-/plugin install nolte-claude-dev@nolte-shared     # optional: authoring skills or agents
+/plugin install nolte-engineering@nolte-shared   # code repos: implementation + test + code audits
+/plugin install nolte-media@nolte-shared         # optional; needs image-generation credentials/binaries
+/plugin install nolte-claude-dev@nolte-shared     # optional; only if you author Claude Code skills or agents
+/plugin install nolte-planning@nolte-shared      # optional; only if you plan in project/ (mission/roadmap/feature/sprint)
+/plugin install nolte-linux@nolte-shared         # optional; only if you build Linux images or appliances
 ```
 
 For local testing without the marketplace flow, load the plugins directly from a local checkout, one `--plugin-dir` per plugin:
@@ -51,7 +54,7 @@ Skills are invocable under their plugin's namespace:
     ```
     They show up in the `/skills` dialog and survive `claude --plugin-dir` switches.
 
-## Work on the plugin itself (dogfooding)
+## Work on the plugins themselves (dogfooding)
 
 When you develop inside the `claude-shared` repo, pass every in-repo plugin with its own `--plugin-dir` (`task plugin:reload` runs exactly this). Claude Code then discovers the skills in place—no file duplication needed:
 
@@ -65,7 +68,7 @@ Reload changes during a session with:
 /reload-plugins
 ```
 
-## Verify the plugin loaded
+## Verify the plugins loaded
 
 After startup, `/skills` lists the entries from this repo—for example `nolte-shared:spec` and `nolte-claude-dev:skill-management`. If something is missing, check:
 

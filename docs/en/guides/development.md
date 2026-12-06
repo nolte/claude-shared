@@ -15,7 +15,7 @@ This section is for contributors working on the `claude-shared` repository itsel
 
 ## Dogfooding
 
-Dogfooding means using the plugin inside this repository's own development workflow.
+Dogfooding means using the plugins inside this repository's own development workflow.
 
 When working on the repo, launch Claude Code with every in-repo plugin, one `--plugin-dir` each (`task plugin:reload` runs exactly this):
 
