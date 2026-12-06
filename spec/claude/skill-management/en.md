@@ -147,6 +147,14 @@ Skills are loaded in three stages by Claude—metadata at startup (~100 tokens p
 - **SHOULD** keep skill scope to a **single coherent unit of work** (function-level coherence): a skill that "queries the database and formats the results" is one unit; a skill that "queries the database, formats the results, and administers the database" is two units that should be split ([R4](#references))
 - **SHOULD** favor several small, single-capability skills that combine into larger workflows over one large multi-purpose skill; skills are designed as modular building blocks, and progressive disclosure removes the context cost that would otherwise make many small skills expensive ([R5](#references))
 
+### Naming a skill in prose
+
+A text that names a skill in a skill form reads as a delegation, and `tests/test_delegation_targets.py` (#782, #799) checks that every such reference resolves to a skill this repository ships or the harness provides (`tests/data/harness-builtin-skills.txt`). The skill forms are "`<name>` skill" after any word, "Skill `<name>`," "`<name>`-Skill," `Skill("<name>")`, `Skill(skill="<name>")`, and the German genitive singular "`<name>`-Skills" after one of the articles `des`, `eines`, `keines`, `dieses`, `jenes`, `seines`, `ihres`, or `unseres` directly before it. A genitive with an attribute between the article and the name isn't a skill form, because telling an attribute from a partitive or prepositional phrase would take grammar, so name a skill that way only when it ships. Each form takes an optional leading `/` and also matches when the reference wraps across line breaks inside a paragraph; a blank line, or a line holding only block-quote markers (`>`), ends the text a reference can span, and fenced code is checked like prose. A plural ("`<name>` skills," or "`<name>`-Skills" without one of those articles) and a compound ("`<name>` skill-layer") name a family or a spec and aren't skill forms. The convention below relies on a fixed form plus a reviewed allowlist and never on detecting negation or tense in free text, because a guard can't reliably read that a skill "no longer exists" or "may come later."
+
+- **MUST** name a skill that a plugin outside this repository ships with its plugin qualifier, `<plugin>:<name>`; a reference whose prefix names one of this repository's plugins **MUST** name a skill that plugin ships
+- **MUST NOT** name a planned, deliberately absent, or removed skill, or a third-party skill that no plugin ships, in a skill form unless the reference has an entry in the guard's allowlist `tests/data/unshipped-skill-references.txt`. An entry is keyed by file and name, states the exact number of references, takes a kind from the fixed vocabulary `planned | absent | third-party`, and gives a reason. An entry that matches nothing fails the guard, and so does a `planned` entry whose skill now ships (`spec/project/defect-class-guards/` G4)
+- **MUST NOT** write a plugin name or an agent name in a skill form: write "a skill in `nolte-engineering`" and "the `lektorat-scanner` agent"
+
 ### Runtime & lifecycle awareness (Claude Code)
 
 Skills shipped by this plugin run inside Claude Code; understanding the runtime contract avoids authoring mistakes that surface only at session-time.
@@ -204,6 +212,7 @@ Skills shipped by this plugin run inside Claude Code; understanding the runtime 
 - [ ] Every script reference makes execution intent explicit ("Run X to …" vs. "See X for the algorithm of …")
 - [ ] All paths in `SKILL.md` and supporting files use forward slashes
 - [ ] No skill in `skills/` references an MCP tool without the `ServerName:tool_name` qualifier
+- [ ] Every skill-form reference in a skill, agent, or spec resolves to a skill this repository ships or the harness provides, carries a `<plugin>:<name>` qualifier naming a plugin outside this repository, or has an entry in `tests/data/unshipped-skill-references.txt` with a kind from `planned | absent | third-party` and a reason; no plugin name and no agent name appears in a skill form
 - [ ] No `SKILL.md` declares a `name` containing the reserved tokens `anthropic` or `claude`; other frontmatter fields (`description`, `tags`, `when_to_use`, etc.) MAY mention these terms
 
 ## References
