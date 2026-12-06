@@ -85,7 +85,7 @@ pymdown-extensions==11.0.2
     #   mkdocs-material
 python-dateutil==2.9.0.post0
     # via ghp-import
-pyyaml==6.0.3
+pyyaml==6.0.4
     # via
     #   -r docs/requirements.txt
     #   mkdocs
