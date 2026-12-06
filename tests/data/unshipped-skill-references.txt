@@ -1,0 +1,18 @@
+# References in a skill form to a skill that doesn't resolve, accepted on purpose.
+# tests/test_delegation_targets.py (#782, #799) reports every other one; the convention is
+# spec/claude/skill-management/ §"Naming a skill in prose".
+#
+# One entry per line, five fields separated by `|`:
+#   <repo-relative path> | <name as written> | <count> | <kind> | <reason>
+# - name as written: including a plugin prefix (`frontend-design:frontend-design`), without
+#   a leading `/`.
+# - count: the exact number of unresolved references of that name in that file. A file
+#   that gains or loses one fails the guard until the count is updated.
+# - kind: one of planned | absent | third-party.
+#     planned      a skill that may ship later; the entry fails once it ships.
+#     absent       deliberately not a skill, or removed, and named as such.
+#     third-party  a skill no plugin ships (installed by other means).
+# - reason: why the reference stays, in a form that survives being read against the line
+#   it excuses (spec/project/defect-class-guards/ G4).
+#
+# An entry that matches nothing fails, and so does a duplicate (path, name) entry.
