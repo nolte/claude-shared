@@ -18,7 +18,7 @@ pygments==2.21.0
     # via pytest
 pytest==9.1.1
     # via -r evals/requirements-dev.txt
-pyyaml==6.0.3
+pyyaml==6.0.4
     # via -r evals/requirements-dev.txt
 referencing==0.37.0
     # via
