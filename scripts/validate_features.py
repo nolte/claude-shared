@@ -322,8 +322,8 @@ def _git(*args: str) -> str:
 
     The bytes are decoded here, without newline translation: `text=True` would
     turn a `\\r` inside a `-z` path into `\\n`, name no file, and let the
-    slug-rename gate pass (#849). File content keeps a CRLF's `\\r`; `_scalar()`
-    strips it with the value's surrounding whitespace.
+    slug-rename gate pass (#849). A caller reading file content normalises line
+    endings itself, as `text=True` did.
 
     Output that isn't valid UTF-8 raises `UndecodableGitOutput` naming the
     command, so the caller reports it instead of reading it as "no output".
@@ -383,6 +383,7 @@ def check_slug_rename_gate() -> list[Finding]:
         old_path, new_path = paths[0], paths[1]
         try:
             old_content = _git("show", f":{old_path}") or _git("show", f"HEAD:{old_path}")
+            old_content = old_content.replace("\r\n", "\n").replace("\r", "\n")
         except UndecodableGitOutput as exc:
             findings.append(Finding("Critical", new_path, "feature.unreadable", str(exc)))
             continue
