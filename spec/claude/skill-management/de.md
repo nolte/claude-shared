@@ -51,7 +51,39 @@ Folgt der formalen Agent-Skills-Spezifikation ([R1](#referenzen)) und den von An
 - **MUSS [MUST]** in `description` sowohl *was der Skill tut* als auch *wann er einzusetzen ist* benennen — beide Hälften des Discovery-Vertrags; reine Capability-Aussagen ohne Trigger-Phrasen scheitern an der Discovery-Hälfte
 - **SOLLTE [SHOULD]**, falls zusätzlich Claude Codes optionales `when_to_use`-Feld ([R3](#referenzen)) verwendet wird, den kombinierten Text aus `description` + `when_to_use` unter 1.536 Zeichen halten; die Laufzeit kürzt alles darüber, und die Kürzung trifft typischerweise die Trigger-Phrasen
 - **Namensform**: Die vollständige Namenskonvention — Upstream-Gerundium-Basis, die `<object-noun>-<action>`-Wahl dieses Plugins, die geschlossene Ausnahmeliste (`spec`, `yaml-json-schema`, `quality-gate`), die Eine-Form-pro-Plugin-Regel und die Rename-Policy — gehört `spec/claude/skill-agent-naming/`. Diese Spec wiederholt bewusst nichts davon; bei Diskrepanz gewinnt die Naming-Spec, und `check_name_form` im Validator spiegelt deren geschlossene Listen.
-- **MUSS [MUST]** im Quellbaum von claude-shared unter `skills/<name>/` liegen
+- **DARF NICHT [MUST NOT]** vage oder generische Namen wie `helper`, `utils`, `tools`, `documents`, `data` oder `files` verwenden; sie vereiteln die Discovery, weil Claude allein am Namen nicht erkennen kann, was der Skill tut ([R2](#referenzen))
+
+### Tag-Vokabular
+- **SOLLTE [SHOULD]** einen Begriff aus dem Start-Vokabular unten bevorzugen, wenn einer passt, damit Artefakte im selben funktionalen Cluster denselben Tag-String teilen
+- **KANN [MAY]** einen neuen Tag einführen, der der obigen Normalisierungsregel folgt, wenn kein Start-Begriff passt; Wildwuchs vermeiden, indem ein bestehender Tag wiederverwendet wird, wann immer er vertretbar passt
+
+Start-Vokabular:
+- `pull-request`: PR-Authoring, -Labeling, -Landing
+- `review`: Review auf Spec-, Skill-, Agent- oder PR-Ebene
+- `audit`: Drift-, Compliance-, Vokabular-, Dependency-Audits
+- `scaffolding`: Projektstruktur, Katalog-Verdrahtung, Skill-/Agent-Scaffolding
+- `prose`: Vale-Style-Kuratierung, Schreibleitlinien, Dokumentationsprosa
+- `audience`: Zielgruppen-Identifikation und nachgelagerte Doku-Gestaltung
+- `release`: Release-Automation, Changelogs, Versionierung
+- `quality-gate`: Lint, Typecheck, Test
+- `dependency`: CVE-Scans, Lizenz-Compliance, Lockfile-Hygiene
+- `design`: Marken-/Design-Assets, Bild-Prompts, visuelles Tooling
+- `media`: Bild- und Medienverarbeitung oder -generierung
+- `privacy`: DSGVO-/Datenschutz-Oberflächen
+- `orchestrate`: Multi-Skill-/Multi-Agent-Orchestrierungsabläufe
+- `implementation`: praktische Code-Implementierung
+- `planning`: Arbeitspaket- und Implementierungsplanung
+- `frontend`: im Browser gerenderte UI-Oberflächen
+- `ui`: UI/UX-Review und -Optimierung
+- `fullstack`: kombinierte Frontend- und Backend-Implementierung
+- `issue`: GitHub-Issue-Intake und -Orchestrierung
+- `lifecycle`: Sprint-/Feature-Lifecycle-Übergänge und -Trigger
+- `triage`: Intake, Klassifikation und Routing von Findings oder Issues
+- `validation`: Schema- und Strukturvalidierungs-Tooling
+- `requirements`: Requirements-Elicitation und nachgelagerter Planungs-Input
+
+### Quellort (`claude-shared`-Repository)
+- **MUSS [MUST]** im Quellbaum von `claude-shared` unter `skills/<name>/` liegen
 - **MUSS [MUST]** als Bestandteil des `nolte-shared`-Claude-Code-Plugins ausgeliefert werden, das über `.claude-plugin/plugin.json` und `.claude-plugin/marketplace.json` in diesem Repository deklariert ist; kein Skill in diesem Repository existiert außerhalb des Plugin-Scopes
 
 ### Verteilung
@@ -104,7 +136,7 @@ Ein Skill, der mehr als eine **dispatchbare Operation** anbietet (einen vom Aufr
 
 ### Progressive Disclosure und Datei-Referenzen
 
-Skills werden von Claude in drei Stufen geladen — Metadaten beim Start (~100 Tokens pro Skill), voller `SKILL.md`-Body bei Trigger, unterstützende Dateien nur bei explizitem Lesen ([R5](#referenzen), [R1](#referenzen)). Die On-Disk-Form **MUSS** dieses Lade-Modell unterstützen. Da nur die ~100-Token-Metadaten vorab geladen werden, kann ein Plugin viele Skills ohne Per-Skill-Kontext-Strafe über diese Metadaten hinaus ausliefern ([R5](#referenzen)); die thematische Breite eines Plugins ist daher keine Kontext-Kosten, weshalb der Plugin-Scope nach Distribution statt nach Anzahl geregelt wird (siehe `plugin-scoping`). Vorbehalt: ein offener Claude-Code-Bug (anthropics/claude-code#14882, eingereicht 2025-12-20, unbestätigt) berichtet, dass vollständige `SKILL.md`-Bodies beim Start vorgeladen werden, was dem dokumentierten reinen Metadaten-Design widerspricht; bis zur Behebung ist aggressives Skill-Anzahl-Wachstum mit einer gewissen Vorsicht zu behandeln.
+Skills werden von Claude in drei Stufen geladen — Metadaten beim Start (~100 Tokens pro Skill), voller `SKILL.md`-Body bei Trigger, unterstützende Dateien nur bei explizitem Lesen ([R5](#referenzen), [R1](#referenzen)). Die On-Disk-Form **MUSS** dieses Lade-Modell unterstützen. Da nur die ~100-Token-Metadaten vorab geladen werden, kann ein Plugin viele Skills ohne Per-Skill-Kontext-Strafe über diese Metadaten hinaus ausliefern ([R5](#referenzen)); die thematische Breite eines Plugins ist daher keine Kontext-Kosten, weshalb der Plugin-Scope nach Distribution statt nach Anzahl geregelt wird (siehe `plugin-scoping`). Vorbehalt: ein offener Claude-Code-Bug (`anthropics/claude-code#14882`, eingereicht 2025-12-20, unbestätigt) berichtet, dass vollständige `SKILL.md`-Bodies beim Start vorgeladen werden, was dem dokumentierten reinen Metadaten-Design widerspricht; bis zur Behebung ist aggressives Skill-Anzahl-Wachstum mit einer gewissen Vorsicht zu behandeln.
 
 - **MUSS [MUST]** Datei-Referenzen innerhalb von `SKILL.md` **maximal eine Ebene tief** halten: `SKILL.md` → `references/foo.md` ist ok; `SKILL.md` → `references/foo.md` → `references/bar.md` ist verboten, weil Claude bei verschachtelten Referenzen partielle Reads (`head -100`) nutzt und dadurch Inhalte verpasst ([R2](#referenzen)). Physische Unterordner-Verschachtelung unter `references/` usw. ist selbst nicht gedeckelt, aber weil jedes Asset direkt aus `SKILL.md` lade-getriggert werden **MUSS** und Referenzketten maximal einen Hop tief bleiben **MÜSSEN**, sind tief verschachtelte Hilfsbäume praktisch unerreichbar und **SOLLTEN** vermieden werden
 - **MUSS [MUST]** ein **Inhaltsverzeichnis** an den Anfang jeder Datei unter dem `references/`- oder `templates/`-Verzeichnis eines Skills setzen, die länger als 100 Zeilen ist, damit Partial-Read-Vorschauen den vollen Umfang der Datei sichtbar machen; eine `examples/`-Datei wird vollständig geladen, sobald ihr Trigger greift, und braucht keines ([R2](#referenzen))
@@ -117,7 +149,7 @@ Skills werden von Claude in drei Stufen geladen — Metadaten beim Start (~100 T
 
 ### Einen Skill im Fließtext nennen
 
-Ein Text, der einen Skill in einer Skill-Form nennt, liest sich als Delegation, und `tests/test_delegation_targets.py` (#782, #799) prüft, dass jede solche Referenz auf einen Skill auflöst, den dieses Repository ausliefert oder das Harness bereitstellt (`tests/data/harness-builtin-skills.txt`). Die Skill-Formen sind „`<name>` skill" nach einem beliebigen Wort, „Skill `<name>`", „`<name>`-Skill", `Skill("<name>")`, `Skill(skill="<name>")` und der Genitiv Singular „`<name>`-Skills" nach einem der Artikel `des`, `eines`, `keines`, `dieses`, `jenes`, `seines`, `ihres` oder `unseres` direkt davor. Ein Genitiv mit einem Attribut zwischen Artikel und Name ist keine Skill-Form, weil ein Attribut nur mit Grammatik von einer partitiven oder präpositionalen Wendung zu unterscheiden wäre; so wird ein Skill deshalb nur genannt, wenn er ausgeliefert wird. Jede Form erlaubt einen führenden `/` und greift auch, wenn die Referenz innerhalb eines Absatzes über Zeilenumbrüche läuft; eine Leerzeile oder eine Zeile nur aus Blockquote-Markern beendet den Text, über den eine Referenz laufen kann, und Code in Fences wird wie Fließtext geprüft. Ein Plural („`<name>` skills" oder „`<name>`-Skills" ohne einen dieser Artikel) und ein Kompositum („`<name>` skill-layer") nennen eine Familie oder eine Spec und sind keine Skill-Formen. Die folgende Konvention stützt sich auf eine feste Form plus eine geprüfte Allowlist und nie auf das Erkennen von Verneinung oder Zeitform im Fließtext, weil ein Guard nicht verlässlich lesen kann, dass ein Skill „nicht mehr existiert" oder „später kommen kann".
+Ein Text, der einen Skill in einer Skill-Form nennt, liest sich als Delegation, und `tests/test_delegation_targets.py` (#782, #799) prüft, dass jede solche Referenz auf einen Skill auflöst, den dieses Repository ausliefert oder das Harness bereitstellt (`tests/data/harness-builtin-skills.txt`). Die Skill-Formen sind „`<name>` skill" nach einem beliebigen Wort, „Skill `<name>`", „`<name>`-Skill", `Skill("<name>")`, `Skill(skill="<name>")` und der Genitiv Singular „`<name>`-Skills" nach einem der Artikel `des`, `eines`, `keines`, `dieses`, `jenes`, `seines`, `ihres` oder `unseres` direkt davor. Ein Genitiv mit einem Attribut zwischen Artikel und Name ist keine Skill-Form, weil ein Attribut nur mit Grammatik von einer partitiven oder präpositionalen Wendung zu unterscheiden wäre; so wird ein Skill deshalb nur genannt, wenn er ausgeliefert wird. Jede Form erlaubt einen führenden `/` und greift auch, wenn die Referenz innerhalb eines Absatzes über Zeilenumbrüche läuft; eine Leerzeile oder eine Zeile nur aus Blockquote-Markern (`>`) beendet den Text, über den eine Referenz laufen kann, und Code in Fences wird wie Fließtext geprüft. Ein Plural („`<name>` skills" oder „`<name>`-Skills" ohne einen dieser Artikel) und ein Kompositum („`<name>` skill-layer") nennen eine Familie oder eine Spec und sind keine Skill-Formen. Die folgende Konvention stützt sich auf eine feste Form plus eine geprüfte Allowlist und nie auf das Erkennen von Verneinung oder Zeitform im Fließtext, weil ein Guard nicht verlässlich lesen kann, dass ein Skill „nicht mehr existiert" oder „später kommen kann".
 
 - **MUSS [MUST]** einen Skill, den ein Plugin außerhalb dieses Repositorys ausliefert, mit seinem Plugin-Qualifier `<plugin>:<name>` nennen; eine Referenz, deren Präfix eines der Plugins dieses Repositorys nennt, **MUSS [MUST]** einen Skill nennen, den dieses Plugin ausliefert
 - **DARF NICHT [MUST NOT]** einen geplanten, bewusst fehlenden oder entfernten Skill oder einen Third-Party-Skill, den kein Plugin ausliefert, in einer Skill-Form nennen, außer die Referenz hat einen Eintrag in der Allowlist des Guards `tests/data/unshipped-skill-references.txt`. Ein Eintrag ist nach Datei und Name geschlüsselt, nennt die exakte Anzahl der Referenzen, trägt eine Art aus dem festen Vokabular `planned | absent | third-party` und eine Begründung. Ein Eintrag, der nichts mehr trifft, lässt den Guard fehlschlagen, ebenso ein `planned`-Eintrag, dessen Skill inzwischen ausgeliefert wird (`spec/project/defect-class-guards/` G4)
