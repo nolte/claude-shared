@@ -3,11 +3,11 @@
 Status: draft
 
 ## Context
-The `claude-shared` repository collects reusable Claude Code skills and agents that downstream projects consume. A skill has two lives: a **source** form in this repository (under `skills/`) and a **runtime** form in a consuming project, where Claude Code actually loads it. The only supported runtime-distribution path is the Claude Code plugin mechanism: this repository is itself a Claude Code plugin (`.claude-plugin/plugin.json` plus a marketplace entry), and consuming projects pick up skills by installing the plugin. Without a consistent shape and a single distribution path, skills drift in naming, trigger descriptions, and internal structure, and consumers end up with ad-hoc copies or symlinks that diverge over time. This spec defines how new skills are authored, how they're distributed, and what existing skills must conform to.
+The `claude-shared` repository collects reusable Claude Code skills and agents that downstream projects consume. A skill has two lives: a **source** form in this repository (under the owning plugin's `skills/` folder: `skills/` at the repository root for `nolte-shared`, `plugins/<plugin>/skills/` for every other plugin) and a **runtime** form in a consuming project, where Claude Code actually loads it. The only supported runtime-distribution path is the Claude Code plugin mechanism: this repository is a Claude Code plugin monorepo (each plugin with its own `.claude-plugin/plugin.json`, all of them listed in one marketplace catalog), and consuming projects pick up a skill by installing the plugin that owns it. Without a consistent shape and a single distribution path, skills drift in naming, trigger descriptions, and internal structure, and consumers end up with ad-hoc copies or symlinks that diverge over time. This spec defines how new skills are authored, how they're distributed, and what existing skills must conform to.
 
 For a consolidated cross-artifact reference of every skill- and agent-frontmatter field, its provenance (portable Claude Code standard versus nolte-local invention), and its normative owner, see `spec/claude/skill-agent-frontmatter/`. That reference maps and points back to this spec; it doesn't restate the rules here.
 
-Readers: authors creating or reshaping a skill in the `nolte-shared` plugin, reviewers auditing a skill against its on-disk shape and distribution path, and the consuming projects that install skills via the plugin marketplace.
+Readers: authors creating or reshaping a skill in any of this repository's plugins, reviewers auditing a skill against its on-disk shape and distribution path, and the consuming projects that install skills via the plugin marketplace.
 
 ## Goals
 - Every skill has the same predictable shape on disk
@@ -83,18 +83,18 @@ Starter vocabulary:
 - `requirements`: requirements elicitation and downstream planning input
 
 ### Source location (`claude-shared` repository)
-- **MUST** live at `skills/<name>/` in the `claude-shared` source tree
-- **MUST** be shipped as part of the `nolte-shared` Claude Code plugin declared by this repository's `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`; no skill in this repository exists outside the plugin scope
+- **MUST** live in the owning plugin's `skills/` folder in the `claude-shared` source tree: `skills/<name>/` for `nolte-shared` (the plugin at the repository root), `plugins/<plugin>/skills/<name>/` for every other plugin; which plugin owns a skill is decided by `plugin-scoping`
+- **MUST** be shipped as part of exactly one Claude Code plugin of this repository, the one whose `.claude-plugin/plugin.json` sits at that folder's plugin root and which the repository's `.claude-plugin/marketplace.json` lists; no skill in this repository exists outside a plugin scope
 
 ### Distribution
-- **MUST** reach consuming projects exclusively via the Claude Code plugin mechanism—the plugin is installed from the marketplace entry, and Claude Code discovers the skill from the plugin's `skills/<name>/` path
+- **MUST** reach consuming projects exclusively via the Claude Code plugin mechanism—the owning plugin is installed from its marketplace entry, and Claude Code discovers the skill from that plugin's `skills/<name>/` path
 - **MUST NOT** be distributed by copying the folder into a consuming project's `.claude/skills/<name>/`, by symlinking, by vendoring, or by any other out-of-band path; such copies drift from the source and defeat the point of a shared plugin
-- **MUST NOT** manually bump the plugin version in `.claude-plugin/plugin.json` or the corresponding marketplace entry as part of a PR that adds, renames, removes, or materially changes a skill; the version is derived from the published GitHub Release tag and updated on the default branch exclusively by the release workflow—see `release-automation` §Version-bearing file alignment for the mechanism (including the fallback path where a maintainer opens a dedicated `chore(release): <tag>` PR)
-- **MAY** coexist in a consuming project alongside project-local skills under that project's own `.claude/skills/`; such project-local skills are outside the scope of this spec and **MUST NOT** reuse a name already owned by the `nolte-shared` plugin
-- **MUST NOT** carry a per-skill `version` or compatibility-metadata field; versioning is plugin-scoped (the single `nolte-shared` manifest version, release-tag-derived per `release-automation` §Version-bearing file alignment), per-skill change history is git history, and compatibility is a plugin-level concern
+- **MUST NOT** manually bump a plugin version in any `.claude-plugin/plugin.json` or in the marketplace catalog as part of a PR that adds, renames, removes, or materially changes a skill; the version is derived from the published GitHub Release tag and updated on the default branch exclusively by the release workflow—see `release-automation` §Version-bearing file alignment for the mechanism (including the fallback path where a maintainer opens a dedicated `chore(release): <tag>` PR)
+- **MAY** coexist in a consuming project alongside project-local skills under that project's own `.claude/skills/`; such project-local skills are outside the scope of this spec and **MUST NOT** reuse a name already owned by one of this repository's plugins
+- **MUST NOT** carry a per-skill `version` or compatibility-metadata field; versioning is plugin-scoped (one manifest version that all of this repository's plugins share in lockstep, release-tag-derived per `release-automation` §Version-bearing file alignment), per-skill change history is git history, and compatibility is a plugin-level concern
 
 ### Runtime discovery (consuming project)
-- **MUST** be loadable by Claude Code from the plugin's skills path once the plugin is installed; the skill surfaces to the user as `nolte-shared:<name>`. The user-facing slash command is derived directly from `name` (`/nolte-shared:<name>`); there is no separate command identifier, so the folder name, frontmatter `name`, and slash command are necessarily identical
+- **MUST** be loadable by Claude Code from the plugin's skills path once the plugin is installed; the skill surfaces to the user as `<plugin>:<name>` (for example `nolte-shared:spec`). The user-facing slash command is derived directly from `name` (`/<plugin>:<name>`); there is no separate command identifier, so the folder name, frontmatter `name`, and slash command are necessarily identical
 - **MUST NOT** assume any specific absolute or project-relative runtime path; all internal paths stay relative to the skill folder and work wherever Claude Code extracts or mounts the plugin
 
 ### Recommendations
@@ -184,9 +184,9 @@ Skills shipped by this plugin run inside Claude Code; understanding the runtime 
 <!-- vale Microsoft.Contractions = YES -->
 
 ## Acceptance Criteria
-- [ ] Source folder exists at `skills/<name>/` in `claude-shared` with `<name>` in ASCII kebab-case
-- [ ] Repository contains a valid `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` that expose this skill as part of the `nolte-shared` plugin
-- [ ] Skill is discoverable in a consuming project solely by installing the `nolte-shared` plugin from the marketplace—no manual copy or symlink into `.claude/skills/` is needed or permitted
+- [ ] Source folder exists at `skills/<name>/` (`nolte-shared`) or `plugins/<plugin>/skills/<name>/` (every other plugin) in `claude-shared` with `<name>` in ASCII kebab-case
+- [ ] The owning plugin has a valid `.claude-plugin/plugin.json`, and the repository's `.claude-plugin/marketplace.json` lists that plugin, exposing this skill as part of it
+- [ ] Skill is discoverable in a consuming project solely by installing the owning plugin from the marketplace—no manual copy or symlink into `.claude/skills/` is needed or permitted
 - [ ] Plugin version in `.claude-plugin/plugin.json` equals the latest published GitHub Release tag (maintained per `release-automation` §Version-bearing file alignment, not by skill-change PRs); no diff to the `version` field appears in any PR whose sole purpose is adding, renaming, or removing a skill
 - [ ] `SKILL.md` parses with valid YAML frontmatter containing `name` and `description`
 - [ ] `name` in frontmatter equals the folder name

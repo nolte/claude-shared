@@ -3,7 +3,7 @@
 Status: draft
 
 ## Kontext
-Das Repository claude-shared sammelt wiederverwendbare Claude-Code-Skills und -Agents, die von nachgelagerten Projekten genutzt werden. Ein Agent hat zwei Ausprägungen: eine **Quell-Form** in diesem Repository (unter `agents/`) und eine **Laufzeit-Form** in einem konsumierenden Projekt (unter `.claude/agents/` oder `~/.claude/agents/`), aus der Claude Code den Agent lädt und das `Agent`-Tool per `subagent_type` an ihn weiterleitet. Ohne einheitliche Form driften Agents in Benennung, Trigger-Beschreibungen, Tool-Scoping und Qualität des System-Prompts auseinander, was Wiederverwendung brüchig und das Routing unzuverlässig macht. Diese Spezifikation definiert, wie neue Agents erstellt werden, wo sie in beiden Formen liegen und woran sich bestehende Agents halten müssen.
+Das Repository claude-shared sammelt wiederverwendbare Claude-Code-Skills und -Agents, die von nachgelagerten Projekten genutzt werden. Ein Agent hat zwei Ausprägungen: eine **Quell-Form** in diesem Repository (im `agents/`-Ordner des besitzenden Plugins: `agents/` im Repository-Wurzelverzeichnis für `nolte-shared`, `plugins/<plugin>/agents/` für jedes andere Plugin) und eine **Laufzeit-Form** in einem konsumierenden Projekt (unter `.claude/agents/` oder `~/.claude/agents/`), aus der Claude Code den Agent lädt und das `Agent`-Tool per `subagent_type` an ihn weiterleitet. Ohne einheitliche Form driften Agents in Benennung, Trigger-Beschreibungen, Tool-Scoping und Qualität des System-Prompts auseinander, was Wiederverwendung brüchig und das Routing unzuverlässig macht. Diese Spezifikation definiert, wie neue Agents erstellt werden, wo sie in beiden Formen liegen und woran sich bestehende Agents halten müssen.
 
 Für eine konsolidierte artefaktübergreifende Referenz jedes Skill- und Agent-Frontmatter-Feldes, seiner Provenienz (portabler Claude-Code-Standard gegenüber nolte-lokaler Erfindung) und seines normativen Owners siehe `spec/claude/skill-agent-frontmatter/`. Diese Referenz bildet ab und verweist auf diese Spec zurück; sie wiederholt die Regeln hier nicht.
 
@@ -140,7 +140,7 @@ Aus Sicherheitsgründen **ignoriert Claude Code stillschweigend** die Frontmatte
 - **SOLLTE [SHOULD]** die Agent-Oberfläche des Plugins schlank und die `description` jedes Agents scharf umrissen halten: Claudes automatische Delegation lässt nach, je größer die Zahl ähnlicher oder überlappender Agents wird, sodass ein Überangebot an Agents das Routing schädigt, selbst wenn jeder einzelne für sich wohlgeformt ist ([R1](#referenzen)). Bei mehrdeutigem Routing explizite Aufrufe gegenüber dem Verlass auf Auto-Delegation bevorzugen und Überlappung gemäß `skill-vs-agent` §Duplikat-Vermeidung und den Plugin-Grenz-Regeln in `plugin-scoping` auflösen
 
 ### Quell-Ablageort (Repository claude-shared)
-- **MUSS [MUST]** im Quellbaum von claude-shared unter `agents/<name>.md` liegen, damit er kopiert, symlinkt oder für die Verteilung in ein Plugin gebündelt werden kann
+- **MUSS [MUST]** im Quellbaum von `claude-shared` im `agents/`-Ordner des besitzenden Plugins liegen, `agents/<name>.md` für `nolte-shared` und `plugins/<plugin>/agents/<name>.md` für jedes andere Plugin, damit er kopiert, symlinkt oder für die Verteilung in ein Plugin gebündelt werden kann
 - **DARF NICHT [MUST NOT]** einen Schwester-Ordner `agents/<name>/` für unterstützende Markdown-Dateien einführen; die rekursive Agent-Discovery würde ihn als Phantom-Agent registrieren (siehe §Struktur). Unterstützende Artefakte, die sich nicht inlinen lassen, liegen außerhalb des `agents/`-Baums (zum Beispiel `agent-assets/<name>/`) und werden über relative Pfade referenziert
 
 ### Laufzeit-Ablageort (konsumierendes Projekt)
@@ -168,7 +168,7 @@ In beiden Fällen gilt: Der Agent **DARF NICHT [MUST NOT]** einen bestimmten abs
 - **SOLLTE NICHT [SHOULD NOT]** `resumable: true` für Fire-and-Forget-Agents deklarieren, deren Vertrag ein einzelner Read-only-Pass ist, der billig neu startbar ist
 
 ## Akzeptanzkriterien
-- [ ] Quelldatei existiert unter `agents/<name>.md` in claude-shared mit `<name>` in ASCII-Kebab-Case
+- [ ] Quelldatei existiert unter `agents/<name>.md` (`nolte-shared`) oder `plugins/<plugin>/agents/<name>.md` (jedes andere Plugin) in `claude-shared` mit `<name>` in ASCII-Kebab-Case
 - [ ] Keine unterstützende Markdown-Datei liegt in einem Schwester-Ordner `agents/<name>/`; die rekursive Agent-Discovery würde sie als Phantom-Agent mit allen Tools registrieren. Unterstützende Artefakte, die sich nicht inlinen lassen, liegen außerhalb des `agents/`-Baums (überprüfbar mit `find agents -mindepth 2 -name '*.md'`, das keine Treffer liefert)
 - [ ] Frontmatter parst als gültiges YAML und enthält mindestens `name`, `description` und `distribution`
 - [ ] `name` im Frontmatter entspricht dem Dateinamen ohne `.md`
