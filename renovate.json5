@@ -40,7 +40,7 @@
     },
   ],
   // spec/project/continuous-integration/ §C: the Vale toolchain is pinned to
-  // content (#768), and these managers keep the pins current. The gh-plumbing
+  // content (#768), and the preset's and this file's managers keep the pins current. The gh-plumbing
   // common preset already bumps the Vale binary in .vale-version (and keeps
   // that bump off automerge) and nolte/vale-style in .vale.ini, so the manager
   // here matches only the Microsoft and RedHat package URLs; a local duplicate
