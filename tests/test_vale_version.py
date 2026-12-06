@@ -1,8 +1,9 @@
 """Every Vale input is pinned to content, from one committed source (#768).
 
 `.vale-version` holds the binary's version and the SHA-256 of its Linux_64-bit
-release asset; `scripts/install_vale.sh` is the only installer, and `.vale.ini`
-names each style package by a versioned release URL. Renovate bumps
+release asset; CI installs through the digest-pinned gh-plumbing setup-vale
+action and local setup through `scripts/install_vale.sh`, both reading that file,
+and `.vale.ini` names each style package by a versioned release URL. Renovate bumps
 `VALE_VERSION` but can't recompute the checksum, so the checksum line names the
 asset file it belongs to and these tests fail until both agree again.
 """
@@ -49,15 +50,25 @@ def test_every_style_package_is_a_versioned_release_url():
     assert not floating, f"style packages not pinned to a release URL: {floating}"
 
 
-def test_workflows_install_vale_only_through_the_verifying_script():
+SETUP_VALE = "nolte/gh-plumbing/actions/setup-vale@"
+SETUP_VALE_USE = re.compile(r"^\s*(?:-\s+)?uses:\s*nolte/gh-plumbing/actions/setup-vale@(\S+)", re.M)
+
+
+def test_workflows_install_vale_only_through_the_digest_pinned_action():
     installs = 0
     for workflow in sorted(WORKFLOWS.glob("*.yml")):
         text = workflow.read_text(encoding="utf-8")
         assert "VALE_VERSION" not in text, f"{workflow.name} restates the Vale version; .vale-version is the source"
         assert not re.search(r"releases/download/.*vale_", text), \
-            f"{workflow.name} downloads Vale inline instead of through scripts/install_vale.sh"
-        installs += text.count("scripts/install_vale.sh")
-    assert installs >= 3, "ci.yml (lint, test) and pr-lint.yml install Vale through scripts/install_vale.sh"
+            f"{workflow.name} downloads Vale inline instead of through the setup-vale action"
+        assert "install_vale.sh" not in text, \
+            f"{workflow.name} calls scripts/install_vale.sh; CI installs through {SETUP_VALE}<sha>, the script is for `task install:vale`"
+        refs = SETUP_VALE_USE.findall(text)
+        assert text.count(SETUP_VALE) == len(refs), f"{workflow.name} names the setup-vale action outside a `uses:` line"
+        floating = [ref for ref in refs if not re.fullmatch(r"[0-9a-f]{40}", ref)]
+        assert not floating, f"{workflow.name} pins setup-vale to a tag or branch, not a commit SHA: {floating}"
+        installs += len(refs)
+    assert installs >= 3, "ci.yml (lint, test) and pr-lint.yml install Vale through the setup-vale action"
 
 
 @pytest.mark.parametrize("pin, message", [
