@@ -32,7 +32,7 @@ Leser: Beitragende und KI-Agenten, die den `develop`-/Feature-Branch-Fluss bearb
 - **SOLLTE [SHOULD]** `exp`-PR-Titel aus den benutzerseitigen Release Notes ausschließen — entweder durch Mapping auf eine versteckte Kategorie in `.github/release-drafter.yml` (direkt oder über die `nolte/gh-plumbing:.github/commons-release-drafter.yml`-Extension) oder indem der `exp`-Type komplett aus den konfigurierten Kategorien herausgehalten wird; experimentelle Arbeit ist kein ausgeliefertes Feature und darf nicht als solches erscheinen
 
 ### Branch-Protection
-- **MUSS [MUST]** alle Branch-Protection-Regeln als Code in `.github/settings.yml` deklarieren (direkt oder über `_extends: nolte/gh-plumbing:.github/commons-settings.yml`) und über die [Probot-Settings-App](https://probot.github.io/apps/settings/) synchronisieren; Protection-Regeln **DARF NICHT [MUST NOT]** ad-hoc über die GitHub-UI konfiguriert werden
+- **MUSS [MUST]** alle Branch-Protection-Regeln als Code in `.github/settings.yml` deklarieren (direkt oder über `_extends: nolte/gh-plumbing:.github/commons-settings.yml`) und über die [Probot-Settings-App](https://probot.github.io/apps/settings/) synchronisieren; Protection-Regeln **DÜRFEN NICHT [MUST NOT]** ad-hoc über die GitHub-UI konfiguriert werden
 - **MUSS [MUST]** `main` so schützen, dass direkte Pushes von Menschen blockiert werden und nur der Release-Workflow (via `GITHUB_TOKEN`) ihn aktualisieren kann
 - **SOLLTE [SHOULD]** `develop` so schützen, dass Pull Requests vor dem Merge grüne CI voraussetzen
 - **SOLLTE [SHOULD]** lineare Historie auf `main` erzwingen, damit der Fast-Forward von Release-Tags sauber bleibt

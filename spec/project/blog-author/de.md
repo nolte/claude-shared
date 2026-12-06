@@ -96,7 +96,7 @@ Ein Post-Draft startet mit einem **Briefing**. Die unten aufgeführten Pflichtfe
 
 ### Workflow
 
-Der Workflow ist eine **lineare Sequenz** benannter Schritte. Spätere Schritte setzen frühere voraus; Zurückspringen ist erlaubt, **KANN [MAY]** aber **NICHT [NOT]** dazu führen, dass ein späterer Schritt einen früheren still überspringt.
+Der Workflow ist eine **lineare Sequenz** benannter Schritte. Spätere Schritte setzen frühere voraus; Zurückspringen ist erlaubt, aber es **DARF NICHT [MUST NOT]** dazu führen, dass ein späterer Schritt einen früheren still überspringt.
 
 - **MUSS [MUST]** **Schritt 1—Briefing entgegennehmen und klären**: das Briefing (siehe §Briefing-Inputs) wird gegen die Pflichtfelder geprüft; Lücken werden adressiert oder explizit als offene Fragen festgehalten. Ohne erfülltes Briefing endet der Workflow hier.
 - **MUSS [MUST]** **Schritt 2—EN-Draft schreiben**: der englische Post-Body wird gemäß [`post-writing-style`](../post-writing-style/de.md) und der Audience-Rubrik aus [`post-audience-communication`](../post-audience-communication/de.md) für die im Briefing benannte `primaryAudience` entworfen. Das Frontmatter wird gemäß Konsumenten-Vertrag ausgefüllt, einschließlich der AI-Disclosure-Flag (Referenz: `aiGenerated: true`) für KI-entworfene Posts.

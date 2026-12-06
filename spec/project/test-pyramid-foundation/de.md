@@ -68,7 +68,7 @@ Leser: Spec-Autor:innen, die die Stufen-Specs auf diesem Fundament schreiben; Sk
 ### Invariante Stufen-Form (der Meta-Vertrag)
 
 - Jede **Stufen-Spec MUSS [MUST]** mindestens das Folgende definieren, damit die Familie strukturell konsistent und gegen eine Vorlage prüfbar bleibt:
-  - **Zweck & Umfangsgrenze** — was diese Stufe verifiziert und, ausdrücklich, was ihr verwehrt ist: Sie **DARF NICHT [MUST NOT]** Aussagen jenseits ihrer Grenze treffen (die Grenze zur Stufe darunter und darüber).
+  - **Zweck & Umfangsgrenze** — was diese Stufe verifiziert und, ausdrücklich, was sie nicht behaupten darf: Die Stufe **DARF NICHT [MUST NOT]** über ihre Grenze hinaus Aussagen treffen (die Grenze zur Stufe darunter und darüber).
   - **Isolationsgrad & erlaubte Test-Doubles** — welche Kollaborateure echt und welche gedoubelt sind, mit dem Vokabular aus §„Test-Double-Taxonomie".
   - **Geschwindigkeits- & Determinismus-Budget** — eine Größenordnungserwartung (z. B. Millisekunden für Unit, Sekunden für Integration) und die Determinismus-Garantie gemäß §„Determinismus und Flakiness".
   - **Ausführungs-Platzierung** — Pre-Commit / PR-gatendes CI / Nightly, konsistent mit §„CI-Gating-Modell".

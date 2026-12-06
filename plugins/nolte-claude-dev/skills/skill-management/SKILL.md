@@ -43,10 +43,10 @@ Detect the user's language and respond in it. Skill files themselves (`SKILL.md`
 This skill is intended to run inside the **claude-shared plugin monorepo** (a repo that contains `.claude-plugin/plugin.json` at the root and possibly further plugin roots under `plugins/*/.claude-plugin/plugin.json`). Skills live at `<plugin-root>/skills/<name>/`. Detection: if `.claude-plugin/plugin.json` exists at the repo root, treat the repo as the source tree; when more than one plugin root exists, list them (`.claude-plugin/` plus every `plugins/*/`) and ask the user which plugin the skill belongs to — the audience/distribution contract per `spec/claude/plugin-scoping/` decides, never topic convenience.
 
 If you're invoked in a project that's **not** a Claude Code plugin source tree, stop and ask the user whether they want:
-- to author a **project-local** skill under `.claude/skills/<name>/` (outside the `nolte-shared` plugin scope—this spec doesn't govern it, and the skill won't be shared across projects), or
-- to instead author the skill in the `nolte-shared` repository so it can be distributed via the plugin.
+- to author a **project-local** skill under `.claude/skills/<name>/` (outside every `claude-shared` plugin's scope—this spec doesn't govern it, and the skill won't be shared across projects), or
+- to instead author the skill in the `claude-shared` repository so it can be distributed via the plugin.
 
-Never create a `.claude/skills/<name>/` entry that duplicates a skill already shipped by the `nolte-shared` plugin, and never set up symlinks or copies to make a plugin skill appear under `.claude/skills/`. Distribution to consuming projects is the plugin mechanism's job—see `spec/claude/skill-management/` for the rules.
+Never create a `.claude/skills/<name>/` entry that duplicates a skill already shipped by a `claude-shared` plugin, and never set up symlinks or copies to make a plugin skill appear under `.claude/skills/`. Distribution to consuming projects is the plugin mechanism's job—see `spec/claude/skill-management/` for the rules.
 
 After creating a skill in the source tree, remind the user that a new plugin release is needed so consumers can pick the skill up through the normal marketplace-install / update flow. The release workflow (see `release-automation` §Plugin manifest alignment) writes the version into `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` automatically at publish time — do **not** bump the version in the skill-creation PR, that is explicitly forbidden by the updated `skill-management` spec.
 

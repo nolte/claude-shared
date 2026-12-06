@@ -10,7 +10,7 @@ last_updated: 2026-05-19
 
 Agents sind spezialisierte Sub-Agents mit fokussiertem Tool-Zugriff und eigenem System-Prompt. Claude ruft sie über das `Agent`-Tool mit `subagent_type: <name>` auf.
 
-Im Quellbaum von `claude-shared` liegen sie unter `agents/<name>.md`. Zur Laufzeit liest Claude Code sie aus drei Orten: `.claude/agents/<name>.md`, `~/.claude/agents/<name>.md` oder dem `nolte-shared`-Plugin.
+Im Quellbaum von `claude-shared` liegen sie unter `agents/<name>.md` (`nolte-shared`) oder `plugins/<plugin>/agents/<name>.md`. Zur Laufzeit liest Claude Code sie aus drei Orten: `.claude/agents/<name>.md`, `~/.claude/agents/<name>.md` oder dem `nolte-shared`-Plugin.
 
 ## Enthaltene Agents
 
@@ -25,7 +25,7 @@ Im Quellbaum von `claude-shared` liegen sie unter `agents/<name>.md`. Zur Laufze
 | `png-to-transparent-svg` | Wandelt PNGs mit eingebranntem Karomuster in SVGs mit echter Alpha-Transparenz |
 | `feature-consistency-reviewer` | Prüft ein draft-Feature gegen Feature-Korpus, Source-Roots und Spec-Bestand auf Überlappung, Duplikation, Drift und Prior Art |
 
-Alle Agents folgen derselben Spezifikation ([Agent-Autorenschaft](../references/specs/agent-management.md)). Kanonische Quelle pro Agent: `agents/<name>.md` im Quellbaum.
+Alle Agents folgen derselben Spezifikation ([Agent-Autorenschaft](../references/specs/agent-management.md)). Kanonische Quelle pro Agent: seine Datei im `agents/`-Ordner des besitzenden Plugins.
 
 ## Form eines Agents
 
@@ -50,7 +50,7 @@ Das Frontmatter `name` muss dem Dateinamen ohne `.md` entsprechen. `tools` wegla
 
 | Kontext | Pfad |
 |---------|------|
-| claude-shared Quellbaum | `agents/<name>.md` |
+| claude-shared Quellbaum | `agents/<name>.md` (`nolte-shared`) oder `plugins/<plugin>/agents/<name>.md` |
 | Konsumierendes Projekt, projektbezogen | `.claude/agents/<name>.md` |
 | Konsumierendes Projekt, benutzerbezogen | `~/.claude/agents/<name>.md` |
 | Über Plugin ausgeliefert | der dafür vorgesehene Agents-Pfad des Plugins |

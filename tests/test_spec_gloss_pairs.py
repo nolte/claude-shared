@@ -30,15 +30,20 @@ translation", sub-bullet "Gloss pairs (German)":
 
 Any other pair fails with ``file:line`` and the offending text, including a
 keyword without an allowed German form (``RECOMMENDED``, ``OPTIONAL``,
-``SHALL``) and an uppercase word run that only ends in an allowed modal
+``SHALL``, and the non-keyword ``[NOT]``) and an uppercase word run that only ends in an allowed modal
 (``API MUSS [MUST]``: rephrase so the modal stands alone). Code spans and
 fences are exempt because the convention bullet itself quotes the forbidden
-forms in backticks. A fence still open at the end of a file is a failure,
+forms in backticks. A positive gloss (``MUSS [MUST]``, ``KANN [MAY]``,
+``SOLLTE [SHOULD]``) followed in the same sentence (up to ``.``, ``;`` or
+``:``) by a bold ``**NICHT`` also fails: the negation was split off, so the
+German forbids what the gloss permits or requires -- the shape the
+review of #841 found twice after a token swap. A fence still open at the end of a file is a failure,
 because it would hide every gloss after it.
 
-Not covered: unglossed bold keywords (``**MUSS**`` without a bracket) and an
-English keyword glossed by itself (``**MUST** [MUST]``), whose bold markers
-sit between word and bracket -- tracked separately; glosses split across a
+Not covered, tracked in #844: unglossed bold keywords (``**MUSS**`` without
+a bracket), an English keyword glossed by itself (``**MUST** [MUST]``) or by
+its German form (``**MUST** [MUSS]``), and the non-RFC ``[MAY NOT]`` that a
+canonical itself uses; also glosses split across a
 line break; lowercase modals; Setext headings or HTML blocks (checked like
 prose).
 """
@@ -56,7 +61,7 @@ CONFIG = ROOT / "spec" / ".spec-config.yml"
 
 GLOSS = re.compile(
     r"\b([A-ZÄÖÜ]+(?: [A-ZÄÖÜ]+)*) "
-    r"\[(MUST NOT|MUST|SHOULD NOT|SHOULD|MAY|REQUIRED|RECOMMENDED|OPTIONAL|SHALL NOT|SHALL)\]"
+    r"\[(MUST NOT|MUST|SHOULD NOT|SHOULD|MAY|REQUIRED|RECOMMENDED|OPTIONAL|SHALL NOT|SHALL|NOT)\]"
 )
 ALLOWED: dict[str, frozenset[str]] = {
     "MUST": frozenset({"MUSS", "MÜSSEN"}),
@@ -67,6 +72,11 @@ ALLOWED: dict[str, frozenset[str]] = {
     "REQUIRED": frozenset({"ERFORDERLICH"}),
 }
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+# A positive gloss whose negation was split off into a later bold NICHT in the same sentence:
+# the German says "must/may not" while the gloss says MUST/MAY.
+SPLIT_NEGATION = re.compile(
+    r"\b(?:MUSS|MÜSSEN|KANN|KÖNNEN|SOLLTE|SOLLTEN) \[(?:MUST|MAY|SHOULD)\]\*\*[^.;:\n]*?\*\*NICHT\b"
+)
 CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
 
 
@@ -118,6 +128,8 @@ def gloss_problems(text: str, name: str) -> list[str]:
                 german, keyword = gloss.group(1), gloss.group(2)
                 if german not in ALLOWED.get(keyword, frozenset()):
                     problems.append(f"{name}:{number}: {gloss.group(0)!r}")
+            for split in SPLIT_NEGATION.finditer(_blank_code_spans(line)):
+                problems.append(f"{name}:{number}: {split.group(0)!r} (negation split from its modal)")
         elif (match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence)
               and not match.group(2).strip()):
             fence = None
@@ -156,6 +168,9 @@ FORBIDDEN = [
     "Der Agent **SOLLTE [MUST]** lesen.",
     "Der Agent **KANN [RECOMMENDED]** lesen.",
     "Die API MUSS [MUST] antworten.",
+    "Zurückspringen ist erlaubt, **NICHT [NOT]** still.",
+    "Sie **KANN [MAY]** es **NICHT** kombinieren.",
+    "Sie **MUSS [MUST]** aber **NICHT** schreiben.",
 ]
 
 
@@ -220,3 +235,10 @@ def test_malformed_config_fails_closed(tmp_path):
     with pytest.raises(ValueError, match="spec_root must be a non-empty string"):
         load_spec_root(bad)
     assert load_spec_root(tmp_path / "absent.yml") == "spec"
+
+
+def test_split_negation_is_refused_but_a_later_sentence_is_not():
+    assert gloss_problems("Sie **KANN [MAY]** lesen. **NICHT** gemeint ist X.\n", "f.md") == []
+    assert gloss_problems("Sie **MUSS [MUST]** lesen; **NICHT** gemeint ist X.\n", "f.md") == []
+    problems = gloss_problems("Sie **KANN [MAY]** es **NICHT** tun.\n", "f.md")
+    assert problems == ["f.md:1: 'KANN [MAY]** es **NICHT' (negation split from its modal)"]
