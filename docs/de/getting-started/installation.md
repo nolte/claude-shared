@@ -8,12 +8,12 @@ last_updated: 2026-05-19
 
 # Installation
 
-`claude-shared` ist als einzelnes Claude-Code-Plugin namens **`nolte-shared`** gepackt. Layout:
+`claude-shared` liefert sechs Claude-Code-Plugins aus einem Marketplace aus: `nolte-shared`, `nolte-engineering`, `nolte-planning`, `nolte-claude-dev`, `nolte-media`, `nolte-linux`. Jedes adoptierende Repository installiert **`nolte-shared`**; die anderen kommen darauf. Layout:
 
-- Plugin-Manifest: `.claude-plugin/plugin.json`
+- Plugin-Manifeste: `.claude-plugin/plugin.json` (`nolte-shared`) und `plugins/<plugin>/.claude-plugin/plugin.json`
 - Marketplace-Beschreibung: `.claude-plugin/marketplace.json`
-- Skills: `skills/<name>/`
-- Agents: `agents/<name>.md`
+- Skills: `skills/<name>/` (`nolte-shared`) oder `plugins/<plugin>/skills/<name>/`
+- Agents: `agents/<name>.md` (`nolte-shared`) oder `plugins/<plugin>/agents/<name>.md`
 
 ## Voraussetzungen
 

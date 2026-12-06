@@ -14,7 +14,7 @@ Common failure modes a contributor or operator hits while working on
 
 ## Skills don't appear after editing them
 
-- **Symptom**: a new or changed `/nolte-shared:<skill>` doesn't show up in the
+- **Symptom**: a new or changed `/<plugin>:<skill>` doesn't show up in the
   session.
 - **Cause**: the plugin was loaded before the change, and the session still holds
   the old definition.

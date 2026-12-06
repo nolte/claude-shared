@@ -33,7 +33,7 @@ Delta.
 - **Primary checkout (Hauptordner)**: die reine Integrations-Arbeitskopie unter
   `~/repos/github/claude-shared/`, die auf `develop` bleiben MUSS.
 - **Skill**: ein wiederverwendbarer Slash-Command, definiert in
-  `skills/<name>/SKILL.md`, aufrufbar als `/nolte-shared:<skill>`.
+  `skills/<name>/SKILL.md` eines Plugins, aufrufbar als `/<plugin>:<skill>`.
 - **Spec**: eine zweisprachige Spezifikation unter
   `spec/<area>/<topic>/<lang>.md`, mit einer EN-kanonischen Quelle und einer
   synchron gehaltenen DE-Übersetzung.

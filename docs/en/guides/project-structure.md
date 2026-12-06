@@ -68,7 +68,7 @@ Three language conventions apply across the repository:
 
 ## Plugin namespace
 
-The plugin is called `nolte-shared` (see `.claude-plugin/plugin.json`). Skills are invocable as `/nolte-shared:<skill>`. The plugin name stays stable—it's part of every invocation and every document.
+Each plugin's name comes from its `.claude-plugin/plugin.json`: `nolte-shared` at the repository root, and `nolte-engineering`, `nolte-planning`, `nolte-claude-dev`, `nolte-media`, `nolte-linux` under `plugins/`. Skills are invocable as `/<plugin>:<skill>`. Plugin names stay stable—they're part of every invocation and every document.
 
 ## Tech stack
 

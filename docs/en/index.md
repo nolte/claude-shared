@@ -36,10 +36,10 @@ flowchart LR
 | Aspect | Details |
 |--------|---------|
 | **Repository** | [`nolte/claude-shared`](https://github.com/nolte/claude-shared) |
-| **Plugin name** | `nolte-shared` |
-| **Slash namespace** | `/nolte-shared:<skill>` |
-| **Skills source** | `skills/<name>/` |
-| **Agents source** | `agents/<name>.md` |
+| **Plugins** | `nolte-shared`, `nolte-engineering`, `nolte-planning`, `nolte-claude-dev`, `nolte-media`, `nolte-linux` |
+| **Slash namespace** | `/<plugin>:<skill>` |
+| **Skills source** | `skills/<name>/` (`nolte-shared`), `plugins/<plugin>/skills/<name>/` |
+| **Agents source** | `agents/<name>.md` (`nolte-shared`), `plugins/<plugin>/agents/<name>.md` |
 | **Specifications** | `spec/claude/<topic>/<lang>.md` |
 | **Status** | Actively developed; interfaces may change |
 

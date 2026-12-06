@@ -13,14 +13,15 @@ Neueinsteiger, die sich im Code zurechtfinden müssen.
 
 ## Kontext: was drinnen, was draußen ist
 
-`claude-shared` ist ein einzelnes Claude-Code-Plugin (`nolte-shared`) plus das
-Tooling, das es erstellt, validiert und veröffentlicht. Es ist ein
+`claude-shared` ist ein Monorepo aus sechs Claude-Code-Plugins (`nolte-shared`
+plus fünf, die nach Distributionsvertrag abgespalten sind) und dem Tooling,
+das sie erstellt, validiert und veröffentlicht. Es ist ein
 Dokumentations- und Automatisierungsprojekt — es gibt keinen Laufzeitdienst.
 
-- **Drinnen**: die Skills, Agents und Specs des Plugins; die MkDocs-Site; die
+- **Drinnen**: die Skills und Agents der Plugins sowie die Specs; die MkDocs-Site; die
   Taskfile-gesteuerte Automatisierung; die Planungssuite unter `project/`.
 - **Draußen**: Claude Code selbst (das Plugin baut darauf auf, besitzt es aber
-  nicht), die Downstream-Projekte, die das Plugin installieren, und die
+  nicht), die Downstream-Projekte, die die Plugins installieren, und die
   Schwester-Portfolio-Repos (`nolte/gh-plumbing`, `nolte/vale-style`,
   `nolte/taskfiles`), die dieses Repo als Abhängigkeiten konsumiert.
 
