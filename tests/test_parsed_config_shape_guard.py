@@ -144,13 +144,15 @@ ALLOWLIST: dict[Key, tuple[int, str]] = {
         1,
         "returned to _validate, which hands it to _check; _check reads keys only behind "
         "isinstance(doc, dict) (schema_version lookup, conditional) and otherwise passes "
-        "it to iter_errors, so an array gives `invalid`, rc 1, no traceback",
+        "it to iter_errors, so an array is judged by the schema (`invalid`, rc 1, under "
+        "the bundled object schemas), never a traceback",
     ),
     ("plugins/nolte-linux/skills/linux-image-audit/scripts/validate_declaration.py", "_validate", "doc"): (
         1,
         "the YAML twin of _load_json: passed to _check, which handles any shape "
         "(isinstance(doc, dict) before a key is read, otherwise iter_errors); a list or "
-        "an empty file gives `invalid`, rc 1, no traceback",
+        "an empty file is judged by the schema (`invalid`, rc 1, under the bundled "
+        "object schemas), never a traceback",
     ),
     ("plugins/nolte-linux/skills/linux-image-audit/scripts/validate_declaration.py", "_check", "schema"): (
         1,

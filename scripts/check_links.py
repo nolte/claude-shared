@@ -40,7 +40,8 @@ Configuration (all optional) lives in `.linkcheck.toml` at the repo root:
   max_redirects = 5
   fail_on      = "critical"  # critical | warning | info
 A value of the wrong type (a string for a list, a bool or string for a
-number, an unknown fail_on level) is a config error: exit 2, naming the key.
+number, an unknown fail_on level) or a number out of range (negative, not
+finite, concurrency below 1) is a config error: exit 2, naming the key.
 """
 from __future__ import annotations
 
@@ -48,6 +49,7 @@ import argparse
 import concurrent.futures
 import fnmatch
 import json
+import math
 import re
 import socket
 import ssl
@@ -174,13 +176,21 @@ def _config_strings(data: dict, key: str, default: list[str]) -> list[str]:
     return value
 
 
-def _config_number(data: dict, key: str, default: float, integer: bool) -> float:
-    """A numeric value of .linkcheck.toml (a bool is no number here); else a ValueError."""
+def _config_number(data: dict, key: str, default: float, integer: bool,
+                   minimum: int = 0) -> float:
+    """A finite number >= minimum from .linkcheck.toml (a bool is no number here).
+
+    Anything else is a ValueError naming the key: a negative retry count or zero
+    workers would otherwise end in a traceback once the probes start.
+    """
     value = data.get(key, default)
     allowed = (int,) if integer else (int, float)
     if isinstance(value, bool) or not isinstance(value, allowed):
         kind = "an integer" if integer else "a number"
         raise ValueError(f".linkcheck.toml: `{key}` must be {kind}, got {value!r}")
+    if not math.isfinite(value) or value < minimum:
+        raise ValueError(f".linkcheck.toml: `{key}` must be a finite number "
+                         f">= {minimum}, got {value!r}")
     return value
 
 
@@ -199,7 +209,8 @@ def load_config(repo: Path) -> Config:
     cfg.soft_403 = set(DEFAULT_SOFT_403) | set(_config_strings(data, "soft_403", []))
     cfg.timeout = float(_config_number(data, "timeout", cfg.timeout, integer=False))
     cfg.retries = int(_config_number(data, "retries", cfg.retries, integer=True))
-    cfg.concurrency = int(_config_number(data, "concurrency", cfg.concurrency, integer=True))
+    cfg.concurrency = int(_config_number(data, "concurrency", cfg.concurrency, integer=True,
+                                         minimum=1))
     cfg.max_redirects = int(_config_number(data, "max_redirects", cfg.max_redirects,
                                            integer=True))
     cfg.per_host_delay = float(_config_number(data, "per_host_delay", cfg.per_host_delay,
