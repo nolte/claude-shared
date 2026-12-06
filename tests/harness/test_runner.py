@@ -66,9 +66,21 @@ def test_parse_json_result_bad_json():
         runner.parse_json_result("not json")
 
 
+@pytest.mark.parametrize("stdout", ["null", '"result"', "[1]", "5"])
+def test_parse_json_result_non_object_json(stdout):
+    # Valid JSON whose top level isn't an object names the shape, not a TypeError.
+    with pytest.raises(ValueError, match="not a JSON object"):
+        runner.parse_json_result(stdout)
+
+
 def test_parse_cost():
     assert runner.parse_cost('{"result": "x", "total_cost_usd": 0.42}') == 0.42
     assert runner.parse_cost("garbage") is None
+
+
+@pytest.mark.parametrize("stdout", ["null", "[1]", '"total_cost_usd"', "5"])
+def test_parse_cost_non_object_json_is_unknown(stdout):
+    assert runner.parse_cost(stdout) is None
 
 
 def test_run_headless_is_gated(monkeypatch):

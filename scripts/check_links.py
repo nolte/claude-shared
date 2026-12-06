@@ -39,6 +39,9 @@ Configuration (all optional) lives in `.linkcheck.toml` at the repo root:
   concurrency  = 8         # global parallel probes
   max_redirects = 5
   fail_on      = "critical"  # critical | warning | info
+A value of the wrong type (a string for a list, a bool or string for a
+number, an unknown fail_on level) or a number out of range (negative, not
+finite, a zero timeout, concurrency below 1) is a config error: exit 2, naming the key.
 """
 from __future__ import annotations
 
@@ -46,6 +49,7 @@ import argparse
 import concurrent.futures
 import fnmatch
 import json
+import math
 import re
 import socket
 import ssl
@@ -160,7 +164,38 @@ class Config:
 # --------------------------------------------------------------------------- #
 # Configuration
 # --------------------------------------------------------------------------- #
+FAIL_ON_VALUES = ("critical", "warning", "info")
+
+
+def _config_strings(data: dict, key: str, default: list[str]) -> list[str]:
+    """A list-of-strings value of .linkcheck.toml; a wrong type is a ValueError naming it."""
+    value = data.get(key, default)
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise ValueError(f".linkcheck.toml: `{key}` must be a list of strings, "
+                         f"got {value!r}")
+    return value
+
+
+def _config_number(data: dict, key: str, default: float, integer: bool,
+                   minimum: int = 0) -> float:
+    """A finite number >= minimum from .linkcheck.toml (a bool is no number here).
+
+    Anything else is a ValueError naming the key: a negative retry count or zero
+    workers would otherwise end in a traceback once the probes start.
+    """
+    value = data.get(key, default)
+    allowed = (int,) if integer else (int, float)
+    if isinstance(value, bool) or not isinstance(value, allowed):
+        kind = "an integer" if integer else "a number"
+        raise ValueError(f".linkcheck.toml: `{key}` must be {kind}, got {value!r}")
+    if not math.isfinite(value) or value < minimum:
+        raise ValueError(f".linkcheck.toml: `{key}` must be a finite number "
+                         f">= {minimum}, got {value!r}")
+    return value
+
+
 def load_config(repo: Path) -> Config:
+    """Read the optional .linkcheck.toml; a wrongly typed value raises ValueError (exit 2)."""
     cfg = Config()
     path = repo / ".linkcheck.toml"
     if not path.exists():
@@ -170,17 +205,26 @@ def load_config(repo: Path) -> Config:
                            "(needs Python 3.11+)")
     with path.open("rb") as fh:
         data = tomllib.load(fh)
-    cfg.ignore = list(data.get("ignore", []))
-    cfg.soft_403 = set(DEFAULT_SOFT_403) | set(data.get("soft_403", []))
-    cfg.timeout = float(data.get("timeout", cfg.timeout))
-    cfg.retries = int(data.get("retries", cfg.retries))
-    cfg.concurrency = int(data.get("concurrency", cfg.concurrency))
-    cfg.max_redirects = int(data.get("max_redirects", cfg.max_redirects))
-    cfg.per_host_delay = float(data.get("per_host_delay", cfg.per_host_delay))
-    cfg.fail_on = str(data.get("fail_on", cfg.fail_on)).lower()
-    cfg.cache_ttl = float(data.get("cache_ttl", cfg.cache_ttl))
-    cfg.hand_maintained_trees = tuple(
-        data.get("hand_maintained_trees", cfg.hand_maintained_trees))
+    cfg.ignore = list(_config_strings(data, "ignore", []))
+    cfg.soft_403 = set(DEFAULT_SOFT_403) | set(_config_strings(data, "soft_403", []))
+    cfg.timeout = float(_config_number(data, "timeout", cfg.timeout, integer=False))
+    if cfg.timeout == 0:  # a zero socket timeout is non-blocking: every probe "transient"
+        raise ValueError(".linkcheck.toml: `timeout` must be greater than 0, got 0")
+    cfg.retries = int(_config_number(data, "retries", cfg.retries, integer=True))
+    cfg.concurrency = int(_config_number(data, "concurrency", cfg.concurrency, integer=True,
+                                         minimum=1))
+    cfg.max_redirects = int(_config_number(data, "max_redirects", cfg.max_redirects,
+                                           integer=True))
+    cfg.per_host_delay = float(_config_number(data, "per_host_delay", cfg.per_host_delay,
+                                              integer=False))
+    fail_on = data.get("fail_on", cfg.fail_on)
+    if not isinstance(fail_on, str) or fail_on.lower() not in FAIL_ON_VALUES:
+        raise ValueError(f".linkcheck.toml: `fail_on` must be one of "
+                         f"{', '.join(FAIL_ON_VALUES)}, got {fail_on!r}")
+    cfg.fail_on = fail_on.lower()
+    cfg.cache_ttl = float(_config_number(data, "cache_ttl", cfg.cache_ttl, integer=False))
+    cfg.hand_maintained_trees = tuple(_config_strings(
+        data, "hand_maintained_trees", list(cfg.hand_maintained_trees)))
     return cfg
 
 

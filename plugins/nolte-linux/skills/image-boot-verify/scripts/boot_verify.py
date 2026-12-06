@@ -603,6 +603,8 @@ def qmp(socket_path: str | None, command: str, timeout: float = 5.0) -> bool:
                 stream.flush()
                 while True:
                     reply = json.loads(stream.readline() or b"{}")
+                    if not isinstance(reply, dict):
+                        return False  # no QMP message: neither an event nor an acknowledgement
                     if "event" not in reply:
                         break
                 if "return" not in reply:
