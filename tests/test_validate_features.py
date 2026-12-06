@@ -1,8 +1,12 @@
-"""Tests for scripts/validate_features.py: input that isn't UTF-8 (#819).
+"""Tests for scripts/validate_features.py: input that isn't UTF-8 (#819), non-ASCII renames (#828).
 
 A feature file, or git output the slug-rename gate reads, that isn't valid UTF-8
 is a `feature.unreadable` Critical finding naming the file or the git command,
 never a traceback; the other features and renames are still checked.
+
+A staged rename of a feature whose old path is non-ASCII is still gated: git
+must not C-quote the path (default `core.quotePath=true`), or the old content
+resolves to nothing and the gate passes silently (#828).
 """
 
 from __future__ import annotations
@@ -100,4 +104,32 @@ def test_staged_rename_list_that_is_not_utf8_names_the_git_command(repo):
 
     assert [(f.target, f.rule) for f in findings] == [("project/features/", "feature.unreadable")]
     assert findings[0].message.startswith(
-        "`git diff --cached --name-status -M -- project/features/` output is not valid UTF-8")
+        "`git diff -z --cached --name-status -M -- project/features/` output is not valid UTF-8")
+
+
+def _rename_non_ascii_feature(repo: pathlib.Path, status: str) -> list:
+    """Commit `fäature.md` with `status`, stage `git mv` to an ASCII slug, run the gate.
+
+    The repo pins git's default `core.quotePath=true` (so a global `false`
+    can't hide the defect), under which a line-oriented `--name-status` read
+    gets the path back C-quoted.
+    """
+    git(repo, "init", "-q")
+    git(repo, "config", "core.quotePath", "true")
+    features = repo / "project" / "features"
+    (features / "fäature.md").write_bytes(feature(1).replace(b"status: ready", f"status: {status}".encode()))
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "--no-verify", "-m", "seed")
+    git(repo, "mv", "project/features/fäature.md", "project/features/renamed.md")
+    return vf.check_slug_rename_gate()
+
+
+def test_post_draft_rename_of_a_non_ascii_slug_is_gated(repo):
+    findings = _rename_non_ascii_feature(repo, "ready")
+
+    assert [(f.target, f.rule) for f in findings] == [("project/features/renamed.md", "feature.slug-rename-gate")]
+    assert "renamed from `fäature` to `renamed` while status is `ready`" in findings[0].message
+
+
+def test_draft_rename_of_a_non_ascii_slug_is_not_gated(repo):
+    assert _rename_non_ascii_feature(repo, "draft") == []

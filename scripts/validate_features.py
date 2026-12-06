@@ -336,6 +336,26 @@ def _git(*args: str) -> str:
         return ""
 
 
+def _name_status_records(out: str) -> list[tuple[str, list[str]]]:
+    """Split `git diff -z --name-status` output into (status, paths) records.
+
+    With `-z` git prints every field NUL-terminated and never C-quotes a path,
+    so a non-ASCII name comes back verbatim instead of as `"f\\303\\244..."`
+    under the default `core.quotePath=true` (#828). A record is the status
+    field followed by one path, or by two (source, destination) for the
+    rename (`R<score>`) and copy (`C<score>`) statuses.
+    """
+    fields = out.split("\0")
+    records: list[tuple[str, list[str]]] = []
+    i = 0
+    while i < len(fields) and fields[i]:
+        status = fields[i]
+        n_paths = 2 if status[:1] in ("R", "C") else 1
+        records.append((status, fields[i + 1:i + 1 + n_paths]))
+        i += 1 + n_paths
+    return records
+
+
 def check_slug_rename_gate() -> list[Finding]:
     """Flag a staged rename of a feature whose old file was past `draft`.
 
@@ -347,16 +367,13 @@ def check_slug_rename_gate() -> list[Finding]:
     """
     findings: list[Finding] = []
     try:
-        out = _git("diff", "--cached", "--name-status", "-M", "--", "project/features/")
+        out = _git("diff", "-z", "--cached", "--name-status", "-M", "--", "project/features/")
     except UndecodableGitOutput as exc:
         return [Finding("Critical", "project/features/", "feature.unreadable", str(exc))]
-    for line in out.splitlines():
-        parts = line.split("\t")
-        if not parts or not parts[0].startswith("R"):
+    for status_field, paths in _name_status_records(out):
+        if not status_field.startswith("R") or len(paths) < 2:
             continue
-        if len(parts) < 3:
-            continue
-        old_path, new_path = parts[1], parts[2]
+        old_path, new_path = paths[0], paths[1]
         try:
             old_content = _git("show", f":{old_path}") or _git("show", f"HEAD:{old_path}")
         except UndecodableGitOutput as exc:
