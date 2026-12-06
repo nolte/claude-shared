@@ -10,10 +10,11 @@ Predicate: in every Markdown file under `skills/`, `agents/`, `spec/` and
 `plugins/*/{skills,agents}/`, every skill form names a skill that resolves, unless the
 allowlist accepts it. The skill forms (spec/claude/skill-management/ §"Naming a skill in
 prose") are "`<name>` skill" after any word, "Skill `<name>`", "`<name>`-Skill",
-`Skill("<name>")` and `Skill(skill="<name>")`, each with an optional leading `/` and also
-when the reference wraps across a single line break; a blank line or a code-fence line
-ends the text a reference can span. The plural ("`x` skills", "`x`-Skills", which is also
-the German genitive) and compounds ("`x` skill-layer") name a family or a spec and are
+`Skill("<name>")` and `Skill(skill="<name>")`, plus the German genitive singular
+"des|eines|dieses|jenes `<name>`-Skills", each with an optional leading `/` and also when
+the reference wraps across a single line break; a blank line or a code-fence line ends
+the text a reference can span. The plural ("`x` skills", "`x`-Skills" without one of those
+four articles in front) and compounds ("`x` skill-layer") name a family or a spec and are
 not skill forms. A name resolves when:
 - it carries the prefix of one of this repository's plugins (`name` in
   `.claude-plugin/plugin.json` and `plugins/*/.claude-plugin/plugin.json`) and that plugin
@@ -42,13 +43,16 @@ ALLOWLIST_FILE = Path(__file__).resolve().parent / "data" / "unshipped-skill-ref
 # The name as written: an optional invocation slash, an optional plugin prefix, the name.
 NAME = r"/?((?:[a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*)"
 # `\s` spans the single line break a wrapped reference carries; the trailing lookahead
-# keeps the plural and compounds out.
+# keeps the plural and compounds out. "-Skills" is also the German genitive singular, which
+# only the article in front tells apart; `der` is left out because it is the genitive
+# plural as well.
 FORMS = (
     ("`<name>` skill", re.compile(r"`" + NAME + r"`\s+skill(?![\w-])")),
     ("Skill `<name>`", re.compile(r"\bSkill\s+`" + NAME + r"`")),
     ("`<name>`-Skill", re.compile(r"`" + NAME + r"`-Skill(?![\w-])")),
     ('Skill("<name>")', re.compile(r"""\bSkill\(\s*["']""" + NAME + r"""["']""")),
     ('Skill(skill="<name>")', re.compile(r"""\bSkill\(\s*skill\s*=\s*["']""" + NAME + r"""["']""")),
+    ("des `<name>`-Skills", re.compile(r"\b(?:[Dd]es|[Ee]ines|[Dd]ieses|[Jj]enes)\s+`" + NAME + r"`-Skills(?![\w-])")),
 )
 FENCE = re.compile(r"\s*(```|~~~)")
 # Indentation and blockquote markers in front of a continuation line.
@@ -244,11 +248,30 @@ def test_detector_ignores_plurals_and_compounds():
     text = (
         "It dispatches the `release-skill-layer` skills.\n"
         "Es dispatcht `release-skill-layer`-Skills.\n"
-        "Die Aufgabe des `release-skill-layer`-Skills.\n"
+        "Es dispatcht die `release-skill-layer`-Skills.\n"
+        "Die Aufgabe der `release-skill-layer`-Skills.\n"
+        "Die Aufgabe des `release-skill-layer`-Skills-Pakets.\n"
         "See the `spec` skill-management notes.\n"
         "Skills `release-skill-layer` and others.\n"
     )
     assert references(text) == []
+
+
+def test_detector_flags_the_german_genitive_singular():
+    # "-Skills" is the plural and the genitive singular alike; a singular genitive article
+    # in front decides it (#799: "Eigentum des `review`-Skills" named a removed skill).
+    text = (
+        "Eigentum des `no-such-skill`-Skills.\n"
+        "Die Ausgabe eines\n"
+        "`/other-missing`-Skills folgt.\n"
+        "Dieses `third-missing`-Skills wegen, jenes `fourth-missing`-Skills halber.\n"
+    )
+    assert unresolved(text, CATALOG, BUILTINS) == [
+        (1, "no-such-skill"),
+        (2, "other-missing"),
+        (4, "fourth-missing"),
+        (4, "third-missing"),
+    ]
 
 
 def test_detector_matches_a_reference_wrapped_across_a_line_break():
@@ -353,7 +376,7 @@ def test_every_delegation_reference_names_an_existing_skill():
 
     # `Skill("…")` and `Skill(skill="…")` have no corpus hit today; the detector tests alone
     # cover them.
-    for index in range(3):
+    for index in (0, 1, 2, 5):
         assert per_form[index], f"the {FORMS[index][0]!r} form no longer matches the corpus"
 
     found = Counter({key: len(lines) for key, lines in sites.items()})
