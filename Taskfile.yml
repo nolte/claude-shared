@@ -60,9 +60,10 @@ tasks:
 
   install:vale:
     desc: |
-      Install the Vale binary pinned in .vale-version, the same pin and script
-      (scripts/install_vale.sh) the CI workflows use: the release asset is
-      checked against the committed SHA-256 before it is unpacked (#768).
+      Install the Vale binary pinned in .vale-version through
+      scripts/install_vale.sh; CI reads the same pin through the gh-plumbing
+      setup-vale action. Either way the release asset is checked against the
+      committed SHA-256 before it is unpacked (#768, #801).
       Installs into $VALE_INSTALL_DIR, default ~/.local/bin; that directory has
       to come before any other Vale on PATH (an asdf shim, for example).
     cmds:

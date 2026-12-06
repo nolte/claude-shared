@@ -94,11 +94,10 @@ jobs:
           version: 3.52.0
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       # Version and SHA-256 come from .vale-version, the one pin that local
-      # setup reads too; the asset is verified before it is unpacked (#768).
+      # setup (`task install:vale`) reads too; the setup-vale action
+      # verifies the asset before it is unpacked and puts Vale on PATH (#768, #801).
       - name: Install Vale
-        run: |
-          scripts/install_vale.sh "$RUNNER_TEMP/vale"
-          echo "$RUNNER_TEMP/vale" >> "$GITHUB_PATH"
+        uses: nolte/gh-plumbing/actions/setup-vale@a4655795b1c9927947db97467d30d9e7c5868384 # v2.4.0
       - run: task --yes lint
         env:
           # The commit the change is measured against: the pull request's base,
@@ -129,11 +128,10 @@ jobs:
       # `task test` syncs the Vale styles and runs the real-Vale tests under
       # STRICT_SKIPS=1, so without the binary they'd fail the job (#751, #766).
       # Version and SHA-256 come from .vale-version, the one pin that local
-      # setup reads too; the asset is verified before it is unpacked (#768).
+      # setup (`task install:vale`) reads too; the setup-vale action
+      # verifies the asset before it is unpacked and puts Vale on PATH (#768, #801).
       - name: Install Vale
-        run: |
-          scripts/install_vale.sh "$RUNNER_TEMP/vale"
-          echo "$RUNNER_TEMP/vale" >> "$GITHUB_PATH"
+        uses: nolte/gh-plumbing/actions/setup-vale@a4655795b1c9927947db97467d30d9e7c5868384 # v2.4.0
       - run: task --yes test
 
   docs:

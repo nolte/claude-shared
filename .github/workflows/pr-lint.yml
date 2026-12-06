@@ -38,11 +38,10 @@ jobs:
       # GitHub-controlled but travels the same way; check_prose.py skips the
       # title check only for the exact logins on its dependency-bot allowlist.
       # Version and SHA-256 come from .vale-version, the pin ci.yml and local
-      # setup read too; the asset is verified before it is unpacked (#768).
+      # setup (`task install:vale`) read too; the setup-vale action verifies
+      # the asset before it is unpacked and puts Vale on PATH (#768, #801).
       - name: Install Vale
-        run: |
-          scripts/install_vale.sh "$RUNNER_TEMP/vale"
-          echo "$RUNNER_TEMP/vale" >> "$GITHUB_PATH"
+        uses: nolte/gh-plumbing/actions/setup-vale@a4655795b1c9927947db97467d30d9e7c5868384 # v2.4.0
       - name: Sync Vale styles
         run: vale sync
       # spec/project/prose-style/ §"Pull-request titles and release notes":
