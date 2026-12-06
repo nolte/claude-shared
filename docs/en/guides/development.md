@@ -17,10 +17,10 @@ This section is for contributors working on the `claude-shared` repository itsel
 
 Dogfooding means using the plugin inside this repository's own development workflow.
 
-When working on the repo, launch Claude Code with the plugin pointing at the repo root:
+When working on the repo, launch Claude Code with every in-repo plugin, one `--plugin-dir` each (`task plugin:reload` runs exactly this):
 
 ```bash
-claude --plugin-dir .
+claude --plugin-dir . --plugin-dir ./plugins/nolte-media --plugin-dir ./plugins/nolte-engineering --plugin-dir ./plugins/nolte-claude-dev --plugin-dir ./plugins/nolte-planning --plugin-dir ./plugins/nolte-linux
 ```
 
 `/reload-plugins` picks up changes during a session.

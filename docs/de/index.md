@@ -18,12 +18,12 @@ last_updated: 2026-06-06
 
 **Auslieferungsweg: vom Quell-Repository zu den konsumierenden Projekten**
 
-Wie gelangt das `nolte-shared`-Plugin aus diesem Repository in die Projekte, die es nutzen?
+Wie gelangen die Plugins aus diesem Repository in die Projekte, die sie nutzen?
 
-<!-- diagram-source: user-described — claude-shared als nolte-shared-Plugin verpackt, das Skills/Agents/Specs an konsumierende Projekte ausliefert -->
+<!-- diagram-source: user-described — claude-shared als sechs Plugins verpackt, das Skills/Agents/Specs an konsumierende Projekte ausliefert -->
 ```mermaid
 flowchart LR
-    CS["claude-shared\nsource repo"] -->|"bundled as"| PL["nolte-shared\nplugin"]
+    CS["claude-shared\nsource repo"] -->|"bundled as"| PL["six plugins\nnolte-shared + 5"]
     PL -->|"delivers"| S["Skills\nslash commands"]
     PL -->|"delivers"| A["Agents\nsubagent_type"]
     PL -->|"references"| SP["Specs\nconventions"]

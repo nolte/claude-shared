@@ -15,10 +15,10 @@ Diese Sektion richtet sich an Mitwirkende, die am `claude-shared`-Repository sel
 
 ## Dogfooding
 
-Beim Arbeiten am Repository startest du Claude Code mit dem Plugin auf dem Repo-Root:
+Beim Arbeiten am Repository startest du Claude Code mit jedem Plugin des Repositorys, je ein `--plugin-dir` (genau das führt `task plugin:reload` aus):
 
 ```bash
-claude --plugin-dir .
+claude --plugin-dir . --plugin-dir ./plugins/nolte-media --plugin-dir ./plugins/nolte-engineering --plugin-dir ./plugins/nolte-claude-dev --plugin-dir ./plugins/nolte-planning --plugin-dir ./plugins/nolte-linux
 ```
 
 `/reload-plugins` übernimmt Änderungen während der Session.

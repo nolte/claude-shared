@@ -18,12 +18,12 @@ last_updated: 2026-06-06
 
 **Distribution path: from source repo to consumer projects**
 
-How does the `nolte-shared` plugin get from this repository into the projects that use it?
+How do the plugins get from this repository into the projects that use them?
 
-<!-- diagram-source: user-described — claude-shared source repo packaged as the nolte-shared plugin, delivering skills/agents/specs to downstream consumer projects -->
+<!-- diagram-source: user-described — claude-shared source repo packaged as six plugins, delivering skills/agents/specs to downstream consumer projects -->
 ```mermaid
 flowchart LR
-    CS["claude-shared\nsource repo"] -->|"bundled as"| PL["nolte-shared\nplugin"]
+    CS["claude-shared\nsource repo"] -->|"bundled as"| PL["six plugins\nnolte-shared + 5"]
     PL -->|"delivers"| S["Skills\nslash commands"]
     PL -->|"delivers"| A["Agents\nsubagent_type"]
     PL -->|"references"| SP["Specs\nconventions"]

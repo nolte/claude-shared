@@ -20,17 +20,17 @@ project—there is no runtime service.
 
 - **Inside**: the plugins' skills and agents, and the specs; the MkDocs site; the
   Taskfile-driven automation; the planning suite under `project/`.
-- **Outside**: Claude Code itself (the plugin builds on it but doesn't own it),
+- **Outside**: Claude Code itself (the plugins build on it but don't own it),
   the downstream projects that install the plugins, and the sibling portfolio
   repos (`nolte/gh-plumbing`, `nolte/vale-style`, `nolte/taskfiles`) that this
   repo consumes as dependencies.
 
 ## Building blocks
 
-- **Skills** (`skills/<name>/SKILL.md`): reusable slash commands. Each folder is
+- **Skills** (`skills/<name>/SKILL.md` in each plugin root: the repository root for `nolte-shared`, `plugins/<plugin>/` for the others): reusable slash commands. Each folder is
   one skill; distribution is via the plugin marketplace, never by copying into a
   consumer's `.claude/skills/`.
-- **Agents** (`agents/<name>.md`): focused sub-agents with a tool allow-list and
+- **Agents** (`agents/<name>.md` in each plugin root): focused sub-agents with a tool allow-list and
   a system prompt.
 - **Specs** (`spec/`): the EN-canonical, DE-translated conventions that govern
   how skills, agents, docs, and the project itself are authored.

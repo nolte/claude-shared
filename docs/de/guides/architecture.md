@@ -20,17 +20,17 @@ Dokumentations- und Automatisierungsprojekt — es gibt keinen Laufzeitdienst.
 
 - **Drinnen**: die Skills und Agents der Plugins sowie die Specs; die MkDocs-Site; die
   Taskfile-gesteuerte Automatisierung; die Planungssuite unter `project/`.
-- **Draußen**: Claude Code selbst (das Plugin baut darauf auf, besitzt es aber
+- **Draußen**: Claude Code selbst (die Plugins bauen darauf auf, besitzen es aber
   nicht), die Downstream-Projekte, die die Plugins installieren, und die
   Schwester-Portfolio-Repos (`nolte/gh-plumbing`, `nolte/vale-style`,
   `nolte/taskfiles`), die dieses Repo als Abhängigkeiten konsumiert.
 
 ## Bausteine
 
-- **Skills** (`skills/<name>/SKILL.md`): wiederverwendbare Slash-Commands. Jeder
+- **Skills** (`skills/<name>/SKILL.md` in jeder Plugin-Wurzel: Repository-Wurzel für `nolte-shared`, `plugins/<plugin>/` für die anderen): wiederverwendbare Slash-Commands. Jeder
   Ordner ist ein Skill; die Auslieferung erfolgt über den Plugin-Marketplace,
   niemals durch Kopieren in das `.claude/skills/` eines Consumers.
-- **Agents** (`agents/<name>.md`): fokussierte Sub-Agents mit einer
+- **Agents** (`agents/<name>.md` in jeder Plugin-Wurzel): fokussierte Sub-Agents mit einer
   Tool-Allow-List und einem System-Prompt.
 - **Specs** (`spec/`): die EN-kanonischen, DE-übersetzten Konventionen, die
   regeln, wie Skills, Agents, Docs und das Projekt selbst erstellt werden.

@@ -8,7 +8,7 @@ last_updated: 2026-05-19
 
 # Installation
 
-`claude-shared` liefert sechs Claude-Code-Plugins aus einem Marketplace aus: `nolte-shared`, `nolte-engineering`, `nolte-planning`, `nolte-claude-dev`, `nolte-media`, `nolte-linux`. Jedes adoptierende Repository installiert **`nolte-shared`**; die anderen kommen darauf. Layout:
+`claude-shared` liefert sechs Claude-Code-Plugins aus einem Marketplace aus: `nolte-shared`, `nolte-engineering`, `nolte-planning`, `nolte-claude-dev`, `nolte-media`, `nolte-linux`. Jedes adoptierende Repository installiert **`nolte-shared`**; die anderen werden bei Bedarf zusätzlich installiert. Layout:
 
 - Plugin-Manifeste: `.claude-plugin/plugin.json` (`nolte-shared`) und `plugins/<plugin>/.claude-plugin/plugin.json`
 - Marketplace-Beschreibung: `.claude-plugin/marketplace.json`
@@ -22,20 +22,22 @@ last_updated: 2026-05-19
 
 ## In einem nachgelagerten Projekt laden
 
-Repository als Marketplace hinzufügen und Plugin installieren:
+Repository als Marketplace hinzufügen und die benötigten Plugins installieren:
 
 ```bash
 /plugin marketplace add nolte/claude-shared
 /plugin install nolte-shared@nolte-shared
+/plugin install nolte-engineering@nolte-shared   # code repos
+/plugin install nolte-claude-dev@nolte-shared     # optional: authoring skills or agents
 ```
 
-Für lokales Testen ohne Marketplace-Flow lädst du das Plugin direkt aus einem lokalen Pfad:
+Für lokales Testen ohne Marketplace-Flow lädst du die Plugins direkt aus einem lokalen Klon, mit einem `--plugin-dir` je Plugin:
 
 ```bash
-claude --plugin-dir /path/to/claude-shared
+claude --plugin-dir /path/to/claude-shared --plugin-dir /path/to/claude-shared/plugins/nolte-media --plugin-dir /path/to/claude-shared/plugins/nolte-engineering --plugin-dir /path/to/claude-shared/plugins/nolte-claude-dev --plugin-dir /path/to/claude-shared/plugins/nolte-planning --plugin-dir /path/to/claude-shared/plugins/nolte-linux
 ```
 
-Skills aus diesem Plugin sind per Namespace aufrufbar:
+Skills sind über den Namespace ihres Plugins aufrufbar:
 
 ```
 /nolte-shared:spec
@@ -51,10 +53,10 @@ Skills aus diesem Plugin sind per Namespace aufrufbar:
 
 ## Am Plugin selbst arbeiten (Dogfooding)
 
-Beim Entwickeln im `claude-shared`-Repository startest du Claude Code direkt auf dem Repo-Root. Claude Code findet die Skills dann automatisch, ohne Datei-Duplikate:
+Beim Entwickeln im `claude-shared`-Repository übergibst du jedes Plugin des Repositorys mit eigenem `--plugin-dir` (genau das führt `task plugin:reload` aus). Claude Code findet die Skills dann automatisch, ohne Datei-Duplikate:
 
 ```bash
-claude --plugin-dir .
+claude --plugin-dir . --plugin-dir ./plugins/nolte-media --plugin-dir ./plugins/nolte-engineering --plugin-dir ./plugins/nolte-claude-dev --plugin-dir ./plugins/nolte-planning --plugin-dir ./plugins/nolte-linux
 ```
 
 Änderungen während einer Session übernimmst du mit:
