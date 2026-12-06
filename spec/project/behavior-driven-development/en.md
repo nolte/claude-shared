@@ -94,7 +94,7 @@ Readers: spec authors writing the sibling test specs; skill and agent authors bu
   4. **MUST** tag each resulting scenario with its source **TC-ID** (for example `@TC-042`) so the requirement-to-scenario link is machine-checkable and bidirectional; the tag is a **hard review gate**, so a scenario without a resolvable TC-ID tag **MUST fail review** rather than merely be flagged. An exploratory scenario that precedes a formal test case first mints its TC-ID in case determination (`spec/project/test-cycle-case-determination/`), so it isn't an exception to the gate—it's traceable by the time it lands.
   5. **SHOULD** lift preconditions shared by every scenario in a feature into a **Background**, and **SHOULD** carry the case's tier hint so the scenario lands at the tier the case chose [R1].
 - The derivation **MUST** preserve the **TC-ID → scenario** traceability so coverage of the test-case document is auditable, extending the traceability chain that `spec/project/test-cycle-case-determination/` [R1] and `spec/project/e2e-test-automation/` [R3] already require.
-- A test case that **MUST NOT** be normalized into a single declarative behavior (it's really several behaviors, or its expected outcome isn't observable) **MUST** be reported back rather than forced into a misshapen scenario; a case that resists the workflow isn't yet understood.
+- A test case that can't be normalized into a single declarative behavior (it's really several behaviors, or its expected outcome isn't observable) **MUST** be reported back rather than forced into a misshapen scenario; a case that resists the workflow isn't yet understood.
 
 ### BDD on end-to-end tests
 

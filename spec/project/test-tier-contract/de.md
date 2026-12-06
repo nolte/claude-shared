@@ -144,7 +144,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 ## Offene Fragen
 
-- Für ein Portfolio, das überwiegend aus einem einzelnen Claude-Code-Plugin und kleinen Services statt aus einem großen Microservice-Bestand besteht, wird die Contract-Stufe typischerweise **als begründet nicht-zutreffende Stufe ausgelassen** (gemäß der Stufen-Auslassungsregel des Fundaments), und sollte diese Spec das ausdrücklich sagen?
+- Für ein Portfolio, das überwiegend aus Claude-Code-Plugins und kleinen Services statt aus einem großen Microservice-Bestand besteht, wird die Contract-Stufe typischerweise **als begründet nicht-zutreffende Stufe ausgelassen** (gemäß der Stufen-Auslassungsregel des Fundaments), und sollte diese Spec das ausdrücklich sagen?
 - Sollte das Portfolio sich auf ein Contract-Framework und einen Broker standardisieren (damit `can-i-deploy`-Gates über Repos hinweg einheitlich sind), oder projektspezifisch bleiben mit nur der Broker-+-Gate-Anforderung?
 - Braucht die Entwickeln/Ausführen/Analysieren-Triade der Contract-Stufe eigene Agents, da sie zwei Repositories (Consumer und Provider) und einen Broker umspannt — oder ist sie besser als Cross-Repo-Workflow operationalisiert denn als Per-Repo-Skills?
 - Wo ein Provider einen externen (nicht-Portfolio-)Consumer bedient, wird die bi-directional-Ausprägung (OpenAPI veröffentlichen) zum Default, da der externe Consumer das Framework des Portfolios nicht ausführen kann?
