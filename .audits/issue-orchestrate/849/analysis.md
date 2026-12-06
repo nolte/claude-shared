@@ -86,5 +86,13 @@ P1 (single package).
 
 | Finding | Source | Outcome | Reproduction | Issue |
 |---|---|---|---|---|
+| `text=True` universal-newline translation turns a `\r` inside a `-z` name into `\n` (file_log names another file; protocol_freshness message) | diff review @ 9d9820b0 | fixed directly: Git.run()/_git() decode bytes, show() keeps the translation | rename `p/q\rx.yml` → file_log source `p/q\nx.yml`; 5 new `\r` tests fail on 9d9820b0 | — |
+| entry_at() → None for a name holding `\r`, so is_dirty() reads a loosened probe clean (fail-open, pre-existing) | diff review @ 9d9820b0 | fixed directly (same root cause) | `p/q\rx.yml` min 5→0, is_dirty False; test fails on 9d9820b0 | — |
+| Same `text=True` translation in `scripts/validate_features.py` `_git()` (#828's `-z` reader): a renamed post-draft feature `f\ra.md` passes the slug-rename gate (fail-open) | corpus grep after diff review | fixed directly (bytes decoded strictly) | probe: `fa.md` gated, `f\ra.md` → `[]`; new test fails on 9d9820b0 | — |
+| Status token carries the leading `\n` only on a commit's first record | specialist result | fixed directly (parser regex `\n?[A-Z][0-9]*`) | test_709_A1 file→directory | — |
+| Unused `import sys` in protocol_freshness.py | specialist result (ruff F401) | fixed directly | ruff | — |
 
 ## Dispatch log
+
+2026-12-06 P1 dispatched to nolte-engineering:fullstack-developer — -z reads + token parser, guard exemption dropped (2 allowlist entries); 2775 passed
+2026-12-06 diff review (general-purpose, read-only) @ 9d9820b0 — 1 minor in class (`\r`), 1 pre-existing same cause; both fixed by the orchestrator as small related findings

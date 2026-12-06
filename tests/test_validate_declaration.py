@@ -368,7 +368,7 @@ def test_symlinked_overlay_is_not_decidable(image_repo):
     assert code == 2 and "symbolic link" in lines[0]
 
 
-@pytest.mark.parametrize("name", ["ex\ttra", 'ex"tra', "ex\\tra", "ex\ntra"])
+@pytest.mark.parametrize("name", ["ex\ttra", 'ex"tra', "ex\\tra", "ex\ntra", "ex\rtra"])
 def test_symlink_is_reported_by_its_real_name(image_repo, name):
     # core.quotepath=off still C-quotes these names; only `ls-tree -z` returns them verbatim (#849).
     repo, _ = image_repo

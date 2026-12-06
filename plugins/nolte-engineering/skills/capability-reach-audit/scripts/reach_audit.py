@@ -741,15 +741,15 @@ class Git:
         core.quotePath is off so non-ASCII paths come back verbatim and can be
         passed to ``git show`` again. That still leaves a name holding ``"``, a
         tab, a newline or ``\\`` C-quoted, so every read that parses paths out of
-        git's output adds ``-z`` (#849)."""
+        git's output adds ``-z`` (#849). The bytes are decoded here rather than by
+        ``text=True``, whose universal-newline translation turns a ``\\r`` inside
+        a ``-z`` name into ``\\n`` and so names another file; show() restores the
+        translation for file content."""
         try:
-            return subprocess.run(  # noqa: S603 - fixed argv, no shell
+            res = subprocess.run(  # noqa: S603 - fixed argv, no shell
                 [*_GIT_ARGV, "-c", "core.quotePath=false", "-C", str(self.repo), *args],
                 capture_output=True,
                 env=_git_env(),
-                text=True,
-                encoding="utf-8",
-                errors="replace",
                 timeout=GIT_TIMEOUT_SECONDS,
                 check=False,
             )
@@ -757,6 +757,8 @@ class Git:
             raise AuditError("`git` not found on PATH; the runner reads the target's history with it.") from exc
         except subprocess.TimeoutExpired as exc:
             raise AuditError(f"`git {safe_text(' '.join(args))}` timed out after {GIT_TIMEOUT_SECONDS}s.") from exc
+        return subprocess.CompletedProcess(res.args, res.returncode, res.stdout.decode("utf-8", "replace"),
+                                           res.stderr.decode("utf-8", "replace"))
 
     def out(self, *args: str) -> str:
         res = self.run(*args)
@@ -1171,8 +1173,9 @@ class Git:
         return entry[1] if entry is not None and entry[0] == "blob" else None
 
     def show(self, commit: str, path: str) -> str | None:
+        """``path`` at ``commit`` as text, line endings normalised to ``\\n`` as before #849."""
         res = self.run("show", f"{commit}:{path}")
-        return res.stdout if res.returncode == 0 else None
+        return res.stdout.replace("\r\n", "\n").replace("\r", "\n") if res.returncode == 0 else None
 
     def read_blob(self, blob: str) -> bytes | None:
         """The exact bytes of ``blob``: a section digest covers line endings too."""

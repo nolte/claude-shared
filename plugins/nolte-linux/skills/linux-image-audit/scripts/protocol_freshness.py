@@ -53,11 +53,14 @@ FULL_SHA = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(
+    # Decoded here, not with text=True: its newline translation turns a \r inside a -z name into \n (#849).
+    res = subprocess.run(
         ["git", "-C", str(repo), "-c", "core.quotepath=off", *args],
-        capture_output=True, text=True, check=False,
+        capture_output=True, check=False,
         env={**os.environ, "GIT_LITERAL_PATHSPECS": "1"},
     )
+    return subprocess.CompletedProcess(res.args, res.returncode, res.stdout.decode("utf-8", "replace"),
+                                       res.stderr.decode("utf-8", "replace"))
 
 
 def _verify_commit(repo: Path, ref: str) -> str | None:

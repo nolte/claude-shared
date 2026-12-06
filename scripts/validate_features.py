@@ -320,6 +320,11 @@ class UndecodableGitOutput(Exception):
 def _git(*args: str) -> str:
     """stdout of `git <args>`, decoded as strict UTF-8 ("" when git is missing).
 
+    The bytes are decoded here, without newline translation: `text=True` would
+    turn a `\\r` inside a `-z` path into `\\n`, name no file, and let the
+    slug-rename gate pass (#849). File content keeps a CRLF's `\\r`; `_scalar()`
+    strips it with the value's surrounding whitespace.
+
     Output that isn't valid UTF-8 raises `UndecodableGitOutput` naming the
     command, so the caller reports it instead of reading it as "no output".
     stderr is discarded: git localises it in the locale's charset, and it is
@@ -327,9 +332,8 @@ def _git(*args: str) -> str:
     """
     try:
         return subprocess.run(
-            ["git", *args], cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            text=True, encoding="utf-8", check=False,
-        ).stdout
+            ["git", *args], cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False,
+        ).stdout.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise UndecodableGitOutput(f"`git {' '.join(args)}` output is not valid UTF-8 ({exc})") from exc
     except OSError:  # pragma: no cover - git missing

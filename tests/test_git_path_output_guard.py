@@ -89,6 +89,12 @@ by hand):
   f-string; a command assembled that way is judged only by the literals in the
   call or statement that holds the token.
 - ``-z`` present but the output still split on newlines by the reader.
+- ``-z`` output decoded with ``text=True`` (or ``universal_newlines=True``):
+  its newline translation turns a ``\\r`` inside a name into ``\\n``, so the
+  name read is another file's. #849's review found this in ``reach_audit.py``,
+  ``protocol_freshness.py`` and ``scripts/validate_features.py`` (every
+  ``-z`` reader that decoded with ``text=True``), which now decode the bytes
+  themselves.
 - git invoked through a shell script, a Taskfile target or a non-Python file.
 """
 from __future__ import annotations

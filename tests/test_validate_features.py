@@ -135,6 +135,21 @@ def test_draft_rename_of_a_non_ascii_slug_is_not_gated(repo):
     assert _rename_non_ascii_feature(repo, "draft") == []
 
 
+@pytest.mark.parametrize("status, rules", [("ready", ["feature.slug-rename-gate"]), ("draft", [])])
+def test_rename_of_a_slug_holding_a_carriage_return_is_gated_by_status(repo, status, rules):
+    """#849: decoded with text=True, the `-z` name `f\\ra.md` came back as `f\\na.md`, `git show` found
+    nothing and the gate passed a post-draft rename. The CRLF content checks that the untranslated
+    `show` read doesn't misread a draft as `draft\\r`."""
+    git(repo, "init", "-q")
+    features = repo / "project" / "features"
+    content = feature(1).replace(b"status: ready", f"status: {status}".encode()).replace(b"\n", b"\r\n")
+    (features / "f\ra.md").write_bytes(content)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "--no-verify", "-m", "seed")
+    git(repo, "mv", "project/features/f\ra.md", "project/features/renamed.md")
+    assert [f.rule for f in vf.check_slug_rename_gate()] == rules
+
+
 @pytest.mark.parametrize("out, records", [
     ("", []),
     ("M\0a.md\0", [("M", ["a.md"])]),
