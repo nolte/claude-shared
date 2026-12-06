@@ -93,7 +93,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 ### Optionales Referenzprofil
 
-- **DARF [MAY]** ein vollständig ausgearbeitetes, stack-spezifisches Referenzprofil pinnen, klar zu „Referenz" degradiert. Ein illustratives Profil: ein Testcontainers-artiges Harness, das die **echte** Datenbank oder den Broker in einem wegwerfbaren Container startet, die echten Migrationen des Projekts anwendet, Per-Test-Daten seedet und nach der Suite abbaut; für eine unvermeidbare Dritt-Abhängigkeit einen Sandbox-Endpunkt oder einen Service-Virtualization-Stub statt des Live-Produktionsservice. Testcontainers existiert für die großen Ökosysteme (Java/Python/Go/Node/.NET); Werkzeugnamen sind illustrativ, nie verlangt.
+- **KANN [MAY]** ein vollständig ausgearbeitetes, stack-spezifisches Referenzprofil pinnen, klar zu „Referenz" degradiert. Ein illustratives Profil: ein Testcontainers-artiges Harness, das die **echte** Datenbank oder den Broker in einem wegwerfbaren Container startet, die echten Migrationen des Projekts anwendet, Per-Test-Daten seedet und nach der Suite abbaut; für eine unvermeidbare Dritt-Abhängigkeit einen Sandbox-Endpunkt oder einen Service-Virtualization-Stub statt des Live-Produktionsservice. Testcontainers existiert für die großen Ökosysteme (Java/Python/Go/Node/.NET); Werkzeugnamen sind illustrativ, nie verlangt.
 
 ## Akzeptanzkriterien
 

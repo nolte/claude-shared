@@ -59,19 +59,19 @@ Ein Post-Draft startet mit einem **Briefing**. Die unten aufgeführten Pflichtfe
 - **MUSS [MUST]** ein **Thema** als ein- bis zweisätzige These benennen, formuliert als das, was der Post **aussagen** wird—nicht als Schlagwort. „Ich beschreibe, wie der `astro:content`-Loader das Frontmatter validiert" besteht; „Astro Content Collections" fällt durch.
 - **MUSS [MUST]** **mindestens ein konkret-gegründetes Artefakt** benennen, auf dem der Post aufbaut: einen Repo-Verweis (Repo-Name plus Commit-SHA oder Tag), einen Diff, eine Befehlsausgabe, einen Screenshot, ein README-Zitat oder ein explizites Operator-Briefing. Diese Pflicht setzt die Hard-Rule des Konsumenten „Niemals technische Fakten über Projekte erfinden" an die Eingangsstelle des Workflows—ohne Artefakt darf der Draft nicht starten.
 - **MUSS [MUST]** eine **Primär-Audience** aus den Identifikatoren der direkten Endleser-Untergruppen des Konsumenten (Referenz: `{A, B, C}`) benennen, gemäß [`post-audience-communication`](../post-audience-communication/de.md) §Primär-Audience-Deklaration. Der Identifikator für benannte Drittparteien (Referenz: `L`) ist nie eine Primär-Audience; der Suchmaschinen-/Crawler-Identifikator (Referenz: `M`) ist außerhalb des Geltungsbereichs.
-- **MUSS [MUST]** eine **Quellenliste** mit URLs zu Primärquellen führen, gegen die jede konkrete technische Behauptung des Posts verifiziert werden kann (README, Release-Notes, RFC, GitHub-Issue, Source-File, Operator-Briefing-Transkript). Die Liste **DARF [MAY]** im Verlauf des Drafts wachsen; sie **DARF NICHT [MUST NOT]** leer bleiben, wenn der Post **eine einzige** konkrete Aussage über ein benanntes Projekt, eine Bibliothek oder ein Werkzeug trägt.
+- **MUSS [MUST]** eine **Quellenliste** mit URLs zu Primärquellen führen, gegen die jede konkrete technische Behauptung des Posts verifiziert werden kann (README, Release-Notes, RFC, GitHub-Issue, Source-File, Operator-Briefing-Transkript). Die Liste **KANN [MAY]** im Verlauf des Drafts wachsen; sie **DARF NICHT [MUST NOT]** leer bleiben, wenn der Post **eine einzige** konkrete Aussage über ein benanntes Projekt, eine Bibliothek oder ein Werkzeug trägt.
 - **MUSS [MUST]** den **`slug`** in ASCII-Kebab-Case festlegen, abgeleitet aus dem englischen Titel; der Slug ist nach Veröffentlichung stabil. Maximale Länge folgt der Slug-Regel des Konsumenten (Referenz: ≤ 60 Zeichen).
 - **MUSS [MUST]** den **sprachübergreifenden Bindungs-Key** (Referenz: `translationKey`) festlegen, der zwischen der EN- und der DE-Datei des Post-Paars geteilt wird, gemäß Konsumenten-Vertrag.
 
 #### Optionale Felder
 
-- **DARF [MAY]** **Sekundär-Audiences** (`secondaryAudiences`) als Liste aus den Identifikatoren der direkten Endleser-Untergruppen des Konsumenten deklarieren, exklusive des Primär-Werts. Eine leere Liste signalisiert einen absichtlich engen Post; eine nicht-leere Liste löst die Mehraudience-Schichtungs-Anforderungen aus [`post-audience-communication`](../post-audience-communication/de.md) §Mehraudience-Schichtung aus.
-- **DARF [MAY]** einen **Portfolio-Projekt-Slug** (Referenzfeld: `portfolioProject`) deklarieren, wenn der Post an einen Eintrag in der Portfolio-Collection des Konsumenten bindet; das aktiviert die Cross-Link-Erwartung aus [`post-audience-communication`](../post-audience-communication/de.md) §Portfolio-Reviewer-Rubrik („Link auf die Portfolio-Eintrags-Route des Konsumenten").
-- **DARF [MAY]** eine **Diátaxis-Position** (`explanation`, `how-to`, `blend`) als Briefing-Hinweis deklarieren; das Frontmatter des Konsumenten trägt heute möglicherweise kein solches Feld (siehe [`post-audience-communication`](../post-audience-communication/de.md) §Offene Fragen—Diátaxis-Frontmatter-Signal), aber die Position formt das Lede und die Body-Form und gehört daher ins Briefing.
+- **KANN [MAY]** **Sekundär-Audiences** (`secondaryAudiences`) als Liste aus den Identifikatoren der direkten Endleser-Untergruppen des Konsumenten deklarieren, exklusive des Primär-Werts. Eine leere Liste signalisiert einen absichtlich engen Post; eine nicht-leere Liste löst die Mehraudience-Schichtungs-Anforderungen aus [`post-audience-communication`](../post-audience-communication/de.md) §Mehraudience-Schichtung aus.
+- **KANN [MAY]** einen **Portfolio-Projekt-Slug** (Referenzfeld: `portfolioProject`) deklarieren, wenn der Post an einen Eintrag in der Portfolio-Collection des Konsumenten bindet; das aktiviert die Cross-Link-Erwartung aus [`post-audience-communication`](../post-audience-communication/de.md) §Portfolio-Reviewer-Rubrik („Link auf die Portfolio-Eintrags-Route des Konsumenten").
+- **KANN [MAY]** eine **Diátaxis-Position** (`explanation`, `how-to`, `blend`) als Briefing-Hinweis deklarieren; das Frontmatter des Konsumenten trägt heute möglicherweise kein solches Feld (siehe [`post-audience-communication`](../post-audience-communication/de.md) §Offene Fragen—Diátaxis-Frontmatter-Signal), aber die Position formt das Lede und die Body-Form und gehört daher ins Briefing.
 
 #### Update- vs. Neuanlage-Felder
 
-- **MUSS [MUST]** bei einem **Update** eines bereits veröffentlichten Posts einen **Update-Anlass** im Briefing tragen: ein bis zwei Sätze, was sich geändert hat und warum die Aktualisierung jetzt fällig ist (ein Bug in der Originalbehauptung, ein neues Release der zitierten Bibliothek, ein neues besseres Artefakt). Eine kosmetische Korrektur ohne sachliche Änderung **DARF [MAY]** den Anlass auf „Korrekturlauf nach Lektor-Befund `<ID>`" oder Äquivalent verkürzen.
+- **MUSS [MUST]** bei einem **Update** eines bereits veröffentlichten Posts einen **Update-Anlass** im Briefing tragen: ein bis zwei Sätze, was sich geändert hat und warum die Aktualisierung jetzt fällig ist (ein Bug in der Originalbehauptung, ein neues Release der zitierten Bibliothek, ein neues besseres Artefakt). Eine kosmetische Korrektur ohne sachliche Änderung **KANN [MAY]** den Anlass auf „Korrekturlauf nach Lektor-Befund `<ID>`" oder Äquivalent verkürzen.
 - **MUSS [MUST]** beim Update das Frontmatter-Feld **`updatedDate`** auf das ISO-Datum der Aktualisierung setzen, gemäß Frontmatter-Konvention des Konsumenten. Das Feld **DARF NICHT [MUST NOT]** stillschweigend gesetzt werden, ohne dass der Update-Anlass im Briefing dokumentiert ist.
 - **DARF NICHT [MUST NOT]** ein Update den **`slug`** oder den **sprachübergreifenden Bindungs-Key** ändern; das wäre ein neuer Post unter einer neuen Identität, gemäß [`post-audience-communication`](../post-audience-communication/de.md) §Primär-Audience-Deklaration (Write-once-Vertrag).
 - Hinweis: die **Schwelle** zwischen Update und Neuanlage—wie groß eine sachliche Änderung sein muss, um statt eines Updates einen neuen Post zu rechtfertigen—ist absichtlich **Autorenurteil** und nicht von einem harten Kriterium geregelt. Eine spätere Spec-Verschärfung wird durch einen konkreten Streitfall ausgelöst, nicht prospektiv.
@@ -84,7 +84,7 @@ Ein Post-Draft startet mit einem **Briefing**. Die unten aufgeführten Pflichtfe
 
 #### Hero- und OG-Bild
 
-- **DARF [MAY]** ein **Hero- / OG-Bild** im Briefing planen, mit einem Pfad relativ zum öffentlichen Asset-Root des Konsumenten (Referenz: `/public/`) und einem **beschreibenden Alt-Text-Vorschlag**. Hero-Bilder sind heute **nicht** verpflichtend.
+- **KANN [MAY]** ein **Hero- / OG-Bild** im Briefing planen, mit einem Pfad relativ zum öffentlichen Asset-Root des Konsumenten (Referenz: `/public/`) und einem **beschreibenden Alt-Text-Vorschlag**. Hero-Bilder sind heute **nicht** verpflichtend.
 - **MUSS [MUST]**, wenn ein Hero- / OG-Bild in den Post aufgenommen wird, der **Alt-Text** beschreiben, **was auf dem Bild zu sehen ist**—nicht die Bildunterschrift wiederholen und nicht „Hero-Bild" oder „Screenshot" lauten (analog zur Screenshot-Alt-Text-Regel aus [`post-writing-style`](../post-writing-style/de.md) §Code, Befehle und andere technische Inhalte).
 - **DARF NICHT [MUST NOT]** der Post-Body ein **Hero-Bild als Ersatz** für ein Inverted-Pyramid-Lede verwenden; das Bild ergänzt das Lede, ersetzt es nicht (vgl. [`post-writing-style`](../post-writing-style/de.md) §Struktur und Fluss).
 - Hinweis: die breitere **Hero-Bild-Politik** für das Korpus (verpflichtend vs. optional, uniformer Stil, Generierungs-Pipeline) ist nicht entschieden; siehe §Offene Fragen.
@@ -96,7 +96,7 @@ Ein Post-Draft startet mit einem **Briefing**. Die unten aufgeführten Pflichtfe
 
 ### Workflow
 
-Der Workflow ist eine **lineare Sequenz** benannter Schritte. Spätere Schritte setzen frühere voraus; Zurückspringen ist erlaubt, **DARF [MAY]** aber **NICHT [NOT]** dazu führen, dass ein späterer Schritt einen früheren still überspringt.
+Der Workflow ist eine **lineare Sequenz** benannter Schritte. Spätere Schritte setzen frühere voraus; Zurückspringen ist erlaubt, **KANN [MAY]** aber **NICHT [NOT]** dazu führen, dass ein späterer Schritt einen früheren still überspringt.
 
 - **MUSS [MUST]** **Schritt 1—Briefing entgegennehmen und klären**: das Briefing (siehe §Briefing-Inputs) wird gegen die Pflichtfelder geprüft; Lücken werden adressiert oder explizit als offene Fragen festgehalten. Ohne erfülltes Briefing endet der Workflow hier.
 - **MUSS [MUST]** **Schritt 2—EN-Draft schreiben**: der englische Post-Body wird gemäß [`post-writing-style`](../post-writing-style/de.md) und der Audience-Rubrik aus [`post-audience-communication`](../post-audience-communication/de.md) für die im Briefing benannte `primaryAudience` entworfen. Das Frontmatter wird gemäß Konsumenten-Vertrag ausgefüllt, einschließlich der AI-Disclosure-Flag (Referenz: `aiGenerated: true`) für KI-entworfene Posts.
@@ -144,13 +144,13 @@ Die heute gültige Form für alle drei Artefakte ist Markdown-Prosa (handgeschri
   - `finding: <kurzer Grund>`—das Kriterium ist verletzt, der Befund ist beschrieben;
   - `override: <Verweis auf §Override-Verfahren in post-writing-style oder eine analoge Begründung>`—der Verstoß ist dokumentiert und akzeptiert.
 - **MUSS [MUST]** (für die `blog-author`-Skill) den Pro-Sprachdatei- und den Pro-Paar-Block aus §Pre-Handoff-Selbst-Check im Manifest getrennt halten, sodass Build-Status, sprachübergreifende Bindungs-Identität und Audience-Feld-Identität als eigene Zeilen sichtbar sind.
-- **DARF [MAY]** das Manifest im Commit-Body / in der PR-Beschreibung leben (eine Markdown-Liste reicht) oder in einer separaten Datei neben dem Post-Paar (z. B. `<slug>.selfcheck.md`); der Pfad ist nicht vorgeschrieben, aber **Erreichbarkeit zusammen mit dem Post-Paar im Merge-Commit** ist es.
+- **KANN [MAY]** das Manifest im Commit-Body / in der PR-Beschreibung leben (eine Markdown-Liste reicht) oder in einer separaten Datei neben dem Post-Paar (z. B. `<slug>.selfcheck.md`); der Pfad ist nicht vorgeschrieben, aber **Erreichbarkeit zusammen mit dem Post-Paar im Merge-Commit** ist es.
 
 #### Quellen-zu-Behauptungs-Mapping
 
 - **MUSS [MUST]** (für die `blog-author`-Skill; **SOLLTE [SHOULD]** für menschliche Autoren) jeden Eintrag der Briefing-Quellenliste auf die konkreten Post-Passagen abbilden, die er stützt—minimal in der Form „Quelle `<n>` stützt Post-Absatz `<Anker oder Überschrift + Satznummer>`". Mehrfach-Stützung ist erlaubt; eine ungenutzte Quelle ist ein Befund, kein Verstoß.
 - **MUSS [MUST]** (für die `blog-author`-Skill) jede **konkrete technische Behauptung** über ein benanntes Projekt / Bibliothek / Werkzeug auf mindestens eine Quelle zeigen; sonst trägt sie einen `finding`-Eintrag im Selbst-Check-Manifest (Verstoß gegen §Verbotene Praktiken für den Autor—„Behauptungen ohne Quellen").
-- **DARF [MAY]** das Mapping in das Selbst-Check-Manifest integriert sein oder daneben als zweite Liste sitzen; separate Pflege ist erlaubt, separate Lesbarkeit ist verpflichtend.
+- **KANN [MAY]** das Mapping in das Selbst-Check-Manifest integriert sein oder daneben als zweite Liste sitzen; separate Pflege ist erlaubt, separate Lesbarkeit ist verpflichtend.
 
 #### Übergabe-Manifest
 
@@ -229,7 +229,7 @@ Der Referenzkonsument ist das `nolte/blog`-Repository (ein zweisprachiger Astro-
 - Portfolio-Eintrags-Route (für den `B`-Rubrik-Cross-Link): `/projects/<slug>`.
 - Lektor-Einstiegspunkt: `lektorat-apply` (Zielzustand) / `prose-vale-curator` (Übergang).
 
-Andere Konsumenten, die diese Spec übernehmen, tragen einen analogen Annex in der eigenen Repository-Dokumentation. Ein Konsument **DARF [MAY]** seinen Annex inline in sein `CLAUDE.md` einbetten statt als separate Datei.
+Andere Konsumenten, die diese Spec übernehmen, tragen einen analogen Annex in der eigenen Repository-Dokumentation. Ein Konsument **KANN [MAY]** seinen Annex inline in sein `CLAUDE.md` einbetten statt als separate Datei.
 
 ## Offene Fragen
 

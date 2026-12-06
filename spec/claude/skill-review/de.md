@@ -34,13 +34,13 @@ Leser: Reviewer, die ein Skill-Review gegen `skill-management` und `skill-vs-age
 
 - **MUSS [MUST]** genau einen Skill als Eingabe nehmen, identifiziert durch den Pfad `skills/<name>/` in einem `nolte-shared`-Quellbaum oder den äquivalenten Runtime-Pfad `.claude/skills/<name>/` beim Review einer Consumer-Installation
 - **MUSS [MUST]** folgende Dateien in dieser Reihenfolge als Review-Oberfläche behandeln: `SKILL.md` (Frontmatter und Body), jede von `SKILL.md` relativ referenzierte Datei (Templates, Assets, Beispiele) und jeden Geschwister-`agents/<name>.md`, an den der Skill dispatched (um die Orchestrierungs-Richtung zu bestätigen)
-- **MUSS NICHT [MUST NOT]** mehr als einen Skill pro Plan reviewen; parallele Reviews mehrerer Skills emittieren je einen `review-plan` pro Ziel
+- **DARF NICHT [MUST NOT]** mehr als einen Skill pro Plan reviewen; parallele Reviews mehrerer Skills emittieren je einen `review-plan` pro Ziel
 - **KANN [MAY]** den Scope auf einen bestimmten Aspekt einschränken (nur Frontmatter, nur Templates), wenn das Review durch eine gezielte Änderung ausgelöst wurde, und **MUSS [MUST]** die Einschränkung im `## Scope`-Abschnitt des Plans dokumentieren
 
 ### Checks aus `skill-management`
 
 - **MUSS [MUST]** für jede MUST / SHOULD / MAY-Regel der kanonischen `skill-management`-Spec einen Check laufen lassen und pro fehlgeschlagenem Check ein Finding erzeugen, mit Zitat der auslösenden Regel im eckigen Klammerpräfix gemäß `review-plan`
-- **MUSS [MUST]** die Schweregrade wie folgt zuordnen und **MUSS NICHT [MUST NOT]** ohne dokumentierte Ausnahme davon abweichen:
+- **MUSS [MUST]** die Schweregrade wie folgt zuordnen und **DARF NICHT [MUST NOT]** ohne dokumentierte Ausnahme davon abweichen:
   - Ein fehlgeschlagenes MUST → `Critical`
   - Ein fehlgeschlagenes SHOULD → `Warning`
   - Ein fehlgeschlagenes MAY, von dem der Skill klar profitieren würde → `Suggestion`
@@ -64,7 +64,7 @@ Leser: Reviewer, die ein Skill-Review gegen `skill-management` und `skill-vs-age
 - **MUSS [MUST]** einen externen Skill-Struktur-Validator laufen lassen, der `SKILL.md`-Frontmatter, Body-Form und Erreichbarkeit referenzierter Assets prüft, bevor der Plan emittiert wird; Anthropics `skills-ref`-CLI ist das kanonische Beispiel, die Anforderung ist aber nicht an ein bestimmtes Binary gebunden
 - **MUSS [MUST]** jeden vom Validator gemeldeten Fehler auf ein `Critical`-Finding und jede Warnung auf ein `Warning`-Finding mappen und die Regel-Kennung des Validators im eckigen Klammerpräfix gemäß `review-plan` zitieren
 - **MUSS [MUST]** im `## Scope`-Abschnitt des Plans festhalten, welcher Validator und welche Version verwendet wurden, damit ein späteres Re-Review Validator-Drift genauso erkennen kann wie Spec-Drift; Validator und Version werden vom Repository-Tooling bereitgestellt (für dieses Repo das Taskfile-Target `validate:skills` als `skills-ref`-Stop-Gap) und pro Review im `## Scope` festgehalten, und diese Spec pinnt bewusst kein bestimmtes Binary und keine bestimmte Version
-- **MUSS NICHT [MUST NOT]** diesen Check mit der Begründung überspringen, dass andere Checks in dieser Spec bereits überlappende Bereiche abdecken; der externe Validator läuft zusätzlich zu den spec-abgeleiteten Checks, weil er strukturelle Probleme fängt, die einem spec-lesenden Reviewer entgehen können
+- **DARF NICHT [MUST NOT]** diesen Check mit der Begründung überspringen, dass andere Checks in dieser Spec bereits überlappende Bereiche abdecken; der externe Validator läuft zusätzlich zu den spec-abgeleiteten Checks, weil er strukturelle Probleme fängt, die einem spec-lesenden Reviewer entgehen können
 - **KANN [MAY]** ein einzelnes Validator-Finding nur dann unterdrücken, wenn ein expliziter Override im `## Scope` des Plans mit einer einzeiligen Begründung festgehalten wird, die in einer anderen Spec oder einer dokumentierten Projektentscheidung verankert ist
 
 ### Checks aus Skill-Creation-Best-Practices
@@ -146,14 +146,14 @@ Spiegelt `skill-management` §„Evaluations-Disziplin"; die ursprüngliche Rege
 - **MUSS [MUST]** Findings in dieser Reihenfolge erzeugen: externe-Validator-Findings → Frontmatter → Description/Trigger → System-Prompt-Body → Rationale-Abschnitt → referenzierte Assets → Duplikat-Prävention-Check → Best-Practices-Checks → Spec-Anchor-Check → research-plan-implement-Bindungsprüfungen → INFO-Beobachtungen
 - **MUSS [MUST]** genau eine `review-plan`-Datei unter `.audits/skill-review/<skill-name>.md` emittieren; der Reviewer **MUSS [MUST]** jede Lifecycle-Regel aus `review-plan` befolgen, einschließlich der Single-Plan-pro-Ziel-Invariante und des Löschungs-Commit-Message-Formats
 - **SOLLTE [SHOULD]** im `## Scope`-Abschnitt des Plans die Git-SHAs der angewandten Spec-Versionen einbetten, damit ein späteres Re-Review erkennen kann, ob Findings durch eine Spec-Revision veraltet sein könnten
-- **KANN [MAY]** rein stilistische Beobachtungen (Vale, Markdown-Linting) als `Info`-Findings aufnehmen, wenn sie dem Autor helfen, **MUSS NICHT [MUST NOT]** sie aber zu `Warning` oder `Critical` erheben — die bleiben bei ihrem eigenen Tooling
+- **KANN [MAY]** rein stilistische Beobachtungen (Vale, Markdown-Linting) als `Info`-Findings aufnehmen, wenn sie dem Autor helfen, **DARF NICHT [MUST NOT]** sie aber zu `Warning` oder `Critical` erheben — die bleiben bei ihrem eigenen Tooling
 
 Diese Prozedur wird als Skill (`plugins/nolte-claude-dev/skills/skill-review/`) ausgeliefert, gemäß der Orchestrator-ist-ein-Skill-Regel aus `skill-vs-agent`; der Plan persistiert unabhängig vom Einstiegspunkt unter `.audits/skill-review/` gemäß `review-plan`.
 
 ### Bezug zu anderen Specs
 
 - **MUSS [MUST]** auf `review-plan` für das Output-Format verweisen; dessen Anforderungen nicht hier wiederholen
-- **MUSS NICHT [MUST NOT]** irgendetwas neu spezifizieren, das bereits in `skill-management` oder `skill-vs-agent` steht; wenn diese Spec und eine jener abweichen, gewinnt die Autoren-Spec, und diese Spec ist die, die aktualisiert werden muss
+- **DARF NICHT [MUST NOT]** irgendetwas neu spezifizieren, das bereits in `skill-management` oder `skill-vs-agent` steht; wenn diese Spec und eine jener abweichen, gewinnt die Autoren-Spec, und diese Spec ist die, die aktualisiert werden muss
 - **SOLLTE [SHOULD]**, wenn der zu reviewende Skill einen Agent dispatched, ein begleitendes `agent-review` für diesen Agent nur dann auslösen, wenn der Agent noch nicht gegen seine aktuelle Quell-Revision reviewt wurde — die Entscheidung im `## Scope` des Plans festhalten, damit nachgelagerte Akteure wissen, ob der dispatched Agent abgedeckt ist
 
 ## Akzeptanzkriterien

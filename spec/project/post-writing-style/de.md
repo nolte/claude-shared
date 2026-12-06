@@ -57,7 +57,7 @@ Wo diese Spec auf einen „Post-Body", ein „Post-Paar", ein „Frontmatter-Fel
 
 ### Lesbarkeits-Schwellenwerte
 
-- **MUSS [MUST]** die durchschnittliche Satzlänge im Post-Body zwischen **14 und 20 Wörtern** halten (American-Press-Institute-Verständlichkeitsdaten: ≥ 90 % bei 14 Wörtern, scharfer Abfall über 25). Einzelne Sätze **DÜRFEN [MAY]** 30 Wörter überschreiten, wenn ein einzelner langer Satz dem Rhythmus oder der Präzision dient, aber niemals zwei in Folge.
+- **MUSS [MUST]** die durchschnittliche Satzlänge im Post-Body zwischen **14 und 20 Wörtern** halten (American-Press-Institute-Verständlichkeitsdaten: ≥ 90 % bei 14 Wörtern, scharfer Abfall über 25). Einzelne Sätze **KÖNNEN [MAY]** 30 Wörter überschreiten, wenn ein einzelner langer Satz dem Rhythmus oder der Präzision dient, aber niemals zwei in Folge.
 - **MUSS [MUST]** Body-Absätze auf **höchstens 4 Sätze** halten (gov.uk-Forschung: Menschen lesen 20–28 % des Texts auf einer Seite; lange Absätze verstärken Drop-off). Ein-Satz-Absätze sind ausdrücklich erlaubt, wenn sie einen Akzent tragen.
 - **MUSS [MUST]** für den EN-Body (Code-Blöcke und Frontmatter ausgenommen) eine Flesch–Kincaid-Grade-Stufe zwischen **7 und 10** anzielen. Posts unter 7 lesen kindlich; Posts über 10 verlieren Leser, die den Post für ein schnelles Portfolio-Signal skimmen.
 - **MUSS [MUST]** den **LIX**-Korridor für den Blog-Post-Texttyp aus [`spec/project/readability-lix/`](../readability-lix/de.md) §Zielkorridore auf **beiden** Sprach-Bodys anzielen (EN aim ≤ 45, DE aim ≤ 50; das deutsche aim liegt um den sprachübergreifenden Offset Δ = 5 höher, weil deutsche Kompositabildung den Langwort-Anteil aufbläht). LIX ist das primäre, sprachübergreifende Lesbarkeitsziel — es gibt dem DE-Body eine Lesbarkeitszahl, die er zuvor nicht hatte, und sein Blog-Post-`aim` ist so kalibriert, dass es mit dem EN-Flesch–Kincaid-7–10-Ziel zusammenfällt, sodass die beiden Metriken übereinstimmen statt zu konkurrieren. Flesch–Kincaid bleibt ein ergänzendes EN-Signal.
@@ -68,7 +68,7 @@ Wo diese Spec auf einen „Post-Body", ein „Post-Paar", ein „Frontmatter-Fel
 
 - **MUSS [MUST]** mit einer Inverted-Pyramid-Eröffnung beginnen: der erste Absatz **MUSS [MUST]** die Behauptung, den Geltungsbereich oder die Frage des Posts in ≤ 80 Wörtern konkret machen, sodass ein F-Pattern-Skimmer entscheiden kann, ob er weiterliest.
 - **MUSS [MUST]** eine scannbare Subhead-Hierarchie tragen. Jeder Post länger als 600 Wörter **MUSS [MUST]** mindestens zwei H2-Subheads haben; jeder Abschnitt länger als ~ 400 Wörter **SOLLTE [SHOULD]** mindestens eine H3 tragen.
-- **DARF NICHT [MUST NOT]** einen „TL;DR"-Block als Ersatz für eine Inverted-Pyramid-Eröffnung verwenden. Wenn ein TL;DR wirklich die richtige Form ist (z. B. ein langer technischer Post, der ein mehrstufiges Argument darlegt), **DARF [MAY]** er als erster Block unter der H1 erscheinen, **MUSS [MUST]** aber weiterhin als ein Absatz lesbar sein und **DARF NICHT [MUST NOT]** ein Bullet-Dump sein.
+- **DARF NICHT [MUST NOT]** einen „TL;DR"-Block als Ersatz für eine Inverted-Pyramid-Eröffnung verwenden. Wenn ein TL;DR wirklich die richtige Form ist (z. B. ein langer technischer Post, der ein mehrstufiges Argument darlegt), **KANN [MAY]** er als erster Block unter der H1 erscheinen, **MUSS [MUST]** aber weiterhin als ein Absatz lesbar sein und **DARF NICHT [MUST NOT]** ein Bullet-Dump sein.
 - **MUSS [MUST]** „die Arbeit zeigen": wenn der Post ein Ergebnis behauptet (ein Refactor, eine Entscheidung, eine Messung), **MUSS [MUST]** er mindestens eines der folgenden tragen: (a) den Diff, (b) die Befehlsausgabe, (c) den Screenshot oder (d) ein wörtliches Zitat / einen Verweis. Unbelegte Ergebnis-Behauptungen sind ein Verstoß, weil sie die Fehlerart sind, die diese Blog-Klasse explizit ablehnt—per Hard-Rule des Konsumenten „Niemals technische Fakten erfinden".
 - **SOLLTE [SHOULD]** mit einer kurzen Coda schließen, die benennt, worüber der Autor unsicher ist, was absichtlich außerhalb des Geltungsbereichs ist oder was ein Folge-Post abdecken würde. Das dient der Future-Self-Knowledge-Base-Audience mehr als technischen Peers oder Portfolio-Reviewern, kostet die anderen aber nichts, weil es kurz ist.
 
@@ -159,7 +159,7 @@ Dies ist die **geschlossene Liste** von Wörtern und Phrasen, die **DÜRFEN NICH
 
 #### Override-Verfahren
 
-- Ein spezifisches Wort auf der geschlossenen Liste **DARF [MAY]** in einem einzelnen Post beibehalten werden, wenn ein dokumentierter Grund gilt (wörtliches Zitat, namentliches Produkt, ironische Nutzung klar als solche gerahmt). Der Post-Body **MUSS [MUST]** den Override in umgebender Prosa sichtbar machen („… die Doku nennt das eine ‚seamless' Integration, was …") statt die Liste still zu verletzen.
+- Ein spezifisches Wort auf der geschlossenen Liste **KANN [MAY]** in einem einzelnen Post beibehalten werden, wenn ein dokumentierter Grund gilt (wörtliches Zitat, namentliches Produkt, ironische Nutzung klar als solche gerahmt). Der Post-Body **MUSS [MUST]** den Override in umgebender Prosa sichtbar machen („… die Doku nennt das eine ‚seamless' Integration, was …") statt die Liste still zu verletzen.
 
 #### Listen-Pflege
 
@@ -172,7 +172,7 @@ Die obige Liste ist die autoritative Inventur der Spec. Änderungen daran sind k
 
 ### Edit-Pass (vor Veröffentlichung)
 
-Die Anforderungen in diesem Abschnitt regeln die **Vor-Veröffentlichungs-Pflichten des Autors** an einer Arbeitskopie des Posts. Eine nachgelagerte Lint-Skill oder ein automatisierter Reviewer **DARF [MAY]** die Items mit korrespondierendem Akzeptanzkriterium prüfen (siehe §Akzeptanzkriterien—`a-2`, `a-3`, `a-4`, `a-9`, `a-14`, `a-15`, `a-16`); die übrigen Items in diesem Abschnitt sind menschliche Autorenpflichten, die kein aktuelles Werkzeug verifizieren kann und die der §Nicht-Ziele-Ausschluss „Review-Workflow / Merge-Gates" nicht zu einem CI-Gate erhebt.
+Die Anforderungen in diesem Abschnitt regeln die **Vor-Veröffentlichungs-Pflichten des Autors** an einer Arbeitskopie des Posts. Eine nachgelagerte Lint-Skill oder ein automatisierter Reviewer **KANN [MAY]** die Items mit korrespondierendem Akzeptanzkriterium prüfen (siehe §Akzeptanzkriterien—`a-2`, `a-3`, `a-4`, `a-9`, `a-14`, `a-15`, `a-16`); die übrigen Items in diesem Abschnitt sind menschliche Autorenpflichten, die kein aktuelles Werkzeug verifizieren kann und die der §Nicht-Ziele-Ausschluss „Review-Workflow / Merge-Gates" nicht zu einem CI-Gate erhebt.
 
 - **MUSS [MUST]** den Post vor Veröffentlichung laut lesen—oder von einer TTS laut lesen lassen. Sätze, über die der Autor stolpert, sind zu lang oder enthalten versteckte Passiv-Konstruktionen; das Laut-Lesen fängt beides.
 - **MUSS [MUST]** jede konkrete Behauptung über ein Projekt / eine Bibliothek / ein Werkzeug gegen die zitierte Quelle verifizieren (per Hard-Rule des Konsumenten). Den zitierten Befehl erneut ausführen, die zitierte Datei am zitierten Stand öffnen oder das README wörtlich zitieren sind die kanonischen Verifikationen.
@@ -237,7 +237,7 @@ Der Referenzkonsument ist das `nolte/blog`-Repository (ein zweisprachiger Astro-
 - Autorenseitiges Vertragsdokument: `CLAUDE.md` im Repository-Root.
 - Build-Kommando: `task build` (voll) / `task check` (schnellere Variante).
 
-Andere Konsumenten, die diese Spec übernehmen, tragen einen analogen Annex in der eigenen Repository-Dokumentation und bilden ihre engine-spezifischen Namen auf den oben formulierten abstrakten Vertrag ab. Ein Konsument **DARF [MAY]** seinen Annex inline in sein `CLAUDE.md` einbetten statt als separate Datei.
+Andere Konsumenten, die diese Spec übernehmen, tragen einen analogen Annex in der eigenen Repository-Dokumentation und bilden ihre engine-spezifischen Namen auf den oben formulierten abstrakten Vertrag ab. Ein Konsument **KANN [MAY]** seinen Annex inline in sein `CLAUDE.md` einbetten statt als separate Datei.
 
 ## Offene Fragen
 

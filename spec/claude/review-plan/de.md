@@ -33,8 +33,8 @@ Reviews von Claude-Code-Artefakten — ein Skill gegen `skill-management`, ein A
 - **MUSS [MUST]** unter `.audits/<review-type>/<target-slug>.md` liegen, wobei:
   - `<review-type>` der Review-Spec-Slug ist (z. B. `skill-review`, `agent-review`)
   - `<target-slug>` eine ASCII-Kebab-Case-Ableitung des Bezeichners des reviewten Artefakts ist (bei Skill: Skill-Name; bei Agent: Agent-Name)
-- **MUSS [MUST]** den `<review-type>` ausschließlich über das Unterverzeichnis kodieren; der Basename **MUSS NICHT [MUST NOT]** ihn wiederholen (kein `skill-review-<target>.md`) — konsumierende Specs zitieren den blanken `<target-slug>.md`-Basename, und die Commit-Message der Löschung trägt den Review-Typ bereits
-- **MUSS NICHT [MUST NOT]** einen Zeitstempel oder eine laufende Nummer im Dateinamen enthalten — es gibt zu jedem Zeitpunkt genau **einen** Plan pro (Review-Typ, Ziel); ein Re-Run überschreibt den bestehenden Plan
+- **MUSS [MUST]** den `<review-type>` ausschließlich über das Unterverzeichnis kodieren; der Basename **DARF NICHT [MUST NOT]** ihn wiederholen (kein `skill-review-<target>.md`) — konsumierende Specs zitieren den blanken `<target-slug>.md`-Basename, und die Commit-Message der Löschung trägt den Review-Typ bereits
+- **DARF NICHT [MUST NOT]** einen Zeitstempel oder eine laufende Nummer im Dateinamen enthalten — es gibt zu jedem Zeitpunkt genau **einen** Plan pro (Review-Typ, Ziel); ein Re-Run überschreibt den bestehenden Plan
 - **MUSS [MUST]** `.audits/` in Git einchecken (nicht ge-`.gitignore`-d), damit Pläne in Pull-Request-Diffs sichtbar sind und der Review-Pfad geteilt wird
 - **SOLLTE [SHOULD]**, wenn das reviewte Artefakt außerhalb des aktuellen Repositories liegt (z. B. Review der Kopie eines Skills in einem Plugin-Consumer), den absoluten oder repo-relativen Pfad des Ziels im Frontmatter-Feld `target` führen, während der Dateiname weiterhin nur den Slug nutzt
 
@@ -49,7 +49,7 @@ Reviews von Claude-Code-Artefakten — ein Skill gegen `skill-management`, ein A
   - `created` — ISO-8601-Datum, an dem der Plan erzeugt wurde
   - `status` — einer von `open`, `in-progress`, `complete`, `superseded`
 - **MUSS [MUST]** `status` beim ersten Abhaken eines Punktes auf `in-progress` setzen, auf `complete`, wenn jeder Punkt entweder `- [x]` oder ein getrackter Follow-up ist, und auf `superseded`, wenn ein Re-Run den Plan vor Abschluss ersetzt
-- **MUSS NICHT [MUST NOT]** Werte erfinden; wenn ein Feld nicht aus der Quelle gelesen werden kann (z. B. kein Git-SHA, weil das Ziel noch nicht committed ist), lautet der Wert `unknown` — keine Vermutung
+- **DARF NICHT [MUST NOT]** Werte erfinden; wenn ein Feld nicht aus der Quelle gelesen werden kann (z. B. kein Git-SHA, weil das Ziel noch nicht committed ist), lautet der Wert `unknown` — keine Vermutung
 
 ### Schweregrad-Skala
 
@@ -60,9 +60,9 @@ Dieser Abschnitt ist die einzige kanonische Quelle für das Schweregrad-Vokabula
   - **Warning**: verletzt ein SHOULD in der Quell-Spec oder benennt reale Mehrdeutigkeit / Drift / Abdeckungslücke, die ein sorgfältiger Leser noch umgehen kann, die aber vor dem nächsten Release behoben werden sollte
   - **Suggestion**: identifiziert eine MAY-Klassen-Gelegenheit, eine stilistische Verbesserung oder einen Ein-Zeilen-Fix, der das Artefakt aufwertet, ohne Verletzungs-Klasse zu sein
   - **Info**: eine Beobachtung, eine bewusste Design-Anerkennung, eine infrastruktur-abhängige Notiz oder ein Querverweis zurück auf ein anderswo bereits getracktes Finding; keine Aktion erforderlich
-- **MUSS NICHT [MUST NOT]** zusätzliche Schweregrad-Stufen erfinden (kein `BLOCKER`, kein `MAJOR/MINOR`, kein `P0/P1/P2`); Reviewer, die eine weitere Stufe für nötig halten, schlagen eine Spec-Änderung vor, keine lokale Erweiterung
+- **DARF NICHT [MUST NOT]** zusätzliche Schweregrad-Stufen erfinden (kein `BLOCKER`, kein `MAJOR/MINOR`, kein `P0/P1/P2`); Reviewer, die eine weitere Stufe für nötig halten, schlagen eine Spec-Änderung vor, keine lokale Erweiterung
 - **MUSS [MUST]** diese Labels wortwörtlich verwenden — Title Case, keine Abkürzungen, keine Großbuchstaben-Varianten — in `## Summary`-Zählungen, `## Findings`-Unter-Abschnitts-Überschriften und jeder finding-bezogenen Annotation, damit nachgelagerte Tools sie deterministisch grepen können
-- **MUSS NICHT [MUST NOT]** einen Schweregrad allein auf Basis lokaler Einschätzung absenken; Abweichung von der Klassifikation ist eine dokumentierte Waiver-Notiz im `## Processing log` des Plans, keine stille Re-Klassifikation
+- **DARF NICHT [MUST NOT]** einen Schweregrad allein auf Basis lokaler Einschätzung absenken; Abweichung von der Klassifikation ist eine dokumentierte Waiver-Notiz im `## Processing log` des Plans, keine stille Re-Klassifikation
 
 #### Editorial-Sub-Skala-Carve-out
 
@@ -74,7 +74,7 @@ Eine eng umrissene Menge von **Editorial- und Dokumentations-Audit-Specs** seria
   - `spec/project/i18n-completeness/`: `critical` / `warning` / `info`
   - `spec/project/diagram-opportunity/`: nur `suggestion` / `info`
 - **MUSS [MUST]** jeden Kleinschreibungs-Editorial-Token semantisch identisch zu seinem Title-Case-Gegenstück halten (ein Kleinschreibungs-`critical` bedeutet exakt `Critical`); der Carve-out ist eine Serialisierungsform, kein zweites Schweregrad-Modell
-- **MUSS NICHT [MUST NOT]** diesen Carve-out auf eine oben nicht genannte Spec ausweiten; eine Spec außerhalb dieser Menge verweist weiterhin wortwörtlich auf die vier Title-Case-Stufen gemäß den obigen Regeln, und das Aufnehmen einer Spec hier ist eine Spec-Änderung an diesem Abschnitt
+- **DARF NICHT [MUST NOT]** diesen Carve-out auf eine oben nicht genannte Spec ausweiten; eine Spec außerhalb dieser Menge verweist weiterhin wortwörtlich auf die vier Title-Case-Stufen gemäß den obigen Regeln, und das Aufnehmen einer Spec hier ist eine Spec-Änderung an diesem Abschnitt
 
 ### Plan-Körper-Struktur
 
@@ -107,8 +107,8 @@ Eine eng umrissene Menge von **Editorial- und Dokumentations-Audit-Specs** seria
 - **MUSS [MUST]** pro Review-Aufruf frisch erzeugt werden; ein Re-Run gegen dasselbe Ziel **MUSS [MUST]** den bestehenden Plan in einem einzigen Commit überschreiben und den `status` des vorherigen Plans in der Commit-Message des Überschreibens auf `superseded` setzen — niemals den alten Plan in den neuen editieren
 - **MUSS [MUST]**, wenn das Review-Ziel mitten im Zyklus umbenannt wird, die Plan-Datei per `git mv` mitumbenennen (erhält die `git log --follow`-Linie), das Frontmatter-Feld `target` aktualisieren und den Move in der Commit-Message benennen; **nicht** neu erzeugen, damit der teilweise Abhak-Stand und das `## Processing log` überleben. Das ist abzugrenzen vom Supersede-Pfad oben, der auf einen Re-Run mit neuen Findings begrenzt ist — nicht auf eine Ziel-Umbenennung, die dieselben Findings unter einem neuen Bezeichner behält
 - **MUSS [MUST]** Einträge nur dann als `- [x]` markieren, wenn sowohl der Fix gelandet ist als auch der `Verify`-Schritt ausgeführt wurde; Teil-Fixes bleiben `- [ ]`
-- **MUSS [MUST]** pro Schließung eine Zeile an `## Processing log` anhängen, in der Form: `YYYY-MM-DD — <item-shorthand> — <getätigte Aktion> — <verifiziert von>`; `<verifiziert von>` ist ein einzelnes Freitext-Akteur-Label (zum Beispiel `human:nolte`, `agent:agent-review`) und **MUSS NICHT [MUST NOT]** in strukturierte Username- / Session- / Agent-Unterfelder zerlegt werden — gemäß §Nicht-Ziele gibt die Spec nicht vor, wer oder was den Plan verarbeitet, und der Commit-Autor trägt bereits die Maschinen-Identität
-- **MUSS NICHT [MUST NOT]** die Plan-Datei löschen, solange ein offener `- [ ]` `Critical` besteht; `Warning` / `Suggestion` / `Info`-Einträge **KÖNNEN [MAY]** auf getrackte Issues vertagt werden, um das Löschen zu ermöglichen
+- **MUSS [MUST]** pro Schließung eine Zeile an `## Processing log` anhängen, in der Form: `YYYY-MM-DD — <item-shorthand> — <getätigte Aktion> — <verifiziert von>`; `<verifiziert von>` ist ein einzelnes Freitext-Akteur-Label (zum Beispiel `human:nolte`, `agent:agent-review`) und **DARF NICHT [MUST NOT]** in strukturierte Username- / Session- / Agent-Unterfelder zerlegt werden — gemäß §Nicht-Ziele gibt die Spec nicht vor, wer oder was den Plan verarbeitet, und der Commit-Autor trägt bereits die Maschinen-Identität
+- **DARF NICHT [MUST NOT]** die Plan-Datei löschen, solange ein offener `- [ ]` `Critical` besteht; `Warning` / `Suggestion` / `Info`-Einträge **KÖNNEN [MAY]** auf getrackte Issues vertagt werden, um das Löschen zu ermöglichen
 - **MUSS [MUST]** die Plan-Datei löschen, wenn jeder Eintrag entweder `- [x]` ist oder eine `→ deferred: <url>`-Annotation trägt; die Commit-Message der Löschung **MUSS [MUST]** `chore(<review-type>): close <target>—<C>C/<W>W/<S>S/<I>I` lauten (Zählungen von Critical, Warning, Suggestion, Info zum Zeitpunkt der Erzeugung), sodass das Git-Log der durchsuchbare Audit-Trail ist. Die Zeile ist der Betreff des Squash-Commits, der löschende Pull Request trägt sie deshalb als Titel; der Typ ist `chore`, weil das Typ-Vokabular für Pull Requests keinen Typ `review` kennt. Pläne, die vor der Durchsetzung dieses Vokabulars geschlossen wurden, tragen den früheren Betreff `review(<review-type>): close …`, der durchsuchbar bleibt
 - **SOLLTE [SHOULD]** beim Löschen des Plans auch getrackte Issues schließen, auf die vertagte Einträge verweisen, sofern der zugrundeliegende Fix anderswo gelandet ist — die Commit-Message der Löschung benennt diese Issues in ihrem Body
 - **SOLLTE [SHOULD]** als veraltet gelten und neu bewertet werden — gegen die aktuelle `repo-revision` neu verarbeitet oder explizit auf `superseded` gesetzt —, wenn der Plan länger als sechs Monate offen war, ohne dass ein neuer `## Processing log`-Eintrag hinzukam. Das spiegelt den Lebenszyklus des Geschwister-Sweep-Artefakts wider, damit beide Audit-Artefakt-Specs ein konsistentes Veraltungs-Vokabular tragen; es ist eine Erkennungs- und Sichtbarmachungs-Konvention, kein hartes Ablaufdatum und kein automatisches Löschen
@@ -116,7 +116,7 @@ Eine eng umrissene Menge von **Editorial- und Dokumentations-Audit-Specs** seria
 ### Bezug zu anderen Specs
 
 - **MUSS [MUST]** aus jeder Review-Spec referenziert werden, die einen Plan produziert (`skill-review`, `agent-review` und jeder künftige Review-Typ) — die Review-Spec besitzt die Kriterien, diese Spec besitzt die Artefakt-Form
-- **MUSS NICHT [MUST NOT]** als Ausgabe eines **datierten periodischen oder akkumulierenden Audit-Records** verwendet werden. Ein solcher Record folgt Dateiname, Struktur und Lebenszyklus, die seine eigene Spec festlegt, und nutzt die Vier-Sektionen-Struktur und das Severity-Vokabular dieser Spec überall dort, wo die eigene Spec keine eigene Struktur festlegt. Die Frontmatter-, No-Timestamp- und Ein-Plan-pro-Ziel-Regeln dieser Spec gelten für ihn **nicht**, und ebenso wenig ihre Lösch-bei-Abschluss-Regel: Ein Record bleibt nach der Bearbeitung auf der Platte, sofern seine eigene Spec keinen Abschluss durch Entfernen festlegt, wie `skills-agents-sweep` es tut:
+- **DARF NICHT [MUST NOT]** als Ausgabe eines **datierten periodischen oder akkumulierenden Audit-Records** verwendet werden. Ein solcher Record folgt Dateiname, Struktur und Lebenszyklus, die seine eigene Spec festlegt, und nutzt die Vier-Sektionen-Struktur und das Severity-Vokabular dieser Spec überall dort, wo die eigene Spec keine eigene Struktur festlegt. Die Frontmatter-, No-Timestamp- und Ein-Plan-pro-Ziel-Regeln dieser Spec gelten für ihn **nicht**, und ebenso wenig ihre Lösch-bei-Abschluss-Regel: Ein Record bleibt nach der Bearbeitung auf der Platte, sofern seine eigene Spec keinen Abschluss durch Entfernen festlegt, wie `skills-agents-sweep` es tut:
   - `spec-drift-audit` — `.audits/spec-drift/<YYYY>-Q<n>.md`
   - `portfolio-inflight-management` — `.audits/portfolio-inflight/<YYYY-MM-DD>.md`
   - `portfolio-management` — `.audits/portfolio/<YYYY-MM-DD>.md`

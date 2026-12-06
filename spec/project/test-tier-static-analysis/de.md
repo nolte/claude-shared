@@ -58,7 +58,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
   5. **Statische Security-Analyse (SAST)** — Security-Defekte im First-Party-Code (siehe §„SAST-Umfang und die SCA-Grenze").
   6. **Dead-Code / Unused-Symbol-Erkennung** — unerreichbarer Code, ungenutzte Exporte.
   7. **Import- / Dependency-Hygiene** — Import-Reihenfolge, Zyklus-Erkennung, Banned-Import-Regeln (strukturell, nicht CVE — siehe Grenze).
-- **DARF [MAY]** eine Sub-Kategorie weglassen, die auf eine Sprache oder ein Projekt nicht zutrifft, festgehalten als bewusste Auslassung statt stiller Lücke, gemäß der Stufen-Auslassungsregel des Fundaments.
+- **KANN [MAY]** eine Sub-Kategorie weglassen, die auf eine Sprache oder ein Projekt nicht zutrifft, festgehalten als bewusste Auslassung statt stiller Lücke, gemäß der Stufen-Auslassungsregel des Fundaments.
 
 ### Type-Checking als erstklassige Sub-Stufe
 
@@ -108,7 +108,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 ### Optionales Referenzprofil
 
-- **DARF [MAY]** ein vollständig ausgearbeitetes, stack-spezifisches Referenzprofil pinnen, klar zu „Referenz" degradiert und nie zur Anforderung erhoben. Ein illustratives Python-Profil: ein konsolidierter schneller Linter+Formatter (zum Beispiel `ruff`, der Lint + Import-Sort + Format abdeckt und den älteren `flake8`+`isort`+`black`-Stack ersetzt), ein statischer Type-Checker (zum Beispiel `mypy` oder `pyright`), verdrahtet, um neue Fehler zu blockieren, und ein First-Party-SAST-Lauf (zum Beispiel `bandit` oder `semgrep`). Andere Ökosysteme realisieren dieselbe Stufe mit ihren eigenen Werkzeugen (ESLint/`tsc`/Prettier; golangci-lint/`gofmt`; clippy/`rustfmt`). Der Trend zu **konsolidierten „Format + Lint + Fix"-Runnern** ist illustrativ angemerkt, nicht vorgeschrieben.
+- **KANN [MAY]** ein vollständig ausgearbeitetes, stack-spezifisches Referenzprofil pinnen, klar zu „Referenz" degradiert und nie zur Anforderung erhoben. Ein illustratives Python-Profil: ein konsolidierter schneller Linter+Formatter (zum Beispiel `ruff`, der Lint + Import-Sort + Format abdeckt und den älteren `flake8`+`isort`+`black`-Stack ersetzt), ein statischer Type-Checker (zum Beispiel `mypy` oder `pyright`), verdrahtet, um neue Fehler zu blockieren, und ein First-Party-SAST-Lauf (zum Beispiel `bandit` oder `semgrep`). Andere Ökosysteme realisieren dieselbe Stufe mit ihren eigenen Werkzeugen (ESLint/`tsc`/Prettier; golangci-lint/`gofmt`; clippy/`rustfmt`). Der Trend zu **konsolidierten „Format + Lint + Fix"-Runnern** ist illustrativ angemerkt, nicht vorgeschrieben.
 
 ## Akzeptanzkriterien
 

@@ -53,7 +53,7 @@ Referenzen:
 ### `defaults/` vs `vars/`-Disziplin
 - **MUSS [MUST]** jede überschreibbare Variable in `defaults/main.yml` ablegen; eine Konsumentin muss sie über `group_vars`, `host_vars` oder `--extra-vars` überschreiben können, ohne die Rolle zu monkey-patchen
 - **MUSS [MUST]** `vars/main.yml` auf interne Konstanten und abgeleitete Werte beschränken, die die Rolle selbst besitzt (zum Beispiel Mapping einer Distro-Familie auf einen Paketnamen); `vars/`-Werte niemals als öffentliche Knöpfe der Rolle exponieren
-- **MUSS NICHT [MUST NOT]** Geheimnisse (Passwörter, Tokens, Schlüssel) in `defaults/main.yml` oder `vars/main.yml` ablegen; Geheimnisse kommen über die Vault-Schicht des konsumierenden Playbooks
+- **DARF NICHT [MUST NOT]** Geheimnisse (Passwörter, Tokens, Schlüssel) in `defaults/main.yml` oder `vars/main.yml` ablegen; Geheimnisse kommen über die Vault-Schicht des konsumierenden Playbooks
 - **SOLLTE [SHOULD]** `defaults/main.yml` kurz und selbsterklärend halten; Kommentare über jeder Variable erklären die Absicht und verlinken auf den passenden `argument_specs.yml`-Eintrag, wenn relevant
 
 ### Idempotente Läufe und Check-Mode
@@ -70,7 +70,7 @@ Referenzen:
 ### Tests mit Molecule
 - **MUSS [MUST]** ein `molecule/default/`-Szenario enthalten, das die Rolle konvergiert und Idempotenz prüft (ein zweiter `converge` meldet null Änderungen)
 - **MUSS [MUST]** `molecule test` (den vollen Lifecycle aus create/converge/idempotence/verify/destroy) als CI-Gate ausführen; ein Merge auf den Integrations-Branch erfordert Grün
-- **MUSS NICHT [MUST NOT]** den `delegated`-Driver für Idempotenz-Aussagen verwenden, weil er das per-Host-Zustandsmodell umgeht
+- **DARF NICHT [MUST NOT]** den `delegated`-Driver für Idempotenz-Aussagen verwenden, weil er das per-Host-Zustandsmodell umgeht
 - **SOLLTE [SHOULD]** den `docker`- oder `podman`-Driver verwenden und mindestens einen Verifikations-Schritt enthalten (`molecule verify` mit `ansible.builtin.assert` oder `testinfra`), der das primäre beobachtbare Ergebnis der Rolle abdeckt. Rollen, die beobachtbaren Laufzeit-Zustand ändern (einen laufenden Dienst, einen offenen Port, eine ausgelieferte Datei), SOLLTEN den Verify-Schritt als faktisch verpflichtend behandeln.
 - **KANN [MAY]** zusätzliche Szenarien (`molecule/<scenario>/`) für distro- oder topologie-spezifische Test-Matrizen ergänzen
 - **SOLLTE [SHOULD]** ein Molecule-Szenario pro Plattform-Familie bereitstellen, die in `meta/main.yml` `galaxy_info.platforms` deklariert ist, damit die Test-Matrix dem selbst erklärten Support-Vertrag der Rolle folgt. Die Spec schreibt bewusst keine portfolioweite Mindest-Matrix vor (Debian, RHEL oder andere)—die rollen-eigene Plattform-Liste ist die einzige Quelle der Wahrheit, analog zur per-Repo-Umgebungs-Untergrenze in [`spec/ansible/playbook-development/`](../playbook-development/de.md) §Python-Toolchain.
@@ -84,7 +84,7 @@ Referenzen:
 ### Versionierung
 - **MUSS [MUST]** jede veröffentlichte Rolle mit semantischer Versionierung auf Git-Tags versionieren (`v1.4.2`, niemals nur `1.4` oder `latest`)
 - **MUSS [MUST]** die öffentliche Oberfläche der Rolle als Stabilitäts-Vertrag behandeln: Breaking Changes an `argument_specs.yml`, an Defaults in `defaults/main.yml` oder an `meta/main.yml` `dependencies:` erfordern einen Major-Version-Bump
-- **SOLLTE [SHOULD]** Variablen-Umbenennungen/-Entfernungen mit einer Minor-Version ausliefern, die einen Ansible-`deprecated`/`warn`-Hinweis trägt, bevor der Major-Bump erfolgt; Brüche an Abhängigkeiten und Default-Werten DÜRFEN [MAY] direkt zum Major-Bump gehen
+- **SOLLTE [SHOULD]** Variablen-Umbenennungen/-Entfernungen mit einer Minor-Version ausliefern, die einen Ansible-`deprecated`/`warn`-Hinweis trägt, bevor der Major-Bump erfolgt; Brüche an Abhängigkeiten und Default-Werten KÖNNEN [MAY] direkt zum Major-Bump gehen
 - **SOLLTE [SHOULD]** ein `CHANGELOG.md` (oder Release-Drafter-Output) pflegen, das Änderungen je getaggter Version auflistet
 
 ### Galaxy-Publishing

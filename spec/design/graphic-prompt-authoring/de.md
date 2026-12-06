@@ -35,7 +35,7 @@ Leser: Skill- und Agent-Autoren, die den Prompt-Autoren-Agent pflegen; Reviewer,
 - **MUSS [MUST]** den Brand aus dem publizierten Design-Token-Bundle des Konsumenten-Repositorys und dem `brand-vocabulary.md` der freigegebenen deskriptiven Farbphrasen auflösen, die `spec/design/corporate-design-colors/` deklariert; der Agent **DARF NICHT [MUST NOT]** die konkrete Palette, das Maskottchen oder Brand-Assets irgendeines Projekts im eigenen Body tragen
 - **MUSS [MUST]**, wenn kein publiziertes Brand-Bundle oder `brand-vocabulary.md` im Konsumenten-Repository auffindbar ist, stoppen und die fehlende Brand-Quelle melden, statt Farbwerte zu erfinden; ein Off-Brand-Prompt ist schlimmer als kein Prompt
 - **MUSS [MUST]** Farbe auf der Ebene deskriptiver Phrasen und semantischer Tokens konsumieren, nie durch Picken eines rohen Farbtons; Hex-Werte erscheinen im Prompt nur als der vom Farbvertrag definierte Verstärkungs-Slot, nie als alleiniges Farbsignal ([corporate-design-colors §KI-Bild-Farb-Kontrakt](../corporate-design-colors/de.md))
-- **DARF [MAY]** zusätzlichen Read-only-Projektkontext lesen (Theme-Token-Dateien, ein bestehendes Style-Referenz-Bild, frühere Prompt-Dokumente), um einen Batch visuell konsistent zu halten
+- **KANN [MAY]** zusätzlichen Read-only-Projektkontext lesen (Theme-Token-Dateien, ein bestehendes Style-Referenz-Bild, frühere Prompt-Dokumente), um einen Batch visuell konsistent zu halten
 
 ### Prompt-Assemblierung
 

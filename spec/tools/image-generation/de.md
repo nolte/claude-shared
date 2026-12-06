@@ -33,7 +33,7 @@ Drei Randbedingungen prägen das Design:
 
 ### Provider-agnostisch (gemeinsame Schicht)
 - **MUSS [MUST]** den Provider via `--provider` aus einer festen Registry wählen; der Default **MUSS [MUST]** `cloudflare` sein.
-- **MUSS [MUST]** jede Provider-Credential ausschließlich aus Umgebungsvariablen lesen; **MUSS NICHT [MUST NOT]** einen Key via CLI-Flag oder Config-Datei akzeptieren und **MUSS NICHT [MUST NOT]** irgendeine Credential loggen, echoen oder schreiben (auch nicht in Fehlern und Sidecars).
+- **MUSS [MUST]** jede Provider-Credential ausschließlich aus Umgebungsvariablen lesen; **DARF NICHT [MUST NOT]** einen Key via CLI-Flag oder Config-Datei akzeptieren und **DARF NICHT [MUST NOT]** irgendeine Credential loggen, echoen oder schreiben (auch nicht in Fehlern und Sidecars).
 - **MUSS [MUST]** einen HTTP-Redirect eines Provider-Endpunkts verweigern statt ihm zu folgen. Jeder Endpunkt der Registry ist eine dokumentierte URL, und der Default-Redirect-Handler der Standardbibliothek kopiert die Header einer Anfrage an den neuen Ort, ohne die Hosts zu vergleichen; einem Redirect zu folgen würde die Provider-Credential also an genau den Host übergeben, den die Antwort nennt. Die Verweigerung **MUSS [MUST]** den vom Request adressierten Endpunkt-Host, den Status und den Host des Redirect-Ziels nennen, damit die Betreiberin erkennt, welcher Aufruf verweigert wurde und wohin er zeigte; sie **MUSS [MUST]** Userinfo aus diesem Ziel verwerfen, weil ein `Location` der Form `http://real-provider.example@attacker.example/` sonst wie der Host des Providers selbst läse. Das Tool **MUSS [MUST]** die Verweigerung von einem HTTP-Fehler unterscheidbar halten, den der Provider selbst zurückgegeben hat, damit erkennbar bleibt, dass keine Anfrage den zweiten Host erreicht hat.
 - **MUSS [MUST]** einen expliziten Zielpfad (`--out`) verlangen; kein stilles Default auf das Arbeitsverzeichnis. **MUSS [MUST]** das Überschreiben einer existierenden Zieldatei ohne ausdrückliche Bestätigung (`--force`) verweigern.
 - **MUSS [MUST]** jede Datei begrenzen, die es im Auftrag der Betreiberin liest, gleich welches Flag sie benennt. Das Tool **MUSS [MUST]** **am offenen Deskriptor** prüfen, dass der Pfad eine reguläre Datei ist, statt an einer zweiten Pfadauflösung, und **MUSS [MUST]** den Lesevorgang an einer deklarierten Byte-Grenze abbrechen. Beide Hälften sind tragend: eine FIFO ohne `O_NONBLOCK` zu öffnen blockiert dauerhaft, und ein Pfad, der vor dem Öffnen geprüft wird, kann dazwischen ausgetauscht werden. Etwas zu benennen, das keine reguläre Datei ist, oder eine Grenze zu überschreiten, **MUSS [MUST]** ein Usage-Fehler vor jedem Netzwerkaufruf sein, der Pfad und Grenze nennt. Das Tool **DARF NICHT [MUST NOT]** stattdessen die Eingabe kürzen, weil daraus ein Bild aus Text entstünde, den die Betreiberin nie geschrieben hat. Jede Grenze **MUSS [MUST]** eine Modulkonstante mit ihrer Begründung sein, damit ihr Anheben eine einzeilige, prüfbare Entscheidung bleibt.
@@ -58,9 +58,9 @@ Drei Randbedingungen prägen das Design:
 - **SOLLTE [SHOULD]** für diesen Provider den Modell-Invarianten aus `spec/design/flux-image-generation/` folgen: natürlichsprachige Prompts (keine SDXL-Komma-Tags oder Prompt-Gewichte), `guidance = 0`, `steps ≤ 8` und keine Negative Prompts (Unerwünschtes positiv formuliert).
 
 ### `pollinations`
-- **MUSS [MUST]** bei jedem Request `private=true` erzwingen (Opt-out vom öffentlichen Feed) und **MUSS NICHT [MUST NOT]** ein CLI-Flag anbieten, das dies deaktiviert.
+- **MUSS [MUST]** bei jedem Request `private=true` erzwingen (Opt-out vom öffentlichen Feed) und **DARF NICHT [MUST NOT]** ein CLI-Flag anbieten, das dies deaktiviert.
 - **MUSS [MUST]** einen einmaligen Disclaimer präsentieren, mit Bestätigung vor der ersten Nutzung, der abdeckt: den öffentlichen-Feed-Default; dass `private=true` nur ein Feed-Opt-out ist und **keine** Nicht-Speicherungs-Garantie (Response-Caches bleiben laut Privacy Policy des Anbieters bestehen); und dass die Terms **keine explizite Output-Lizenz** gewähren (Verweis auf die Lizenz des zugrunde liegenden Modells).
-- **MUSS NICHT [MUST NOT]** der Default-Provider sein.
+- **DARF NICHT [MUST NOT]** der Default-Provider sein.
 - **MUSS [MUST]** einen Browser-typischen `User-Agent` senden; der Default-`urllib`-UA wird von Pollinations' Cloudflare-Bot-Schutz abgewiesen (HTTP 403, error 1010).
 
 ### `gemini`
@@ -72,11 +72,11 @@ Drei Randbedingungen prägen das Design:
 
 Der `gemini`-Provider oben erfordert Billing. Eine **halbautomatische Alternative** umgeht die API vollständig und ist im Besitz der `gemini-image-handoff`-Skill: Ein Gemini-optimierter Prompt wird erzeugt, dann fügt der Operator ihn in die Gemini-Web-UI ein (die Gemini-App oder AI Studio) und lädt das Bild aus dem Chat herunter. Dieser Pfad:
 
-- **MUSS NICHT [MUST NOT]** irgendeinen API-Aufruf machen; er trägt daher keine Billing-Anforderung und braucht keinen `GEMINI_API_KEY`.
+- **DARF NICHT [MUST NOT]** irgendeinen API-Aufruf machen; er trägt daher keine Billing-Anforderung und braucht keinen `GEMINI_API_KEY`.
 - **MUSS [MUST]** den Prompt gemäß der Modell-Grundlage in `spec/design/gemini-image-generation/` erzeugen; die automatisierte Hälfte ist der Prompt, die manuelle Hälfte ist der UI-Schritt des Operators.
 - schreibt **keine** Bilddatei und **kein** Sidecar; Dateiablage und Provenienz liegen in der Verantwortung des Operators, und der Sidecar-Vertrag oben bindet nur die API-gestützten Provider.
 - **MUSS [MUST]** den SynthID-Wasserzeichen-Vorbehalt sichtbar machen (jeder Gemini-UI-Output ist mit Wasserzeichen versehen), damit eine kommerzielle oder Blog-Asset-Wahl informiert erfolgt.
-- **MUSS NICHT [MUST NOT]** mit dem `gemini`-API-Provider oben vermengt werden; es ist ein eigener, netzwerkloser Pfad.
+- **DARF NICHT [MUST NOT]** mit dem `gemini`-API-Provider oben vermengt werden; es ist ein eigener, netzwerkloser Pfad.
 
 ## Akzeptanzkriterien
 

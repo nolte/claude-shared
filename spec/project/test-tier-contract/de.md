@@ -104,7 +104,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 ### Optionales Referenzprofil
 
-- **DARF [MAY]** ein vollständig ausgearbeitetes, stack-spezifisches Referenzprofil pinnen, klar zu „Referenz" degradiert. Ein illustratives consumer-driven-Profil: ein Pact-Consumer-Test, der eine Pact-Datei generiert, eine Provider-Verifikation, die sie mit Provider-States gegen den echten Provider abspielt, und ein Pact-Broker (oder PactFlow), der die Contracts mit einem `can-i-deploy`-Deployment-Gate hält; Pact existiert für die großen Ökosysteme (pact-jvm, pact-python, pact-js, pact-go). Für die provider-driven-Ausprägung ist ein illustratives Profil Spring Cloud Contract; für bi-directional eine OpenAPI-Spezifikation, die gegen den Mock des Consumers verifiziert wird. Werkzeugnamen sind illustrativ, nie verlangt.
+- **KANN [MAY]** ein vollständig ausgearbeitetes, stack-spezifisches Referenzprofil pinnen, klar zu „Referenz" degradiert. Ein illustratives consumer-driven-Profil: ein Pact-Consumer-Test, der eine Pact-Datei generiert, eine Provider-Verifikation, die sie mit Provider-States gegen den echten Provider abspielt, und ein Pact-Broker (oder PactFlow), der die Contracts mit einem `can-i-deploy`-Deployment-Gate hält; Pact existiert für die großen Ökosysteme (pact-jvm, pact-python, pact-js, pact-go). Für die provider-driven-Ausprägung ist ein illustratives Profil Spring Cloud Contract; für bi-directional eine OpenAPI-Spezifikation, die gegen den Mock des Consumers verifiziert wird. Werkzeugnamen sind illustrativ, nie verlangt.
 
 ## Akzeptanzkriterien
 

@@ -23,18 +23,18 @@ Leser: Agent-Autoren, die den Checker pflegen; Reviewer, die seine Befunde prüf
 - Übersetzungen verfassen oder korrigieren — das Audit berichtet Lücken, ein Mensch oder ein Übersetzungs-Workflow füllt sie
 - Das breite Web-UI-Internationalisierungs-Review (RTL-Pipeline, i18n-Bootstrap, Locale-Switching-UX) im Besitz von `spec/frontend/webview-ui-optimization/`; diese Spec ist die enge Datei-vs-Code-Vollständigkeits-Scheibe
 - Beurteilung der Übersetzungs-*Qualität* (Sprachfluss, Ton, Terminologie) über die mechanische „identisch über Locales ⇒ vermutlich unübersetzt"-Heuristik hinaus
-- Erzwingung einer bestimmten Key-Namens-Konvention; das Audit **DARF [MAY]** Konventions-Drift berichten, wenn eine Konvention deklariert ist, aber es erlegt keine auf
+- Erzwingung einer bestimmten Key-Namens-Konvention; das Audit **KANN [MAY]** Konventions-Drift berichten, wenn eine Konvention deklariert ist, aber es erlegt keine auf
 - Laufzeit-Locale-Loading, Lazy-Namespace-Splitting oder Bundle-Size-Belange
 
 ## Anforderungen
 
 ### Eingaben und Discovery
 
-- **MUSS [MUST]** die Menge der pro-Locale-Übersetzungsdateien entdecken, statt den Pfad irgendeines Projekts hartzucodieren; der Operator **DARF [MAY]** das Audit auf ein explizites Locale-Verzeichnis richten, und ohne das lokalisiert der Agent den konventionellen Locale-Baum (zum Beispiel `**/locales/<lang>/*.json`, `**/i18n/<lang>.json`, `**/lang/*.yaml`)
+- **MUSS [MUST]** die Menge der pro-Locale-Übersetzungsdateien entdecken, statt den Pfad irgendeines Projekts hartzucodieren; der Operator **KANN [MAY]** das Audit auf ein explizites Locale-Verzeichnis richten, und ohne das lokalisiert der Agent den konventionellen Locale-Baum (zum Beispiel `**/locales/<lang>/*.json`, `**/i18n/<lang>.json`, `**/lang/*.yaml`)
 - **MUSS [MUST]** eine einzelne **Referenz-Locale** bestimmen (die Source-of-Truth-Sprache, gegen die andere Locales gemessen werden): die vom Operator benannte verwenden, sonst die deklarierte Default-Locale des Projekts, sonst auf eine dokumentierte Heuristik zurückfallen und angeben, welche Locale gewählt wurde
 - **MUSS [MUST]** die zu scannenden Source-Roots für Key-Verwendung entdecken, statt den Pfad einer App hartzucodieren, und berichten, welche Roots und Datei-Globs gescannt wurden
 - **MUSS [MUST]** die Call-Site-Lookup-Patterns an die i18n-Bibliothek des Projekts anpassen (react-i18next / i18next `t('…')` und `i18nKey="…"`, vue-i18n `$t('…')` / `<i18n-t>`, FormatJS / react-intl `formatMessage`/`<FormattedMessage id>` und vergleichbare); wenn die Bibliothek nicht bestimmt werden kann, das angenommene Pattern-Set im Report angeben
-- **DARF [MAY]** eine optionale repository-lokale Config-Datei (`project/i18n-audit.yml`) lesen, die Locale-Pfade, Referenz-Locale, Source-Globs und i18n-Bibliothek deklariert; wenn vorhanden, haben ihre Werte Vorrang vor der Discovery, wenn abwesend, ist Pro-Invocation-Discovery der dokumentierte Default. Der Report **MUSS** pro aufgelöster Eingabe angeben, ob der Wert aus der Config-Datei, einem Operator-Argument oder der Discovery stammt
+- **KANN [MAY]** eine optionale repository-lokale Config-Datei (`project/i18n-audit.yml`) lesen, die Locale-Pfade, Referenz-Locale, Source-Globs und i18n-Bibliothek deklariert; wenn vorhanden, haben ihre Werte Vorrang vor der Discovery, wenn abwesend, ist Pro-Invocation-Discovery der dokumentierte Default. Der Report **MUSS** pro aufgelöster Eingabe angeben, ob der Wert aus der Config-Datei, einem Operator-Argument oder der Discovery stammt
 
 ### Audit-Dimensionen
 
@@ -44,7 +44,7 @@ Leser: Agent-Autoren, die den Checker pflegen; Reviewer, die seine Befunde prüf
 - **MUSS [MUST]** die Source-Roots nach Key-Referenzen scannen und klassifizieren: ein im Code verwendeter, aber in keiner Locale definierter Key (**kritisch** — ein Laufzeit-Miss) und ein in den Locales definierter, aber nirgends im Code referenzierter Key (**Orphan**, informativ)
 - **MUSS [MUST]** statisch unentscheidbare dynamische Keys (Template-String- oder Variablen-Lookups wie `` t(`enums.${type}`) ``) als notierten Vorbehalt behandeln, nie als harten Miss — sie als „dynamisch, nicht statisch verifizierbar" berichten, sodass sie weder den Kritisch-Zähler aufblähen noch still verschwinden
 - **SOLLTE [SHOULD]** Qualitäts-Heuristiken laufen lassen: leere String-Werte pro Locale; Werte, die zwischen Referenz und einer anderen Locale identisch sind (vermutlich unübersetzt); und Interpolations-Platzhalter-Parität (dieselben `{{var}}` / `{var}` / `%s`-Platzhalter erscheinen im Wert jeder Locale für einen Key). Es wird keine Ausnahme-Allowlist bereitgestellt; identische Werte werden nur auf Info-Level berichtet und enthalten erwartungsgemäß einige legitim-by-design-Übereinstimmungen wie Eigennamen, Markennamen und Einheiten. Die Platzhalter-Parität deckt nur Platzhalter im einfachen Stil `{{var}}` / `{var}` / `%s` ab; ICU-MessageFormat-Plural- und Select-Bodies wie `{count, plural, …}` werden als opake Strings verglichen, nicht geparst
-- **DARF [MAY]**, wenn das Projekt eine Key-Namens-Konvention deklariert, Keys berichten, die sie verletzen; ohne deklarierte Konvention erfindet der Agent keine
+- **KANN [MAY]**, wenn das Projekt eine Key-Namens-Konvention deklariert, Keys berichten, die sie verletzen; ohne deklarierte Konvention erfindet der Agent keine
 
 ### Ausgabe und Seiteneffekte
 

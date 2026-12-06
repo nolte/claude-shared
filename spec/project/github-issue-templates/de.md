@@ -79,7 +79,7 @@ Ein Template-erzeugender Skill **MUSS [MUST]** dieses Ableitungsverfahren in der
 
 ### Feld-Hygiene
 
-Bug-Reports und Feature-Requests teilen sich denselben Speichermechanismus (`.github/ISSUE_TEMPLATE/*.yml` als Issue Forms), **DÜRFEN ABER NICHT [MUST NOT]** dasselbe Strenge-Profil bei den Feldern teilen. Bug-Reports tragen triage-kritische strukturierte Daten und sind bewusst streng; Feature-Requests brauchen Raum für unscharf formulierte Ideen und sind bewusst nachgiebig. Die Regeln darunter teilen sich entsprechend auf.
+Bug-Reports und Feature-Requests teilen sich denselben Speichermechanismus (`.github/ISSUE_TEMPLATE/*.yml` als Issue Forms), aber sie **DÜRFEN NICHT [MUST NOT]** dasselbe Strenge-Profil bei den Feldern teilen. Bug-Reports tragen triage-kritische strukturierte Daten und sind bewusst streng; Feature-Requests brauchen Raum für unscharf formulierte Ideen und sind bewusst nachgiebig. Die Regeln darunter teilen sich entsprechend auf.
 
 #### Gemeinsam für jedes Template
 

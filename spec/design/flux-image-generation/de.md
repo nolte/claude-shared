@@ -28,7 +28,7 @@ Leser: Prompt-Autoren und Skill-/Agent-Autoren, die FLUX adressieren; Betreiber,
 
 ### Modellwahl
 - **MUSS [MUST]** **FLUX.1-schnell** als Standardmodell behandeln: Apache-2.0 (kommerzielle Nutzung sowohl des Modells als auch seiner Outputs erlaubt), few-step-distilliert, bei Cloudflare Workers AI in Neuronen abgerechnet und damit aus dessen freiem Tageskontingent an Neuronen bedient.
-- **MUSS [MUST]** **FLUX.1-dev** als auf *Modell*-Ebene lizenzbeschränkt behandeln, nicht auf Output-Ebene: die FLUX-[dev]-Non-Commercial-License verlangt für die kommerzielle Nutzung des Modells selbst eine separate Black-Forest-Labs-Lizenz und verpflichtet den Betreiber zum Content-Filtering, während die erzeugten Outputs für jeden Zweck einschließlich kommerzieller genutzt werden dürfen (die einzige Output-Beschränkung ist das Training eines Konkurrenzmodells). Weil die Kommerzialitätsfrage damit am erzeugenden Lauf hängt und nicht am Asset, **MUSS NICHT [MUST NOT]** FLUX.1-dev der Default für Blog- oder kommerzielle Assets sein; nur für nicht-kommerzielle oder Evaluierungs-Arbeit nutzen.
+- **MUSS [MUST]** **FLUX.1-dev** als auf *Modell*-Ebene lizenzbeschränkt behandeln, nicht auf Output-Ebene: die FLUX-[dev]-Non-Commercial-License verlangt für die kommerzielle Nutzung des Modells selbst eine separate Black-Forest-Labs-Lizenz und verpflichtet den Betreiber zum Content-Filtering, während die erzeugten Outputs für jeden Zweck einschließlich kommerzieller genutzt werden dürfen (die einzige Output-Beschränkung ist das Training eines Konkurrenzmodells). Weil die Kommerzialitätsfrage damit am erzeugenden Lauf hängt und nicht am Asset, **DARF NICHT [MUST NOT]** FLUX.1-dev der Default für Blog- oder kommerzielle Assets sein; nur für nicht-kommerzielle oder Evaluierungs-Arbeit nutzen.
 - **MUSS [MUST]** **FLUX.2 Klein 4B** als die einzige für das Tool zulässige FLUX.2-Variante behandeln: Apache-2.0-Modellgewichte (open weights available for commercial use, [E10]), ein Rectified-Flow-Transformer mit 4 Milliarden Parametern, auf 4 Steps distilliert, der Generierung und Referenzbild-Bearbeitung in einem Modell vereint. Es ist das wählbare zweite Cloudflare-Modell, nicht der Default; `spec/tools/image-generation/` besitzt die Default-Entscheidung und den Kostenvergleich.
 - **DARF NICHT [MUST NOT]** **FLUX.2 Klein 9B** oder **FLUX.2 [dev]** anbieten: beide tragen die FLUX Non-Commercial License. Die Lizenzgrenze verläuft *innerhalb* der Klein-Familie; die Zulässigkeit wird also je Modell-ID entschieden, nie je Familie oder Provider, und jede Apache-2.0-Behauptung in Prosa **MUSS [MUST]** schnell oder Klein 4B nennen.
 - **MUSS [MUST]** festhalten, welche FLUX-Variante ein Asset erzeugt hat; das Sidecar-Feld `model` des `image-generation`-Tools erfüllt das.
@@ -37,7 +37,7 @@ Leser: Prompt-Autoren und Skill-/Agent-Autoren, die FLUX adressieren; Betreiber,
 - **MUSS [MUST]** Prompts als natürlichsprachige, beschreibende Sätze schreiben, nicht als komma-separierte SDXL-typische Tag-Listen; FLUX' T5-XXL-Encoder belohnt beschreibende Formulierung (`a sign with green text` statt `sign, green`).
 - **SOLLTE [SHOULD]** der Prompt-Reihenfolge von Black Forest Labs folgen — Subjekt, dann Ort/Setting, Stil/Medium, Kamera, Licht, Farben, Effekt, zusätzliche Elemente — beginnend mit dem Subjekt (das Wichtigste zuerst).
 - **MUSS [MUST]** jeglichen Bild-Text rendern, indem der wörtliche String in Anführungszeichen gesetzt wird (z. B. `"OPEN"`), und solche Strings kurz halten; T5-XXL macht FLUX stark bei lesbarem Text, aber nur wenn das Literal in Anführungszeichen steht.
-- **MUSS NICHT [MUST NOT]** Prompt-Gewichte (`(word:1.3)`, `++`, Betonungsklammern) verwenden; FLUX ignoriert sie, daher Betonung in Worten ausdrücken (`with emphasis on the foreground`).
+- **DARF NICHT [MUST NOT]** Prompt-Gewichte (`(word:1.3)`, `++`, Betonungsklammern) verwenden; FLUX ignoriert sie, daher Betonung in Worten ausdrücken (`with emphasis on the foreground`).
 - **SOLLTE [SHOULD]** einen Stil beschreiben statt Künstlernamen zu stapeln; ein beschriebener Stil (`epic fantasy concept art, warm lighting, dramatic composition`) ist zuverlässiger als `by <artist>`.
 - **SOLLTE [SHOULD]** englische Prompts für die präzisesten Ergebnisse bevorzugen.
 
@@ -46,7 +46,7 @@ Leser: Prompt-Autoren und Skill-/Agent-Autoren, die FLUX adressieren; Betreiber,
 - Cloudflare deckelt zusätzlich den Prompt-**String** bei 2048 Zeichen; das 256-Token-Modell-Limit ist das engere, bindende Limit für schnell, daher schlagen dichte, front-loaded Prompts lange.
 
 ### Negative Prompts
-- **MUSS NICHT [MUST NOT]** sich auf Negative Prompts mit FLUX.1-schnell verlassen: es läuft ohne Classifier-Free Guidance (Guidance ≈ 0), daher hat ein Negative Prompt keine Wirkung, und das Cloudflare-Schema exponiert keinen `negative_prompt`-Parameter.
+- **DARF NICHT [MUST NOT]** sich auf Negative Prompts mit FLUX.1-schnell verlassen: es läuft ohne Classifier-Free Guidance (Guidance ≈ 0), daher hat ein Negative Prompt keine Wirkung, und das Cloudflare-Schema exponiert keinen `negative_prompt`-Parameter.
 - **MUSS [MUST]** unerwünschte Attribute stattdessen positiv ausdrücken — `a clean, uncluttered background` statt `no clutter`; `a clear blue sky` statt `no clouds`.
 
 ### Parameter (harte Invarianten)
@@ -57,15 +57,15 @@ Leser: Prompt-Autoren und Skill-/Agent-Autoren, die FLUX adressieren; Betreiber,
 
 ### Cloudflare-Workers-AI-Pfad
 - Der Endpoint `@cf/black-forest-labs/flux-1-schnell` (Default) akzeptiert nur `prompt` (≤ 2048 Zeichen), `steps` (≤ 8) und `seed`; er exponiert **kein** `width`, `height`, `negative_prompt` oder `guidance`. Output ist base64-kodiertes JPEG.
-- **MUSS NICHT [MUST NOT]** auf dem schnell-Pfad Auflösungssteuerung annehmen: `width`/`height` sind keine Parameter, die Output-Größe ist also durch den Endpoint fest (≈ 1024×1024; siehe Offene Fragen). Auf Cloudflare bedeutet Seitenverhältnis- oder Auflösungssteuerung, FLUX.2 Klein 4B zu wählen.
+- **DARF NICHT [MUST NOT]** auf dem schnell-Pfad Auflösungssteuerung annehmen: `width`/`height` sind keine Parameter, die Output-Größe ist also durch den Endpoint fest (≈ 1024×1024; siehe Offene Fragen). Auf Cloudflare bedeutet Seitenverhältnis- oder Auflösungssteuerung, FLUX.2 Klein 4B zu wählen.
 - Der Endpoint `@cf/black-forest-labs/flux-2-klein-4b` akzeptiert **ausschließlich `multipart/form-data`** ([E12]) mit `prompt`, `width` und `height` (je 256–1920; Endpunkt-Defaults 1024×768), `seed`, `guidance` und bis zu vier Referenzbildern als Dateiteile `input_image_0` … `input_image_3`, je < 512×512 ([E11]). Sein Roh-Schema deklariert den Output als base64-`image`-String, während das Launch-Changelog rohe Bildbytes beschreibt; ein Aufrufer **MUSS [MUST]** beides verarbeiten, bis ein Live-Aufruf es klärt (siehe Offene Fragen).
 - **SOLLTE [SHOULD]** `width`/`height` von Klein 4B innerhalb seines Bereichs 256–1920 und durch 16 teilbar halten und **DARF NICHT [MUST NOT]** ihm `steps` übergeben.
 - **SOLLTE [SHOULD]** `guidance` von Klein 4B auf dem Endpunkt-Default lassen: keine Primärquelle nennt den korrekten Wert des distillierten Modells, und die schnell-Regel (`guidance = 0`) ist ein FLUX.1-Faktum, das nicht übertragbar ist (siehe Offene Fragen).
 - Kosten nach geltender Preisliste ([E8]): schnell rechnet 4,80 Neuronen pro 512²-Kachel plus 9,60 pro Step ab, Klein 4B 5,37 pro Input-Kachel und 26,05 pro Output-Kachel, also ≈ 58 gegenüber ≈ 104 Neuronen für ein 1024×1024-Bild, beides innerhalb des freien Tageskontingents von 10.000 Neuronen.
 
 ### Anti-Patterns
-- **MUSS NICHT [MUST NOT]** SDXL-typischen Komma-Tag-Spam, Prompt-Gewichte oder Negative Prompts bei schnell verwenden.
-- **MUSS NICHT [MUST NOT]** Künstlernamen anstelle von Beschreibung stapeln, widersprüchliche Begriffe kombinieren (`wide-angle extreme close-up`, `bright dark`) oder `steps` über das Cap anheben in der Erwartung von mehr Qualität.
+- **DARF NICHT [MUST NOT]** SDXL-typischen Komma-Tag-Spam, Prompt-Gewichte oder Negative Prompts bei schnell verwenden.
+- **DARF NICHT [MUST NOT]** Künstlernamen anstelle von Beschreibung stapeln, widersprüchliche Begriffe kombinieren (`wide-angle extreme close-up`, `bright dark`) oder `steps` über das Cap anheben in der Erwartung von mehr Qualität.
 
 ## Akzeptanzkriterien
 

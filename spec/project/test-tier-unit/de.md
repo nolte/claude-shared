@@ -83,7 +83,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 ### Property-based und parametrisiertes Testen
 
 - **SOLLTE [SHOULD]** **parametrisierte / table-driven** Tests verwenden, um ein Verhalten über viele Eingaben abzudecken, ohne Test-Bodies zu duplizieren.
-- **DARF [MAY]** **Property-based Testing** (Invarianten über generierte Eingaben prüfen, Fehler auf einen minimalen Fall schrumpfen) auf der Unit-Stufe verwenden, wo ein Verhalten besser als Eigenschaft denn als festes Beispiel ausgedrückt wird [R11]; Property-based Tests **MÜSSEN [MUST]** weiterhin im Sinne des Fundaments deterministisch sein (ein fester Seed reproduziert einen Fehler).
+- **KANN [MAY]** **Property-based Testing** (Invarianten über generierte Eingaben prüfen, Fehler auf einen minimalen Fall schrumpfen) auf der Unit-Stufe verwenden, wo ein Verhalten besser als Eigenschaft denn als festes Beispiel ausgedrückt wird [R11]; Property-based Tests **MÜSSEN [MUST]** weiterhin im Sinne des Fundaments deterministisch sein (ein fester Seed reproduziert einen Fehler).
 
 ### Determinismus, Geschwindigkeit und Platzierung
 
@@ -101,7 +101,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 ### Optionales Referenzprofil
 
-- **DARF [MAY]** ein vollständig ausgearbeitetes, stack-spezifisches Referenzprofil pinnen, klar zu „Referenz" degradiert. Ein illustratives Python-Profil: `pytest` als Runner (mit parametrisierten Fixtures), `unittest.mock` für das seltene owned-boundary-Double und `Hypothesis` für Property-based-Invarianten. Andere Ökosysteme realisieren dieselbe Stufe mit ihren eigenen Werkzeugen (JUnit/TestNG + Mockito; Vitest/Jest + Sinon + fast-check; Gos `testing`; Rusts `cargo test`). Werkzeugnamen sind illustrativ, nie verlangt.
+- **KANN [MAY]** ein vollständig ausgearbeitetes, stack-spezifisches Referenzprofil pinnen, klar zu „Referenz" degradiert. Ein illustratives Python-Profil: `pytest` als Runner (mit parametrisierten Fixtures), `unittest.mock` für das seltene owned-boundary-Double und `Hypothesis` für Property-based-Invarianten. Andere Ökosysteme realisieren dieselbe Stufe mit ihren eigenen Werkzeugen (JUnit/TestNG + Mockito; Vitest/Jest + Sinon + fast-check; Gos `testing`; Rusts `cargo test`). Werkzeugnamen sind illustrativ, nie verlangt.
 
 ## Akzeptanzkriterien
 

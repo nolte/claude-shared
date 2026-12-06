@@ -85,17 +85,17 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 ### Isolation und erlaubte Test-Doubles
 
 - **MUSS [MUST]** **echt** halten: den eigenen Code der Komponente und ihre interne Verdrahtung; **MUSS [MUST]** doubeln: jeden externen Kollaborateur (andere Services, Dritt-APIs, Netzwerk und — wo Realismus es nicht verlangt — den Datastore), mit dem **Meszaros-Vokabular** des Fundaments (Dummy, Fake, Stub, Spy, Mock) und nennen, welche Art jedes Double ist [R1], [R11].
-- **DARF [MAY]** einen **Fake** (zum Beispiel einen In-Memory-Datastore) anstelle eines echten Stores verwenden, wenn der Store nicht der Realismus ist, den der Test braucht; ein Test, der den **echten** Store verlangt, überschreitet in die Integration-Stufe [R3], [R11].
-- **MUSS [MUST]** die Treue-Regel des Fundaments [R1] samt ihrer Ausnahme auf die Doubles an der Komponentengrenze dieser Stufe anwenden, statt sie zu wiederholen. Das **DARF [MAY]** oben ist genau das, was ein untreues Double auf dieser Stufe naheliegend macht: Es erlaubt einen In-Memory-Store gerade dort, wo der Store nicht der Realismus ist, den der Test braucht, und ein Fake, der einen Schreibvorgang akzeptiert, den der echte Store an einem Constraint ablehnen würde, macht den ganzen Component-Test zu einer Aussage über ein System, das es nicht geben kann. Jene Erlaubnis deckt Aufsetzkosten und Geschwindigkeit des Stores ab, nie seine **Ablehnungen**. Wo die Abweichung nicht geschlossen werden kann, **MUSS [MUST]** sie im Double selbst benannt werden [R1]; der resultierende Fehlermodus ist als `T9` gemäß [R16] zitierbar.
+- **KANN [MAY]** einen **Fake** (zum Beispiel einen In-Memory-Datastore) anstelle eines echten Stores verwenden, wenn der Store nicht der Realismus ist, den der Test braucht; ein Test, der den **echten** Store verlangt, überschreitet in die Integration-Stufe [R3], [R11].
+- **MUSS [MUST]** die Treue-Regel des Fundaments [R1] samt ihrer Ausnahme auf die Doubles an der Komponentengrenze dieser Stufe anwenden, statt sie zu wiederholen. Das **KANN [MAY]** oben ist genau das, was ein untreues Double auf dieser Stufe naheliegend macht: Es erlaubt einen In-Memory-Store gerade dort, wo der Store nicht der Realismus ist, den der Test braucht, und ein Fake, der einen Schreibvorgang akzeptiert, den der echte Store an einem Constraint ablehnen würde, macht den ganzen Component-Test zu einer Aussage über ein System, das es nicht geben kann. Jene Erlaubnis deckt Aufsetzkosten und Geschwindigkeit des Stores ab, nie seine **Ablehnungen**. Wo die Abweichung nicht geschlossen werden kann, **MUSS [MUST]** sie im Double selbst benannt werden [R1]; der resultierende Fehlermodus ist als `T9` gemäß [R16] zitierbar.
 
 ### Determinismus, Geschwindigkeit und Platzierung
 
 - **MUSS [MUST]** die Stufe **deterministisch** halten: Zeit, Zufall und alle Netzwerk-Interaktion kontrollieren (jeder externe Aufruf ist gedoubelt), sodass ein Component-Test nie an Real-World-Lage flakt, gemäß dem Fundament.
-- **MUSS [MUST]** akzeptieren, dass Component-Tests **langsamer als Unit-Tests (Sekunden)** sind, sie aber von echter Infrastruktur **isoliert** halten, damit sie schnell genug bleiben, um einen Pull Request in der CI zu **gaten**; die schnellen **DÜRFEN [MAY]** auch im Pre-Commit laufen.
+- **MUSS [MUST]** akzeptieren, dass Component-Tests **langsamer als Unit-Tests (Sekunden)** sind, sie aber von echter Infrastruktur **isoliert** halten, damit sie schnell genug bleiben, um einen Pull Request in der CI zu **gaten**; die schnellen **KÖNNEN [MAY]** auch im Pre-Commit laufen.
 
 ### Querschnitt auf Component-Ebene
 
-- **MUSS [MUST]** **Visual-Regression**- und **Accessibility (A11y)**-Prüfungen als die Querschnitts-Dimensionen des Fundaments behandeln, angewandt *auf* Component-Ebene (Assertions auf denselben gerenderten Output), nicht als eigene Stufe; ein Component-Test **DARF [MAY]** eine A11y-Assertion oder eine Visual-Snapshot-Baseline gegen die gerenderte Komponente tragen.
+- **MUSS [MUST]** **Visual-Regression**- und **Accessibility (A11y)**-Prüfungen als die Querschnitts-Dimensionen des Fundaments behandeln, angewandt *auf* Component-Ebene (Assertions auf denselben gerenderten Output), nicht als eigene Stufe; ein Component-Test **KANN [MAY]** eine A11y-Assertion oder eine Visual-Snapshot-Baseline gegen die gerenderte Komponente tragen.
 - **MUSS [MUST]** die Grenze zu `spec/frontend/webview-ui-optimization/` (tiefes Web-UI-Performance-/Security-/i18n-Review) intakt halten: Jenes Review ist ein eigener, breiterer Belang, nicht die Component-Stufe.
 
 ### Anti-Patterns
@@ -108,7 +108,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 ### Optionales Referenzprofil
 
-- **DARF [MAY]** ein vollständig ausgearbeitetes, stack-spezifisches Referenzprofil pinnen, klar zu „Referenz" degradiert. Illustratives Frontend-Profil: ein Renderer der Testing-Library-Familie (React/Vue/Svelte Testing Library) mit user-event-Interaktion und role-first-Queries, optional Storybook-Play-Funktionen für Interaktion, ausgeführt unter Vitest. Illustratives Backend-Profil: ein In-Process-Service-Harness (zum Beispiel ein Framework-Test-Client wie Starlette/FastAPI `TestClient` oder ein Spring-Boot-Slice) mit einem Service-Virtualization-Stub (zum Beispiel WireMock) für Externe. Werkzeugnamen sind illustrativ, nie verlangt.
+- **KANN [MAY]** ein vollständig ausgearbeitetes, stack-spezifisches Referenzprofil pinnen, klar zu „Referenz" degradiert. Illustratives Frontend-Profil: ein Renderer der Testing-Library-Familie (React/Vue/Svelte Testing Library) mit user-event-Interaktion und role-first-Queries, optional Storybook-Play-Funktionen für Interaktion, ausgeführt unter Vitest. Illustratives Backend-Profil: ein In-Process-Service-Harness (zum Beispiel ein Framework-Test-Client wie Starlette/FastAPI `TestClient` oder ein Spring-Boot-Slice) mit einem Service-Virtualization-Stub (zum Beispiel WireMock) für Externe. Werkzeugnamen sind illustrativ, nie verlangt.
 
 ## Akzeptanzkriterien
 
