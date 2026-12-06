@@ -23,6 +23,7 @@ guard = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = guard  # dataclasses resolve the defining module by name
 assert _spec.loader is not None
 _spec.loader.exec_module(guard)
+SHIPPED_ALLOWLIST = guard.ALLOWLIST  # before the autouse fixture re-points it
 
 SETTINGS = """\
 repository:
@@ -304,6 +305,11 @@ def test_without_git_a_path_that_is_not_utf8_is_named_like_the_git_branch(repo, 
 
 
 def test_without_git_a_path_that_is_not_utf8_never_breaks_a_strict_stdout(repo):
+    # The child loads the shipped allowlist, not the monkeypatched one: move the
+    # excused sentence to the shipped subject, so the unreadable path is the run's
+    # only finding and exit 1 comes from it rather than from a stale entry.
+    (repo / "skills/excused/references/scoping.md").unlink()
+    write(repo, SHIPPED_ALLOWLIST[0].path, EXCUSED)
     raw = b"docs/bad-\xff.md"
     (repo / "docs").mkdir()
     (repo / os.fsdecode(raw)).write_bytes(b"# Bad\n\ncaf\xe9\n")
@@ -314,8 +320,10 @@ def test_without_git_a_path_that_is_not_utf8_never_breaks_a_strict_stdout(repo):
         capture_output=True, check=False, env=env,
     )
     assert b"Traceback" not in proc.stderr, proc.stderr
+    findings = proc.stdout.splitlines()
+    assert len(findings) == 1 and findings[0].startswith(repr(raw).encode() + b":0: unreadable:"), proc.stdout
+    assert b"1 finding(s)" in proc.stderr, proc.stderr
     assert proc.returncode == 1
-    assert repr(raw).encode() + b":0: unreadable:" in proc.stdout
 
 
 def test_report_lists_the_allowlist(repo, capsys):

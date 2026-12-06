@@ -50,7 +50,11 @@ when guarded: lossy-by-design must be allowlisted, never auto-passed.
 
 Callees are resolved through the file's own imports (``import subprocess as
 sp``, ``from subprocess import run``, ``from gzip import open as gopen``), so a
-bare imported name counts like its qualified form.
+bare imported name counts like its qualified form. An import binds only in the
+scope that holds it (a function-local ``from gzip import open`` doesn't rebind
+``open`` in another function; a class body's imports don't reach its methods),
+and a bare name bound to a module opener the guard doesn't know
+(``from codecs import open``) is read like builtin ``open``.
 
 Every unguarded or lossy site must be covered by exactly one ALLOWLIST entry,
 keyed by (file, enclosing function qualname, site kind, with ``[errors=]``
@@ -228,10 +232,22 @@ def _reads_text(mode: ast.AST | None) -> bool:
     return "b" not in text and ("r" in text or "+" in text)
 
 
-def import_aliases(tree: ast.AST) -> dict[str, str]:
-    """Local name -> qualified name for every absolute import in the file."""
+_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
+
+
+def import_aliases(scope: ast.AST) -> dict[str, str]:
+    """Local name -> qualified name for every absolute import bound in `scope` itself.
+
+    Imports inside a nested def / lambda / class bind names in that scope only,
+    so they're left to the walk that enters it (see `find_sites`).
+    """
     aliases: dict[str, str] = {}
-    for node in ast.walk(tree):
+    pending = list(ast.iter_child_nodes(scope))
+    while pending:
+        node = pending.pop()
+        if isinstance(node, _SCOPES):
+            continue
+        pending.extend(ast.iter_child_nodes(node))
         if isinstance(node, ast.Import):
             for a in node.names:
                 if a.asname:
@@ -285,6 +301,10 @@ def site_kind(call: ast.Call, aliases: dict[str, str] | None = None) -> str | No
         return "open" if _reads_compressed_text(_mode_arg(call, 1)) else None
     if callee in NON_TEXT_OPENERS:
         return None
+    if isinstance(f, ast.Name) and callee != f.id and callee is not None and callee.endswith(".open"):
+        # A bare name bound to a module opener the guard doesn't know
+        # (`from codecs import open`): read it like builtin open.
+        return "open" if _reads_text(_mode_arg(call, 1)) else None
     if isinstance(f, ast.Attribute):
         if f.attr == "read_text":
             return "read_text"
@@ -314,22 +334,24 @@ def _catches_decode_error(handler: ast.ExceptHandler) -> bool:
     return False
 
 
-_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
-
-
 def find_sites(rel: str, source: str) -> list[Site]:
     """Every decode site in one source file, with its guard state."""
     tree = ast.parse(source, filename=rel)
-    aliases = import_aliases(tree)
     sites: list[Site] = []
 
-    def walk(node: ast.AST, qual: str, guarded: bool) -> None:
+    # `aliases` resolve calls in the current scope; `outer` is what a nested
+    # def / lambda inherits (a class body's own imports don't reach its methods).
+    def walk(node: ast.AST, qual: str, guarded: bool,
+             aliases: dict[str, str], outer: dict[str, str]) -> None:
         for child in ast.iter_child_nodes(node):
             child_qual, child_guarded = qual, guarded
+            child_aliases, child_outer = aliases, outer
             if isinstance(child, _SCOPES):
                 name = getattr(child, "name", "<lambda>")
                 child_qual = name if qual == "<module>" else f"{qual}.{name}"
                 child_guarded = False  # an enclosing try doesn't guard a body that runs later
+                child_aliases = {**outer, **import_aliases(child)}
+                child_outer = outer if isinstance(child, ast.ClassDef) else child_aliases
             if isinstance(child, ast.Call):
                 kind = site_kind(child, aliases)
                 if kind is not None:
@@ -338,18 +360,20 @@ def find_sites(rel: str, source: str) -> list[Site]:
             if isinstance(child, (ast.Try, getattr(ast, "TryStar", ast.Try))):
                 body_guarded = child_guarded or any(_catches_decode_error(h) for h in child.handlers)
                 for stmt in child.body:
-                    walk_stmt(stmt, child_qual, body_guarded)
+                    walk_stmt(stmt, child_qual, body_guarded, child_aliases, child_outer)
                 for part in (*child.handlers, *child.orelse, *child.finalbody):
-                    walk_stmt(part, child_qual, child_guarded)
+                    walk_stmt(part, child_qual, child_guarded, child_aliases, child_outer)
                 continue
-            walk(child, child_qual, child_guarded)
+            walk(child, child_qual, child_guarded, child_aliases, child_outer)
 
-    def walk_stmt(stmt: ast.AST, qual: str, guarded: bool) -> None:
+    def walk_stmt(stmt: ast.AST, qual: str, guarded: bool,
+                  aliases: dict[str, str], outer: dict[str, str]) -> None:
         # Visit `stmt` itself as a child of a synthetic parent so the same rules apply.
         holder = ast.Module(body=[stmt], type_ignores=[])
-        walk(holder, qual, guarded)
+        walk(holder, qual, guarded, aliases, outer)
 
-    walk(tree, "<module>", False)
+    module_aliases = import_aliases(tree)
+    walk(tree, "<module>", False, module_aliases, module_aliases)
     return sites
 
 
@@ -469,6 +493,30 @@ def test_module_openers_and_non_constant_open_are_sites():
         "    import os\n    os.open(p, fd_flags)\n"
     )
     assert [(scope, k) for scope, k, _, _ in _kinds(source)] == [("sites", "open")] * 10
+
+
+def test_a_bare_open_bound_to_an_unknown_module_opener_is_a_site():
+    """Positive control: `from codecs import open` must not drop bare `open(...)` out of the predicate."""
+    source = (
+        "from codecs import open\n"
+        "def sites(p):\n    open(p)\n    open(p, 'r', encoding='utf-8')\n"
+        "def not_sites(p):\n    open(p, 'rb')\n    open(p, 'w', encoding='utf-8')\n"
+    )
+    assert [(scope, k) for scope, k, _, _ in _kinds(source)] == [("sites", "open")] * 2
+
+
+def test_a_function_local_import_does_not_rebind_open_in_other_functions():
+    """Positive control: a local `from gzip import open` stays inside its own function."""
+    source = (
+        "def compressed(p):\n    from gzip import open\n    open(p)\n    open(p, 'rt')\n"
+        "def plain(p):\n    open(p)\n"
+        "def nested(p):\n    from gzip import open\n"
+        "    def inner():\n        return open(p)\n"
+        "class Holder:\n    from gzip import open\n"
+        "    def method(self, p):\n        return open(p)\n"
+    )
+    assert [(scope, k) for scope, k, _, _ in _kinds(source)] == [
+        ("compressed", "open"), ("plain", "open"), ("Holder.method", "open")]
 
 
 def test_subprocess_text_mode_is_a_site_however_the_callee_is_named():

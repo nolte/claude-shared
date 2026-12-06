@@ -220,3 +220,24 @@ def test_stdin_that_is_utf8_is_measured_under_the_c_locale():
     )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["language"] == "de"
+
+
+def test_crlf_stdin_with_frontmatter_measures_like_lf():
+    # Text-mode stdin translated CRLF on Windows; the strict byte decode must
+    # keep universal newlines, or the frontmatter regex misses a CRLF file.
+    lf = "---\ntitle: Supercalifragilistic\naudience: developers\n---\n\nShort text here.\n"
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONIOENCODING"}
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+
+    def measure(payload: str) -> dict:
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPTS / "readability_lix.py"),
+             "--file", "-", "--language", "en", "--content-mode", "reference"],
+            input=payload.encode("utf-8"), capture_output=True, check=False, env=env,
+        )
+        assert proc.returncode == 0, proc.stderr
+        return json.loads(proc.stdout)
+
+    crlf = measure(lf.replace("\n", "\r\n"))
+    assert crlf == measure(lf)
+    assert crlf["long_words"] == 0  # frontmatter value not counted
