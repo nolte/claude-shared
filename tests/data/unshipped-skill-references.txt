@@ -16,3 +16,16 @@
 #   it excuses (spec/project/defect-class-guards/ G4).
 #
 # An entry that matches nothing fails, and so does a duplicate (path, name) entry.
+plugins/nolte-engineering/agents/gdpr-data-protection-reviewer.md | gdpr-audit | 1 | planned | The skill-vs-agent rationale names a thin operator-facing skill that would persist this agent's report; it is deferred to the spec's Open Questions and no such skill ships yet.
+plugins/nolte-engineering/skills/frontend-audit/references/spec/third-party-audit-skills.md | frontend-design | 1 | third-party | Bundled copy of spec/frontend/third-party-audit-skills/en.md: Anthropic's skill from anthropics/skills, installed via the skills CLI, not shipped by this repository.
+plugins/nolte-engineering/skills/frontend-audit/references/spec/third-party-audit-skills.de.md | frontend-design | 1 | third-party | Bundled copy of spec/frontend/third-party-audit-skills/de.md: Anthropic's skill from anthropics/skills, installed via the skills CLI, not shipped by this repository.
+skills/portfolio-audit/references/operations.md | tech-stack-audit | 1 | absent | States that tech-stack consistency runs inside this audit and never as a separate skill (spec/portfolio/tech-stack/ §Portfolio audit integration).
+skills/pull-request-merge/references/pre-merge-review.md | review | 1 | absent | States that the harness no longer ships a skill of that name, which is why the gate is named by its diff (#772, #778).
+spec/frontend/third-party-audit-skills/de.md | frontend-design | 1 | third-party | Anthropic's skill from anthropics/skills, installed via the skills CLI, not shipped by this repository.
+spec/frontend/third-party-audit-skills/en.md | frontend-design | 1 | third-party | Anthropic's skill from anthropics/skills, installed via the skills CLI, not shipped by this repository.
+spec/portfolio/tech-stack/de.md | tech-stack-audit | 1 | absent | The requirement rules out introducing a separate skill of that name.
+spec/portfolio/tech-stack/en.md | tech-stack-audit | 1 | absent | The requirement rules out introducing a separate skill of that name.
+spec/project/code-security-audit/de.md | sast-runner | 1 | planned | Non-Goals name a future skill that may feed SAST findings to the agent; none ships yet.
+spec/project/code-security-audit/en.md | sast-runner | 1 | planned | Non-Goals name a future skill that may feed SAST findings to the agent; none ships yet.
+spec/project/spec-driven-development/de.md | spec-anchor-lint | 2 | absent | Non-Goals name it as possible automation; the 2026-09-13 update settled enforcement in the reusable pr-lint workflow, not a standalone skill.
+spec/project/spec-driven-development/en.md | spec-anchor-lint | 2 | absent | Non-Goals name it as possible automation; the 2026-09-13 update settled enforcement in the reusable pr-lint workflow, not a standalone skill.
