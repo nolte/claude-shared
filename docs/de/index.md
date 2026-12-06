@@ -14,7 +14,7 @@ last_updated: 2026-06-06
 
 # Startseite
 
-`claude-shared` ist eine gemeinsame Basis aus [Claude Code](https://docs.claude.com/en/docs/claude-code)-**Agents** und **Skills**, die über mehrere Projekte hinweg wiederverwendet wird. Paketiert als sechs Plugins, von denen jedes Projekt **`nolte-shared`** installiert, damit Teams überall dieselben Review-Gewohnheiten, Coding-Richtlinien und Helfer-Workflows nutzen — ohne sie in jedem Repository neu zu bauen.
+`claude-shared` ist eine gemeinsame Basis aus [Claude Code](https://docs.claude.com/en/docs/claude-code)-**Agents** und **Skills**, die über mehrere Projekte hinweg wiederverwendet wird. Paketiert als sechs Plugins – darunter **`nolte-shared`**, das jedes Projekt installiert –, damit Teams überall dieselben Review-Gewohnheiten, Coding-Richtlinien und Helfer-Workflows nutzen — ohne sie in jedem Repository neu zu bauen.
 
 **Auslieferungsweg: vom Quell-Repository zu den konsumierenden Projekten**
 
@@ -58,7 +58,7 @@ flowchart LR
 Wenn du das Plugin in deinem eigenen Projekt **nutzen** willst, beginne bei [nolte-shared nutzen](using.md). Wenn du an diesem Repository **entwickeln** willst, beginne bei [Erste Schritte](getting-started/index.md).
 
 - [nolte-shared nutzen](using.md) — das Plugin downstream installieren und nutzen — _Zielgruppe:_ `downstream-user`
-- [Erste Schritte](getting-started/index.md) — Plugin laden und eigene Skills nutzen — _Zielgruppe:_ `downstream-user`, `dogfooding-author`
+- [Erste Schritte](getting-started/index.md) — Plugins laden und eigene Skills nutzen — _Zielgruppe:_ `downstream-user`, `dogfooding-author`
 - [Skills](skills/index.md) — Überblick der mitgelieferten Skills — _Zielgruppe:_ `downstream-user`, `maintainer`
 - [Agents](agents/index.md) — Überblick der mitgelieferten Agents — _Zielgruppe:_ `downstream-user`, `maintainer`
 - [Spezifikationen](references/specs/index.md) — verbindliche Regeln für Autoren — _Zielgruppe:_ `maintainer`, `external-contributor`

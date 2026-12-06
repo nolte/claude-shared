@@ -58,7 +58,7 @@ flowchart LR
 If you want to **consume** the plugin in your own project, start at [Using nolte-shared](using.md). If you want to **develop** this repository, start at [Getting Started](getting-started/index.md).
 
 - [Using nolte-shared](using.md): install and use the plugin downstream (audience: `downstream-user`)
-- [Getting Started](getting-started/index.md): load the plugin and use the skills (audience: `downstream-user`, `dogfooding-author`)
+- [Getting Started](getting-started/index.md): load the plugins and use the skills (audience: `downstream-user`, `dogfooding-author`)
 - [Skills](skills/index.md): overview of bundled skills (audience: `downstream-user`, `maintainer`)
 - [Agents](agents/index.md): overview of bundled agents (audience: `downstream-user`, `maintainer`)
 - [Specifications](references/specs/index.md): authoring rules (audience: `maintainer`, `external-contributor`)
