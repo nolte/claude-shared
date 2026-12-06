@@ -4,8 +4,9 @@
 #
 # One entry per line, five fields separated by `|`:
 #   <repo-relative path> | <name as written> | <count> | <kind> | <reason>
-# - name as written: including a plugin prefix (`frontend-design:frontend-design`), without
-#   a leading `/`.
+# - name as written: including a prefix of one of this repository's plugins
+#   (`nolte-shared:<name>`), without a leading `/`. A name with any other plugin prefix
+#   always resolves as third-party and never needs an entry.
 # - count: the exact number of unresolved references of that name in that file. A file
 #   that gains or loses one fails the guard until the count is updated.
 # - kind: one of planned | absent | third-party.
@@ -27,5 +28,5 @@ spec/portfolio/tech-stack/de.md | tech-stack-audit | 1 | absent | The requiremen
 spec/portfolio/tech-stack/en.md | tech-stack-audit | 1 | absent | The requirement rules out introducing a separate skill of that name.
 spec/project/code-security-audit/de.md | sast-runner | 1 | planned | Non-Goals name a future skill that may feed SAST findings to the agent; none ships yet.
 spec/project/code-security-audit/en.md | sast-runner | 1 | planned | Non-Goals name a future skill that may feed SAST findings to the agent; none ships yet.
-spec/project/spec-driven-development/de.md | spec-anchor-lint | 2 | absent | Non-Goals (line 37) name it as possible later automation; the post-waiver revisit trigger (line 66) routes that hardening into the reusable-pr-lint workflow instead of a standalone skill, so none is planned.
-spec/project/spec-driven-development/en.md | spec-anchor-lint | 2 | absent | Non-Goals (line 37) name it as possible later automation; the post-waiver revisit trigger (line 66) routes that hardening into the reusable-pr-lint workflow instead of a standalone skill, so none is planned.
+spec/project/spec-driven-development/de.md | spec-anchor-lint | 2 | absent | Non-Goals name it as possible later automation; the post-waiver revisit trigger under Open Questions routes that hardening into the reusable-pr-lint workflow instead of a standalone skill, so none is planned.
+spec/project/spec-driven-development/en.md | spec-anchor-lint | 2 | absent | Non-Goals name it as possible later automation; the post-waiver revisit trigger under Open Questions routes that hardening into the reusable-pr-lint workflow instead of a standalone skill, so none is planned.

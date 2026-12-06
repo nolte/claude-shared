@@ -12,12 +12,13 @@ allowlist accepts it. The skill forms (spec/claude/skill-management/ §"Naming a
 prose") are "`<name>` skill" after any word, "Skill `<name>`", "`<name>`-Skill",
 `Skill("<name>")` and `Skill(skill="<name>")`, plus the German genitive singular
 "`<name>`-Skills" after one of the articles des, eines, keines, dieses, jenes, seines,
-ihres, unseres, welches and at most two lowercase words ("des früheren `<name>`-Skills").
-Each form takes an optional leading `/` and also matches when the reference wraps across
-a single line break; a blank line, or a line holding only blockquote markers, ends the
-text a reference can span. Fenced code is checked like prose. The plural ("`x` skills",
-"`x`-Skills" without such an article in front, "der|die `x`-Skills") and compounds
-("`x` skill-layer") name a family or a spec and are not skill forms. A name resolves when:
+ihres, unseres and at most two lowercase adjectives ending in "-en" ("des früheren
+`<name>`-Skills"). Each form takes an optional leading `/` and also matches when the
+reference wraps across line breaks inside a paragraph; a blank line, or a line holding
+only blockquote markers, ends the text a reference can span. Fenced code is checked like
+prose. The plural ("`x` skills", "`x`-Skills" without such an article in front,
+"der|die `x`-Skills") and compounds ("`x` skill-layer") name a family or a spec and are
+not skill forms. A name resolves when:
 - it carries the prefix of one of this repository's plugins (`name` in
   `.claude-plugin/plugin.json` and `plugins/*/.claude-plugin/plugin.json`) and that plugin
   ships the skill;
@@ -44,19 +45,22 @@ ALLOWLIST_FILE = Path(__file__).resolve().parent / "data" / "unshipped-skill-ref
 
 # The name as written: an optional invocation slash, an optional plugin prefix, the name.
 NAME = r"/?((?:[a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*)"
-# `\s` spans the single line break a wrapped reference carries; the trailing lookahead
+# `\s` spans the line breaks a wrapped reference carries; the trailing lookahead
 # keeps the plural and compounds out. "-Skills" is also the German genitive singular, which
 # only the article in front tells apart; `der` and `die` are left out because they are
-# plural articles as well. Up to two lowercase words (adjectives) may stand between the
-# article and the name; a capitalised word is a noun and doesn't bridge.
-GENITIVE = r"\b(?:[Dd]es|[Ee]ines|[Kk]eines|[Dd]ieses|[Jj]enes|[Ss]eines|[Ii]hres|[Uu]nseres|[Ww]elches)"
+# plural articles as well, and so is `welches`, which is nominative or accusative in
+# current prose ("das Plugin, welches die `x`-Skills bündelt"). Up to two adjectives may
+# stand between the article and the name; after these articles an attributive adjective in
+# the genitive singular ends in "-en", which keeps "eines der", "eines oder mehrerer" and
+# capitalised nouns out.
+GENITIVE = r"\b(?:[Dd]es|[Ee]ines|[Kk]eines|[Dd]ieses|[Jj]enes|[Ss]eines|[Ii]hres|[Uu]nseres)"
 FORMS = (
     ("`<name>` skill", re.compile(r"`" + NAME + r"`\s+skill(?![\w-])")),
     ("Skill `<name>`", re.compile(r"\bSkill\s+`" + NAME + r"`")),
     ("`<name>`-Skill", re.compile(r"`" + NAME + r"`-Skill(?![\w-])")),
     ('Skill("<name>")', re.compile(r"""\bSkill\(\s*["']""" + NAME + r"""["']""")),
     ('Skill(skill="<name>")', re.compile(r"""\bSkill\(\s*skill\s*=\s*["']""" + NAME + r"""["']""")),
-    ("des `<name>`-Skills", re.compile(GENITIVE + r"\s+(?:[a-zäöüß]+\s+){0,2}`" + NAME + r"`-Skills(?![\w-])")),
+    ("des `<name>`-Skills", re.compile(GENITIVE + r"\s+(?:[a-zäöüß]*en\s+){0,2}`" + NAME + r"`-Skills(?![\w-])")),
 )
 # Indentation and blockquote markers in front of a continuation line.
 LINE_LEAD = re.compile(r"\s*(?:>\s?)*")
@@ -258,6 +262,11 @@ def test_detector_ignores_plurals_and_compounds():
         "Die beiden `release-skill-layer`-Skills.\n"
         "Eigentum des Plugins `release-skill-layer`-Skills.\n"
         "Eigentum des sehr viel früheren `release-skill-layer`-Skills.\n"
+        "Es ist eines der `release-skill-layer`-Skills.\n"
+        "Keines der `release-skill-layer`-Skills liefert das.\n"
+        "Das Plugin, welches die `release-skill-layer`-Skills bündelt.\n"
+        "Das Plugin, welches `release-skill-layer`-Skills bündelt.\n"
+        "Statt eines oder mehrerer `release-skill-layer`-Skills.\n"
         "See the `spec` skill-management notes.\n"
         "Skills `release-skill-layer` and others.\n"
     )
@@ -286,14 +295,19 @@ def test_detector_flags_the_genitive_singular_with_up_to_two_attributes():
     # that way must not slip through.
     text = (
         "Eigentum des früheren `no-such-skill`-Skills.\n"
-        "Die Ausgabe eines nicht\n"
-        "ausgelieferten `other-missing`-Skills folgt.\n"
+        "Die Ausgabe eines künftigen\n"
+        "eigenen `other-missing`-Skills folgt.\n"
         "Ohne Ausgabe keines `third-missing`-Skills.\n"
+        "Wegen seines `fourth-missing`-Skills, ihres früheren `fifth-missing`-Skills und\n"
+        "unseres `sixth-missing`-Skills.\n"
     )
     assert unresolved(text, CATALOG, BUILTINS) == [
         (1, "no-such-skill"),
         (2, "other-missing"),
         (4, "third-missing"),
+        (5, "fifth-missing"),
+        (5, "fourth-missing"),
+        (6, "sixth-missing"),
     ]
 
 
