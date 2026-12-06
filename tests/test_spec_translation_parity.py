@@ -20,13 +20,17 @@ forces it (``use_git=False``): ``rglob`` below ``spec_root``.
 Predicate (G3). Outside fenced code blocks (````` ``` ````` or ``~~~``, closed
 by the same character with at least the opening run length):
 
-1. the number of ATX heading lines (``#`` to ``######`` followed by a space
-   or the line end) equals the canonical's;
+1. the sequence of ATX heading levels (``#`` to ``######`` followed by a
+   space or the line end) equals the canonical's, so a dropped, reordered or
+   re-levelled heading fails, not only a missing one;
 2. the number of acceptance-criteria checkbox lines (``- [ ]`` at line start)
    equals the canonical's.
 
-Not covered: heading text, depth and order (a ``###`` turned into ``##``
-keeps the count); requirement-bullet counts (several folders legitimately
+A fence still open at the end of a file is itself a failure, because it would
+hide every heading and checkbox after it from the comparison.
+
+Not covered: heading text (a swap of two same-level headings keeps the
+sequence); requirement-bullet counts (several folders legitimately
 differ today); Setext headings; checked boxes (``- [x]``); indented
 checkboxes. The rule itself is spec/project/docs-multilingual-authoring/
 §"Structural parity of the translation", applied to spec/ by the ``spec``
@@ -59,8 +63,9 @@ class Config:
 
 @dataclass(frozen=True)
 class Counts:
-    headings: int
+    headings: tuple[int, ...]  # the level of each ATX heading, in order
     checkboxes: int
+    unclosed_fence: bool = False
 
 
 def load_config(path: Path = CONFIG) -> Config:
@@ -83,8 +88,9 @@ def load_config(path: Path = CONFIG) -> Config:
 
 
 def count_structure(text: str) -> Counts:
-    """Heading and `- [ ]` lines outside fenced code blocks."""
-    headings = checkboxes = 0
+    """Heading levels and `- [ ]` lines outside fenced code blocks."""
+    headings: list[int] = []
+    checkboxes = 0
     fence: str | None = None  # the opening run, e.g. "```" or "~~~~"
     for line in text.splitlines():
         match = FENCE.match(line)
@@ -93,13 +99,13 @@ def count_structure(text: str) -> Counts:
                 fence = match.group(1)
                 continue
             if HEADING.match(line):
-                headings += 1
+                headings.append(len(line) - len(line.lstrip("#")))
             elif CHECKBOX.match(line):
                 checkboxes += 1
         elif (match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence)
               and not match.group(2).strip()):
             fence = None
-    return Counts(headings, checkboxes)
+    return Counts(tuple(headings), checkboxes, fence is not None)
 
 
 def spec_files(root: Path, spec_root: str, use_git: bool = True) -> set[str]:
@@ -135,11 +141,20 @@ def translation_pairs(root: Path, config: Config, use_git: bool = True) -> list[
 def parity_problem(root: Path, folder: str, canonical: str, lang: str) -> str | None:
     want = count_structure((root / folder / f"{canonical}.md").read_text(encoding="utf-8"))
     got = count_structure((root / folder / f"{lang}.md").read_text(encoding="utf-8"))
+    for name, counts in ((f"{canonical}.md", want), (f"{lang}.md", got)):
+        if counts.unclosed_fence:
+            return f"{folder}: {name} ends inside a fenced code block; close the fence"
     if want == got:
         return None
-    return (f"{folder}: {lang}.md has {got.headings} headings / {got.checkboxes} AC checkboxes, "
-            f"{canonical}.md has {want.headings} / {want.checkboxes}; sync {lang}.md from "
-            f"{canonical}.md via the spec skill (spec/project/docs-multilingual-authoring/ "
+    if want.headings != got.headings:
+        at = next((i for i, pair in enumerate(zip(want.headings, got.headings)) if pair[0] != pair[1]),
+                  min(len(want.headings), len(got.headings)))
+        where = f"heading levels differ from heading #{at + 1}"
+    else:
+        where = "heading levels match"
+    return (f"{folder}: {lang}.md has {len(got.headings)} headings / {got.checkboxes} AC checkboxes, "
+            f"{canonical}.md has {len(want.headings)} / {want.checkboxes} ({where}); sync {lang}.md "
+            f"from {canonical}.md via the spec skill (spec/project/docs-multilingual-authoring/ "
             f"§Structural parity)")
 
 
@@ -158,7 +173,7 @@ def test_selector_reaches_every_spec_topic():
     folders = {folder for folder, _ in PAIRS}
     assert "spec/claude/skill-management" in folders
     tops = {folder.split("/")[1] for folder in folders}
-    assert {"claude", "project", "frontend", "design", "portfolio"} <= tops
+    assert {"ansible", "claude", "design", "frontend", "portfolio", "project", "tools"} <= tops
 
 
 # --- the counter and the predicate, on synthetic input --------------------------
@@ -181,7 +196,7 @@ def _pair(tmp_path: Path, de: str) -> str | None:
 
 
 def test_counter_counts_headings_and_checkboxes():
-    assert count_structure(CANONICAL) == Counts(headings=5, checkboxes=2)
+    assert count_structure(CANONICAL) == Counts(headings=(1, 2, 3, 3, 2), checkboxes=2)
 
 
 def test_identical_structure_passes(tmp_path):
@@ -204,11 +219,11 @@ def test_fenced_lines_are_not_counted():
         "~~~~\n## inside tilde fence\n~~~\n# still inside: shorter closer\n~~~~\n\n"
         "````markdown\n```\n# nested fence text\n```\n````\n\n- [ ] real AC\n"
     )
-    assert count_structure(text) == Counts(headings=1, checkboxes=1)
+    assert count_structure(text) == Counts(headings=(1,), checkboxes=1)
 
 
 def test_non_heading_hash_lines_are_not_counted():
-    assert count_structure("#829 is an issue ref\n#hashtag\n####### seven\n## ok\n") == Counts(1, 0)
+    assert count_structure("#829 is an issue ref\n#hashtag\n####### seven\n## ok\n") == Counts((2,), 0)
 
 
 def test_missing_translation_is_not_selected(tmp_path):
@@ -227,3 +242,14 @@ def test_malformed_config_fails_closed(tmp_path):
     with pytest.raises(ValueError, match="languages must be a list"):
         load_config(bad)
     assert load_config(tmp_path / "absent.yml") == Config("en", ("en", "de"), "spec")
+
+
+def test_relevelled_heading_is_detected(tmp_path):
+    problem = _pair(tmp_path, CANONICAL.replace("### Beta", "## Beta"))
+    assert problem is not None and "heading levels differ from heading #4" in problem
+
+
+def test_unclosed_fence_fails_instead_of_hiding_the_rest(tmp_path):
+    assert count_structure("# A\n```\n## B\n- [ ] x\n").unclosed_fence
+    problem = _pair(tmp_path, CANONICAL + "\n```\n")
+    assert problem is not None and "de.md ends inside a fenced code block" in problem
