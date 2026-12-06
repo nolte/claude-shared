@@ -55,11 +55,14 @@ function, assignment target or ``<expr>``) and carrying the exact number of
 sites it covers (G4): a second matching site, or a site that disappears, fails
 the guard, so an entry can't silently cover a new member or outlive its site.
 
-- ALLOWLIST: members that are correct as written, each with the reason.
-- KNOWN_UNREPAIRED: members #816 measured but deliberately didn't repair (G7).
-  The guard skips them explicitly, never asserts them as intended, and carries
-  FOLLOW_UP_ISSUE at each entry. Repairing one makes its entry stale, which
-  fails until the entry is removed.
+- ALLOWLIST: members that are correct as written, each with the reason. A
+  reason names functions rather than line numbers, so it stays checkable when
+  the code around it moves. Repairing a listed site (adding the isinstance
+  check) makes its entry stale, which fails until the entry is removed.
+
+#816 measured 14 unchecked members and left them to #820, which repaired the
+ones that ended in a traceback or a wrong result through each script's own
+error path and allowlisted the rest below; no known-unrepaired list remains.
 
 Not covered (a reader deciding whether a new case is caught should check these
 by hand):
@@ -97,9 +100,6 @@ LOADERS = {
     ("json", "load"), ("json", "loads"),
 }
 
-# The issue that repairs the KNOWN_UNREPAIRED members.
-FOLLOW_UP_ISSUE = "#820"
-
 Key = tuple[str, str, str]  # (path relative to ROOT, enclosing function, target or "<expr>")
 
 # key -> (exact number of sites, reason it is safe)
@@ -119,27 +119,60 @@ ALLOWLIST: dict[Key, tuple[int, str]] = {
         "_validate_summary; use_when, dont_use_when, see_also and examples by their "
         "_validate_* functions. No other key is read",
     ),
+    ("plugins/nolte-engineering/skills/capability-reach-audit/scripts/reach_audit.py",
+     "load_yaml", "<expr>"): (
+        1,
+        "the shared loader returns any shape and every caller checks it: load_probes, "
+        "load_manifest and load_retired validate it against PROBE_SCHEMA, "
+        "NOT_CONSTRUCTIBLE_SCHEMA or RETIRED_SCHEMA (each `type: object`) before reading "
+        "a key; _derived_from_of, _pinned_ref, _probe_doc, _declared_id and _records_at "
+        "pass it to isinstance(dict) before any use",
+    ),
+    ("plugins/nolte-linux/skills/image-boot-verify/scripts/boot_verify.py", "run_validator", "payload"): (
+        1,
+        "the producer is the same plugin's validate_declaration.py, whose only stdout "
+        "writer _emit writes a dict; stdout that isn't JSON falls back to a "
+        "not-decidable dict",
+    ),
+    ("plugins/nolte-linux/skills/image-boot-verify/scripts/boot_verify.py", "read_declaration", "self.decl"): (
+        1,
+        "parsed only after run_validator accepted the same bytes (no hard violation, not "
+        "not-decidable); a non-mapping fails there as schema_version.unknown or "
+        "schema.type, since every image-declaration schema is `type: object`",
+    ),
+    ("plugins/nolte-linux/skills/linux-image-audit/scripts/validate_declaration.py", "_load_json", "<expr>"): (
+        1,
+        "returned to _validate, which hands it to _check; _check reads keys only behind "
+        "isinstance(doc, dict) (schema_version lookup, conditional) and otherwise passes "
+        "it to iter_errors, so an array gives `invalid`, rc 1, no traceback",
+    ),
+    ("plugins/nolte-linux/skills/linux-image-audit/scripts/validate_declaration.py", "_validate", "doc"): (
+        1,
+        "the YAML twin of _load_json: passed to _check, which handles any shape "
+        "(isinstance(doc, dict) before a key is read, otherwise iter_errors); a list or "
+        "an empty file gives `invalid`, rc 1, no traceback",
+    ),
+    ("plugins/nolte-linux/skills/linux-image-audit/scripts/validate_declaration.py", "_check", "schema"): (
+        1,
+        "Draft202012Validator.check_schema validates it inside `except Exception`, which "
+        "turns any unusable schema into not-decidable, rc 2",
+    ),
+    ("plugins/nolte-media/skills/image-generate/scripts/image_generate.py", "_api_error_detail", "<expr>"): (
+        1,
+        "the chained .get(...) runs inside `except (ValueError, TypeError, "
+        "AttributeError)`, which falls back to the raw error body for any other shape",
+    ),
+    ("skills/pull-request-merge-order/scripts/merge_order.py", "main", "snapshot"): (
+        1,
+        "passed only to order(), whose call is wrapped in `except (AttributeError, "
+        "KeyError, TypeError)` that reports a malformed snapshot, exit 2",
+    ),
+    ("spec/project/e2e-test-automation/templates/conftest.py", "_load_checkpoint", "entry"): (
+        1,
+        "the producer is the template's own _write_checkpoint, which writes one "
+        "json.dumps(dict) per line",
+    ),
 }
-
-# key -> exact number of sites; measured in #816, not repaired there (FOLLOW_UP_ISSUE).
-KNOWN_UNREPAIRED: dict[Key, int] = {
-    ("evals/harness/runner.py", "parse_json_result", "data"): 1,
-    ("evals/harness/runner.py", "parse_cost", "<expr>"): 1,
-    ("evals/harness/scorecard.py", "read", "<expr>"): 1,
-    ("plugins/nolte-engineering/skills/capability-reach-audit/scripts/reach_audit.py", "load_yaml", "<expr>"): 1,
-    ("plugins/nolte-linux/skills/image-boot-verify/scripts/boot_verify.py", "run_validator", "payload"): 1,
-    ("plugins/nolte-linux/skills/image-boot-verify/scripts/boot_verify.py", "qmp", "reply"): 1,
-    ("plugins/nolte-linux/skills/image-boot-verify/scripts/boot_verify.py", "read_declaration", "self.decl"): 1,
-    ("plugins/nolte-linux/skills/linux-image-audit/scripts/validate_declaration.py", "_load_json", "<expr>"): 1,
-    ("plugins/nolte-linux/skills/linux-image-audit/scripts/validate_declaration.py", "_validate", "doc"): 1,
-    ("plugins/nolte-linux/skills/linux-image-audit/scripts/validate_declaration.py", "_check", "schema"): 1,
-    ("plugins/nolte-media/skills/image-generate/scripts/image_generate.py", "_api_error_detail", "<expr>"): 1,
-    ("plugins/nolte-media/skills/image-generate/scripts/image_generate.py", "_post_json", "<expr>"): 1,
-    ("skills/pull-request-merge-order/scripts/merge_order.py", "main", "snapshot"): 1,
-    # Found by widening the selector to spec/ templates (round 4), after the 13 above.
-    ("spec/project/e2e-test-automation/templates/conftest.py", "_load_checkpoint", "entry"): 1,
-}
-
 
 @dataclass(frozen=True)
 class Member:
@@ -286,29 +319,25 @@ def find_members(root: Path, use_git: bool = True) -> list[Member]:
     return members
 
 
-def evaluate(members: list[Member], allowlist: dict[Key, tuple[int, str]],
-             known: dict[Key, int]) -> list[str]:
+def evaluate(members: list[Member], allowlist: dict[Key, tuple[int, str]]) -> list[str]:
     """Every problem: an uncovered member, or an entry whose site count is off."""
     counts = Counter(m.key for m in members)
-    problems = [f"new member: {m}" for m in members if m.key not in allowlist and m.key not in known]
-    expected = {**{k: n for k, (n, _) in allowlist.items()}, **known}
-    for key, n in sorted(expected.items()):
+    problems = [f"new member: {m}" for m in members if m.key not in allowlist]
+    for key, (n, _) in sorted(allowlist.items()):
         if counts[key] != n:
-            kind = "allowlist" if key in allowlist else "known-unrepaired"
             sites = [str(m) for m in members if m.key == key]
-            problems.append(f"{kind} entry {key} expects {n} site(s), matches {counts[key]}: {sites}")
+            problems.append(f"allowlist entry {key} expects {n} site(s), matches {counts[key]}: {sites}")
     return problems
 
 
 def test_every_parsed_value_is_shape_checked_or_explicitly_listed():
-    problems = evaluate(find_members(ROOT), ALLOWLIST, KNOWN_UNREPAIRED)
+    problems = evaluate(find_members(ROOT), ALLOWLIST)
     assert not problems, "parsed YAML/JSON used without a shape check:\n" + "\n".join(problems)
 
 
-def test_entries_carry_a_reason_and_the_follow_up_issue():
+def test_allowlist_entries_carry_a_site_count_and_a_reason():
+    assert all(isinstance(n, int) and n >= 1 for n, _ in ALLOWLIST.values())
     assert all(reason.strip() for _, reason in ALLOWLIST.values())
-    assert FOLLOW_UP_ISSUE.startswith("#")
-    assert not set(ALLOWLIST) & set(KNOWN_UNREPAIRED)
 
 
 def test_selector_reaches_every_tree_that_holds_python():
@@ -375,25 +404,25 @@ def test_a_second_site_under_an_allowlisted_key_fails(tmp_path):
     copy = tmp_path / key[0]
     copy.parent.mkdir(parents=True)
     copy.write_text(original, encoding="utf-8")
-    assert evaluate(_synthetic_members(tmp_path), {key: ALLOWLIST[key]}, {}) == []
+    assert evaluate(_synthetic_members(tmp_path), {key: ALLOWLIST[key]}) == []
     copy.write_text(original.replace(line, line + line), encoding="utf-8")
-    problems = evaluate(_synthetic_members(tmp_path), {key: ALLOWLIST[key]}, {})
+    problems = evaluate(_synthetic_members(tmp_path), {key: ALLOWLIST[key]})
     assert len(problems) == 1 and "expects 1 site(s), matches 2" in problems[0]
 
 
-def test_a_repaired_known_unrepaired_entry_goes_stale(tmp_path):
-    key = ("mod.py", "f", "d")
-    broken = "import json\ndef f(t):\n    d = json.loads(t)\n    return d.get('k')\n"
-    assert evaluate(_members_of(tmp_path, broken), {}, {key: 1}) == []
-    fixed = broken.replace("    return", "    if not isinstance(d, dict):\n        return None\n    return")
-    problems = evaluate(_members_of(tmp_path, fixed), {}, {key: 1})
-    assert len(problems) == 1 and "known-unrepaired entry" in problems[0] and "matches 0" in problems[0]
+def test_a_repaired_allowlisted_site_makes_its_entry_stale(tmp_path):
+    allow = {("mod.py", "f", "d"): (1, "synthetic")}
+    unchecked = "import json\ndef f(t):\n    d = json.loads(t)\n    return d.get('k')\n"
+    assert evaluate(_members_of(tmp_path, unchecked), allow) == []
+    fixed = unchecked.replace("    return", "    if not isinstance(d, dict):\n        return None\n    return")
+    problems = evaluate(_members_of(tmp_path, fixed), allow)
+    assert len(problems) == 1 and "allowlist entry" in problems[0] and "matches 0" in problems[0]
 
 
-def test_a_new_member_beside_known_ones_fails(tmp_path):
+def test_a_new_member_beside_allowlisted_ones_fails(tmp_path):
     source = ("import json\ndef f(t):\n    d = json.loads(t)\n    return d.get('k')\n"
               "def g(t):\n    return json.loads(t)['k']\n")
-    problems = evaluate(_members_of(tmp_path, source), {}, {("mod.py", "f", "d"): 1})
+    problems = evaluate(_members_of(tmp_path, source), {("mod.py", "f", "d"): (1, "synthetic")})
     assert len(problems) == 1 and problems[0].startswith("new member: mod.py:6 (g, <expr>)")
 
 

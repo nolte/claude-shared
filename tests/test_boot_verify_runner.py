@@ -26,9 +26,12 @@ import copy
 import json
 import os
 import signal
+import socket
 import struct
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -1545,3 +1548,48 @@ def test_harness_qemu_fw_cfg_failure_switch_blocks_only_the_scenarios_that_set_i
     assert "switch transport unverified" in causes["commit-boundary"]
     assert summary["scenarios"]["positive"] == "pass" and summary["scenarios"]["downgrade"] == "pass"
     assert _validate(out / "protocol.json") == 0
+
+
+def _qmp_answering(reply: bytes):
+    """A one-connection QMP double on a short socket path: greets, acknowledges
+    qmp_capabilities, then answers the command with ``reply``."""
+    sock_dir = tempfile.mkdtemp(prefix="qmp")
+    path = os.path.join(sock_dir, "q.sock")
+    srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    srv.bind(path)
+    srv.listen(1)
+
+    def serve():
+        conn, _ = srv.accept()
+        with conn, conn.makefile("rwb") as stream:
+            stream.write(b'{"QMP": {"version": {}, "capabilities": []}}\n')
+            stream.flush()
+            stream.readline()
+            stream.write(b'{"return": {}}\n')
+            stream.flush()
+            stream.readline()
+            stream.write(reply + b"\n")
+            stream.flush()
+        srv.close()
+
+    thread = threading.Thread(target=serve, daemon=True)
+    thread.start()
+    return path, thread
+
+
+@pytest.mark.parametrize("reply, acknowledged", [
+    (b'{"return": {}}', True),
+    (b'{"error": {"class": "GenericError"}}', False),
+    (b'"return"', False),   # a string containing "return" is no acknowledgement
+    (b'["return"]', False),
+    (b"null", False),       # used to raise an uncaught TypeError
+    (b"5", False),
+])
+def test_qmp_acknowledges_only_an_object_reply_with_return(reply, acknowledged):
+    path, thread = _qmp_answering(reply)
+    try:
+        assert bv.qmp(path, "system_reset", timeout=5.0) is acknowledged
+    finally:
+        thread.join(timeout=5.0)
+        os.unlink(path)
+        os.rmdir(os.path.dirname(path))

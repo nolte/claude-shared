@@ -275,6 +275,29 @@ def test_gemini_inlinedata_image(state, gemini_env):
     assert json.loads((state / "g.png.meta.json").read_text())["provider"] == "gemini"
 
 
+@pytest.mark.parametrize("payload", [b"[1, 2]", b"null", b'"candidates"', b"5"])
+def test_gemini_non_object_json_response_exits_one_without_a_traceback(
+    state, gemini_env, capsys, payload
+):
+    # #820: a JSON body whose top level isn't an object used to end in an
+    # AttributeError traceback on the Gemini path.
+    code, _ = run(["--provider", "gemini", "--prompt", "x", "--out", str(state / "g.png"),
+                   "--accept-data-policy"], _FakeResp(payload, "application/json"))
+    assert code == ig.EXIT_ERROR
+    err = capsys.readouterr().err
+    assert "error: the provider returned a malformed (non-object JSON) response" in err
+    assert "Traceback" not in err
+    assert not (state / "g.png").exists()
+
+
+def test_schnell_non_object_json_response_is_malformed(state, cf_env, capsys):
+    code, _ = run(["--prompt", "x", "--out", str(state / "s.png")],
+                  _FakeResp(b"[1, 2]", "application/json"))
+    assert code == ig.EXIT_ERROR
+    err = capsys.readouterr().err
+    assert "malformed" in err.lower() and "Traceback" not in err
+
+
 def test_gemini_missing_key_setup_hint(state, monkeypatch, capsys):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     code, _ = run(["--provider", "gemini", "--prompt", "x", "--out", str(state / "x.png"),

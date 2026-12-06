@@ -339,9 +339,12 @@ def _post_json(url: str, body: dict, headers: dict, key_page: str | None) -> dic
     )
     raw, _ = _request(req, key_page)
     try:
-        return json.loads(raw)
+        resp = json.loads(raw)
     except (ValueError, TypeError) as exc:
         raise GenerationError("the provider returned a malformed (non-JSON) response") from exc
+    if not isinstance(resp, dict):
+        raise GenerationError("the provider returned a malformed (non-object JSON) response")
+    return resp
 
 
 def _header_line_safe(value: str) -> str:

@@ -94,6 +94,8 @@ def parse_json_result(stdout: str) -> str:
         data = json.loads(stdout)
     except json.JSONDecodeError as exc:
         raise ValueError(f"could not parse claude json output: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"claude json output is not a JSON object: got {type(data).__name__}")
     if "result" not in data:
         raise ValueError(f"claude json output has no 'result' field: keys={list(data)}")
     return data["result"]
@@ -101,9 +103,12 @@ def parse_json_result(stdout: str) -> str:
 
 def parse_cost(stdout: str) -> float | None:
     try:
-        return json.loads(stdout).get("total_cost_usd")
+        data = json.loads(stdout)
     except json.JSONDecodeError:
         return None
+    if not isinstance(data, dict):
+        return None
+    return data.get("total_cost_usd")
 
 
 @dataclass(frozen=True)

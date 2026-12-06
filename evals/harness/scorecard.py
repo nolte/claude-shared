@@ -146,4 +146,9 @@ class Scorecard:
 
     @classmethod
     def read(cls, path: str | Path) -> "Scorecard":
-        return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError(
+                f"scorecard {path} is not a JSON object: got {type(data).__name__}"
+            )
+        return cls.from_dict(data)

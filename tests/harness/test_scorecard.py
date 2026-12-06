@@ -79,6 +79,15 @@ def test_from_dict_rejects_unknown_version():
         Scorecard.from_dict(bad)
 
 
+@pytest.mark.parametrize("text", ["[1]", "null", '"scorecard"'])
+def test_read_rejects_a_non_object_file_naming_it(tmp_path, text):
+    path = tmp_path / "scorecard.json"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError, match="scorecard.json") as exc:
+        Scorecard.read(path)
+    assert "not a JSON object" in str(exc.value)
+
+
 def test_scenario_result_zero_samples_is_safe():
     # Construction guards against div-by-zero even if a degenerate result is built.
     res = ScenarioResult(id="s", n_samples=0, pass_count=0, assertions=())
