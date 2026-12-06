@@ -27,5 +27,5 @@ spec/portfolio/tech-stack/de.md | tech-stack-audit | 1 | absent | The requiremen
 spec/portfolio/tech-stack/en.md | tech-stack-audit | 1 | absent | The requirement rules out introducing a separate skill of that name.
 spec/project/code-security-audit/de.md | sast-runner | 1 | planned | Non-Goals name a future skill that may feed SAST findings to the agent; none ships yet.
 spec/project/code-security-audit/en.md | sast-runner | 1 | planned | Non-Goals name a future skill that may feed SAST findings to the agent; none ships yet.
-spec/project/spec-driven-development/de.md | spec-anchor-lint | 2 | absent | Non-Goals name it as possible automation; the 2026-09-13 update settled enforcement in the reusable pr-lint workflow, not a standalone skill.
-spec/project/spec-driven-development/en.md | spec-anchor-lint | 2 | absent | Non-Goals name it as possible automation; the 2026-09-13 update settled enforcement in the reusable pr-lint workflow, not a standalone skill.
+spec/project/spec-driven-development/de.md | spec-anchor-lint | 2 | absent | Non-Goals (line 37) name it as possible later automation; the post-waiver revisit trigger (line 66) routes that hardening into the reusable-pr-lint workflow instead of a standalone skill, so none is planned.
+spec/project/spec-driven-development/en.md | spec-anchor-lint | 2 | absent | Non-Goals (line 37) name it as possible later automation; the post-waiver revisit trigger (line 66) routes that hardening into the reusable-pr-lint workflow instead of a standalone skill, so none is planned.
