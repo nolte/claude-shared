@@ -67,7 +67,7 @@ Eine *versionstragende Datei* ist eine in git verfolgte Datei, die an einer wohl
 
 - **MUSS [MUST]** diese Tabelle als Default-Satz für jedes Repo behandeln, dessen Typ einer der gelisteten Zeilen entspricht; keine repo-lokale Deklaration nötig, um zu „opt-in".
 - **MUSS [MUST]** die vollständige Liste versionstragender Dateien in `.github/release-automation.yml` deklarieren, wenn ein Repo von der Konvention seines Ökosystems abweicht (zusätzliche Dateien, abweichende Selectors, eine repo-lokale Datei mit Versionsangabe). Die deklarierte Liste **ersetzt** den Default, sie erweitert ihn nicht — explizit schlägt implizit.
-- **DARF [MAY]** gar keine versionstragenden Dateien haben (etwa rein git-tag-basierte Versionierung wie Go-Module); der Verifikationsschritt in §Abgleich versionstragender Dateien behandelt „keine Dateien" als „nichts abzugleichen".
+- **KANN [MAY]** gar keine versionstragenden Dateien haben (etwa rein git-tag-basierte Versionierung wie Go-Module); der Verifikationsschritt in §Abgleich versionstragender Dateien behandelt „keine Dateien" als „nichts abzugleichen".
 - **DARF NICHT [MUST NOT]** eine Repo-Typ-Zeile zu dieser Tabelle hinzufügen, ohne einen zugehörigen Änderungs-PR auf diese Spec; Ad-hoc-Konventionen erzeugen Drift im Portfolio.
 
 Selectors in JSONPath-Notation für JSON- und YAML-Dateien, TOML-Path-Notation für TOML-Dateien. Die Wert-Transformation wird auf den Tag angewandt, bevor der Wert geschrieben oder verglichen wird — „führendes `v` entfernen, falls die Repo-Konvention es weglässt" bedeutet: `v0.1.1` wird zu `0.1.1` nur dann, wenn der bestehende Wert in der Datei kein `v`-Präfix hat; hat die Datei bereits ein `v`-Präfix, wird der Tag wortwörtlich übernommen.

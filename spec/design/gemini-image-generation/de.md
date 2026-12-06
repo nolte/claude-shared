@@ -33,7 +33,7 @@ Leser: Prompt-Autoren und Skill-/Agent-Autoren, die Gemini adressieren; Betreibe
 - **MUSS [MUST]** `gemini-3.1-flash-image` („Nano Banana 2") als das Modell behandeln, das diese Grundlage regelt; das `image-generation`-Tool verdrahtet genau diese ID.
 - **MUSS [MUST]** die stabile ID verdrahten, niemals `gemini-3.1-flash-image-preview`. Googles Deprecation-Tabelle nennt die Preview-ID als Nachfolger von `gemini-2.5-flash-image` ([E8]), während der Modellkatalog `gemini-3.1-flash-image` als stabil führt ([E9]); eine Preview-ID trägt keine Stabilitätszusage und ist nichts, worauf ein Tool sich verdrahtet.
 - **MUSS [MUST]** festhalten, dass Gemini ein Asset erzeugt hat; das Sidecar-Feld `model` des Tools erfüllt das.
-- **MUSS NICHT [MUST NOT]** die Limits dieser Grundlage auf Imagen (`imagen-*`), auf `gemini-3-pro-image` oder auf `gemini-3.1-flash-lite-image` anwenden; die Stufen unterscheiden sich in Output-Obergrenze, Reasoning-Verhalten und Preis, und Versionsdrift in Drittanbieter-Guides ist verbreitet (siehe Anti-Patterns).
+- **DARF NICHT [MUST NOT]** die Limits dieser Grundlage auf Imagen (`imagen-*`), auf `gemini-3-pro-image` oder auf `gemini-3.1-flash-lite-image` anwenden; die Stufen unterscheiden sich in Output-Obergrenze, Reasoning-Verhalten und Preis, und Versionsdrift in Drittanbieter-Guides ist verbreitet (siehe Anti-Patterns).
 - **MUSS [MUST]** `gemini-2.5-flash-image` für neue Arbeit als abgekündigt behandeln: Es wird am 2026-10-02 abgeschaltet ([E8], [E11], [E12]). Prompting-Ratschläge, die dafür geschrieben wurden, gelten nur weiter, wo diese Grundlage sie gegen die Dokumentation des Nachfolgers neu formuliert.
 
 ### Prompting (die Szene beschreiben)
@@ -58,7 +58,7 @@ Leser: Prompt-Autoren und Skill-/Agent-Autoren, die Gemini adressieren; Betreibe
 - **SOLLTE [SHOULD]** den Font oder typografischen Stil benennen (`bold white sans-serif`, `Century Gothic`), und **KANN [MAY]** für mehrzeilige Layouts ein Styling pro Zeile angeben.
 - **KANN [MAY]** Text in einer anderen Sprache rendern, indem der Prompt in einer Sprache geschrieben und die Zielsprache der gerenderten Wörter genannt wird.
 - **KANN [MAY]** den Text-first-Ansatz nutzen — das Modell erst konversationell den Textinhalt erzeugen lassen, dann um ein Bild bitten, das ihn rendert — für knifflige Copy.
-- **MUSS NICHT [MUST NOT]** annehmen, dass Imagens Grenze von rund 25 Zeichen gilt; das native Gemini-Modell rendert längere Strings, auch wenn sehr komplexe Typografie weiterhin Iteration brauchen kann.
+- **DARF NICHT [MUST NOT]** annehmen, dass Imagens Grenze von rund 25 Zeichen gilt; das native Gemini-Modell rendert längere Strings, auch wenn sehr komplexe Typografie weiterhin Iteration brauchen kann.
 
 ### Editing und Multi-Image
 - **SOLLTE [SHOULD]** per konversationellem Multi-Turn-Editing iterieren — der empfohlene Weg —, eine Sache pro Turn ändernd (`keep everything the same, but make the lighting warmer`) statt von Grund auf neu zu generieren.
@@ -68,18 +68,18 @@ Leser: Prompt-Autoren und Skill-/Agent-Autoren, die Gemini adressieren; Betreibe
 - **MUSS [MUST]** die Seitenverhältnis-Vererbung berücksichtigen: Ein Edit erbt das Seitenverhältnis des Eingabebilds, und bei mehreren Inputs übernimmt es das Verhältnis des letzten Inputs; für eine Neugenerierung das gewünschte Seitenverhältnis (oder `do not change the input aspect ratio`) explizit angeben.
 
 ### Negative Prompts
-- **MUSS NICHT [MUST NOT]** `no X`-Negativformulierung verwenden oder einen Negative-Prompt-Parameter annehmen; Gemini exponiert keinen. Unerwünschte Attribute ausdrücken, indem der gewünschte Zustand positiv beschrieben wird (`an empty, deserted street with no signs of traffic` statt `no cars`) — dieselbe semantisch-positive Regel wie bei FLUX.
+- **DARF NICHT [MUST NOT]** `no X`-Negativformulierung verwenden oder einen Negative-Prompt-Parameter annehmen; Gemini exponiert keinen. Unerwünschte Attribute ausdrücken, indem der gewünschte Zustand positiv beschrieben wird (`an empty, deserted street with no signs of traffic` statt `no cars`) — dieselbe semantisch-positive Regel wie bei FLUX.
 
 ### Output und Lizenzierung (harte Invarianten)
 - **MUSS [MUST]** das SynthID-Wasserzeichen als immer vorhanden behandeln: Jedes Gemini-generierte Bild trägt es. Für Branding-, kommerzielle oder Blog-Assets ist das ein materieller Unterschied zum FLUX-über-Cloudflare-Pfad (kein Wasserzeichen) und **MUSS** bei der Provider-Wahl abgewogen werden.
 - **MUSS [MUST]** Gemini als billing-pflichtig behandeln: kein Bildgenerierungsmodell der Gemini Developer API hat ein Free-Tier, und ein Aufruf ohne Billing scheitert an einer auf null gesetzten Free-Tier-Quota-Metrik ([E5], [E6], [E7]). Das ist eine Provider-Eigenschaft, kein Prompt-Belang, aber es beeinflusst die Provider-Wahl (Eigentum von `spec/tools/image-generation/`).
 
 ### Anti-Patterns
-- **MUSS NICHT [MUST NOT]** einen FLUX- oder SDXL-Komma-Tag-Prompt wörtlich auf Gemini portieren; ihn als erzählende Prosa mit genannter Absicht neu schreiben.
-- **MUSS NICHT [MUST NOT]** `no X`-Negative, Prompt-Gewichte (`(word:1.3)`, `++`) oder Betonungsklammern verwenden.
-- **MUSS NICHT [MUST NOT]** Imagens 480-Token- oder Rund-25-Zeichen-Text-Limits auf das native Gemini-Modell anwenden, noch das Reasoning-Kern- und Studio-Typografie-Verhalten von `gemini-3-pro-image` auf diese Stufe übertragen, noch annehmen, dass der Preis von `gemini-3.1-flash-lite-image` hier gilt.
-- **MUSS NICHT [MUST NOT]** Prompting-Ratschläge übernehmen, die für `gemini-2.5-flash-image` geschrieben wurden, ohne sie gegen diese Grundlage zu prüfen; die Modell-IDs unterscheiden sich, und Drittanbieter-Guides von vor der Abschaltung am 2026-10-02 adressieren das abgekündigte Modell.
-- **MUSS NICHT [MUST NOT]** ein Gemini-Bild als wasserzeichenfreies kommerzielles Asset ausliefern; SynthID ist immer eingebettet.
+- **DARF NICHT [MUST NOT]** einen FLUX- oder SDXL-Komma-Tag-Prompt wörtlich auf Gemini portieren; ihn als erzählende Prosa mit genannter Absicht neu schreiben.
+- **DARF NICHT [MUST NOT]** `no X`-Negative, Prompt-Gewichte (`(word:1.3)`, `++`) oder Betonungsklammern verwenden.
+- **DARF NICHT [MUST NOT]** Imagens 480-Token- oder Rund-25-Zeichen-Text-Limits auf das native Gemini-Modell anwenden, noch das Reasoning-Kern- und Studio-Typografie-Verhalten von `gemini-3-pro-image` auf diese Stufe übertragen, noch annehmen, dass der Preis von `gemini-3.1-flash-lite-image` hier gilt.
+- **DARF NICHT [MUST NOT]** Prompting-Ratschläge übernehmen, die für `gemini-2.5-flash-image` geschrieben wurden, ohne sie gegen diese Grundlage zu prüfen; die Modell-IDs unterscheiden sich, und Drittanbieter-Guides von vor der Abschaltung am 2026-10-02 adressieren das abgekündigte Modell.
+- **DARF NICHT [MUST NOT]** ein Gemini-Bild als wasserzeichenfreies kommerzielles Asset ausliefern; SynthID ist immer eingebettet.
 
 ## Akzeptanzkriterien
 

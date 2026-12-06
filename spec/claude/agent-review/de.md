@@ -32,13 +32,13 @@ Die `agent-management`-Spec definiert, wie ein Agent *erstellt* wird — Dateina
 
 - **MUSS [MUST]** genau einen Agent als Eingabe nehmen, identifiziert durch den Pfad `agents/<name>.md` in einem `nolte-shared`-Quellbaum oder den äquivalenten Runtime-Pfad `.claude/agents/<name>.md` / `~/.claude/agents/<name>.md` beim Review einer Consumer-Kopie
 - **MUSS [MUST]** folgendes in dieser Reihenfolge als Review-Oberfläche behandeln: YAML-Frontmatter, den Markdown-Body (Rolle, Output-Format, Prozedur, Rationale) und jedes externe unterstützende Asset, das aus dem Body referenziert wird (Beispiele, Langform-Referenzen, Prompt-Fragmente außerhalb des `agents/`-Baums). Eine Begleit-Markdown-Datei in einem Schwester-Ordner `agents/<name>/` ist selbst ein Finding—die rekursive Discovery registriert sie als Phantom-Agent (siehe `agent-management` §Struktur)—kein legitimer Teil der Oberfläche
-- **MUSS NICHT [MUST NOT]** mehr als einen Agent pro Plan reviewen; parallele Reviews mehrerer Agents emittieren je einen `review-plan` pro Ziel
+- **DARF NICHT [MUST NOT]** mehr als einen Agent pro Plan reviewen; parallele Reviews mehrerer Agents emittieren je einen `review-plan` pro Ziel
 - **KANN [MAY]** den Scope auf einen bestimmten Aspekt einschränken (nur Frontmatter, nur Tools, nur Rationale), wenn das Review durch eine gezielte Änderung ausgelöst wurde, und **MUSS [MUST]** die Einschränkung im `## Scope`-Abschnitt des Plans dokumentieren
 
 ### Checks aus `agent-management`
 
 - **MUSS [MUST]** für jede MUST / SHOULD / MAY-Regel der kanonischen `agent-management`-Spec einen Check laufen lassen und pro fehlgeschlagenem Check ein Finding erzeugen, mit Zitat der auslösenden Regel im eckigen Klammerpräfix gemäß `review-plan`
-- **MUSS [MUST]** die Schweregrade wie folgt zuordnen und **MUSS NICHT [MUST NOT]** ohne dokumentierte Ausnahme davon abweichen:
+- **MUSS [MUST]** die Schweregrade wie folgt zuordnen und **DARF NICHT [MUST NOT]** ohne dokumentierte Ausnahme davon abweichen:
   - Ein fehlgeschlagenes MUST → `Critical`
   - Ein fehlgeschlagenes SHOULD → `Warning`
   - Ein fehlgeschlagenes MAY, von dem der Agent klar profitieren würde → `Suggestion`
@@ -121,12 +121,12 @@ Spiegelt `agent-management` §„Subagent-Grenzen" und `skill-vs-agent` §„Hyb
 - **MUSS [MUST]** Findings in dieser Reihenfolge erzeugen: Frontmatter → Description/Trigger → Distribution → Model → Tools/Scope → Prompt-Struktur → Rationale-Abschnitt → referenzierte Assets → Duplikat-Prävention-Check → Spec-Anchor-Check → INFO-Beobachtungen
 - **MUSS [MUST]** genau eine `review-plan`-Datei unter `.audits/agent-review/<agent-name>.md` emittieren; der Reviewer **MUSS [MUST]** jede Lifecycle-Regel aus `review-plan` befolgen, einschließlich der Single-Plan-pro-Ziel-Invariante und des Löschungs-Commit-Message-Formats
 - **SOLLTE [SHOULD]** im `## Scope`-Abschnitt des Plans die Git-SHAs der angewandten Spec-Versionen einbetten, damit ein späteres Re-Review erkennen kann, ob Findings durch eine Spec-Revision veraltet sein könnten
-- **KANN [MAY]** rein stilistische Beobachtungen (Vale, Markdown-Linting) als `Info`-Findings aufnehmen, wenn sie dem Autor helfen, **MUSS NICHT [MUST NOT]** sie aber zu `Warning` oder `Critical` erheben — die bleiben bei ihrem eigenen Tooling
+- **KANN [MAY]** rein stilistische Beobachtungen (Vale, Markdown-Linting) als `Info`-Findings aufnehmen, wenn sie dem Autor helfen, **DARF NICHT [MUST NOT]** sie aber zu `Warning` oder `Critical` erheben — die bleiben bei ihrem eigenen Tooling
 
 ### Bezug zu anderen Specs
 
 - **MUSS [MUST]** auf `review-plan` für das Output-Format verweisen; dessen Anforderungen nicht hier wiederholen
-- **MUSS NICHT [MUST NOT]** irgendetwas neu spezifizieren, das bereits in `agent-management` oder `skill-vs-agent` steht; wenn diese Spec und eine jener abweichen, gewinnt die Autoren-Spec, und diese Spec ist die, die aktualisiert werden muss
+- **DARF NICHT [MUST NOT]** irgendetwas neu spezifizieren, das bereits in `agent-management` oder `skill-vs-agent` steht; wenn diese Spec und eine jener abweichen, gewinnt die Autoren-Spec, und diese Spec ist die, die aktualisiert werden muss
 - **SOLLTE [SHOULD]**, wenn der zu reviewende Agent von einem benannten Skill dispatched wird, ein begleitendes `skill-review` für diesen Skill nur dann auslösen, wenn der Skill noch nicht gegen seine aktuelle Quell-Revision reviewt wurde — die Entscheidung im `## Scope` des Plans festhalten, damit nachgelagerte Akteure wissen, ob der dispatchende Skill abgedeckt ist
 
 ## Akzeptanzkriterien

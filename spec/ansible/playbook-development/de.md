@@ -34,7 +34,7 @@ Referenzen:
 
 ### Repository-Layout
 - **MUSS [MUST]** ein Playbook-Repository gemäß dem aktiven *Repository-Profil* organisieren (siehe unten) und in jedem Profil enthalten: `ansible.cfg` (projektlokal; niemals von der `~/.ansible.cfg` der Benutzerin abhängen), `requirements.yml` (deklariert alle konsumierten Rollen und Collections) sowie `playbooks/` mit einer Playbook-Datei je Orchestrierungs-Ziel (zum Beispiel `playbooks/bootstrap.yml`, `playbooks/deploy.yml`)
-- **MUSS NICHT [MUST NOT]** Inventar-, group_vars- oder host_vars-Daten in `playbooks/` oder in einer Rolle ablegen; der Inventar-Baum ist die einzige Heimat von host- und gruppen-bezogenen Daten
+- **DARF NICHT [MUST NOT]** Inventar-, group_vars- oder host_vars-Daten in `playbooks/` oder in einer Rolle ablegen; der Inventar-Baum ist die einzige Heimat von host- und gruppen-bezogenen Daten
 - **SOLLTE [SHOULD]** eine `README.md` im Repository-Wurzelverzeichnis enthalten, die die verfügbaren Playbooks, die unterstützten Umgebungen (oder das einzelne Ziel-Gerät im Bootstrap-Profil) und das Einstiegs-Kommando je Playbook auflistet
 
 ### Repository-Profile
@@ -59,13 +59,13 @@ Ein Playbook-Repository **MUSS [MUST]** sich als genau eines der zwei Profile un
 - **MUSS [MUST]** statische YAML-Inventare für stabile Infrastruktur bevorzugen: `inventories/<env>/hosts.yml` im Profil *multi-environment-fleet*, `inventory/hosts.yml` im Profil *single-environment-bootstrap*
 - **MUSS [MUST]** Variablen strikt scopen: host-spezifische Werte in `host_vars/<host>.yml`, gruppen-geteilte Werte in `group_vars/<group>.yml`, umgebungs-geteilte Defaults in `group_vars/all.yml` (im Profil *single-environment-bootstrap* gelten die `all.yml`-Defaults weiterhin, einfach auf der Ebene der einen Umgebung)
 - **MUSS [MUST]** die Verzeichnisse `group_vars/` und `host_vars/` **neben der Inventar-Datei** ablegen, nicht im Repository-Wurzelverzeichnis: Ansible löst diese Verzeichnisse relativ zur Inventar-Quelle (oder zum Playbook-Verzeichnis) auf, und ein Top-Level-`group_vars/` wird stillschweigend ignoriert, wenn das Playbook unter `playbooks/` liegt
-- **MUSS NICHT [MUST NOT]** inventar-gebundene Variablen in Playbook-`vars:`-Blöcken deklarieren; playbook-lokales `vars:` ist Helfer-Werten innerhalb eines Plays vorbehalten
+- **DARF NICHT [MUST NOT]** inventar-gebundene Variablen in Playbook-`vars:`-Blöcken deklarieren; playbook-lokales `vars:` ist Helfer-Werten innerhalb eines Plays vorbehalten
 - **KANN [MAY]** ein dynamisches Inventory-Plugin verwenden, wenn die Host-Aufzählung aus einer Quelle der Wahrheit kommen muss (Cloud, CMDB, Home Assistant); die Plugin-Version über die konsumierende Collection in `requirements.yml` pinnen
 
 ### Secrets-Behandlung
 - **MUSS [MUST]** jedes Geheimnis (Passwörter, API-Tokens, Signier-Schlüssel, TLS-Material) vaulted behandeln: mit `ansible-vault` verschlüsseln (per Datei oder per String) oder über eine SOPS-verschlüsselte Datei via Community-Plugin durchreichen
-- **MUSS NICHT [MUST NOT]** eine Vault-Password-Datei (typische Namen `.vault-pass`, `vault_password_file`) in das Repository einchecken; den Pfad über `ansible.cfg` oder den `--vault-password-file`-Flag konfigurieren und die Datei namentlich in `.gitignore` führen
-- **MUSS NICHT [MUST NOT]** ein Klartext-Geheimnis in eine getrackte Datei unter `inventories/`, `playbooks/`, `group_vars/` oder `host_vars/` einchecken; akzeptabel ist ausschließlich ein vault-verschlüsselter Block oder eine externe Referenz
+- **DARF NICHT [MUST NOT]** eine Vault-Password-Datei (typische Namen `.vault-pass`, `vault_password_file`) in das Repository einchecken; den Pfad über `ansible.cfg` oder den `--vault-password-file`-Flag konfigurieren und die Datei namentlich in `.gitignore` führen
+- **DARF NICHT [MUST NOT]** ein Klartext-Geheimnis in eine getrackte Datei unter `inventories/`, `playbooks/`, `group_vars/` oder `host_vars/` einchecken; akzeptabel ist ausschließlich ein vault-verschlüsselter Block oder eine externe Referenz
 - **SOLLTE [SHOULD]** vaulted *Strings* (Einzelwerte inline) für kurze Geheimnisse und vaulted *Dateien* für ganze Variablen-Gruppen verwenden, damit Diffs lesbar bleiben
 - **KANN [MAY]** `sops` (oder einen anderen externen Secret-Store wie HashiCorp Vault) integrieren, wenn `ansible-vault` nicht zum operativen Modell der Umgebung passt
 
@@ -77,13 +77,13 @@ Ein Playbook-Repository **MUSS [MUST]** sich als genau eines der zwei Profile un
 
 ### Variablen-Precedence
 - **MUSS [MUST]** das `defaults/main.yml` der konsumierten Rollen als einzige Default-Schicht behandeln; Overrides fließen über `group_vars/`, `host_vars/` und (letzter Ausweg) `--extra-vars`
-- **MUSS NICHT [MUST NOT]** eine Rollen-Variable im `vars:`-Block eines Playbooks neu definieren, wenn derselbe Wert in `group_vars/` / `host_vars/` gehört; playbook-`vars:` ist Helfer-Werten innerhalb eines Plays vorbehalten
+- **DARF NICHT [MUST NOT]** eine Rollen-Variable im `vars:`-Block eines Playbooks neu definieren, wenn derselbe Wert in `group_vars/` / `host_vars/` gehört; playbook-`vars:` ist Helfer-Werten innerhalb eines Plays vorbehalten
 - **SOLLTE [SHOULD]** jeder Playbook-Ebene-Variable einen Namens-Präfix geben, der die Eigentumsverhältnisse offensichtlich macht (`bootstrap_disk_layout`, nicht `disk_layout`), damit sie nicht mit Rollen-Variablen kollidiert
 
 ### Dependency-Konsum
 - **MUSS [MUST]** jede von den Playbooks genutzte Rolle und Collection in `requirements.yml` deklarieren
 - **MUSS [MUST]** jede Galaxy- oder Git-Quelle an einen Release-Tag pinnen (zum Beispiel `version: 1.4.0` für Galaxy, `version: v1.4.0` für Git) — niemals `master` / `main` oder einen beweglichen Branch
-- **MUSS NICHT [MUST NOT]** eine Rolle in ein *multi-environment-fleet*-Repository einlegen (kein Top-Level-`roles/`-Ordner, der Galaxy-Rollen verschattet); wiederverwendbare Einheiten leben in ihrem eigenen Rollen-Repo gemäß `spec/ansible/role-development/`. Das Profil *single-environment-bootstrap* **KANN [MAY]** device-spezifische Rollen inline unter Top-Level-`roles/<name>/` halten gemäß §Repository-Profile; sobald eine solche Rolle von einem zweiten Repository konsumiert wird, **MUSS [MUST]** sie extrahiert werden
+- **DARF NICHT [MUST NOT]** eine Rolle in ein *multi-environment-fleet*-Repository einlegen (kein Top-Level-`roles/`-Ordner, der Galaxy-Rollen verschattet); wiederverwendbare Einheiten leben in ihrem eigenen Rollen-Repo gemäß `spec/ansible/role-development/`. Das Profil *single-environment-bootstrap* **KANN [MAY]** device-spezifische Rollen inline unter Top-Level-`roles/<name>/` halten gemäß §Repository-Profile; sobald eine solche Rolle von einem zweiten Repository konsumiert wird, **MUSS [MUST]** sie extrahiert werden
 - **SOLLTE [SHOULD]** Abhängigkeiten in einen projektlokalen Pfad installieren (`ansible.cfg` `roles_path`, `collections_path`), damit jedes Repo in sich geschlossen ist
 
 ### Linting

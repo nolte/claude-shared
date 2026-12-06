@@ -8,7 +8,7 @@ last_updated: 2026-05-19
 
 # Agents
 
-Agents are specialized sub-agents with focused tool access and a system prompt. Claude dispatches them via the `Agent` tool with `subagent_type: <name>`. In the `claude-shared` source tree they live at `agents/<name>.md`. At runtime Claude Code loads them from three places: `.claude/agents/<name>.md`, `~/.claude/agents/<name>.md`, or the `nolte-shared` plugin.
+Agents are specialized sub-agents with focused tool access and a system prompt. Claude dispatches them via the `Agent` tool with `subagent_type: <name>`. In the `claude-shared` source tree they live at `agents/<name>.md` (`nolte-shared`) or `plugins/<plugin>/agents/<name>.md`. At runtime Claude Code loads them from three places: `.claude/agents/<name>.md`, `~/.claude/agents/<name>.md`, or the installed plugin that owns them.
 
 ## Bundled agents
 
@@ -23,7 +23,7 @@ Agents are specialized sub-agents with focused tool access and a system prompt. 
 | `png-to-transparent-svg` | Converts a PNG image with baked-in checkerboard transparency into an SVG file with real alpha |
 | `feature-consistency-reviewer` | Reviews a draft feature against the feature corpus, source roots, and spec corpus for overlap, duplication, drift, and prior art |
 
-All agents follow the same specification ([Agent Authoring](../references/specs/agent-management.md)). Canonical source per agent: `agents/<name>.md` in the source tree.
+All agents follow the same specification ([Agent Authoring](../references/specs/agent-management.md)). Canonical source per agent: its file in the owning plugin's `agents/` folder.
 
 ## Agent anatomy
 
@@ -48,7 +48,7 @@ Frontmatter `name` must match the filename without `.md`. Omit `tools` for the f
 
 | Context | Path |
 |---------|------|
-| `claude-shared` source tree | `agents/<name>.md` |
+| `claude-shared` source tree | `agents/<name>.md` (`nolte-shared`) or `plugins/<plugin>/agents/<name>.md` |
 | Consuming project, project-level | `.claude/agents/<name>.md` |
 | Consuming project, user-level | `~/.claude/agents/<name>.md` |
 | Delivered via plugin | the plugin's designated agents path |

@@ -44,8 +44,8 @@ Leser: Spec-Autoren, die die Schwester-Test-Specs schreiben; Skill- und Agent-Au
 
 ### Tool-Neutralität und Stufen-Umfang
 
-- Die bindenden Anforderungen dieser Spec **MUSS [MUST]** gegen Fähigkeiten formuliert werden, die jeder BDD-Ansatz bereitstellt (Beispiele entdecken, ein Verhalten als Vorbedingung / Aktion / erwartetes Ergebnis ausdrücken, diesen Ausdruck an ausführbare Steps binden, ihn als Test ausführen, der zugleich Dokumentation ist), und **MUSS NICHT [MUST NOT]** ein konkretes Framework, einen Parser, eine Sprache oder eine Dateiendung benennen.
-- Der normative Kern **MUSS [MUST]** stufen-neutral bleiben: Ein BDD-Szenario **KANN [MAY]** einen Unit-, Component-, Integration- oder End-to-End-Test treiben, und diese Spec **MUSS NICHT [MUST NOT]** eine Stufe für den Kern annehmen. Die Stufenplatzierung bleibt Sache des Stufenmodells [R5] (niedrigste Stufe, die Vertrauen gibt).
+- Die bindenden Anforderungen dieser Spec **MUSS [MUST]** gegen Fähigkeiten formuliert werden, die jeder BDD-Ansatz bereitstellt (Beispiele entdecken, ein Verhalten als Vorbedingung / Aktion / erwartetes Ergebnis ausdrücken, diesen Ausdruck an ausführbare Steps binden, ihn als Test ausführen, der zugleich Dokumentation ist), und **DARF NICHT [MUST NOT]** ein konkretes Framework, einen Parser, eine Sprache oder eine Dateiendung benennen.
+- Der normative Kern **MUSS [MUST]** stufen-neutral bleiben: Ein BDD-Szenario **KANN [MAY]** einen Unit-, Component-, Integration- oder End-to-End-Test treiben, und diese Spec **DARF NICHT [MUST NOT]** eine Stufe für den Kern annehmen. Die Stufenplatzierung bleibt Sache des Stufenmodells [R5] (niedrigste Stufe, die Vertrauen gibt).
 - End-to-End **MUSS [MUST]** als primärer Anwendungsfall behandelt werden (siehe *BDD auf End-to-End-Tests*), aber ein konsumierendes Projekt **KANN [MAY]** die Disziplin auf jeder Stufe anwenden, ohne die E2E-spezifischen Anforderungen zu übernehmen.
 - Alles, was das Referenzprofil liefert (Gherkin-Syntax, Feature-Datei-Layout, Step-Bindungs-Beispiele, die Cucumber-Familie), ist illustrativ und **KANN [MAY]** von einem Projekt auf einem anderen Stack vollständig ersetzt werden, sofern der bindende Kern weiter gilt.
 
@@ -69,7 +69,7 @@ Leser: Spec-Autoren, die die Schwester-Test-Specs schreiben; Skill- und Agent-Au
 ### Ubiquitous Language
 
 - Szenarien **MUSS [MUST]** in der **Ubiquitous Language** der Domäne geschrieben sein: dieselben Begriffe, die Business, Anforderungen und Code für dieselben Konzepte verwenden, damit ein Nicht-Programmierer-Stakeholder ein Szenario lesen und bestätigen kann [R11].
-- Ein in einem Szenario verwendeter Begriff **MUSS NICHT [MUST NOT]** von seiner Bedeutung in der Anforderung abweichen, auf die er zurückverweist; wo der Domäne ein vereinbarter Begriff fehlt, **MUSS [MUST]** die Ermittlung (oben) einen etablieren, statt dass ein Szenario ein privates Synonym erfindet.
+- Ein in einem Szenario verwendeter Begriff **DARF NICHT [MUST NOT]** von seiner Bedeutung in der Anforderung abweichen, auf die er zurückverweist; wo der Domäne ein vereinbarter Begriff fehlt, **MUSS [MUST]** die Ermittlung (oben) einen etablieren, statt dass ein Szenario ein privates Synonym erfindet.
 
 ### Lebende Dokumentation
 
@@ -80,13 +80,13 @@ Leser: Spec-Autoren, die die Schwester-Test-Specs schreiben; Skill- und Agent-Au
 ### Step-Definition-Design
 
 - Eine Step-Definition **MUSS [MUST]** **dünn** sein: Sie übersetzt einen Gherkin-Step in eine Aktion gegen das System (oder, bei E2E, in einen Aufruf der Page-Object-Ebene [R3]) und hält keine eigene fachliche Logik.
-- Step-Definitionen **MUSS [MUST]** über Szenarien hinweg **wiederverwendet** werden; derselbe Domänen-Step **MUSS NICHT [MUST NOT]** je Feature neu implementiert werden. Gemeinsames Setup und Hilfslogik leben in der Step-/Support-Ebene, nicht in jede Bindung kopiert.
-- Ein Gherkin-Step **MUSS NICHT [MUST NOT]** Assertions enthalten; die *Bindung* des **Then**-Steps führt die Assertion aus, während der Szenariotext das erwartete Ergebnis in Domänenbegriffen aussagt. Assertion-Logik **MUSS NICHT [MUST NOT]** in die Szenariodatei durchsickern.
-- Die Bindung eines Steps **MUSS [MUST]** Selektoren und Low-Level-Interaktion nur über die Ebene auflösen, die sie besitzt (die Page Objects von `spec/project/e2e-test-automation/` [R3], die den Vertrag von `spec/frontend/testability-identifiers/` [R4] bei E2E auflösen); ein Step **MUSS NICHT [MUST NOT]** einen rohen Selektor inline benennen.
+- Step-Definitionen **MUSS [MUST]** über Szenarien hinweg **wiederverwendet** werden; derselbe Domänen-Step **DARF NICHT [MUST NOT]** je Feature neu implementiert werden. Gemeinsames Setup und Hilfslogik leben in der Step-/Support-Ebene, nicht in jede Bindung kopiert.
+- Ein Gherkin-Step **DARF NICHT [MUST NOT]** Assertions enthalten; die *Bindung* des **Then**-Steps führt die Assertion aus, während der Szenariotext das erwartete Ergebnis in Domänenbegriffen aussagt. Assertion-Logik **DARF NICHT [MUST NOT]** in die Szenariodatei durchsickern.
+- Die Bindung eines Steps **MUSS [MUST]** Selektoren und Low-Level-Interaktion nur über die Ebene auflösen, die sie besitzt (die Page Objects von `spec/project/e2e-test-automation/` [R3], die den Vertrag von `spec/frontend/testability-identifiers/` [R4] bei E2E auflösen); ein Step **DARF NICHT [MUST NOT]** einen rohen Selektor inline benennen.
 
 ### Vom Testcase-Dokument zu ausführbaren Szenarien
 
-- Die Ableitung **MUSS [MUST]** ein abstraktes **Testcase-Dokument** (TC-IDs und ihre Verhalten, wie unter `spec/project/test-case-derivation/` [R2] erzeugt) als Eingabe konsumieren und **MUSS NICHT [MUST NOT]** die Fälle neu ableiten; dieser Workflow kodiert bestehende Fälle als Szenarien, er erfindet sie nicht.
+- Die Ableitung **MUSS [MUST]** ein abstraktes **Testcase-Dokument** (TC-IDs und ihre Verhalten, wie unter `spec/project/test-case-derivation/` [R2] erzeugt) als Eingabe konsumieren und **DARF NICHT [MUST NOT]** die Fälle neu ableiten; dieser Workflow kodiert bestehende Fälle als Szenarien, er erfindet sie nicht.
 - Die Ableitung **MUSS [MUST]** diesem geordneten Workflow folgen:
   1. **MUSS [MUST]** die Testfälle nach der Domänen-Fähigkeit gruppieren, die sie üben, und jede Fähigkeit auf ein **Feature** abbilden.
   2. **MUSS [MUST]** **ein Szenario je eigenständigem TC-Verhalten** ableiten; ein Testfall, der mehrere Verhalten beschreibt, wird zu mehreren Szenarien, und nahezu identische Fälle über ein Datenset **SOLLTE [SHOULD]** zu einem **Scenario Outline** mit einer Zeile je Fall kollabieren.
@@ -94,13 +94,13 @@ Leser: Spec-Autoren, die die Schwester-Test-Specs schreiben; Skill- und Agent-Au
   4. **MUSS [MUST]** jedes resultierende Szenario mit seiner Quell-**TC-ID** taggen (zum Beispiel `@TC-042`), damit die Anforderung-zu-Szenario-Verbindung maschinenprüfbar und bidirektional ist; der Tag ist ein **hartes Review-Gate**, sodass ein Szenario ohne auflösbaren TC-ID-Tag im Review **fehlschlagen MUSS [MUST]**, statt nur markiert zu werden. Ein exploratives Szenario, das einem formalen Testfall vorausgeht, prägt seine TC-ID zuerst in der Case-Determination (`spec/project/test-cycle-case-determination/`), ist also keine Ausnahme vom Gate—es ist traceable, wenn es landet.
   5. **SOLLTE [SHOULD]** Vorbedingungen, die jedem Szenario eines Features gemein sind, in ein **Background** heben, und **SOLLTE [SHOULD]** den Stufen-Hinweis des Falls mitführen, damit das Szenario auf der Stufe landet, die der Fall gewählt hat [R1].
 - Die Ableitung **MUSS [MUST]** die **TC-ID → Szenario**-Traceability erhalten, damit die Abdeckung des Testcase-Dokuments auditierbar ist, und erweitert damit die Traceability-Kette, die `spec/project/test-cycle-case-determination/` [R1] und `spec/project/e2e-test-automation/` [R3] bereits verlangen.
-- Ein Testfall, der **MUSS NICHT [MUST NOT]** in ein einzelnes deklaratives Verhalten normalisiert werden (er ist eigentlich mehrere Verhalten, oder sein erwartetes Ergebnis ist nicht beobachtbar), **MUSS [MUST]** zurückgemeldet statt in ein missgestaltetes Szenario gezwungen werden; ein Fall, der dem Workflow widersteht, ist noch nicht verstanden.
+- Ein Testfall, der **DARF NICHT [MUST NOT]** in ein einzelnes deklaratives Verhalten normalisiert werden (er ist eigentlich mehrere Verhalten, oder sein erwartetes Ergebnis ist nicht beobachtbar), **MUSS [MUST]** zurückgemeldet statt in ein missgestaltetes Szenario gezwungen werden; ein Fall, der dem Workflow widersteht, ist noch nicht verstanden.
 
 ### BDD auf End-to-End-Tests
 
 - Auf der E2E-Stufe **MUSS [MUST]** die BDD-Szenario-Ebene *über* der Ausführungsmaschinerie sitzen: Das Szenario benennt die Absicht in der Ubiquitous Language, seine Step-Bindung delegiert an die Page-Object-Ebene, die `spec/project/e2e-test-automation/` [R3] besitzt, und diese Ebene besitzt Waits, Screenshots, Protokoll und Selektorauflösung.
-- Ein Szenario bei E2E **MUSS NICHT [MUST NOT]** die Verantwortungen absorbieren, die die Ausführungs-Spec besitzt: Es **MUSS NICHT [MUST NOT]** Waits, Sleeps, Screenshot-Aufrufe oder Selektoren kodieren und **MUSS NICHT [MUST NOT]** die Page-Object-Disziplin wiederholen. Es stützt sich über die Step-Ebene auf jene Spec.
-- E2E-Szenarien **MUSS [MUST]** schlank und journey-fokussiert bleiben, konsistent mit der Regel des überbevölkerten Apex in `spec/project/e2e-test-automation/` [R3] und dem Stufenmodell [R5]: Eine feldbezogene Prüfung, die eine niedrigere Stufe verifizieren könnte, **MUSS NICHT [MUST NOT]** als E2E-Szenario geschrieben werden, nur weil BDD sie lesbar macht.
+- Ein Szenario bei E2E **DARF NICHT [MUST NOT]** die Verantwortungen absorbieren, die die Ausführungs-Spec besitzt: Es **DARF NICHT [MUST NOT]** Waits, Sleeps, Screenshot-Aufrufe oder Selektoren kodieren und **DARF NICHT [MUST NOT]** die Page-Object-Disziplin wiederholen. Es stützt sich über die Step-Ebene auf jene Spec.
+- E2E-Szenarien **MUSS [MUST]** schlank und journey-fokussiert bleiben, konsistent mit der Regel des überbevölkerten Apex in `spec/project/e2e-test-automation/` [R3] und dem Stufenmodell [R5]: Eine feldbezogene Prüfung, die eine niedrigere Stufe verifizieren könnte, **DARF NICHT [MUST NOT]** als E2E-Szenario geschrieben werden, nur weil BDD sie lesbar macht.
 - Der **TC-ID**-Tag des Szenarios **MUSS [MUST]** sich mit der Anforderungs-Traceability, die die Ausführungs-Spec bereits verlangt, komponieren, nicht sie ersetzen, damit ein Lauf von der Anforderung über den Fall zum Szenario zum Screenshot auditierbar ist.
 
 ### Anti-Patterns

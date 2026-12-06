@@ -16,7 +16,7 @@ Diese Seite fasst die Spezifikation aus `spec/claude/skill-management/de.md` zus
 
 Das Repository claude-shared sammelt Skills und Agents für Claude Code. Sie sind wiederverwendbar. Sie dienen nachgelagerten Projekten. Ein Skill hat zwei Ausprägungen:
 
-- **Quell-Form** in diesem Repository: `skills/<name>/`
+- **Quell-Form** in diesem Repository: `skills/<name>/` (`nolte-shared`) oder `plugins/<plugin>/skills/<name>/`
 - **Laufzeit-Form** im konsumierenden Projekt: `.claude/skills/<name>/` oder `~/.claude/skills/<name>/`
 
 Ohne einheitliche Form driften Skills auseinander: in der Benennung, in den Trigger-Beschreibungen und in der inneren Struktur. Wiederverwendung wird dann brüchig.
@@ -50,7 +50,7 @@ Ohne einheitliche Form driften Skills auseinander: in der Benennung, in den Trig
 
 ### Ablageorte
 
-Die Quelle liegt unter `skills/<name>/` in claude-shared. Zur Laufzeit greift einer dieser Pfade: `.claude/skills/<name>/`, `~/.claude/skills/<name>/` oder der Plugin-Pfad. Keine fest verdrahteten absoluten Pfade.
+Die Quelle liegt unter `skills/<name>/` (`nolte-shared`) oder `plugins/<plugin>/skills/<name>/` in `claude-shared`. Zur Laufzeit greift einer dieser Pfade: `.claude/skills/<name>/`, `~/.claude/skills/<name>/` oder der Plugin-Pfad. Keine fest verdrahteten absoluten Pfade.
 
 ### Empfehlungen
 
@@ -60,7 +60,7 @@ Die Quelle liegt unter `skills/<name>/` in claude-shared. Zur Laufzeit greift ei
 
 ## Akzeptanzkriterien
 
-- [ ] Quellordner existiert unter `skills/<name>/` mit `<name>` in ASCII-Kebab-Case
+- [ ] Quellordner existiert unter `skills/<name>/` (`nolte-shared`) oder `plugins/<plugin>/skills/<name>/` mit `<name>` in ASCII-Kebab-Case
 - [ ] Skill ist in einem konsumierenden Projekt unter `.claude/skills/<name>/` ladbar
 - [ ] `SKILL.md` parst mit gültigem YAML-Frontmatter (`name`, `description`)
 - [ ] `name` im Frontmatter entspricht dem Ordnernamen

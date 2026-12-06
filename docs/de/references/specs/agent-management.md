@@ -61,7 +61,7 @@ Ohne feste Form driften Agents in Namen, Trigger-Text, Tool-Scope und Prompt-Gü
 
 ### Ablageorte
 
-- **MUSS [MUST]** Quelle bei `agents/<name>.md`
+- **MUSS [MUST]** Quelle bei `agents/<name>.md` (`nolte-shared`) oder `plugins/<plugin>/agents/<name>.md`
 - **MUSS [MUST]** Laufzeit aus `.claude/agents/<name>.md`, `~/.claude/agents/<name>.md` oder Plugin-Pfad ladbar
 - **DARF NICHT [MUST NOT]** einen festen Ort voraussetzen
 
@@ -74,7 +74,7 @@ Ohne feste Form driften Agents in Namen, Trigger-Text, Tool-Scope und Prompt-Gü
 
 ## Akzeptanzkriterien
 
-- [ ] Quelldatei existiert unter `agents/<name>.md` in claude-shared mit `<name>` in ASCII-Kebab-Case
+- [ ] Quelldatei existiert unter `agents/<name>.md` (`nolte-shared`) oder `plugins/<plugin>/agents/<name>.md` in `claude-shared` mit `<name>` in ASCII-Kebab-Case
 - [ ] Agent in konsumierendem Projekt via `subagent_type: <name>` dispatchbar
 - [ ] Frontmatter parst als valides YAML mit mindestens `name` und `description`
 - [ ] `name` im Frontmatter == Dateiname ohne `.md`

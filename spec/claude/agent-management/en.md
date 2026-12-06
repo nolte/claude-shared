@@ -3,7 +3,7 @@
 Status: draft
 
 ## Context
-The `claude-shared` repository collects reusable Claude Code skills and agents that downstream projects consume. An agent has two lives: a **source** form in this repository (under `agents/`), and a **runtime** form in a consuming project (under `.claude/agents/` or `~/.claude/agents/`) where Claude Code actually loads it and the `Agent` tool dispatches to it via `subagent_type`. Without a consistent shape, agents drift in naming, trigger descriptions, tool scoping, and system-prompt quality, which makes reuse fragile and routing unreliable. This spec defines how new agents are authored, where they live in both forms, and what existing agents must conform to.
+The `claude-shared` repository collects reusable Claude Code skills and agents that downstream projects consume. An agent has two lives: a **source** form in this repository (under the owning plugin's `agents/` folder: `agents/` at the repository root for `nolte-shared`, `plugins/<plugin>/agents/` for every other plugin), and a **runtime** form in a consuming project (under `.claude/agents/` or `~/.claude/agents/`) where Claude Code actually loads it and the `Agent` tool dispatches to it via `subagent_type`. Without a consistent shape, agents drift in naming, trigger descriptions, tool scoping, and system-prompt quality, which makes reuse fragile and routing unreliable. This spec defines how new agents are authored, where they live in both forms, and what existing agents must conform to.
 
 For a consolidated cross-artifact reference of every skill- and agent-frontmatter field, its provenance (portable Claude Code standard versus nolte-local invention), and its normative owner, see `spec/claude/skill-agent-frontmatter/`. That reference maps and points back to this spec; it doesn't restate the rules here.
 
@@ -140,7 +140,7 @@ For security reasons, Claude Code **silently ignores** the `hooks`, `mcpServers`
 - **SHOULD** keep the plugin's agent surface lean and each agent's `description` sharply scoped: Claude's automatic delegation degrades as the number of similar or overlapping agents grows, so an oversupply of agents harms routing even when each one is individually well-formed ([R1](#references)). When routing is ambiguous, prefer explicit invocation over relying on automatic delegation, and resolve overlap per `skill-vs-agent` §Duplicate prevention and the plugin-boundary rules in `plugin-scoping`
 
 ### Source location (`claude-shared` repository)
-- **MUST** live at `agents/<name>.md` in the `claude-shared` source tree, so it can be copied, symlinked, or bundled into a plugin for distribution
+- **MUST** live in the owning plugin's `agents/` folder in the `claude-shared` source tree, `agents/<name>.md` for `nolte-shared` and `plugins/<plugin>/agents/<name>.md` for every other plugin, so it can be copied, symlinked, or bundled into a plugin for distribution
 - **MUST NOT** introduce a sibling folder `agents/<name>/` for supporting markdown; recursive agent discovery would register it as a phantom agent (see §Structure). Supporting assets too large to inline live outside the `agents/` tree (for example `agent-assets/<name>/`) and are referenced by relative path
 
 ### Runtime location (consuming project)
@@ -170,7 +170,7 @@ In both cases the agent **MUST NOT** assume a particular absolute install locati
 <!-- vale Microsoft.Contractions = YES -->
 
 ## Acceptance Criteria
-- [ ] Source file exists at `agents/<name>.md` in `claude-shared` with `<name>` in ASCII kebab-case
+- [ ] Source file exists at `agents/<name>.md` (`nolte-shared`) or `plugins/<plugin>/agents/<name>.md` (every other plugin) in `claude-shared` with `<name>` in ASCII kebab-case
 - [ ] No supporting markdown file exists in a sibling folder `agents/<name>/`; recursive agent discovery would register it as a phantom, all-tools agent. Supporting assets too large to inline live outside the `agents/` tree (verifiable with `find agents -mindepth 2 -name '*.md'` returning no results)
 - [ ] Frontmatter parses as valid YAML and contains at minimum `name`, `description`, and `distribution`
 - [ ] `name` in frontmatter equals the filename without `.md`

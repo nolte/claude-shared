@@ -33,7 +33,7 @@ Skills und Agents im `nolte-shared`-Plugin produzieren regelmäßig Aussagen üb
   - Produkt-, Paket- oder Markennamen, die nicht im aktuellen Repo verankert sind
 - **DARF NICHT [MUST NOT]** repo-interne Aussagen separat triangulieren; die werden durch direktes Lesen der Working Copy verifiziert, und Triangulation gegen externe Quellen wäre langsamer und unzuverlässiger als ein `Grep`. Die Pflicht, dieses Lesen tatsächlich durchzuführen und die Behauptung zu markieren, wenn es unterblieb, besitzt `spec/claude/claim-provenance/`; der Ausschluss hier ist kein Freibrief, eine repo-interne Behauptung ungeprüft aufzustellen
 - **DARF NICHT [MUST NOT]** subjektive Entscheidungen triangulieren; sie sind keine faktischen Aussagen und haben keine unabhängigen Quellen zum Vergleich
-- **DARF [MAY]** auch repo-interne Aussagen triangulieren, wenn der tragende Spec dies explizit fordert (zum Beispiel weil die Aussage einen irreversiblen Schreibvorgang außerhalb des Repos gattet)
+- **KANN [MAY]** auch repo-interne Aussagen triangulieren, wenn der tragende Spec dies explizit fordert (zum Beispiel weil die Aussage einen irreversiblen Schreibvorgang außerhalb des Repos gattet)
 
 ### Quellenklassen und Unabhängigkeit
 Triangulation unterscheidet vier Quellenklassen:
@@ -64,7 +64,7 @@ Die Mindestanzahl **unabhängiger** Quellen skaliert mit der nachgelagerten Hand
 - **MUSS [MUST]** die geforderte Mindest-Quellenzahl erreichen, bevor eine Aussage in einem Artefakt landet
 - **MUSS [MUST]**, wenn die geforderte Zahl unerreichbar ist, die Aussage als `unverified` markieren und die Kontrolle an den Operator zurückgeben—niemals eine untertriangulierte Aussage als verifiziert ausgeben
 - **SOLLTE [SHOULD]** im Zweifel die höhere Stufe wählen; die Kosten eines zusätzlichen Quellen-Fetches sind geringer als die Kosten eines falschen Pins, der nach `main` gemerged wurde
-- **DARF [MAY]** eine einzelne Primärquelle als ausreichend behandeln, wenn keine unabhängige Sekundärquelle trotz dokumentiertem Sucheffort gefunden werden kann (zum Beispiel ein brandneues Upstream-Tool ohne Aggregator-Präsenz); in diesem Fall **MUSS [MUST]** die Quellenliste den dokumentierten Sucheffort festhalten, UND für jede Blast-Radius-Stufe oberhalb von "Lokaler Edit" **MUSS [MUST]** der Operator die untertriangulierte Aussage explizit bestätigen, bevor die nachgelagerte Handlung fortgesetzt wird; autonome Loops ohne erreichbaren Operator **MÜSSEN [MUST]** den Schreibvorgang abbrechen
+- **KANN [MAY]** eine einzelne Primärquelle als ausreichend behandeln, wenn keine unabhängige Sekundärquelle trotz dokumentiertem Sucheffort gefunden werden kann (zum Beispiel ein brandneues Upstream-Tool ohne Aggregator-Präsenz); in diesem Fall **MUSS [MUST]** die Quellenliste den dokumentierten Sucheffort festhalten, UND für jede Blast-Radius-Stufe oberhalb von "Lokaler Edit" **MUSS [MUST]** der Operator die untertriangulierte Aussage explizit bestätigen, bevor die nachgelagerte Handlung fortgesetzt wird; autonome Loops ohne erreichbaren Operator **MÜSSEN [MUST]** den Schreibvorgang abbrechen
 
 ### Author-Time-Aussagen
 Aussagen, die in langlebigen Authoring-Artefakten fest verdrahtet sind (der `SKILL.md`-Datei eines Skills, einer Agent-Datei unter `agents/` oder einer Spec-Datei unter `spec/`), persistieren über viele Runs und prägen viele nachfolgende Operationen. Sie rechtfertigen daher eine strengere Schwelle als die Laufzeit-Stufe, in der die Aussage sonst säße.
@@ -91,13 +91,13 @@ Der Findings-Report-Pfad nutzt das Per-Run-Snapshot-Muster (`.audits/<skill>/<ru
 - **MUSS [MUST]** für jede Quelle mindestens festhalten: URL oder Pfad, Quellenklasse und Abrufdatum
 - **SOLLTE [SHOULD]** die Quellenliste nach Gewichtung sortieren (Primärquelle zuerst), damit ein Leser, der die Provenance überfliegt, die stärkste Quelle sofort sieht
 - **SOLLTE [SHOULD]** jede festgehaltene Quelle als Träger einer beratenden Time-to-Live behandeln, die am Aussagetyp ausgerichtet ist—30 Tage für Versions-Pin-Quellen, 90 Tage für API-Verhalten- oder Schema-Quellen (an den Staleness-Schwellen in `spec/project/docs-freshness` ausgerichtet); wenn ein tragender Skill eine Aussage wiederverwendet, deren neueste Quelle älter als ihre TTL ist, um einen Schreibvorgang oberhalb der "Lokaler Edit"-Stufe zu gatten, SOLLTE er vor dem Schreibvorgang gegen eine aktuelle Quelle erneut validieren
-- **DARF [MAY]** die Quellenliste bei späteren Re-Runs auffrischen—Triangulation altert, und das erneute Bestätigen einer alten Aussage gegen eine aktuelle Quelle ist eine legitime Pflegeaufgabe
+- **KANN [MAY]** die Quellenliste bei späteren Re-Runs auffrischen—Triangulation altert, und das erneute Bestätigen einer alten Aussage gegen eine aktuelle Quelle ist eine legitime Pflegeaufgabe
 
 ### Wechselwirkung mit bestehenden Skills und Agents
 - **MUSS [MUST]** diese Methodik in Skills anwenden, die repo-externe Aussagen an den Operator surfacen, einschließlich, aber nicht beschränkt auf: `dependency-audit`, `release-notes-curate`, `cookiecutter-template-manage` und jeden Skill, der WebSearch oder WebFetch verwendet
 - **MUSS [MUST]** diese Methodik in Agents anwenden, die repo-externe Aussagen produzieren; die Triangulation passiert **innerhalb** des Agent-Runs und die Quellenliste wird als Teil des strukturierten Reports an den dispatchenden Skill zurückgegeben
 - **SOLLTE [SHOULD]** den Quellenliste-Abschnitt des Agent-Reports vor dem Operator-Approval-Gate vom dispatchenden Skill sichten lassen und jeden vom Agent gemeldeten Konflikt erneut sichtbar machen
-- **DARF [MAY]** die Methodik in Skills überspringen, deren Scope rein repo-intern ist (zum Beispiel `quality-gate`, `sprint-execute`, `feature-decompose`, `pull-request-create`), sofern sie keine repo-externen Aussagen treffen
+- **KANN [MAY]** die Methodik in Skills überspringen, deren Scope rein repo-intern ist (zum Beispiel `quality-gate`, `sprint-execute`, `feature-decompose`, `pull-request-create`), sofern sie keine repo-externen Aussagen treffen
 
 ## Akzeptanzkriterien
 - [ ] Ein Skill, der WebSearch verwendet, erfüllt die Mindest-Quellenzahl aus der Blast-Radius-Tabelle, bevor er eine Aussage dem Operator als verifiziert präsentiert

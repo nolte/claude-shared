@@ -63,7 +63,7 @@ The keywords MUST, MUST NOT, SHOULD, and MAY follow RFC (Request for Comments) 2
 
 ### Locations
 
-- **MUST** place source at `agents/<name>.md`
+- **MUST** place source at `agents/<name>.md` (`nolte-shared`) or `plugins/<plugin>/agents/<name>.md`
 - **MUST** be loadable at runtime from one of three paths: `.claude/agents/<name>.md`, `~/.claude/agents/<name>.md`, or the plugin path
 - **MUST NOT** assume a particular install location
 
@@ -76,7 +76,7 @@ The keywords MUST, MUST NOT, SHOULD, and MAY follow RFC (Request for Comments) 2
 
 ## Acceptance Criteria
 
-- [ ] Source file exists at `agents/<name>.md` with `<name>` in ASCII kebab-case
+- [ ] Source file exists at `agents/<name>.md` (`nolte-shared`) or `plugins/<plugin>/agents/<name>.md` with `<name>` in ASCII kebab-case
 - [ ] Agent dispatchable in a downstream project via `subagent_type: <name>`
 - [ ] Frontmatter parses as valid YAML; at minimum `name` and `description`
 - [ ] `name` in frontmatter == filename without `.md`

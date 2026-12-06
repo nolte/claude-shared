@@ -74,7 +74,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 
 ### Maschinell erzeugte Fälle
 
-- **DARF [MAY]** **Property-based Testing** (Invarianten über generierte Inputs prüfen; die Maschine ermittelt viele Fälle) und **modellbasiertes Testen** (Fälle aus einem Zustandsmodell ableiten) verwenden, um hand-entworfene Fälle zu ergänzen, wo ein Verhalten am besten als Eigenschaft oder Modell ausgedrückt wird [R10], [R11]; maschinell erzeugte Fälle **MÜSSEN** weiterhin die Determinismus-Regel des Fundaments erfüllen (ein fester Seed reproduziert einen Fehler).
+- **KANN [MAY]** **Property-based Testing** (Invarianten über generierte Inputs prüfen; die Maschine ermittelt viele Fälle) und **modellbasiertes Testen** (Fälle aus einem Zustandsmodell ableiten) verwenden, um hand-entworfene Fälle zu ergänzen, wo ein Verhalten am besten als Eigenschaft oder Modell ausgedrückt wird [R10], [R11]; maschinell erzeugte Fälle **MÜSSEN** weiterhin die Determinismus-Regel des Fundaments erfüllen (ein fester Seed reproduziert einen Fehler).
 
 ### Risikobasierte Auswahl
 

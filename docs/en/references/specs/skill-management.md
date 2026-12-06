@@ -16,7 +16,7 @@ This page sums up the spec at `spec/claude/skill-management/en.md` (canonical so
 
 The `claude-shared` repository collects reusable Claude Code skills and agents. Downstream projects then use them. A skill has two lives:
 
-- **Source form** in this repository: `skills/<name>/`
+- **Source form** in this repository: `skills/<name>/` (`nolte-shared`) or `plugins/<plugin>/skills/<name>/`
 - **Runtime form** in a consuming project: `.claude/skills/<name>/` or `~/.claude/skills/<name>/`
 
 Without a consistent shape, skills drift in naming, in trigger text, and in structure. Reuse then breaks. Skills become harder to keep.
@@ -52,7 +52,7 @@ The keywords MUST, SHOULD, and MAY follow RFC (Request for Comments) 2119 (norma
 
 ### Locations
 
-Source: `skills/<name>/` in `claude-shared`. Runtime: `.claude/skills/<name>/`, `~/.claude/skills/<name>/`, or the plugin path. Use no hard-coded absolute paths.
+Source: `skills/<name>/` (`nolte-shared`) or `plugins/<plugin>/skills/<name>/` in `claude-shared`. Runtime: `.claude/skills/<name>/`, `~/.claude/skills/<name>/`, or the plugin path. Use no hard-coded absolute paths.
 
 ### Recommendations
 
@@ -62,7 +62,7 @@ Source: `skills/<name>/` in `claude-shared`. Runtime: `.claude/skills/<name>/`, 
 
 ## Acceptance Criteria
 
-- [ ] Source folder exists at `skills/<name>/` with `<name>` in ASCII kebab-case
+- [ ] Source folder exists at `skills/<name>/` (`nolte-shared`) or `plugins/<plugin>/skills/<name>/` with `<name>` in ASCII kebab-case
 - [ ] Skill is loadable in a consuming project from `.claude/skills/<name>/`
 - [ ] `SKILL.md` parses with valid YAML frontmatter (`name`, `description`)
 - [ ] `name` in frontmatter equals the folder name

@@ -13,7 +13,7 @@ Der normative Kern ist tool-neutral: Er beschränkt *Abhängigkeitsrichtung, Ent
 
 **Beziehung zu den anderen Specs.** Nach Verantwortung abgegrenzt:
 
-- `spec/project/e2e-test-automation/` [R1] besitzt das Page Object Model *selbst*: Encapsulation, die gemeinsame Basis, benannte Methoden, bedingungsbasiertes Warten, Locator-Strategie und wo Assertions leben. Diese Spec **MUSS NICHT [MUST NOT]** diese Internas wiederholen; sie referenziert sie und ergänzt die Integrations-/Entkopplungs-Ebene darüber.
+- `spec/project/e2e-test-automation/` [R1] besitzt das Page Object Model *selbst*: Encapsulation, die gemeinsame Basis, benannte Methoden, bedingungsbasiertes Warten, Locator-Strategie und wo Assertions leben. Diese Spec **DARF NICHT [MUST NOT]** diese Internas wiederholen; sie referenziert sie und ergänzt die Integrations-/Entkopplungs-Ebene darüber.
 - `spec/project/behavior-driven-development/` [R2] besitzt die Step-Definition-*Prinzipien* (dünne Steps, die delegieren, keine Assertions in Gherkin) und die Szenariosprache. Diese Spec referenziert jene und spezifiziert die konkrete Verdrahtung und die Abhängigkeitsrichtung, auf der die beiden Ebenen sich treffen.
 - `spec/frontend/testability-identifiers/` [R3] besitzt den stabilen Selektor-Vertrag, gegen den ein Page Object auflöst. Diese Spec benennt nie einen Selektor.
 - `spec/project/test-pyramid-foundation/` [R4] besitzt das Stufenmodell; diese Spec regelt nur die Integration auf der E2E-Stufe.
@@ -44,45 +44,45 @@ Leser: Entwickler, die BDD-Szenarien an Page Objects verdrahten oder diese Verdr
 ### Abhängigkeitsrichtung und Schichtung
 
 - Der Stack **MUSS [MUST]** in genau dieser Reihenfolge geschichtet sein, wobei jede Schicht nur von der darunterliegenden abhängt: Gherkin-Szenario → Step-Definition → Page Object → Browser-Automatisierungs-Driver. Abhängigkeiten **MUSS [MUST]** nur nach unten zeigen.
-- Die Abhängigkeit zwischen Step-Ebene und Page-Object-Ebene **MUSS [MUST]** einseitig sein: Eine Step-Definition hängt von Page Objects ab; ein Page Object **MUSS NICHT [MUST NOT]** von einer Step-Definition, einem Step-Framework-Symbol oder einem Gherkin-Konstrukt abhängen, es importieren oder referenzieren.
-- Jede Schicht **MUSS [MUST]** eine einzige Verantwortung haben: Das Szenario formuliert Verhalten, die Step-Definition übersetzt und orchestriert, das Page Object kapselt die Benutzeroberfläche, der Driver führt die rohe Automatisierung aus. Eine Verantwortung **MUSS NICHT [MUST NOT]** eine Schicht nach oben oder unten wandern (keine UI-Mechanik in einem Step, kein Verhaltens-Wording in einem Page Object).
+- Die Abhängigkeit zwischen Step-Ebene und Page-Object-Ebene **MUSS [MUST]** einseitig sein: Eine Step-Definition hängt von Page Objects ab; ein Page Object **DARF NICHT [MUST NOT]** von einer Step-Definition, einem Step-Framework-Symbol oder einem Gherkin-Konstrukt abhängen, es importieren oder referenzieren.
+- Jede Schicht **MUSS [MUST]** eine einzige Verantwortung haben: Das Szenario formuliert Verhalten, die Step-Definition übersetzt und orchestriert, das Page Object kapselt die Benutzeroberfläche, der Driver führt die rohe Automatisierung aus. Eine Verantwortung **DARF NICHT [MUST NOT]** eine Schicht nach oben oder unten wandern (keine UI-Mechanik in einem Step, kein Verhaltens-Wording in einem Page Object).
 
 ### Page-Object-Unabhängigkeit von BDD (der Wiederverwendungs-Vertrag)
 
-- Ein Page Object **MUSS [MUST]** frei von jeder BDD- und Test-Framework-Kopplung sein: Es **MUSS NICHT [MUST NOT]** das BDD-Framework importieren oder referenzieren (zum Beispiel `pytest_bdd`- / Cucumber-Symbole), **MUSS NICHT [MUST NOT]** Step-Dekoratoren tragen (`@given` / `@when` / `@then`) und **MUSS NICHT [MUST NOT]** von Szenarien, Tags, Feature-Dateien oder dem Test-Runner wissen.
-- Ein Page Object **MUSS NICHT [MUST NOT]** Test-Assertions enthalten; es legt Seitenzustand über benannte Methoden offen und gibt ihn zurück, und die Assertion trifft der Aufrufer (gemäß `spec/project/e2e-test-automation/` [R1]). Eine Assertion in einem Page Object koppelt es an die Erwartungen eines Tests und zerstört seine Wiederverwendung.
+- Ein Page Object **MUSS [MUST]** frei von jeder BDD- und Test-Framework-Kopplung sein: Es **DARF NICHT [MUST NOT]** das BDD-Framework importieren oder referenzieren (zum Beispiel `pytest_bdd`- / Cucumber-Symbole), **DARF NICHT [MUST NOT]** Step-Dekoratoren tragen (`@given` / `@when` / `@then`) und **DARF NICHT [MUST NOT]** von Szenarien, Tags, Feature-Dateien oder dem Test-Runner wissen.
+- Ein Page Object **DARF NICHT [MUST NOT]** Test-Assertions enthalten; es legt Seitenzustand über benannte Methoden offen und gibt ihn zurück, und die Assertion trifft der Aufrufer (gemäß `spec/project/e2e-test-automation/` [R1]). Eine Assertion in einem Page Object koppelt es an die Erwartungen eines Tests und zerstört seine Wiederverwendung.
 - Ein Page Object **MUSS [MUST]** unverändert von einem anderen Client als dem BDD-Step nutzbar sein (ein plain E2E-Test, ein Smoke-Check, ein Skript). Diese Wiederverwendbarkeit **MUSS [MUST]** demonstrierbar sein, nicht angenommen: Ein Projekt **SOLLTE [SHOULD]** mindestens ein Page Object aus einem BDD-Step und einem Nicht-BDD-Test üben, um zu beweisen, dass die Entkopplung hält.
 - Die Page-Object-Ebene als Ganzes **MUSS [MUST]** eine eigenständige, wiederverwendbare Benutzeroberflächen-Kapselungs-Bibliothek bilden, unabhängig vom Grund, aus dem ein bestimmter Client sie treibt.
 
 ### Der Step-als-Klebstoff-Vertrag
 
 - Die Step-Definition **MUSS [MUST]** die einzige Ebene sein, die beide Welten kennt: Sie bindet einen Gherkin-Step und übersetzt ihn in einen oder wenige Aufrufe auf Page Objects. Sie **MUSS [MUST]** keine Benutzeroberflächen-Mechanik halten (keine rohen Driver-Aufrufe, keine Selektoren, keine Waits, keine Screenshots) und keine eigene fachliche Logik.
-- Eine Step-Definition **MUSS NICHT [MUST NOT]** an der Page-Object-Ebene vorbei in den Driver oder den DOM greifen; jede Benutzeroberflächen-Interaktion **MUSS [MUST]** über ein Page Object gehen.
-- Die Assertion für einen `Then`-Step **MUSS [MUST]** in der Bindung dieses Steps leben und vom Page Object zurückgegebenen Zustand gegen das erwartete Ergebnis des Szenarios vergleichen; die Assertion **MUSS NICHT [MUST NOT]** im Page Object leben und **MUSS NICHT [MUST NOT]** im Gherkin-Text leben.
+- Eine Step-Definition **DARF NICHT [MUST NOT]** an der Page-Object-Ebene vorbei in den Driver oder den DOM greifen; jede Benutzeroberflächen-Interaktion **MUSS [MUST]** über ein Page Object gehen.
+- Die Assertion für einen `Then`-Step **MUSS [MUST]** in der Bindung dieses Steps leben und vom Page Object zurückgegebenen Zustand gegen das erwartete Ergebnis des Szenarios vergleichen; die Assertion **DARF NICHT [MUST NOT]** im Page Object leben und **DARF NICHT [MUST NOT]** im Gherkin-Text leben.
 - Eine Step-Definition **SOLLTE [SHOULD]** in dem, was sie ausdrückt, deklarativ bleiben, sodass das Lesen der Step-Bindungen neben der Feature-Datei weiterhin Verhalten kommuniziert statt Automatisierungs-Mechanik.
 
 ### Verdrahtung und Dependency-Bereitstellung
 
 - Page Objects **MUSS [MUST]** Step-Definitionen per **Dependency Injection** bereitgestellt werden, nicht mit inline Driver-Mechanik im Step-Körper konstruiert: Die Referenz-Mechanismen sind Test-Fixtures (`pytest`-Fixtures für `pytest-bdd`) oder ein DI-Container (zum Beispiel PicoContainer für Cucumber-JVM). Ein Step erhält ein fertiges Page Object; er verdrahtet den Driver nicht selbst.
 - Die Browser-Automatisierungs-Session/der Driver **MUSS [MUST]** von einem einzigen Provider besessen werden (eine Fixture oder Container-Bindung) und über diesen Provider in Page Objects geteilt werden, sodass ein Szenario eine Session treibt und Page Objects nie ihren eigenen Driver instanziieren.
-- Page-Object-Konstruktion **MUSS NICHT [MUST NOT]** pro Step dupliziert werden: Ein Page Object wird einmal definiert und überall injiziert, wo es gebraucht wird; ein Projekt **MUSS NICHT [MUST NOT]** in jedem Step maßgeschneiderte Page-Object-Mechanik neu instanziieren.
+- Page-Object-Konstruktion **DARF NICHT [MUST NOT]** pro Step dupliziert werden: Ein Page Object wird einmal definiert und überall injiziert, wo es gebraucht wird; ein Projekt **DARF NICHT [MUST NOT]** in jedem Step maßgeschneiderte Page-Object-Mechanik neu instanziieren.
 
 ### Zustand und Daten an der Naht
 
 - Zustand, der über die Steps eines Szenarios geteilt wird (die getestete Entität, eine in einem `When` erfasste ID, ein in einem `Then` zu prüfender Wert), **MUSS [MUST]** in einem expliziten **szenario-scoped Context**-Objekt gehalten werden (eine `pytest-bdd`-Fixture, eine Cucumber World), nie in modulweiten Globals oder Klassenattributen auf einem Page Object.
-- Ein Page Object **MUSS NICHT [MUST NOT]** szenario-spezifischen Zustand über Szenarien hinweg halten; es legt aktuellen Seitenzustand auf Anfrage offen und bleibt zustandslos in Bezug auf den Testablauf.
-- Daten, die ein Step an ein Page Object übergibt (ein Name, ein Betrag, eine Zeile aus einer `Examples`-Tabelle), **MUSS [MUST]** als Methodenargumente fließen; ein Page Object **MUSS NICHT [MUST NOT]** den Szenario-Context, Tags oder Beispieldaten direkt lesen, was es zurück an BDD koppeln würde.
+- Ein Page Object **DARF NICHT [MUST NOT]** szenario-spezifischen Zustand über Szenarien hinweg halten; es legt aktuellen Seitenzustand auf Anfrage offen und bleibt zustandslos in Bezug auf den Testablauf.
+- Daten, die ein Step an ein Page Object übergibt (ein Name, ein Betrag, eine Zeile aus einer `Examples`-Tabelle), **MUSS [MUST]** als Methodenargumente fließen; ein Page Object **DARF NICHT [MUST NOT]** den Szenario-Context, Tags oder Beispieldaten direkt lesen, was es zurück an BDD koppeln würde.
 
 ### Komposition
 
 - Ein einzelner Step **KANN [MAY]** mehrere Page Objects orchestrieren (eine Seite öffnen, handeln, auf einer anderen prüfen); die Orchestrierung lebt im Step, nicht über die Page Objects verstreut.
-- Ein Page Object **KANN [MAY]** ein anderes Page Object zurückgeben, um Navigation zu modellieren (eine navigierende Methode gibt das Page Object der Zielseite zurück); solche Komposition **MUSS [MUST]** innerhalb der Page-Object-Ebene bleiben und **MUSS NICHT [MUST NOT]** einen Step oder ein Szenario referenzieren.
-- Ein Projekt **MUSS NICHT [MUST NOT]** ein Page Object pro Step oder pro Szenario erzeugen; Page Objects sind an Benutzeroberflächen-Flächen gebunden (eine Seite, eine Komponente, ein Dialog), und Wiederverwendung über Steps ist das erwartete Ergebnis. Ein Page Object pro Step ist ein Kopplungs-Geruch, der den Wiederverwendungs-Vertrag zunichtemacht.
+- Ein Page Object **KANN [MAY]** ein anderes Page Object zurückgeben, um Navigation zu modellieren (eine navigierende Methode gibt das Page Object der Zielseite zurück); solche Komposition **MUSS [MUST]** innerhalb der Page-Object-Ebene bleiben und **DARF NICHT [MUST NOT]** einen Step oder ein Szenario referenzieren.
+- Ein Projekt **DARF NICHT [MUST NOT]** ein Page Object pro Step oder pro Szenario erzeugen; Page Objects sind an Benutzeroberflächen-Flächen gebunden (eine Seite, eine Komponente, ein Dialog), und Wiederverwendung über Steps ist das erwartete Ergebnis. Ein Page Object pro Step ist ein Kopplungs-Geruch, der den Wiederverwendungs-Vertrag zunichtemacht.
 
 ### Wiederverwendung über BDD hinaus
 
 - Dasselbe Page Object **MUSS [MUST]** sowohl einen BDD-Step als auch einen Nicht-BDD-Test treiben, ohne Änderung am Page Object. Wo ein Projekt das Referenzprofil ausliefert, **MUSS [MUST]** es ein Beispiel enthalten, das diese Doppelnutzung demonstriert (siehe Referenzprofil und `templates/`).
-- Querschnitts-Page-Object-Belange (Navigation, Warten, Basis-Helfer) **MUSS [MUST]** in der Page-Object-Basis leben, die `spec/project/e2e-test-automation/` [R1] besitzt, sodass jeder Client, BDD oder nicht, dasselbe Verhalten erbt; diese Spec **MUSS NICHT [MUST NOT]** die Inhalte jener Basis wiederholen.
+- Querschnitts-Page-Object-Belange (Navigation, Warten, Basis-Helfer) **MUSS [MUST]** in der Page-Object-Basis leben, die `spec/project/e2e-test-automation/` [R1] besitzt, sodass jeder Client, BDD oder nicht, dasselbe Verhalten erbt; diese Spec **DARF NICHT [MUST NOT]** die Inhalte jener Basis wiederholen.
 
 ### Anti-Patterns
 

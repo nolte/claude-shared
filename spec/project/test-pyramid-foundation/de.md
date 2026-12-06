@@ -63,18 +63,18 @@ Leser: Spec-Autor:innen, die die Stufen-Specs auf diesem Fundament schreiben; Sk
   5. **Contract** — verifiziert die Vereinbarung an einer Service-Grenze, ohne beide Seiten hochzufahren. **Consumer-Driven Contracts** [R12], [R13] erlauben, die Erwartungen eines Consumers unabhängig gegen einen Provider zu verifizieren; in Microservice-Architekturen **SOLLTEN [SHOULD]** Contract-Tests breite Integrationstests über Service-Grenzen hinweg ersetzen [R13], [R14]. Ihr Stufen-Vertrag ist `spec/project/test-tier-contract/`.
   6. **End-to-End / System** — treibt die echte nutzerseitige Oberfläche eines laufenden Systems und prüft auf beobachtbares Verhalten. Wenige, langsam und am anfälligsten für Flakiness; geregelt durch `spec/project/e2e-test-automation/` für Benutzeroberflächen von Anwendungen und durch `spec/project/image-boot-verification/` für das Booten eines ganzen Betriebssystem-Images.
 - **DARF NICHT [MUST NOT]** eine neue funktionale Stufe in einer abgeleiteten Spec einführen, ohne diese Taxonomie zuerst zu ändern; die geschlossene Menge verhindert das Problem unscharfer Definitionen [R8].
-- **DARF [MAY]** jede Stufe weglassen, die auf ein gegebenes Projekt nicht zutrifft (z. B. keine Contract-Stufe, wenn das System keine Service-Grenze anbietet oder konsumiert), festgehalten als bewusste, begründete Auslassung statt als stille Lücke.
+- **KANN [MAY]** jede Stufe weglassen, die auf ein gegebenes Projekt nicht zutrifft (z. B. keine Contract-Stufe, wenn das System keine Service-Grenze anbietet oder konsumiert), festgehalten als bewusste, begründete Auslassung statt als stille Lücke.
 
 ### Invariante Stufen-Form (der Meta-Vertrag)
 
 - Jede **Stufen-Spec MUSS [MUST]** mindestens das Folgende definieren, damit die Familie strukturell konsistent und gegen eine Vorlage prüfbar bleibt:
-  - **Zweck & Umfangsgrenze** — was diese Stufe verifiziert und, ausdrücklich, was sie **NICHT [MUST NOT]** behaupten darf (die Grenze zur Stufe darunter und darüber).
+  - **Zweck & Umfangsgrenze** — was diese Stufe verifiziert und, ausdrücklich, ihre Grenze: Die Stufe **DARF NICHT [MUST NOT]** über sie hinaus Aussagen treffen (die Grenze zur Stufe darunter und darüber).
   - **Isolationsgrad & erlaubte Test-Doubles** — welche Kollaborateure echt und welche gedoubelt sind, mit dem Vokabular aus §„Test-Double-Taxonomie".
   - **Geschwindigkeits- & Determinismus-Budget** — eine Größenordnungserwartung (z. B. Millisekunden für Unit, Sekunden für Integration) und die Determinismus-Garantie gemäß §„Determinismus und Flakiness".
   - **Ausführungs-Platzierung** — Pre-Commit / PR-gatendes CI / Nightly, konsistent mit §„CI-Gating-Modell".
   - **Traceability** — wie ein Test dieser Stufe die Anforderung / TC-ID benennt, die er verifiziert, gemäß §„Traceability".
   - **Kanonische Anti-Patterns** — die stufenspezifischen Gerüche, die ein Reviewer ablehnt (z. B. festes `sleep` in E2E, roher Kollaborateur-Zugriff in solitären Unit-Tests, Behaupten von Implementierungsdetails in Integration).
-  - **Optionales Referenzprofil** — ein vollständig ausgearbeiteter, stack-spezifischer Default **DARF [MAY]** gepinnt werden (wie `e2e-test-automation` Selenium + pytest pinnt), klar zu „Referenz" degradiert, nie zur Anforderung erhoben.
+  - **Optionales Referenzprofil** — ein vollständig ausgearbeiteter, stack-spezifischer Default **KANN [MAY]** gepinnt werden (wie `e2e-test-automation` Selenium + pytest pinnt), klar zu „Referenz" degradiert, nie zur Anforderung erhoben.
 - Eine Stufen-Spec **MUSS [MUST]** ihre Grenzen zu den Nachbarstufen nach Verantwortung deklarieren, sodass zwei Stufen-Specs niemals dasselbe Verhalten beanspruchen.
 
 ### Arrangement-Treue
@@ -82,7 +82,7 @@ Leser: Spec-Autor:innen, die die Stufen-Specs auf diesem Fundament schreiben; Sk
 - **DARF NICHT [MUST NOT]** zulassen, dass ein **testgesteuertes Arrangement permissiver ist als das, was die Produktion durchsetzen würde**, entlang irgendeiner Dimension, auf die sich der Test stützt, sofern das Arrangement nicht entlang dieser Dimension treu gemacht werden kann **und** die Abweichung nach der Regel unten deklariert ist — beide Bedingungen, nie die Deklaration allein. Ein *Arrangement* ist alles, was ein Test aufbaut, um an die Stelle dessen zu treten, was die Produktion täte: ein Test-Double, eine Seeding-Fixture, eine Factory, ein Provider-State, eine vorab eingespielte Zeile. Es lehnt ab, was die Produktion ablehnt (Constraints, Validierung, Eindeutigkeit), und bewahrt nicht, was die Produktion verwirft.
 - **MUSS [MUST]** ein permissives Arrangement als Defekt des **Aufbaus** behandeln, nicht der Assertion. Eine korrekte, spezifische, falsifizierbare Assertion über einem Zustand, der nicht eintreten kann, bestätigt eine Welt, die es nicht gibt; der Test besteht, und die Assertion härter zu prüfen findet nichts — das ist der Fehlermodus, den `spec/project/test-falsifiability/` [R20] als `T9` katalogisiert, wobei jene Spec die Detektionsroute verantwortet und diese Regel die Anforderung.
 - **MUSS [MUST]** die Abweichung **im Arrangement selbst** benennen, wo es nicht treu gemacht werden kann, damit die nächste lesende Person weiß, was der Test nicht abdeckt. Eine deklarierte Abweichung ist ein begrenzter Trade-off, den ein Reviewer abwägen kann; eine verschwiegene ist der Defekt, und genau diese Asymmetrie macht die Regel oben prüfbar statt bloß wünschenswert. Eine Abweichung, die bloß deklariert ist, während sie trivial schließbar bleibt, bleibt der Defekt: Die Deklaration hält Kosten fest, sie kauft sie nicht frei.
-- **MUSS [MUST]** auf jeder Stufe aus eigenem Recht binden, ob eine Stufen-Spec sie ausführt oder nicht. Eine Stufen-Spec **DARF [MAY]** sie auf die eigenen Arrangements ihrer Stufe anwenden — die Nähte, die sie doubelt, den Zustand, den sie seedet, die dort am häufigsten weggelassenen Constraints — und **DARF dabei NICHT [MUST NOT]** die Regel oder ihre Ausnahme wiederholen. Wo keine Stufen-Spec sie ausführt, regiert diese Regel die Arrangements jener Stufe unmittelbar, statt zu entfallen.
+- **MUSS [MUST]** auf jeder Stufe aus eigenem Recht binden, ob eine Stufen-Spec sie ausführt oder nicht. Eine Stufen-Spec **KANN [MAY]** sie auf die eigenen Arrangements ihrer Stufe anwenden — die Nähte, die sie doubelt, den Zustand, den sie seedet, die dort am häufigsten weggelassenen Constraints — und **DARF NICHT [MUST NOT]** die Regel oder ihre Ausnahme dabei wiederholen. Wo keine Stufen-Spec sie ausführt, regiert diese Regel die Arrangements jener Stufe unmittelbar, statt zu entfallen.
 
 ### Test-Double-Taxonomie
 
@@ -104,7 +104,7 @@ Leser: Spec-Autor:innen, die die Stufen-Specs auf diesem Fundament schreiben; Sk
   - **Mutationstest** — ein **Meta-Maß für Suite-Qualität**, keine Stufe: Er mutiert Produktionscode und prüft, ob die Suite die Änderung fängt — ein stärkeres Signal als Coverage [R18]. Berichtet als Suite-Qualitätsmetrik gemäß §„Coverage und Suite-Qualitätsmetriken".
   - **Visual Regression** — angewandt auf Component- und E2E-Umfang; vergleicht gerenderten Output gegen eine Baseline.
   - **Exploratory / Manuell** — nicht automatisiert, menschlich, ergänzend zu den automatisierten Stufen; festgehalten, aber nie gatend.
-- Eine Querschnitts-Dimension **DARF [MAY]** eine eigene Spec unter diesem Fundament erhalten, **MUSS [MUST]** aber angeben, an welche funktionalen Stufen sie sich anheftet, statt eine Stufe neu zu definieren.
+- Eine Querschnitts-Dimension **KANN [MAY]** eine eigene Spec unter diesem Fundament erhalten, **MUSS [MUST]** aber angeben, an welche funktionalen Stufen sie sich anheftet, statt eine Stufe neu zu definieren.
 
 ### Determinismus und Flakiness
 
@@ -124,7 +124,7 @@ Leser: Spec-Autor:innen, die die Stufen-Specs auf diesem Fundament schreiben; Sk
 - **MUSS [MUST]** Line-/Branch-**Coverage als Leitlinie, nicht als Ziel** behandeln: Coverage auf eine feste Zahl zu treiben, lädt Goodharts Gesetz ein und erzeugt assertion-freie Tests, die Code ausführen, ohne ihn zu verifizieren [R16], [R17].
 - **DARF NICHT [MUST NOT]** einen PR allein an einer Coverage-Prozentschwelle als primärem Qualitätssignal gaten; Coverage-Lücken sind ein Anlass zur Frage „ist dieses Risiko einen Test wert?", kein automatisches Fail [R16].
 - **SOLLTE [SHOULD]** **Mutationsscore** als stärkeres Suite-Qualitätssignal verwenden, wo die Toolchain es unterstützt, da er misst, ob Tests Verhaltensänderungen tatsächlich fangen, statt nur Zeilen auszuführen [R18].
-- **DARF [MAY]** Coverage als informativen Trend berichten; sie wird beobachtet, nicht gejagt.
+- **KANN [MAY]** Coverage als informativen Trend berichten; sie wird beobachtet, nicht gejagt.
 
 ### CI-Gating-Modell
 
