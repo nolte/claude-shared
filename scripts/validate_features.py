@@ -10,8 +10,12 @@ gate). This is the feature-side analogue of `scripts/validate_skills.py`.
 
 Exit codes:
   0  every checked feature passes (0 files = pass)
-  1  at least one error (`Critical`-grade per `review-plan` §Severity scale)
-  2  internal error (file unreadable, YAML unrecoverable, etc.)
+  1  at least one error (`Critical`-grade per `review-plan` §Severity scale);
+     a feature file that can't be read or isn't valid UTF-8, or git output for
+     the slug-rename gate that isn't valid UTF-8, is such a `Critical` finding
+     (`feature.unreadable`) naming the file or the git command; the other
+     features and renames are still checked
+  2  a target path that doesn't exist
 
 Usage:
   python scripts/validate_features.py                       # checks every feature
@@ -296,6 +300,8 @@ def check_feature(path: Path) -> list[Finding]:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:  # pragma: no cover
         return [Finding("Critical", rel, "feature.unreadable", str(exc))]
+    except UnicodeDecodeError as exc:
+        return [Finding("Critical", rel, "feature.unreadable", f"{rel} is not valid UTF-8 ({exc})")]
     split = _split(text)
     if split is None:
         return [Finding("Critical", rel, "feature.frontmatter-missing", "no YAML frontmatter fence")]
@@ -307,11 +313,25 @@ def check_feature(path: Path) -> list[Finding]:
     return findings
 
 
+class UndecodableGitOutput(Exception):
+    """git printed output that isn't valid UTF-8; the message names the command."""
+
+
 def _git(*args: str) -> str:
+    """stdout of `git <args>`, decoded as strict UTF-8 ("" when git is missing).
+
+    Output that isn't valid UTF-8 raises `UndecodableGitOutput` naming the
+    command, so the caller reports it instead of reading it as "no output".
+    stderr is discarded: git localises it in the locale's charset, and it is
+    never read.
+    """
     try:
         return subprocess.run(
-            ["git", *args], cwd=REPO, capture_output=True, text=True, check=False
+            ["git", *args], cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            text=True, encoding="utf-8", check=False,
         ).stdout
+    except UnicodeDecodeError as exc:
+        raise UndecodableGitOutput(f"`git {' '.join(args)}` output is not valid UTF-8 ({exc})") from exc
     except OSError:  # pragma: no cover - git missing
         return ""
 
@@ -326,7 +346,10 @@ def check_slug_rename_gate() -> list[Finding]:
     blockers.
     """
     findings: list[Finding] = []
-    out = _git("diff", "--cached", "--name-status", "-M", "--", "project/features/")
+    try:
+        out = _git("diff", "--cached", "--name-status", "-M", "--", "project/features/")
+    except UndecodableGitOutput as exc:
+        return [Finding("Critical", "project/features/", "feature.unreadable", str(exc))]
     for line in out.splitlines():
         parts = line.split("\t")
         if not parts or not parts[0].startswith("R"):
@@ -334,7 +357,11 @@ def check_slug_rename_gate() -> list[Finding]:
         if len(parts) < 3:
             continue
         old_path, new_path = parts[1], parts[2]
-        old_content = _git("show", f":{old_path}") or _git("show", f"HEAD:{old_path}")
+        try:
+            old_content = _git("show", f":{old_path}") or _git("show", f"HEAD:{old_path}")
+        except UndecodableGitOutput as exc:
+            findings.append(Finding("Critical", new_path, "feature.unreadable", str(exc)))
+            continue
         status = _scalar(old_content.split("---", 2)[1], "status") if old_content.startswith("---") else None
         if status and status != "draft":
             findings.append(Finding(

@@ -25,7 +25,7 @@ docstring (the widely used `textstat` ships a transposed, wrong docstring).
 
 Exit codes:
   0  JSON written to stdout
-  1  runtime error (unreadable file)
+  1  runtime error (unreadable file, or input that is not valid UTF-8)
   2  usage error (bad/missing arguments — argparse default)
 """
 from __future__ import annotations
@@ -301,13 +301,24 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.file == "-":
-        text = sys.stdin.read()
+        try:
+            # Decode the raw buffer strictly: text-mode stdin uses surrogateescape
+            # under the C / C.UTF-8 locale and UTF-8 mode, which would hide bad
+            # input. Then normalise newlines as universal-newline mode would.
+            raw = sys.stdin.buffer.read().decode("utf-8")
+            text = raw.replace("\r\n", "\n").replace("\r", "\n")
+        except UnicodeDecodeError as exc:
+            print(f"readability_lix: stdin is not valid UTF-8: {exc}", file=sys.stderr)
+            return 1
     else:
         path = Path(args.file)
         try:
             text = path.read_text(encoding="utf-8")
         except OSError as exc:
             print(f"readability_lix: cannot read {args.file}: {exc}", file=sys.stderr)
+            return 1
+        except UnicodeDecodeError as exc:
+            print(f"readability_lix: {args.file} is not valid UTF-8: {exc}", file=sys.stderr)
             return 1
 
     result = compute(text, args.language, args.content_mode)

@@ -1,0 +1,103 @@
+"""Tests for scripts/validate_features.py: input that isn't UTF-8 (#819).
+
+A feature file, or git output the slug-rename gate reads, that isn't valid UTF-8
+is a `feature.unreadable` Critical finding naming the file or the git command,
+never a traceback; the other features and renames are still checked.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import pathlib
+import subprocess
+import sys
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location("validate_features", ROOT / "scripts" / "validate_features.py")
+vf = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = vf  # dataclasses resolve the defining module by name
+assert _spec.loader is not None
+_spec.loader.exec_module(vf)
+
+FEATURE = """\
+---
+id: F-{n}
+title: Example {n}
+status: ready
+---
+
+## Description
+
+Feature {n}{marker}.
+"""
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    monkeypatch.setattr(vf, "REPO", tmp_path)
+    monkeypatch.setattr(vf, "FEATURES_DIR", tmp_path / "project" / "features")
+    (tmp_path / "project" / "features").mkdir(parents=True)
+    return tmp_path
+
+
+def feature(n: int, marker: str = "") -> bytes:
+    return FEATURE.format(n=n, marker=marker).encode("utf-8")
+
+
+def git(repo: pathlib.Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+         "-c", "commit.gpgsign=false", *args],
+        check=True, capture_output=True,
+    )
+
+
+def test_a_feature_file_that_is_not_utf8_is_named_and_the_others_still_checked(repo, monkeypatch, capsys):
+    features = repo / "project" / "features"
+    (features / "broken.md").write_bytes(feature(1).replace(b"Feature 1", b"Caf\xe9 1"))
+    (features / "other.md").write_text("no frontmatter here\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["validate_features.py"])
+    assert vf.main() == 1
+    out = capsys.readouterr().out
+    assert "project/features/broken.md  [feature.unreadable] project/features/broken.md is not valid UTF-8" in out
+    assert "project/features/other.md  [feature.frontmatter-missing]" in out
+
+
+def test_renamed_feature_whose_committed_content_is_not_utf8_names_the_git_command(repo):
+    git(repo, "init", "-q")
+    features = repo / "project" / "features"
+    (features / "old-a.md").write_bytes(feature(1).replace(b"Feature 1", b"Feature 1 \xff"))
+    (features / "old-b.md").write_bytes(feature(2, marker=" with a longer, distinct body"))
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "--no-verify", "-m", "seed")
+    git(repo, "mv", "project/features/old-a.md", "project/features/new-a.md")
+    git(repo, "mv", "project/features/old-b.md", "project/features/new-b.md")
+
+    findings = vf.check_slug_rename_gate()
+
+    by_rule = {f.rule: f for f in findings}
+    assert sorted(by_rule) == ["feature.slug-rename-gate", "feature.unreadable"]
+    assert by_rule["feature.unreadable"].target == "project/features/new-a.md"
+    assert by_rule["feature.unreadable"].message.startswith(
+        "`git show HEAD:project/features/old-a.md` output is not valid UTF-8")
+    assert by_rule["feature.slug-rename-gate"].target == "project/features/new-b.md"
+
+
+def test_staged_rename_list_that_is_not_utf8_names_the_git_command(repo):
+    git(repo, "init", "-q")
+    git(repo, "config", "core.quotePath", "false")  # git prints the raw path bytes
+    features = repo / "project" / "features"
+    old = features / os.fsdecode(b"old-\xff.md")
+    old.write_bytes(feature(1))
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "--no-verify", "-m", "seed")
+    git(repo, "mv", f"project/features/{old.name}", "project/features/new.md")
+
+    findings = vf.check_slug_rename_gate()
+
+    assert [(f.target, f.rule) for f in findings] == [("project/features/", "feature.unreadable")]
+    assert findings[0].message.startswith(
+        "`git diff --cached --name-status -M -- project/features/` output is not valid UTF-8")

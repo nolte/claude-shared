@@ -247,8 +247,16 @@ class PortfolioError(Exception):
     """Raised on malformed snapshot input."""
 
 
+def _read_text(path: Path) -> str:
+    """The file's text, or `PortfolioError` naming it when it isn't valid UTF-8."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise PortfolioError(f"{path} is not valid UTF-8 ({exc})") from exc
+
+
 def load_languages() -> list[str]:
-    cfg = yaml.safe_load(SPEC_CONFIG.read_text(encoding="utf-8")) or {}
+    cfg = yaml.safe_load(_read_text(SPEC_CONFIG)) or {}
     if not isinstance(cfg, dict):
         raise PortfolioError(f"{SPEC_CONFIG}: top level must be a mapping")
     langs = cfg.get("languages") or ["en"]
@@ -581,7 +589,7 @@ def render_page(lang: str, snapshot: dict) -> str:
 def main() -> int:
     if not AGGREGATE.exists():
         raise PortfolioError(f"missing snapshot: {AGGREGATE}")
-    snapshot = yaml.safe_load(AGGREGATE.read_text(encoding="utf-8")) or {}
+    snapshot = yaml.safe_load(_read_text(AGGREGATE)) or {}
     if not isinstance(snapshot, dict):
         raise PortfolioError(f"{AGGREGATE}: top level must be a mapping")
     if not isinstance(snapshot.get("members"), list):

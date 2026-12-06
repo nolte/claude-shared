@@ -17,6 +17,8 @@ Blocking classes, each exactly decidable (exit 1):
   `plugins/<plugin>/`, the state an artifact is left in after a carve-out.
 - heading-contract: an acceptance-criteria heading doesn't use the contract
   form of its language (`## Acceptance Criteria`, `## Akzeptanzkriterien`).
+- unreadable: a scanned file, or a file a reference resolves against, isn't
+  valid UTF-8. The finding names the file; the other files are still checked.
 
 Reported without failing (--report): section-unresolved, a reference that
 resolves in no language. That class holds genuine ghosts, but also unquoted
@@ -43,6 +45,7 @@ Exit codes: 0 clean, 1 blocking findings, 2 usage error.
 from __future__ import annotations
 
 import argparse
+import posixpath
 import re
 import sys
 import unicodedata
@@ -100,10 +103,26 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().casefold()
 
 
+class UndecodableFile(Exception):
+    """A markdown file that isn't valid UTF-8; carries the path and the reason."""
+
+    def __init__(self, path: Path, reason: str):
+        super().__init__(f"{path}: {reason}")
+        self.path = path
+        self.reason = reason
+
+
 def markdown_lines(path: Path):
-    """Yield (number, line) outside fenced code blocks."""
+    """Yield (number, line) outside fenced code blocks.
+
+    Raises `UndecodableFile` naming `path` when it isn't valid UTF-8.
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise UndecodableFile(path, f"not valid UTF-8 ({exc})") from exc
     in_fence = False
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for number, line in enumerate(text.splitlines(), 1):
         if FENCE.match(line):
             in_fence = not in_fence
             continue
@@ -115,6 +134,9 @@ class Corpus:
     def __init__(self, repo: Path):
         self.repo = repo
         self._headings: dict[Path, list[tuple[int, str]]] = {}
+        # Reference targets that couldn't be decoded; they resolve nothing, and
+        # check() reports each one by path, so a lookup never hides it.
+        self.undecodable: dict[Path, str] = {}
         slugs: dict[str, list[Path]] = {}
         for canonical in (repo / "spec").rglob("en.md"):
             slugs.setdefault(canonical.parent.name, []).append(canonical.parent)
@@ -124,9 +146,13 @@ class Corpus:
         if path not in self._headings:
             found = []
             if path.is_file():
-                for _, line in markdown_lines(path):
-                    if match := HEADING.match(line):
-                        found.append((len(match.group(1)), match.group(2)))
+                try:
+                    for _, line in markdown_lines(path):
+                        if match := HEADING.match(line):
+                            found.append((len(match.group(1)), match.group(2)))
+                except UndecodableFile as exc:
+                    self.undecodable[path] = exc.reason
+                    found = []
             self._headings[path] = found
         return self._headings[path]
 
@@ -243,14 +269,31 @@ def path_findings(repo: Path, path: Path, rel: str) -> list[Finding]:
 def check(repo: Path) -> list[Finding]:
     corpus = Corpus(repo)
     findings: list[Finding] = []
+    # Keyed by the normalised repo-relative name: a citation such as `spec/a/../b/`
+    # reaches the same file as the scan under another spelling, and must not report it twice.
+    reported: set[str] = set()
     for path in sorted(repo.rglob("*.md")):
         rel = path.relative_to(repo).as_posix()
         if not rel.startswith(LIVE_DOCS):
             continue
-        if rel.startswith("spec/") and LANG_FILE.match(path.stem):
-            findings += section_findings(corpus, path, rel)
-            findings += heading_findings(path, rel)
-        findings += path_findings(repo, path, rel)
+        try:
+            file_findings: list[Finding] = []
+            if rel.startswith("spec/") and LANG_FILE.match(path.stem):
+                file_findings += section_findings(corpus, path, rel)
+                file_findings += heading_findings(path, rel)
+            file_findings += path_findings(repo, path, rel)
+        except UndecodableFile as exc:
+            # Only this file's own read raises here: Corpus.headings() records the
+            # reference targets it can't decode instead of raising.
+            findings.append(Finding("unreadable", rel, 0, f"{rel} is {exc.reason}; it can't be checked"))
+            reported.add(rel)
+            continue
+        findings += file_findings
+    for path, reason in sorted(corpus.undecodable.items()):
+        rel = posixpath.normpath(path.relative_to(repo).as_posix())
+        if rel not in reported:
+            reported.add(rel)
+            findings.append(Finding("unreadable", rel, 0, f"{rel} is {reason}; references can't resolve against it"))
     return findings
 
 

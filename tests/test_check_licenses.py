@@ -113,3 +113,24 @@ def test_prune_keeps_working_on_a_baseline_without_a_comment(tmp_path):
     b.write_text(json.dumps({"adjudicated": {"MIT": "allow", "ISC": "allow"}}))
     assert run(tmp_path, sbom(tmp_path, "MIT"), b, "--prune") == 0
     assert json.loads(b.read_text()) == {"adjudicated": {"MIT": "allow"}}
+
+
+# --- #819: an SBOM or baseline that isn't UTF-8 names the file and exits 2 -----
+# The docstring's contract: 2 = SBOM or baseline missing/unreadable.
+
+def test_sbom_that_is_not_utf8_names_the_file(tmp_path, capsys):
+    path = tmp_path / "sbom.cdx.json"
+    path.write_bytes(b'{"components": [], "x": "\xff"}')
+    with pytest.raises(SystemExit) as exc:
+        run(tmp_path, path, baseline(tmp_path, {"MIT": "allow"}))
+    assert exc.value.code == 2
+    assert f"license gate: {path} is not valid UTF-8" in capsys.readouterr().err
+
+
+def test_baseline_that_is_not_utf8_names_the_file(tmp_path, capsys):
+    b = tmp_path / "baseline.json"
+    b.write_bytes(b'{"adjudicated": {"MIT": "caf\xe9"}}')
+    with pytest.raises(SystemExit) as exc:
+        run(tmp_path, sbom(tmp_path, "MIT"), b)
+    assert exc.value.code == 2
+    assert f"license gate: {b} is not valid UTF-8" in capsys.readouterr().err

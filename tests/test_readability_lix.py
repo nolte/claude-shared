@@ -6,8 +6,13 @@ exactly LIX = A/B + (C * 100)/A, never the transposed textstat docstring form.
 """
 from __future__ import annotations
 
+import json
+import os
+import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -165,3 +170,74 @@ def test_pipeline_metadata_shape():
     assert "decompounding" not in en  # DE-only field
     de = lix.compute("Kurzer Text.", "de", "reference")["pipeline_metadata"]
     assert de["decompounding"] is False
+
+
+# --- #819: input that isn't UTF-8 is named, exit 1, never a traceback ----------
+
+def test_a_file_that_is_not_utf8_is_named_with_exit_1(tmp_path, capsys):
+    path = tmp_path / "page.md"
+    path.write_bytes(b"# Page\n\nCaf\xe9 prose.\n")
+    rc = lix.main(["--file", str(path), "--language", "en", "--content-mode", "tutorial"])
+    assert rc == 1
+    assert f"readability_lix: {path} is not valid UTF-8" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "locale_env",
+    [
+        {"LC_ALL": "C.UTF-8"},
+        {"LC_ALL": "C.UTF-8", "PYTHONUTF8": "1"},
+        {"LC_ALL": "C"},
+    ],
+    ids=["c-utf8", "c-utf8-utf8-mode", "c"],
+)
+def test_stdin_that_is_not_utf8_is_named_with_exit_1(locale_env):
+    # The C / C.UTF-8 locales and UTF-8 mode give text stdin the
+    # surrogateescape handler, so a text-mode read never raises; the script
+    # must decode the raw bytes strictly. PYTHONIOENCODING would mask that.
+    env = {k: v for k, v in os.environ.items()
+           if k not in {"PYTHONIOENCODING", "PYTHONUTF8", "LANG", "LC_ALL", "LC_CTYPE"}}
+    env.update(locale_env)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    proc = subprocess.run(
+        [sys.executable, str(SCRIPTS / "readability_lix.py"),
+         "--file", "-", "--language", "en", "--content-mode", "tutorial"],
+        input=b"Caf\xe9 prose.\n", capture_output=True, check=False, env=env,
+    )
+    assert proc.returncode == 1
+    assert b"readability_lix: stdin is not valid UTF-8" in proc.stderr
+    assert b"Traceback" not in proc.stderr
+
+
+def test_stdin_that_is_utf8_is_measured_under_the_c_locale():
+    env = {k: v for k, v in os.environ.items()
+           if k not in {"PYTHONIOENCODING", "PYTHONUTF8", "LANG", "LC_ALL", "LC_CTYPE"}}
+    env.update({"LC_ALL": "C", "PYTHONDONTWRITEBYTECODE": "1"})
+    proc = subprocess.run(
+        [sys.executable, str(SCRIPTS / "readability_lix.py"),
+         "--file", "-", "--language", "de", "--content-mode", "reference"],
+        input="Café ist gut.\n".encode(), capture_output=True, check=False, env=env,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout)["language"] == "de"
+
+
+def test_crlf_stdin_with_frontmatter_measures_like_lf():
+    # Text-mode stdin translated CRLF on Windows; the strict byte decode must
+    # keep universal newlines, or the frontmatter regex misses a CRLF file.
+    lf = "---\ntitle: Supercalifragilistic\naudience: developers\n---\n\nShort text here.\n"
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONIOENCODING"}
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+
+    def measure(payload: str) -> dict:
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPTS / "readability_lix.py"),
+             "--file", "-", "--language", "en", "--content-mode", "reference"],
+            input=payload.encode("utf-8"), capture_output=True, check=False, env=env,
+        )
+        assert proc.returncode == 0, proc.stderr
+        return json.loads(proc.stdout)
+
+    crlf = measure(lf.replace("\n", "\r\n"))
+    assert crlf == measure(lf)
+    assert crlf["long_words"] == 0  # frontmatter value not counted

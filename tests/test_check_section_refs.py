@@ -190,6 +190,52 @@ def test_main_exit_codes(repo, capsys):
     assert guard.main(["--repo", str(repo / "nowhere")]) == 2
 
 
+# --------------------------------------------------------------------------- #
+# Files that aren't UTF-8 are named, never a traceback (#819)
+# --------------------------------------------------------------------------- #
+def test_a_scanned_file_that_is_not_utf8_is_named_and_the_others_still_checked(repo, capsys):
+    citing_de(repo, "- gemäß `spec/claude/review-plan/` §„File location and naming“")
+    (repo / "spec" / "project" / "broken").mkdir()
+    (repo / "spec" / "project" / "broken" / "en.md").write_bytes(b"# Broken\n\ncaf\xe9\n")
+    findings = guard.check(repo)
+    assert sorted(classes(findings)) == ["section-other-language", "unreadable"]
+    unreadable = next(f for f in findings if f.cls == "unreadable")
+    assert unreadable.file == "spec/project/broken/en.md"
+    assert unreadable.message.startswith("spec/project/broken/en.md is not valid UTF-8")
+    assert unreadable.blocking
+    assert guard.main(["--repo", str(repo)]) == 1
+
+
+def test_a_reference_target_outside_the_scan_that_is_not_utf8_is_named(repo):
+    (repo / "project" / "elsewhere").mkdir(parents=True)
+    (repo / "project" / "elsewhere" / "de.md").write_bytes(b"# Anderswo\n\xff\n")
+    citing_de(repo, "- gemäß `spec/../project/elsewhere/` §„Irgendwas“")
+    findings = [f for f in guard.check(repo) if f.cls == "unreadable"]
+    assert [f.file for f in findings] == ["project/elsewhere/de.md"]
+    assert findings[0].message.startswith("project/elsewhere/de.md is not valid UTF-8")
+    assert "references can't resolve against it" in findings[0].message
+
+
+def test_an_undecodable_file_reached_under_two_spellings_is_reported_once(repo):
+    """Scanned as itself and cited through `spec/claude/../project/broken/`: one finding, one name."""
+    (repo / "spec" / "project" / "broken").mkdir()
+    (repo / "spec" / "project" / "broken" / "de.md").write_bytes(b"# Kaputt\n\xff\n")
+    citing_de(repo, "- gemäß `spec/claude/../project/broken/` §„Irgendwas“\n"
+                    "- gemäß `spec/project/../project/broken/` §„Anderes“")
+    findings = [f for f in guard.check(repo) if f.cls == "unreadable"]
+    assert [f.file for f in findings] == ["spec/project/broken/de.md"]
+
+
+def test_an_undecodable_target_cited_under_two_spellings_is_reported_once(repo):
+    """Outside the scan, reached through two unnormalised paths: still one finding."""
+    (repo / "project" / "elsewhere").mkdir(parents=True)
+    (repo / "project" / "elsewhere" / "de.md").write_bytes(b"# Anderswo\n\xff\n")
+    citing_de(repo, "- gemäß `spec/../project/elsewhere/` §„Irgendwas“\n"
+                    "- gemäß `spec/claude/../../project/elsewhere/` §„Anderes“")
+    findings = [f for f in guard.check(repo) if f.cls == "unreadable"]
+    assert [f.file for f in findings] == ["project/elsewhere/de.md"]
+
+
 def test_repository_has_no_blocking_findings():
     blocking = [str(f) for f in guard.check(ROOT) if f.blocking]
     assert blocking == []

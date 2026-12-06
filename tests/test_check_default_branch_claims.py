@@ -7,7 +7,9 @@ test controls; the last tests run the guard over this repository itself.
 from __future__ import annotations
 
 import importlib.util
+import os
 import pathlib
+import subprocess
 import sys
 import textwrap
 
@@ -21,6 +23,7 @@ guard = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = guard  # dataclasses resolve the defining module by name
 assert _spec.loader is not None
 _spec.loader.exec_module(guard)
+SHIPPED_ALLOWLIST = guard.ALLOWLIST  # before the autouse fixture re-points it
 
 SETTINGS = """\
 repository:
@@ -239,6 +242,88 @@ def test_main_exit_codes(repo):
     prose(repo, "# W\n\nThe repository's default branch is `main`.\n")
     assert guard.main(["--repo", str(repo)]) == 1
     assert guard.main(["--repo", str(repo / "nowhere")]) == 2
+
+
+# --------------------------------------------------------------------------- #
+# Input that isn't UTF-8 is named, never a traceback (#819)
+# --------------------------------------------------------------------------- #
+def test_a_settings_file_that_is_not_utf8_is_a_usage_error_naming_it(repo, capsys):
+    (repo / ".github" / "settings.yml").write_bytes(b"repository:\n  default_branch: develop # \xff\n")
+    assert guard.main(["--repo", str(repo)]) == 2
+    err = capsys.readouterr().err
+    assert ".github/settings.yml is not valid UTF-8" in err
+    assert "Traceback" not in err
+
+
+def test_a_scanned_file_that_is_not_utf8_is_named_and_the_others_still_scanned(repo, capsys):
+    write(repo, "spec/project/workflow/en.md", "# W\n\nThe repository's default branch is `main`.\n")
+    (repo / "spec" / "project" / "broken.md").write_bytes(b"# B\n\ncaf\xe9\n")
+    findings = guard.check(repo)
+    assert sorted(claims(findings)) == ["default-branch-claim", "unreadable"]
+    unreadable = next(f for f in findings if f.cls == "unreadable")
+    assert unreadable.file == "spec/project/broken.md"
+    assert "spec/project/broken.md is not valid UTF-8" in unreadable.message
+    assert guard.main(["--repo", str(repo)]) == 1
+
+
+def _git(repo, *args):
+    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+
+
+def test_a_tracked_path_that_is_not_utf8_is_named_with_the_git_command(repo):
+    _git(repo, "init", "-q")
+    write(repo, "spec/project/workflow/en.md", "# W\n\nThe repository's default branch is `main`.\n")
+    raw = b"bad-\xff.md"
+    (repo / os.fsdecode(raw)).write_bytes(b"# Bad\n")
+    _git(repo, "add", "-A")
+    findings = guard.check(repo)
+    assert sorted(claims(findings)) == ["default-branch-claim", "unreadable"]
+    unreadable = next(f for f in findings if f.cls == "unreadable")
+    assert unreadable.file == repr(raw)
+    assert "`git ls-files -z -- *.md` lists a path that is not valid UTF-8" in unreadable.message
+
+
+def _no_git(*args, **kwargs):
+    raise FileNotFoundError("git")
+
+
+@pytest.mark.parametrize("content", [b"# Bad\n\ncaf\xe9\n", b"# Bad\n\nThe repository's default branch is `main`.\n"],
+                         ids=["undecodable-content", "decodable-claim"])
+def test_without_git_a_path_that_is_not_utf8_is_named_like_the_git_branch(repo, monkeypatch, content):
+    monkeypatch.setattr(guard.subprocess, "run", _no_git)
+    write(repo, "spec/project/workflow/en.md", "# W\n\nThe repository's default branch is `main`.\n")
+    raw = b"docs/bad-\xff.md"
+    (repo / "docs").mkdir()
+    (repo / os.fsdecode(raw)).write_bytes(content)
+    findings = guard.check(repo)
+    assert sorted(claims(findings)) == ["default-branch-claim", "unreadable"]
+    unreadable = next(f for f in findings if f.cls == "unreadable")
+    assert unreadable.file == repr(raw)
+    assert "the `*.md` walk (git unavailable) finds a path that is not valid UTF-8" in unreadable.message
+    for finding in findings:
+        str(finding).encode("utf-8")  # strict: no surrogate reaches the report
+
+
+def test_without_git_a_path_that_is_not_utf8_never_breaks_a_strict_stdout(repo):
+    # The child loads the shipped allowlist, not the monkeypatched one: move the
+    # excused sentence to the shipped subject, so the unreadable path is the run's
+    # only finding and exit 1 comes from it rather than from a stale entry.
+    (repo / "skills/excused/references/scoping.md").unlink()
+    write(repo, SHIPPED_ALLOWLIST[0].path, EXCUSED)
+    raw = b"docs/bad-\xff.md"
+    (repo / "docs").mkdir()
+    (repo / os.fsdecode(raw)).write_bytes(b"# Bad\n\ncaf\xe9\n")
+    env = {k: v for k, v in os.environ.items() if k not in {"LC_ALL", "LANG", "LC_CTYPE", "PYTHONUTF8"}}
+    env.update({"PATH": str(repo / "no-bin"), "PYTHONIOENCODING": "utf-8:strict", "PYTHONDONTWRITEBYTECODE": "1"})
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "check_default_branch_claims.py"), "--repo", str(repo)],
+        capture_output=True, check=False, env=env,
+    )
+    assert b"Traceback" not in proc.stderr, proc.stderr
+    findings = proc.stdout.splitlines()
+    assert len(findings) == 1 and findings[0].startswith(repr(raw).encode() + b":0: unreadable:"), proc.stdout
+    assert b"1 finding(s)" in proc.stderr, proc.stderr
+    assert proc.returncode == 1
 
 
 def test_report_lists_the_allowlist(repo, capsys):
