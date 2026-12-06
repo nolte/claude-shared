@@ -368,6 +368,20 @@ def test_symlinked_overlay_is_not_decidable(image_repo):
     assert code == 2 and "symbolic link" in lines[0]
 
 
+@pytest.mark.parametrize("name", ["ex\ttra", 'ex"tra', "ex\\tra", "ex\ntra"])
+def test_symlink_is_reported_by_its_real_name(image_repo, name):
+    # core.quotepath=off still C-quotes these names; only `ls-tree -z` returns them verbatim (#849).
+    repo, _ = image_repo
+    (repo / "shared").mkdir()
+    (repo / "images/edge-appliance" / name).symlink_to("../../shared")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "link")
+    head = _git(repo, "rev-parse", "HEAD")
+    code, lines = pf.check(repo, head, "HEAD", ["images/edge-appliance"])
+    assert (code, lines) == (2, [f"not-decidable: images/edge-appliance/{name} is a symbolic link; "
+                                 "its target's history isn't covered"])
+
+
 def test_freshness_cli_prints_result(image_repo, capsys):
     repo, x = image_repo
     assert pf.main(["--repo", str(repo), "--commit", x, "--", *_path_set()]) == 0

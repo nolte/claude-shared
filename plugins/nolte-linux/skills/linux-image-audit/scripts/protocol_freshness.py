@@ -46,7 +46,6 @@ import argparse
 import os
 import re
 import subprocess
-import sys
 from pathlib import Path
 
 
@@ -90,10 +89,12 @@ def check(repo: Path, commit: str, rev: str, paths: list[str]) -> tuple[int, lis
     for path in paths:
         if _git(repo, "cat-file", "-e", f"{rev_sha}:{path}").returncode != 0:
             return 2, [f"not-decidable: {path} doesn't exist at {rev}"]
-        tree = _git(repo, "ls-tree", "-r", rev_sha, "--", path)
+        # -z: core.quotepath=off leaves a name with a tab, newline, `"` or `\\`
+        # C-quoted, so only NUL-separated entries carry the real name (#849).
+        tree = _git(repo, "ls-tree", "-r", "-z", rev_sha, "--", path)
         if tree.returncode != 0:
             return 2, [f"not-decidable: git ls-tree failed for {path}: {tree.stderr.strip()}"]
-        links = [line.split("\t", 1)[1] for line in tree.stdout.splitlines() if line.startswith("120000 ")]
+        links = [entry.split("\t", 1)[1] for entry in tree.stdout.split("\0") if entry.startswith("120000 ")]
         if links:
             return 2, [f"not-decidable: {links[0]} is a symbolic link; its target's history isn't covered"]
 
@@ -107,10 +108,10 @@ def check(repo: Path, commit: str, rev: str, paths: list[str]) -> tuple[int, lis
             findings.append(f"stale: {path} changed in {sha}")
             continue
         if rev == "HEAD":
-            status = _git(repo, "status", "--porcelain", "--", path)
+            status = _git(repo, "status", "--porcelain", "-z", "--", path)
             if status.returncode != 0:
                 return 2, [f"not-decidable: git status failed for {path}: {status.stderr.strip()}"]
-            if status.stdout.strip():
+            if status.stdout:
                 findings.append(f"stale: {path} has uncommitted changes")
     if findings:
         return 1, findings

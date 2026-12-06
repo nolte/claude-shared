@@ -167,6 +167,10 @@ _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 # A git object id: SHA-1 (40 hex) or SHA-256 (64 hex). Reading accepts both, so a
 # section anchor, which hashes bytes rather than git objects, works in either repository.
 _OBJECT_ID_RE = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
+# A `--name-status -z` status token: the status letter and the similarity score
+# of a rename or copy (`R100`). git writes a newline before the first record of a
+# commit only (`\nD`, then `A` for the next record of the same commit).
+_NAME_STATUS_RE = re.compile(r"\n?[A-Z][0-9]*\Z")
 # A content anchor (probe schema v1.1): the git blob hash of an in-repository
 # declaration file at derivation. It names no commit, so a squash merge that
 # discards the derivation commit leaves it resolvable.
@@ -735,7 +739,9 @@ class Git:
         Output is decoded as UTF-8 with replacement: a historical probe revision
         or a path that is not UTF-8 must yield a classified entry, not a crash.
         core.quotePath is off so non-ASCII paths come back verbatim and can be
-        passed to ``git show`` again."""
+        passed to ``git show`` again. That still leaves a name holding ``"``, a
+        tab, a newline or ``\\`` C-quoted, so every read that parses paths out of
+        git's output adds ``-z`` (#849)."""
         try:
             return subprocess.run(  # noqa: S603 - fixed argv, no shell
                 [*_GIT_ARGV, "-c", "core.quotePath=false", "-C", str(self.repo), *args],
@@ -823,10 +829,10 @@ class Git:
         if kind not in ("blob", "link"):
             if file.is_symlink() or file.is_file():
                 return True
-            return bool(self.out("--literal-pathspecs", "status", "--porcelain", "--untracked-files=no", "--",
-                                 path).strip())
+            return bool(self.out("--literal-pathspecs", "status", "--porcelain", "--untracked-files=no", "-z",
+                                 "--", path))
         if not file.is_symlink() and not file.exists():
-            tags = self.out("--literal-pathspecs", "ls-files", "-t", "--", path).split("\n")
+            tags = self.out("--literal-pathspecs", "ls-files", "-t", "-z", "--", path).split("\x00")
             return not any(line.startswith("S ") and line[2:] == path for line in tags)
         committed = self.read_blob(blob)
         if committed is None:
@@ -909,11 +915,22 @@ class Git:
         the oldest listed revision means the walk reached the commit that brought
         the file into being; a root commit is compared against the empty tree and
         reports ``A`` as well. So would every boundary commit of a shallow clone,
-        which require_local_working_copy() therefore refuses. Only
-        lines carrying a tab are file lines; ``--no-show-signature`` and
-        ``--no-color`` keep the repository's log configuration out of them, and
-        literal pathspecs keep a probe named like ``w[x].yml`` from matching the
-        history of ``wx.yml``.
+        which require_local_working_copy() therefore refuses.
+
+        The log is read with ``-z`` (#849): ``core.quotePath=false`` only stops
+        the quoting of bytes above 0x7f, and git still C-quotes a name holding
+        ``"``, a tab, a newline or ``\\``, which would then name no file. With
+        ``-z`` the output is a sequence of NUL-terminated tokens: a commit id,
+        then per file record a status token (``R100``; the first record of a
+        commit carries a leading ``\\n``) followed by two paths for a rename or
+        copy and one path otherwise. A commit id is lowercase hex and a status
+        starts with an uppercase letter, so the two never collide. The
+        paths are consumed by that count and never inspected, since a name may
+        itself start with a newline or look like a commit id; a token in any
+        other place that is neither a commit id nor a status fails closed.
+        ``--no-show-signature`` and ``--no-color`` keep the repository's log
+        configuration out of the output, and literal pathspecs keep a probe named
+        like ``w[x].yml`` from matching the history of ``wx.yml``.
 
         ``--first-parent`` makes the walk linear, so the order is the parent
         chain; ``--topo-order`` is kept so that no date can reorder it.
@@ -924,20 +941,33 @@ class Git:
             return list(self._file_logs[path])
         raw = self.out("--literal-pathspecs", "log", "--follow", "--first-parent", "--no-merges", "--topo-order",
                        "--no-show-signature",
-                       "--no-color", "--format=%x00%H", "--name-status", "--", path)
+                       "--no-color", "--format=%H", "--name-status", "-z", "--", path)
         history: list[tuple[str, str, str, str]] = []
-        for block in raw.split("\x00")[1:]:
-            lines = [ln for ln in block.splitlines() if ln.strip()]
-            if not lines:
+        tokens = raw.split("\x00")
+        if tokens and tokens[-1] == "":
+            tokens.pop()  # the terminator of the last token
+        i = 0
+        while i < len(tokens):
+            commit = tokens[i].removeprefix("\n")
+            if not _OBJECT_ID_RE.fullmatch(commit):
+                raise AuditError(f"unexpected `git log -z` token {safe_text(tokens[i])} "
+                                 f"in the history of {safe_text(path)}")
+            i += 1
+            records: list[list[str]] = []
+            while i < len(tokens) and _NAME_STATUS_RE.match(tokens[i]):
+                status_token = tokens[i].removeprefix("\n")
+                count = 2 if status_token[0] in "RC" else 1
+                if i + count >= len(tokens):
+                    raise AuditError(f"truncated `git log -z` record in the history of {safe_text(path)}")
+                records.append([status_token, *tokens[i + 1:i + 1 + count]])
+                i += 1 + count
+            if not records:
+                history.append((commit, path, "", ""))
                 continue
-            files = [ln.split("\t") for ln in lines[1:] if "\t" in ln]
-            if not files:
-                history.append((lines[0].strip(), path, "", ""))
-                continue
-            fields = files[0]
+            fields = records[0]
             status = fields[0][:1]
             source = fields[1] if status in ("R", "C") and len(fields) > 2 else ""
-            history.append((lines[0].strip(), fields[-1], status, source))
+            history.append((commit, fields[-1], status, source))
         self._file_logs[path] = history
         return list(history)
 

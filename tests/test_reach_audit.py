@@ -7791,3 +7791,65 @@ def test_724_a_line_that_kept_the_renamed_probe_lowered_without_a_drop_stays_cle
     target.git("merge", "-q", "--no-ff", "-m", "merge side", "side")
     _assert_clean(target)
     assert marker.exists()
+
+
+# --------------------------------------------------------------------------- #
+# #849: path-listing git output is read NUL-separated
+# --------------------------------------------------------------------------- #
+# core.quotePath=false only stops the quoting of bytes above 0x7f; git still
+# C-quotes a name holding `"`, a tab, a newline or a backslash. Measured before
+# the fix: file_log() returned '"p/q\\"x.yml"' as the old path, and is_dirty()
+# read a deleted skip-worktree file whose name holds `"` as uncommitted.
+_QUOTED_NAMES = [f"{PROBES}/q\"x.yml", f"{PROBES}/q\tx.yml", f"{PROBES}/q\\x.yml", f"{PROBES}/q\nx.yml",
+                 "\n" + "a" * 40]
+
+
+@pytest.mark.parametrize("old", _QUOTED_NAMES)
+@pytest.mark.parametrize("fixture", ["target", "sha256_target"])
+def test_849_file_log_returns_the_real_old_path_of_a_renamed_probe(request, fixture, old):
+    """The last name looks like a commit token after a newline: paths are consumed by count, never inspected."""
+    repo: Target = request.getfixturevalue(fixture)
+    repo.write(old, "id: p1\nbody: unchanged across the rename\n")
+    added = repo.commit("add under the old name")
+    new = f"{PROBES}/new.yml"
+    (repo.path / PROBES).mkdir(parents=True, exist_ok=True)
+    repo.git("mv", old, new)
+    renamed = repo.commit("rename")
+    repo.write(new, "id: p1\nbody: unchanged across the rename\nmore: 1\n")
+    edited = repo.commit("edit")
+    assert ra.Git(repo.path).file_log(new) == [
+        (edited, new, "M", ""),
+        (renamed, new, "R", old),
+        (added, old, "A", ""),
+    ]
+
+
+@pytest.mark.parametrize("name", ['q"x.yml', "q\tx.yml", "q\\x.yml", "q\nx.yml"])
+def test_849_a_deleted_skip_worktree_file_with_a_quoted_name_is_not_uncommitted(target, name):
+    """Measured before the fix: `ls-files -t` listed `S "<quoted>"`, so is_dirty() read True."""
+    rel = f"{PROBES}/{name}"
+    target.write(rel, "id: p1\n")
+    target.commit("add")
+    target.git("update-index", "--skip-worktree", "--", rel)
+    (target.path / rel).unlink()
+    git = ra.Git(target.path)
+    assert not git.is_dirty(rel)
+    # positive control: without the skip-worktree bit the deletion is an uncommitted change
+    target.git("update-index", "--no-skip-worktree", "--", rel)
+    assert ra.Git(target.path).is_dirty(rel)
+
+
+@pytest.mark.parametrize("raw", ["not-a-commit\0", "a" * 40 + "\0\nR100\0only-source\0",
+                                 "a" * 40 + "\0\nM"])
+def test_849_file_log_fails_closed_on_an_unparsable_token_stream(target, monkeypatch, raw):
+    monkeypatch.setattr(ra.Git, "out", lambda self, *args: raw)
+    with pytest.raises(ra.AuditError):
+        ra.Git(target.path).file_log("x.yml")
+
+
+def test_849_file_log_reads_a_commit_with_several_records(target, monkeypatch):
+    """Measured on git: only a commit's first record carries the leading newline (`\\nD`, then `A`)."""
+    first, second = "b" * 40, "c" * 40
+    raw = f"{first}\0\nD\0p.yml\0A\0p.yml/inner\0{second}\0\nA\0p.yml\0"
+    monkeypatch.setattr(ra.Git, "out", lambda self, *args: raw)
+    assert ra.Git(target.path).file_log("p.yml") == [(first, "p.yml", "D", ""), (second, "p.yml", "A", "")]
