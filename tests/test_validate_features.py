@@ -133,3 +133,15 @@ def test_post_draft_rename_of_a_non_ascii_slug_is_gated(repo):
 
 def test_draft_rename_of_a_non_ascii_slug_is_not_gated(repo):
     assert _rename_non_ascii_feature(repo, "draft") == []
+
+
+@pytest.mark.parametrize("out, records", [
+    ("", []),
+    ("M\0a.md\0", [("M", ["a.md"])]),
+    ("R100\0old.md\0new.md\0M\0c.md\0", [("R100", ["old.md", "new.md"]), ("M", ["c.md"])]),
+    ("C050\0x.md\0y.md\0", [("C050", ["x.md", "y.md"])]),
+    ("R100\0old.md\0", []),  # truncated rename: no record with a missing destination
+    ("R100\0old.md", []),
+])
+def test_name_status_records_split_nul_output(out, records):
+    assert vf._name_status_records(out) == records

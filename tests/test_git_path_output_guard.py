@@ -39,7 +39,8 @@ f-string (message text such as ``f"`git ls-tree {x}` failed"``) carry no words.
 
 1. A *path token* is one of ``--name-status``, ``--name-only``,
    ``--porcelain``, ``ls-files``, ``ls-tree``, ``diff-tree``, ``--raw`` and
-   ``--numstat``: each makes git print paths, quoted by default.
+   ``--numstat``: each makes git print paths, quoted by default. A word of the
+   form ``<token>=<value>`` counts as its token (``--porcelain=v2``).
 2. A site is a string literal holding a path token. Its *call* is the smallest
    call expression that contains it; a literal outside any call (``LS_FILES =
    ("ls-files", "-z", ...)``) is judged by its enclosing statement instead. The
@@ -76,6 +77,8 @@ by hand):
   also calls ``subprocess.run(["git", ...])`` directly elsewhere passes. And
   ``core.quotePath=false`` only stops quoting of bytes above 0x7f; a name with
   a tab, newline, ``"`` or ``\\`` is still quoted, which only ``-z`` avoids.
+- a ``-z`` inside a call nested in the site's call (``_git("diff", "--name-only",
+  helper("-z"))``) counts for the outer call too.
 - tokens or ``-z`` that reach the call through a variable, a ``*args`` splat
   of a name defined elsewhere, ``cmd += [...]`` after the literal, or an
   f-string; a command assembled that way is judged only by the literals in the
@@ -201,7 +204,7 @@ def file_members(root: Path, path: Path) -> list[Member]:
     rel = path.relative_to(root).as_posix()
     members = []
     for node, words in literals:
-        tokens = sorted(PATH_TOKENS.intersection(words))
+        tokens = sorted(PATH_TOKENS.intersection(w.split("=", 1)[0] for w in words))
         if not tokens:
             continue
         scope = _call_or_statement(node, parents)
@@ -261,6 +264,13 @@ def test_guard_refuses_each_token_without_z(tmp_path):
     for token in sorted(PATH_TOKENS):
         members = _members_of(tmp_path, f'import subprocess\n\ndef f():\n    subprocess.run(["git", "x", "{token}"])\n')
         assert [(m.scope, m.token) for m in members] == [("f", token)], token
+
+
+def test_guard_refuses_a_token_with_a_value(tmp_path):
+    members = _members_of(tmp_path, 'import subprocess\nsubprocess.run(["git", "status", "--porcelain=v2"])\n')
+    assert [m.token for m in members] == ["--porcelain"]
+    # positive control: the same call with -z passes
+    assert _members_of(tmp_path, 'import subprocess\nsubprocess.run(["git", "status", "--porcelain=v2", "-z"])\n') == []
 
 
 def test_guard_accepts_each_token_with_z(tmp_path):

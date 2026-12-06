@@ -351,7 +351,10 @@ def _name_status_records(out: str) -> list[tuple[str, list[str]]]:
     while i < len(fields) and fields[i]:
         status = fields[i]
         n_paths = 2 if status[:1] in ("R", "C") else 1
-        records.append((status, fields[i + 1:i + 1 + n_paths]))
+        paths = fields[i + 1:i + 1 + n_paths]
+        if len(paths) < n_paths or not all(paths):
+            break  # truncated output: never pair a path with a missing one
+        records.append((status, paths))
         i += 1 + n_paths
     return records
 
