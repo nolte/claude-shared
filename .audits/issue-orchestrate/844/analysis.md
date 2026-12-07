@@ -31,7 +31,7 @@ created: 2026-12-07
 
 ## Scope
 
-- **In scope** — every RFC 2119 keyword in `spec/**/de.md` outside code ends up as an allowed pair `**DE [EN]**`:
+- **In scope** — every bold RFC 2119 keyword in `spec/**/de.md` outside code ends up as an allowed pair `**DE [EN]**`:
   1. unglossed bold German modal `**MUSS**` (1,796; established)
   2. English keyword bold, glossed by itself `**MUST** [MUST]` (53) or inverted `**MUST** [MUSS]` / `**MUST [MUSS]**` (136 + 23)
   3. **newly found**: bare English bold keyword without any German modal, `**MUST** das Interview …` — 136 in 9 files (portfolio-inflight-management 64, requirements-elicitation 42, …; bare.py) — same class, not in the issue text
@@ -88,3 +88,13 @@ created: 2026-12-07
 
 | source | finding | triage | head SHA |
 |---|---|---|---|
+| diff review (general-purpose, read-only) | F1 `**DARF KEIN(E)**` unglossed, guard blind (4 lines) | fixed: corpus + guard bold-run check | 9d9f280b |
+| diff review | F2 modal inside a longer bold run unglossed (9 lines) | fixed: keyword split into own bold pair; guard scans every bold run | 9d9f280b |
+| diff review | F3 bullet/docstring overclaim | fixed: corpus now matches; docstring lists hyphen compounds, `__MUSS__`, `KANN [MAY] keine` as not covered | 9d9f280b |
+| diff review | F4 `MUST NEVER` / `**DARF NIEMALS**` (2) | fixed: en `MUST NOT … ever`, de `DARF NICHT [MUST NOT] … jemals` | 9d9f280b |
+| diff review | F5 word order after merge (5 lines) | fixed: subject moved before the keyword ("gilt: Der Selektor …") | 9d9f280b |
+| diff review | F6 stale "DARF-Erweitern-Regel"/"beratende DARF" refs | fixed: KANN | 9d9f280b |
+| diff review | F7 causal "also" lost (e2e-test-stability:91) | fixed: "daher gilt: Sie …" | 9d9f280b |
+| diff review | F8 double negation / `KANN keine` / compounds / link FP | double negation guarded; rest documented as not covered | 9d9f280b |
+| diff review | F9 e2e-test-stability:60 de MUSS vs en imperative (pre-existing) | out of scope → follow-up issue | 9d9f280b |
+| diff review | F10 artifact on branch | closeout `git rm` | 9d9f280b |

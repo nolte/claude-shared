@@ -39,7 +39,7 @@ Leser: Autoren des Frontend-Reviewer-Agents und des dispatchenden Skills; Review
 ### Verhältnis zum Kern-Review
 
 - **MUSS [MUST]** ausschließlich zusammen mit `spec/project/source-code-review/` angewandt werden: Ein Frontend-Review ist das Kern-Review **plus** dieses Overlay, nie ein zweites, konkurrierendes Review, das Kern-Regeln in Frontend-Worten wiederholt
-- **DARF KEINE** Kern-Regel duplizieren; wo eine Frontend-Regel eine Kern-Dimension schärft, benennt sie die erweiterte Kern-Dimension (F4 erweitert D4, F6 erweitert D7, F11 erweitert D6, F9 erweitert D10)
+- **DARF NICHT [MUST NOT]** eine Kern-Regel duplizieren; wo eine Frontend-Regel eine Kern-Dimension schärft, benennt sie die erweiterte Kern-Dimension (F4 erweitert D4, F6 erweitert D7, F11 erweitert D6, F9 erweitert D10)
 - **MUSS [MUST]** jedes Finding mit genau **einer** Dimensions-ID taggen, entweder einer Kern-`D`-ID oder einer Frontend-`F`-ID; passen beide, gewinnt die **F**-ID als die spezifischere, und das Finding benennt die erweiterte Kern-Dimension
 - **MUSS [MUST]** den Kern-§Report-Vertrag unverändert übernehmen: das Severity-Vokabular aus `spec/claude/review-plan/` §Schweregrad-Skala (Critical / Warning / Suggestion / Info, wortgleich in Title Case), je Finding `file:line`, den `production`- oder `test`-Marker, das Confirmed-oder-Suspected-Flag und den §Work-Packages-Abschnitt mit disjunkten Dateimengen und Routing-Zielen
 - **MUSS [MUST]** den Kern-§Reviewer-Vertrag unverändert übernehmen: Der Reviewer ist strikt read-only, wendet keine Fixes an und fügt keine Suppression-Kommentare ein
@@ -67,7 +67,7 @@ Weitere F1-Regeln:
 - **MUSS [MUST]** Transportformate melden, die durch die UI durchschlagen — rohe API-Payloads, die ungemappt in Components gefädelt werden —, wenn das Projekt eine Anti-Corruption- oder Mapping-Schicht deklariert
 - **MUSS [MUST]** Server-Zustand melden, der in einen Client-State-Store kopiert wird, wenn das Projekt einen Server-State-Cache hat, gemäß der Besitzregel: Daten, die der Server besitzt, gehören in die Query- oder Cache-Schicht, Daten, die der Client besitzt, in den Client-State
 - **DARF NICHT [MUST NOT]** Präsentationslogik als Geschäftslogik klassifizieren: Anzeigeformatierung, bedingtes Rendern, Layout-Verzweigungen und View-Model-Aufbereitung sind Aufgabe des Components
-- **DARF KEINE** bestimmte Architektur einfordern. Die vom Repository deklarierte Schichtung gewinnt; deklariert das Repository keine, benennt der Reviewer die angenommene Schichtung und meldet Schichtungs-Findings als **suspected**
+- **DARF NICHT [MUST NOT]** eine bestimmte Architektur einfordern. Die vom Repository deklarierte Schichtung gewinnt; deklariert das Repository keine, benennt der Reviewer die angenommene Schichtung und meldet Schichtungs-Findings als **suspected**
 
 ### F2 — Fehler- und Async-Zustandsbehandlung
 
@@ -232,7 +232,7 @@ Dies ist eine tragende Grenze, kein höflicher Hinweis. Beide Reviews blicken au
 
 **Die Regel:** Dieses Review beantwortet *Ist dieser Code korrekt, geschichtet, sicher, konstruktionsbedingt zugänglich, testbar und konsistent mit dem System, das das Projekt selbst deklariert?* Es beantwortet nie *Ist das die richtige Erfahrung?*
 
-- **DARF KEIN** Finding erheben, dessen einziger Beleg ein gerenderter Eindruck ist. Konstruktionsbedingt außerhalb des Scopes: Wortwahl, Tonalität oder Hilfreichkeit nutzersichtbarer Texte; visuelle Hierarchie, Abstände und ästhetische Wahl; Informationsarchitektur und Navigationsfluss; ob ein Bedienelement auffindbar ist; ob ein Ablauf weniger Schritte braucht; ob sich eine Interaktion reaktionsschnell anfühlt; ob ein Leerzustand motivierend ist
+- **DARF NICHT [MUST NOT]** ein Finding erheben, dessen einziger Beleg ein gerenderter Eindruck ist. Konstruktionsbedingt außerhalb des Scopes: Wortwahl, Tonalität oder Hilfreichkeit nutzersichtbarer Texte; visuelle Hierarchie, Abstände und ästhetische Wahl; Informationsarchitektur und Navigationsfluss; ob ein Bedienelement auffindbar ist; ob ein Ablauf weniger Schritte braucht; ob sich eine Interaktion reaktionsschnell anfühlt; ob ein Leerzustand motivierend ist
 - **MUSS [MUST]** den **Code-seitigen Zwilling** erheben, wo es einen gibt, und nur diesen. Die wiederkehrenden Zwillinge:
 
 | UX-Frage (nicht dieses Review) | Code-Frage (dieses Review) |

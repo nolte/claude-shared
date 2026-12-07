@@ -42,18 +42,25 @@ because it would hide every gloss after it.
 
 Three further shapes fail (#844), each outside code like the pairs above:
 
-- a bold German keyword without its English keyword (``**MUSS**``,
-  ``**DARF NICHT**``; also ``**MUSS** [MUST]``, whose bold closes before the
-  bracket): the gloss is missing;
+- a bold run holding an uppercase German keyword that no gloss bracket
+  follows (``**MUSS**``, ``**DARF NICHT**``, ``**DARF KEIN**``,
+  ``**DARF NIEMALS**``, ``**ERFORDERLICH**``, ``**Die Ebene MUSS null …**``;
+  also ``**MUSS** [MUST]``, whose bold closes before the bracket): the gloss
+  is missing;
 - an English keyword in bold (``**MUST**``, ``**MUST** [MUST]``,
   ``**MUST** [MUSS]``, ``**MUST [MUSS]**``) or a bracketed English keyword
   that isn't the gloss of an uppercase German modal (``** [MUST]``,
   ``[MAY NOT]``, a non-RFC 2119 keyword): the German keyword is missing or
   sits in the bracket; a keyword mentioned as a term in prose (``das SHOULD
-  aus …``, ``MUST-Regel``) isn't bold and passes;
-- a German keyword in brackets (``[MUSS]``): the gloss is inverted.
+  aus …``) isn't bold and passes, and neither does a hyphenated compound,
+  bold or not (``MUST-Regel``, ``**MUST-Ebene**``);
+- a German keyword in brackets (``[MUSS]``): the gloss is inverted;
+- a prohibition followed in the same sentence by a second bold ``**NICHT``
+  (``**DARF NICHT [MUST NOT]** es **NICHT**``): the negation is doubled.
 
-Not covered: glosses split across a line break; lowercase modals and a
+Not covered: bold written with underscores (``__MUSS__``, unused in the
+corpus); a permission followed by a lowercase ``kein`` (``KANN [MAY] keine
+Datei``), which German also uses for "may omit"; glosses split across a line break; lowercase modals and a
 lowercase split ``**nicht**`` (the corpus uses it for contrast); a gloss
 without bold before a split ``NICHT``; Setext headings or HTML blocks
 (checked like prose).
@@ -88,8 +95,13 @@ FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 SPLIT_NEGATION = re.compile(
     r"\b(?:MUSS|MÜSSEN|KANN|KÖNNEN|SOLLTE|SOLLTEN) \[(?:MUST|MAY|SHOULD)\]\*\*[^.;:\n]*?\*\*NICHT\b"
 )
-# A bold German keyword whose bold closes before any gloss: **MUSS**, **DARF NICHT**.
-UNGLOSSED = re.compile(r"\*\*(?:MUSS|MÜSSEN|SOLLTEN?|KANN|KÖNNEN|DARF|DÜRFEN)(?: NICHT)?\*\*")
+# A bold run, and an uppercase German keyword inside it that no gloss bracket follows:
+# **MUSS**, **DARF NICHT**, **DARF KEIN**, **DARF NIEMALS**, **Die Ebene MUSS null …**; one in a
+# bracket is the inverted shape (INVERTED), one in a hyphenated compound a term (MUSS-Regel).
+BOLD_RUN = re.compile(r"\*\*(?=\S)(.+?)\*\*")
+UNGLOSSED = re.compile(r"(?<![\w[-])(?:MUSS|MÜSSEN|SOLLTEN?|KANN|KÖNNEN|DARF|DÜRFEN|ERFORDERLICH)(?![\w-])(?!(?: NICHT)? \[)")
+# A prohibition followed in the same sentence by a second bold NICHT: the negation is doubled.
+DOUBLE_NEGATION = re.compile(r"\b(?:DARF|DÜRFEN|SOLLTEN?) NICHT \[(?:MUST|SHOULD) NOT\]\*\*[^.;:\n]*?\*\*NICHT\b")
 # An English keyword opening a bold run, or a bracketed one left over once every gloss is blanked.
 ENGLISH = re.compile(
     r"\*\*(?:MUST|SHOULD|SHALL|MAY|REQUIRED|RECOMMENDED|OPTIONAL)(?![\w-])"
@@ -136,8 +148,10 @@ def _blank_code_spans(line: str) -> str:
 
 def _shape_problems(line: str, where: str) -> list[str]:
     """Unglossed, English-only, and inverted keywords on a code-blanked line (#844)."""
-    found = [(m.start(), f"{where}: {m.group(0)!r} (German keyword without its English gloss)")
-             for m in UNGLOSSED.finditer(line)]
+    found = [(run.start(), f"{where}: {run.group(0)!r} (German keyword without its English gloss)")
+             for run in BOLD_RUN.finditer(line) if UNGLOSSED.search(run.group(1))]
+    found += [(m.start(), f"{where}: {m.group(0)!r} (negation doubled after the keyword)")
+              for m in DOUBLE_NEGATION.finditer(line)]
     # Blank each gloss's bracket, so only an English keyword that isn't a gloss remains.
     rest = GLOSS.sub(lambda g: g.group(1) + " " * (len(g.group(0)) - len(g.group(1))), line)
     found += [(m.start(), f"{where}: {m.group(0)!r} (English keyword not glossing a German one)")
@@ -295,6 +309,13 @@ SHAPES = [
     ("Der Agent **MUST [MUSS]** lesen.", ["'**MUST' (English keyword not glossing a German one)",
                                           "'[MUSS]' (German keyword in the gloss bracket)"]),
     ("Eine Seite **DARF NICHT [MAY NOT]** beides.", ["'[MAY NOT]' (English keyword not glossing a German one)"]),
+    ("Er **DARF KEIN** Finding melden.", ["'**DARF KEIN**' (German keyword without its English gloss)"]),
+    ("Er **DARF NIEMALS** pass melden.", ["'**DARF NIEMALS**' (German keyword without its English gloss)"]),
+    ("Ein **Feld** ist **ERFORDERLICH**.", ["'**ERFORDERLICH**' (German keyword without its English gloss)"]),
+    ("**Die Ebene MUSS null Abhängigkeit haben.**",
+     ["'**Die Ebene MUSS null Abhängigkeit haben.**' (German keyword without its English gloss)"]),
+    ("Er **DARF NICHT [MUST NOT]** es **NICHT** tun.",
+     ["'DARF NICHT [MUST NOT]** es **NICHT' (negation doubled after the keyword)"]),
 ]
 
 
@@ -307,6 +328,8 @@ def test_844_shape_is_refused(line, expected):
     "Der Agent **MUSS [MUST]** lesen und **DARF NICHT [MUST NOT]** schreiben.",
     "Eine Regel kehrt das SHOULD aus der Kanonik um; die MUST-Regel bleibt, **MUST-Liste** auch.",
     "Schweregrade: MUST, SHOULD, MAY.",
+    "**Die Ebene** **MUSS [MUST]** **null Abhängigkeit haben.**",
+    "Ein Feld ist **ERFORDERLICH [REQUIRED]**; **KEINE** Ausnahme.",
 ])
 def test_844_conforming_line_passes(line):
     assert gloss_problems(f"- {line}\n", "f.md") == []

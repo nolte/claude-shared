@@ -45,7 +45,7 @@ Leserschaft: Autorinnen und Maintainer des Review-Skills und der Sprach-Reviewer
 
 ### Tooling-first-Regel
 
-- **DARF KEIN** Finding melden, das das konfigurierte mechanische Tooling des Projekts (Linter, Formatter, Type-Checker) bereits meldet oder automatisch beheben würde; der Wert des Reviews beginnt, wo das Tooling-Urteil endet
+- **DARF NICHT [MUST NOT]** ein Finding melden, das das konfigurierte mechanische Tooling des Projekts (Linter, Formatter, Type-Checker) bereits meldet oder automatisch beheben würde; der Wert des Reviews beginnt, wo das Tooling-Urteil endet
 - **MUSS [MUST]**, wenn dem Projekt eine Tooling-Baseline fehlt, die das Sprachprofil als Standard benennt, genau **ein** Finding zur Einführung der Baseline erheben — statt die einzelnen mechanischen Verstöße von Hand zu melden, die das Tooling fangen würde
 - **SOLLTE [SHOULD]** vermerken, wo eine Tooling-Konfiguration die Baseline wesentlich schwächt (breite Ignore-Listen, deaktivierte Strictness), als ein einzelnes Konfigurations-Finding
 

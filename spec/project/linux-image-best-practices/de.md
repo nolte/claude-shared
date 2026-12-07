@@ -50,7 +50,7 @@ Anforderungen in einem als **Pflichtsäule** markierten Abschnitt (§C, §D, §F
 
 ### B. Komposition und Minimierung
 
-- **SOLLTE [SHOULD]** nur installieren, was das Image ausführt: keine Compiler, Paketbau-Werkzeuge oder Debugger in einem Produktions-Image. Wo die Toolchain Build- und Zielumgebung trennt (Yocto, Buildroot, mkosi-Tools-Trees, mehrstufige bootc-Builds), **DARF NICHT [MUST NOT]** das Build-Werkzeug ins Ziel-Root-Dateisystem durchsickern
+- **SOLLTE [SHOULD]** nur installieren, was das Image ausführt: keine Compiler, Paketbau-Werkzeuge oder Debugger in einem Produktions-Image. Wo die Toolchain Build- und Zielumgebung trennt (Yocto, Buildroot, mkosi-Tools-Trees, mehrstufige bootc-Builds), gilt: Das Build-Werkzeug **DARF NICHT [MUST NOT]** ins Ziel-Root-Dateisystem durchsickern
 - **SOLLTE [SHOULD]** Dokumentation, Manpages und Locales, die die Appliance nicht nutzt, ausschließen, wenn die Toolchain dafür einen Schalter bietet
 - **SOLLTE [SHOULD]** ein schreibgeschütztes Root-Dateisystem ausliefern (zum Beispiel ein durch dm-verity geschütztes `/usr`, ein OSTree-/bootc-Deployment oder ein schreibgeschütztes squashfs/erofs) und veränderlichen Zustand unter `/etc` und `/var` halten
 - **KANN [MAY]** die UAPI Discoverable Partitions Specification (GPT-Partitionstyp-Kennungen) nutzen, sodass `systemd-gpt-auto-generator` Root, `/var` und weitere Partitionen ohne fest kodierte `/etc/fstab` findet [R2]
@@ -103,7 +103,7 @@ Dieser Abschnitt gilt für jedes Image, dessen Deklaration `update_model: field-
 ### H. Hygiene der systemd-Units
 
 - **SOLLTE [SHOULD]** jeden Dienst, den das Image ausliefert, mit der jeweils passenden systemd-Sandbox betreiben (`ProtectSystem=strict` mit expliziten `ReadWritePaths=`, `ProtectHome=`, `PrivateTmp=`, `NoNewPrivileges=`, `DynamicUser=` oder ein dedizierter Systembenutzer, `CapabilityBoundingSet=`) und **SOLLTE [SHOULD]** paketierte Units über Drop-ins härten statt die Hersteller-Unit zu editieren [R11]
-- **SOLLTE [SHOULD]** die Exposure-Werte von `systemd-analyze security <unit>` für die eigenen Units des Images als Review-Hilfe festhalten. Der Wert spiegelt wider, welche systemd-Features genutzt werden, nicht die Sicherheit der Anwendung, und **DARF NICHT [MUST NOT]** daher für sich allein als Bestanden/Nicht-bestanden-Schwelle dienen [R11]
+- **SOLLTE [SHOULD]** die Exposure-Werte von `systemd-analyze security <unit>` für die eigenen Units des Images als Review-Hilfe festhalten. Der Wert spiegelt wider, welche systemd-Features genutzt werden, nicht die Sicherheit der Anwendung, und daher **DARF NICHT [MUST NOT]** er für sich allein als Bestanden/Nicht-bestanden-Schwelle dienen [R11]
 - **SOLLTE [SHOULD]** die Health-Definition (§A) von den Diensten abhängig machen, für die die Appliance existiert, sodass ein gesunder Report bedeutet, dass diese Dienste laufen
 - **DARF NICHT [MUST NOT]** netzwerkseitige Dienste aktivieren, die die Appliance nicht braucht
 
@@ -174,7 +174,7 @@ Die Profile bilden den Kern auf jede Toolchain ab. Sie nennen Erkennungssignale 
 
 ### J. Entscheidbarkeit im Audit
 
-- Ein Audit **MUSS [MUST]** jede Anforderung als genau eines von `pass`, `fail` oder `not-decidable` melden und **DARF NIEMALS** `not-decidable` als Bestehen werten. Eine Anforderung außerhalb der Pflichtsäulen behält für jedes nicht bestandene Ergebnis ihren Schweregrad Warning oder Suggestion
+- Ein Audit **MUSS [MUST]** jede Anforderung als genau eines von `pass`, `fail` oder `not-decidable` melden und **DARF NICHT [MUST NOT]** jemals `not-decidable` als Bestehen werten. Eine Anforderung außerhalb der Pflichtsäulen behält für jedes nicht bestandene Ergebnis ihren Schweregrad Warning oder Suggestion
 - Jedes `not-decidable`-Ergebnis **MUSS [MUST]** genau eine Ursache tragen, und ein Gate, das das Audit zusammenfasst, behandelt es nach dieser Ursache:
   - `resolvable: <scenario>`: eine Anforderung der Klasse `needs-built-artifact`, die ein benanntes Szenario der Boot-Verifikation auflöst, oder eine Anforderung, die die Payload-Signatur-Ausnahme unten an ein solches Szenario weiterleitet. Sie blockiert das Gate wie ein `fail`, bis dieses Szenario besteht
   - `unverified: <§I entry>`: Die Entscheidung hängt an einem **[unverified]**-§I-Eintrag. Sie ist eine Warning, die nicht blockiert, da die Lücke in der Recherche dieser Spec liegt, nicht im Repository. Diese Ursache gilt nicht für „§F Payload-Signatur geprüft“; siehe die Payload-Signatur-Ausnahme unten

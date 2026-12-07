@@ -174,7 +174,7 @@ The profiles map the core onto each toolchain. They name detection signals and t
 
 ### J. Audit decidability
 
-- An audit **MUST** report every requirement as exactly one of `pass`, `fail`, or `not-decidable`, and **MUST NEVER** count `not-decidable` as a pass. A requirement outside the mandatory pillars keeps its Warning or Suggestion severity for either non-passing result
+- An audit **MUST** report every requirement as exactly one of `pass`, `fail`, or `not-decidable`, and **MUST NOT** ever count `not-decidable` as a pass. A requirement outside the mandatory pillars keeps its Warning or Suggestion severity for either non-passing result
 - Every `not-decidable` result **MUST** carry exactly one cause, and a gate that sums the audit treats it by that cause:
   - `resolvable: <scenario>`: a `needs-built-artifact` requirement that a named boot-verification scenario resolves, or a requirement the payload-signature exception below routes to one. It blocks the gate like a `fail` until that scenario passes
   - `unverified: <§I entry>`: the decision rests on an **[unverified]** §I entry. It's a Warning that doesn't block, since the gap lies in this spec's research, not in the repository. This cause doesn't apply to "§F payload signature verified"; see the payload-signature exception below

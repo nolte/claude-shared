@@ -94,7 +94,7 @@ Leser: Teams, die wissen müssen, wie vollständig und vertrauenswürdig jede Fu
 ### Pro-Achse-Tier und das Gesamt-Tier
 
 - Jede Capability **MUSS [MUST]** mit **allen drei Pro-Achse-Tiers explizit** berichtet werden (Achse A, Achse B, Achse C), nie nur mit einer Zusammenfassung; die Pro-Achse-Aufschlüsselung ist, wo die Information der Bewertung liegt
-- Ein **separates Gesamt-Tier MUSS** per **Weakest-Link**-Regel abgeleitet werden: das Gesamt-Tier ist das **Minimum** der drei Achsen-Tiers (Gold nur, wenn *jede* Achse Gold ist; Silber, wenn die schwächste Achse Silber ist; Bronze, wenn irgendeine Achse Bronze ist; Unrated, wenn irgendeine Achse unter Bronze ist). Eine starke Achse **DARF NICHT [MUST NOT]** eine schwache im Gesamt-Tier kompensieren
+- Ein **separates Gesamt-Tier** **MUSS [MUST]** per **Weakest-Link**-Regel abgeleitet werden: das Gesamt-Tier ist das **Minimum** der drei Achsen-Tiers (Gold nur, wenn *jede* Achse Gold ist; Silber, wenn die schwächste Achse Silber ist; Bronze, wenn irgendeine Achse Bronze ist; Unrated, wenn irgendeine Achse unter Bronze ist). Eine starke Achse **DARF NICHT [MUST NOT]** eine schwache im Gesamt-Tier kompensieren
 - Das Gesamt-Tier und die drei Achsen-Tiers **MÜSSEN [MUST]** beide in der Matrix erscheinen; der Prozess **DARF NICHT [MUST NOT]** sie in das Gesamt-Tier allein kollabieren, weil die Achsen-Divergenz *der* handlungsleitende Inhalt ist
 - Wo die Achsen divergieren (z. B. Achse B Gold, Achse C Bronze), **SOLLTE [SHOULD]** der Prozess die Divergenz als expliziten **Verbesserungs-Hebel** vermerken — die eine Achse, die, wenn angehoben, das Gesamt-Tier anheben würde — sodass die Matrix als Anleitung liest, nicht bloß als Anzeigetafel
 
