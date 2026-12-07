@@ -1,4 +1,4 @@
-"""Class guard: git output that lists paths is read NUL-separated or unquoted (#828).
+"""Class guard: git output that lists paths is read NUL-separated (#828, #849).
 
 Guard origin (spec/project/defect-class-guards/ G5): #828. Under git's default
 ``core.quotePath=true`` every path command C-quotes a name with a byte above
@@ -7,8 +7,13 @@ Guard origin (spec/project/defect-class-guards/ G5): #828. Under git's default
 ``git diff --cached --name-status -M`` line by line, handed the quoted string
 to ``git show :<path>``, resolved nothing, and its slug-rename gate passed a
 renamed post-draft feature silently. The class is "a script that reads a
-path-listing git command without ``-z`` and without switching quoting off",
-which never fails loudly: the quoted path just names no file.
+path-listing git command without ``-z``", which never fails loudly: the quoted
+path just names no file. #849 closed a gap in the exemption: quoting off
+(``-c core.quotePath=false``) only stops the quoting of bytes above 0x7f, and
+git still C-quotes a name holding ``"``, a tab, a newline or ``\\``.
+``reach_audit.py`` read its probe history that way and returned
+``"p/q\\"x.yml"`` as the old path of a renamed probe, so the helper that
+switches quoting off no longer exempts a file.
 
 Selector (G6). The criterion is "a ``*.py`` file tracked by the repository",
 derived from ``git -C ROOT ls-files -z -- '*.py'``: the shipped scripts
@@ -47,10 +52,9 @@ f-string (message text such as ``f"`git ls-tree {x}` failed"``) carry no words.
    call is read from the syntax tree, so it spans lines exactly as written: no
    line window, no parenthesis counting, comments never count.
 3. A site is a class member unless a word ``-z`` appears in a string literal
-   anywhere in that call (or statement), or the file holds a string literal
-   whose word, lowercased, is ``core.quotepath=false``, ``core.quotepath=off``,
-   ``core.quotepath=no`` or ``core.quotepath=0``: the file's git helper passes
-   quoting off (``-c core.quotePath=false``), so the names arrive verbatim.
+   anywhere in that call (or statement). ``core.quotePath=false`` in the file
+   exempts nothing (#849): it leaves a name with a tab, newline, ``"`` or
+   ``\\`` quoted.
 
 No exemption for ``--quiet``: measured on this tree, no call combines a path
 token with ``--quiet`` (the one ``diff-index --quiet`` call holds no path token,
@@ -60,11 +64,16 @@ costs nothing.
 
 Every member must be covered by exactly one ALLOWLIST entry, keyed by (file,
 enclosing function, token) and carrying the exact number of sites it covers
-(G4): a second matching site, or a site that disappears, fails the guard. The
-list is empty: #828 measured exactly one member
-(``scripts/validate_features.py``, ``check_slug_rename_gate``,
-``--name-status``) and repaired it with ``-z``; no known-unrepaired member
-remains.
+(G4): a second matching site, or a site that disappears, fails the guard. #828
+measured exactly one member (``scripts/validate_features.py``,
+``check_slug_rename_gate``, ``--name-status``) and repaired it with ``-z``.
+Removing the quotePath exemption in #849 exposed exactly seven: in
+``reach_audit.py`` ``is_dirty`` (``--porcelain``, ``ls-files``), ``file_log``
+(``--name-status``), ``merges_changing`` and ``merges_editing``
+(``--name-only``); in ``protocol_freshness.py`` ``check`` (``ls-tree``,
+``--porcelain``). Five were repaired with ``-z``; the two ``--name-only``
+reads only test whether a commit block lists any name and never read one, so
+quoting can't change their result, and they carry ALLOWLIST entries.
 
 Not covered (a reader deciding whether a new case is caught should check these
 by hand):
@@ -73,10 +82,6 @@ by hand):
   ``diff-files`` without ``--quiet`` (raw output by default), ``status``
   without ``--porcelain``, ``--stat``, ``grep -l``, ``log --name-only`` built
   from a variable, ``for-each-ref`` with a path-valued format.
-- the quotePath exemption is file-wide: a file whose helper sets it but that
-  also calls ``subprocess.run(["git", ...])`` directly elsewhere passes. And
-  ``core.quotePath=false`` only stops quoting of bytes above 0x7f; a name with
-  a tab, newline, ``"`` or ``\\`` is still quoted, which only ``-z`` avoids.
 - a ``-z`` inside a call nested in the site's call (``_git("diff", "--name-only",
   helper("-z"))``) counts for the outer call too.
 - tokens or ``-z`` that reach the call through a variable, a ``*args`` splat
@@ -84,6 +89,12 @@ by hand):
   f-string; a command assembled that way is judged only by the literals in the
   call or statement that holds the token.
 - ``-z`` present but the output still split on newlines by the reader.
+- ``-z`` output decoded with ``text=True`` (or ``universal_newlines=True``):
+  its newline translation turns a ``\\r`` inside a name into ``\\n``, so the
+  name read is another file's. #849's review found this in ``reach_audit.py``,
+  ``protocol_freshness.py`` and ``scripts/validate_features.py`` (every
+  ``-z`` reader that decoded with ``text=True``), which now decode the bytes
+  themselves.
 - git invoked through a shell script, a Taskfile target or a non-Python file.
 """
 from __future__ import annotations
@@ -104,14 +115,17 @@ PATH_TOKENS = frozenset({
     "--name-status", "--name-only", "--porcelain", "ls-files", "ls-tree", "diff-tree", "--raw", "--numstat",
 })
 NUL_FLAG = "-z"
-QUOTEPATH_OFF = frozenset({
-    "core.quotepath=false", "core.quotepath=off", "core.quotepath=no", "core.quotepath=0",
-})
-
 Key = tuple[str, str, str]  # (path relative to ROOT, enclosing function, path token)
 
 # key -> (exact number of sites, reason it is safe)
-ALLOWLIST: dict[Key, tuple[int, str]] = {}
+_NAMES_NEVER_READ = ("the output is only tested for whether a commit block lists any name; no name is read, "
+                     "so quoting can't change the result")
+ALLOWLIST: dict[Key, tuple[int, str]] = {
+    ("plugins/nolte-engineering/skills/capability-reach-audit/scripts/reach_audit.py", "merges_changing",
+     "--name-only"): (1, _NAMES_NEVER_READ),
+    ("plugins/nolte-engineering/skills/capability-reach-audit/scripts/reach_audit.py", "merges_editing",
+     "--name-only"): (1, _NAMES_NEVER_READ),
+}
 
 
 @dataclass(frozen=True)
@@ -126,8 +140,7 @@ class Member:
         return (self.path, self.scope, self.token)
 
     def __str__(self) -> str:
-        return (f"{self.path}:{self.line} ({self.scope}): `{self.token}` without `-z` "
-                f"and no core.quotePath=false in the file")
+        return f"{self.path}:{self.line} ({self.scope}): `{self.token}` without `-z`"
 
 
 def python_files(root: Path, use_git: bool = True) -> list[Path]:
@@ -199,8 +212,6 @@ def file_members(root: Path, path: Path) -> list[Member]:
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     parents = _parents(tree)
     literals = [(node, _words(node, parents)) for node in ast.walk(tree)]
-    if any(w.lower() in QUOTEPATH_OFF for _, words in literals for w in words):
-        return []
     rel = path.relative_to(root).as_posix()
     members = []
     for node, words in literals:
@@ -231,9 +242,9 @@ def evaluate(members: list[Member], allowlist: dict[Key, tuple[int, str]]) -> li
     return problems
 
 
-def test_every_path_listing_git_call_is_nul_separated_or_unquoted():
+def test_every_path_listing_git_call_is_nul_separated():
     problems = evaluate(find_members(ROOT), ALLOWLIST)
-    assert not problems, "git path output read without -z or core.quotePath=false (#828):\n" + "\n".join(problems)
+    assert not problems, "git path output read without -z (#828, #849):\n" + "\n".join(problems)
 
 
 def test_allowlist_entries_carry_a_site_count_and_a_reason():
@@ -278,19 +289,30 @@ def test_guard_accepts_each_token_with_z(tmp_path):
         assert _members_of(tmp_path, f'import subprocess\nsubprocess.run(["git", "x", "{token}", "-z"])\n') == [], token
 
 
-def test_guard_accepts_a_file_whose_helper_turns_quotepath_off(tmp_path):
-    for flag in ("core.quotePath=false", "core.quotepath=off", "core.quotePath=off", "core.quotepath=false"):
+def test_guard_refuses_a_file_whose_helper_turns_quotepath_off(tmp_path):
+    """#849: quoting off still C-quotes a tab, newline, `"` or `\\`, so it exempts nothing."""
+    for flag in ("core.quotePath=false", "core.quotepath=off", "core.quotepath=no", "core.quotepath=0"):
         source = (
             "import subprocess\n\n"
             f'def _git(*a):\n    return subprocess.run(["git", "-c", "{flag}", *a])\n\n'
             'def f():\n    return _git("status", "--porcelain")\n'
         )
-        assert _members_of(tmp_path, source) == [], flag
+        assert [(m.scope, m.token) for m in _members_of(tmp_path, source)] == [("f", "--porcelain")], flag
+        # positive control: the same helper with -z on the call passes
+        fixed = source.replace('"--porcelain")', '"--porcelain", "-z")')
+        assert _members_of(tmp_path, fixed) == [], flag
 
 
-def test_guard_ignores_quotepath_named_only_in_a_docstring(tmp_path):
-    source = '"""Sets core.quotePath=false somewhere."""\n_git("diff", "--name-only")\n'
-    assert [m.token for m in _members_of(tmp_path, source)] == ["--name-only"]
+def test_guard_refuses_the_pre_849_file_log_verbatim(tmp_path):
+    source = (
+        "import subprocess\n\n"
+        "class Git:\n"
+        '    def run(self, *args):\n        return subprocess.run(["git", "-c", "core.quotePath=false", *args])\n\n'
+        "    def file_log(self, path):\n"
+        '        return self.run("log", "--follow", "--format=%x00%H", "--name-status", "--", path)\n'
+    )
+    assert [str(m) for m in _members_of(tmp_path, source, "scripts/reach_audit.py")] == [
+        "scripts/reach_audit.py:8 (file_log): `--name-status` without `-z`"]
 
 
 def test_guard_reads_a_call_that_spans_lines(tmp_path):
@@ -328,8 +350,7 @@ def test_guard_refuses_the_pre_828_slug_rename_gate_verbatim(tmp_path):
               '    out = _git("diff", "--cached", "--name-status", "-M", "--", "project/features/")\n')
     members = _members_of(tmp_path, source, "scripts/validate_features.py")
     assert [str(m) for m in members] == [
-        "scripts/validate_features.py:2 (check_slug_rename_gate): `--name-status` without `-z` "
-        "and no core.quotePath=false in the file"]
+        "scripts/validate_features.py:2 (check_slug_rename_gate): `--name-status` without `-z`"]
     fixed = source.replace('_git("diff", ', '_git("diff", "-z", ')
     assert _members_of(tmp_path, fixed, "scripts/validate_features.py") == []
 
