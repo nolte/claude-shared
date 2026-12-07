@@ -71,7 +71,7 @@ Leser: Prompt-Autoren und Skill-/Agent-Autoren, die Gemini adressieren; Betreibe
 - **DARF NICHT [MUST NOT]** `no X`-Negativformulierung verwenden oder einen Negative-Prompt-Parameter annehmen; Gemini exponiert keinen. Unerwünschte Attribute ausdrücken, indem der gewünschte Zustand positiv beschrieben wird (`an empty, deserted street with no signs of traffic` statt `no cars`) — dieselbe semantisch-positive Regel wie bei FLUX.
 
 ### Output und Lizenzierung (harte Invarianten)
-- **MUSS [MUST]** das SynthID-Wasserzeichen als immer vorhanden behandeln: Jedes Gemini-generierte Bild trägt es. Für Branding-, kommerzielle oder Blog-Assets ist das ein materieller Unterschied zum FLUX-über-Cloudflare-Pfad (kein Wasserzeichen) und **MUSS** bei der Provider-Wahl abgewogen werden.
+- **MUSS [MUST]** das SynthID-Wasserzeichen als immer vorhanden behandeln: Jedes Gemini-generierte Bild trägt es. Für Branding-, kommerzielle oder Blog-Assets ist das ein materieller Unterschied zum FLUX-über-Cloudflare-Pfad (kein Wasserzeichen) und **MUSS [MUST]** bei der Provider-Wahl abgewogen werden.
 - **MUSS [MUST]** Gemini als billing-pflichtig behandeln: kein Bildgenerierungsmodell der Gemini Developer API hat ein Free-Tier, und ein Aufruf ohne Billing scheitert an einer auf null gesetzten Free-Tier-Quota-Metrik ([E5], [E6], [E7]). Das ist eine Provider-Eigenschaft, kein Prompt-Belang, aber es beeinflusst die Provider-Wahl (Eigentum von `spec/tools/image-generation/`).
 
 ### Anti-Patterns

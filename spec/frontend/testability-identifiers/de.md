@@ -33,74 +33,74 @@ Leser: Frontend-Entwickler, die eine Portfolio-UI bauen oder umgestalten (Zielgr
 
 ### Framework-Neutralität
 
-- Die bindenden Anforderungen in diesem Abschnitt **MÜSSEN** gegen eine Fähigkeit formuliert sein, die jeder UI-Stack bietet — das Anheften eines stabilen, maschinenlesbaren Identifikators an ein gerendertes Element — und **DÜRFEN** kein konkretes Attribut, Framework oder keine Komponentenbibliothek **benennen**.
-- Ein konsumierendes Projekt **MUSS** angeben, welcher Mechanismus den Identifikator umsetzt; fehlt die Angabe, **MÜSSEN** Konsumenten und konsumierende Agents das Web-Referenzprofil (`data-testid`) unten annehmen.
-- Jedes konkrete Artefakt, das diese Spec benennt (das `data-testid`-Attribut, die DOM-Beispiele), gehört zum **Referenzprofil** und **DARF** von einem Projekt auf einem anderen Stack vollständig ersetzt werden, solange der bindende Kern weiter gilt.
+- Die bindenden Anforderungen in diesem Abschnitt **MÜSSEN [MUST]** gegen eine Fähigkeit formuliert sein, die jeder UI-Stack bietet — das Anheften eines stabilen, maschinenlesbaren Identifikators an ein gerendertes Element — und **DÜRFEN NICHT [MUST NOT]** ein konkretes Attribut, Framework oder eine Komponentenbibliothek **benennen**.
+- Ein konsumierendes Projekt **MUSS [MUST]** angeben, welcher Mechanismus den Identifikator umsetzt; fehlt die Angabe, **MÜSSEN [MUST]** Konsumenten und konsumierende Agents das Web-Referenzprofil (`data-testid`) unten annehmen.
+- Jedes konkrete Artefakt, das diese Spec benennt (das `data-testid`-Attribut, die DOM-Beispiele), gehört zum **Referenzprofil** und **KANN [MAY]** von einem Projekt auf einem anderen Stack vollständig ersetzt werden, solange der bindende Kern weiter gilt.
 
 ### Bereitstellungspflicht und die Trennung von Bereitstellung und Selektion
 
-- Das Frontend **MUSS** an jedem test-relevanten Element und jeder Seite einen stabilen, eindeutigen Identifikator *bereitstellen*; eine Testsuite *selektiert* über diesen Identifikator, **DARF** aber **NICHT** dafür herangezogen werden, ihn zu erzeugen. Bereitstellung ist Anwendungsarbeit; Selektion ist Testarbeit.
-- Ein Element ist **test-relevant**, wenn ein User-Journey-Test es lokalisieren müsste: interaktive Steuerelemente, Formularfelder, Dialoge, Navigations-Landmarks und jede Status- oder Ergebnisanzeige, deren Inhalt ein Test prüft. Im Zweifel **SOLLTE** ein Element als test-relevant behandelt werden (Recall vor Precision).
-- Der bereitgestellte Identifikator **MUSS** der primäre Selektionsanker sein, der in der Locator-Hierarchie des Konsumenten zuerst genannt wird (`e2e-test-automation` §Locator-Strategie: dedizierter Test-Hook → id → Semantik/Rolle → CSS → XPath).
+- Das Frontend **MUSS [MUST]** an jedem test-relevanten Element und jeder Seite einen stabilen, eindeutigen Identifikator *bereitstellen*; eine Testsuite *selektiert* über diesen Identifikator, aber **DARF NICHT [MUST NOT]** dafür herangezogen werden, ihn zu erzeugen. Bereitstellung ist Anwendungsarbeit; Selektion ist Testarbeit.
+- Ein Element ist **test-relevant**, wenn ein User-Journey-Test es lokalisieren müsste: interaktive Steuerelemente, Formularfelder, Dialoge, Navigations-Landmarks und jede Status- oder Ergebnisanzeige, deren Inhalt ein Test prüft. Im Zweifel **SOLLTE [SHOULD]** ein Element als test-relevant behandelt werden (Recall vor Precision).
+- Der bereitgestellte Identifikator **MUSS [MUST]** der primäre Selektionsanker sein, der in der Locator-Hierarchie des Konsumenten zuerst genannt wird (`e2e-test-automation` §Locator-Strategie: dedizierter Test-Hook → id → Semantik/Rolle → CSS → XPath).
 
 ### Seiten-Marker
 
-- Jede routbare Seite oder Top-Level-Ansicht **MUSS** einen Seiten-Marker-Identifikator der Form `<entity>-<view>-page` tragen, sodass ein Test prüfen kann, dass er auf der richtigen Seite gelandet ist, bevor er handelt.
-- Ein gemeinsamer Lade-Zustands-Marker (`loading-skeleton` oder ein gleichwertiger, einzelner, stabiler Name) **MUSS** bereitgestellt werden, während eine Seite oder Region lädt, sodass ein Test auf eine Bedingung statt auf eine feste Verzögerung warten kann.
+- Jede routbare Seite oder Top-Level-Ansicht **MUSS [MUST]** einen Seiten-Marker-Identifikator der Form `<entity>-<view>-page` tragen, sodass ein Test prüfen kann, dass er auf der richtigen Seite gelandet ist, bevor er handelt.
+- Ein gemeinsamer Lade-Zustands-Marker (`loading-skeleton` oder ein gleichwertiger, einzelner, stabiler Name) **MUSS [MUST]** bereitgestellt werden, während eine Seite oder Region lädt, sodass ein Test auf eine Bedingung statt auf eine feste Verzögerung warten kann.
 
 ### Bereitstellung auf Element-Ebene
 
-- Interaktive Elemente (Buttons, Links, Toggles, Menüeinträge), die ein Test ansteuert, **MÜSSEN** jeweils einen stabilen Identifikator tragen.
-- Der Identifikator **MUSS** auf dem Element sitzen, das die Interaktion empfängt, niemals nur auf einem Wrapper, der auch Label-, Hilfe- oder Dekorationsinhalt enthält: Wrapper-Geometrie ist breakpoint-abhängig (umbrechender Hilfetext verschiebt das Klick-Zentrum des Wrappers vom Eingabefeld weg), die Geometrie des interaktiven Kindes nicht. Ein Wrapper **KANN** einen zusätzlichen Identifikator tragen, aber der Identifikator des interaktiven Kindes ist derjenige, der die Bereitstellungspflicht erfüllt.
-- Formularfelder **MÜSSEN** einen stabilen Identifikator der Form `form-field-<name>` tragen, wobei `<name>` der stabile Fachname des Feldes ist, nicht seine Position oder sein Label-Text.
-- Dialoge, Modals und Overlays **MÜSSEN** an ihrer Wurzel einen stabilen Identifikator tragen, sodass ein Test die Selektion auf den offenen Dialog eingrenzen kann.
-- Jede Status-, Validierungs- oder Ergebnisanzeige, deren Inhalt ein Test prüft, **MUSS** einen stabilen Identifikator tragen; das gilt unabhängig davon, wie das Element eingehängt ist (inline, Portal, Toast, Overlay) — der Einhäng-Kontext befreit ein test-relevantes Element nicht von der Bereitstellung.
+- Interaktive Elemente (Buttons, Links, Toggles, Menüeinträge), die ein Test ansteuert, **MÜSSEN [MUST]** jeweils einen stabilen Identifikator tragen.
+- Der Identifikator **MUSS [MUST]** auf dem Element sitzen, das die Interaktion empfängt, niemals nur auf einem Wrapper, der auch Label-, Hilfe- oder Dekorationsinhalt enthält: Wrapper-Geometrie ist breakpoint-abhängig (umbrechender Hilfetext verschiebt das Klick-Zentrum des Wrappers vom Eingabefeld weg), die Geometrie des interaktiven Kindes nicht. Ein Wrapper **KANN [MAY]** einen zusätzlichen Identifikator tragen, aber der Identifikator des interaktiven Kindes ist derjenige, der die Bereitstellungspflicht erfüllt.
+- Formularfelder **MÜSSEN [MUST]** einen stabilen Identifikator der Form `form-field-<name>` tragen, wobei `<name>` der stabile Fachname des Feldes ist, nicht seine Position oder sein Label-Text.
+- Dialoge, Modals und Overlays **MÜSSEN [MUST]** an ihrer Wurzel einen stabilen Identifikator tragen, sodass ein Test die Selektion auf den offenen Dialog eingrenzen kann.
+- Jede Status-, Validierungs- oder Ergebnisanzeige, deren Inhalt ein Test prüft, **MUSS [MUST]** einen stabilen Identifikator tragen; das gilt unabhängig davon, wie das Element eingehängt ist (inline, Portal, Toast, Overlay) — der Einhäng-Kontext befreit ein test-relevantes Element nicht von der Bereitstellung.
 
 ### Wiederholte Sammlungen per Business-Key adressierbar
 
-- Zeilen einer wiederholten Liste oder Tabelle **MÜSSEN** über einen stabilen **Business-Key** adressierbar sein (zum Beispiel `<entity>-row-<businessKey>`), niemals über einen Listen-Index oder eine DOM-Position, sodass ein Test Umsortierung, Filterung und Paginierung übersteht.
-- WENN kein natürlicher Business-Key existiert, **MUSS** das Frontend einen stabilen synthetischen Key bereitstellen, der über Renders deterministisch ist; ein Render-Order-Index oder eine flüchtige Laufzeit-ID **DARF** **NICHT** als Adressierungs-Key verwendet werden.
+- Zeilen einer wiederholten Liste oder Tabelle **MÜSSEN [MUST]** über einen stabilen **Business-Key** adressierbar sein (zum Beispiel `<entity>-row-<businessKey>`), niemals über einen Listen-Index oder eine DOM-Position, sodass ein Test Umsortierung, Filterung und Paginierung übersteht.
+- WENN kein natürlicher Business-Key existiert, **MUSS [MUST]** das Frontend einen stabilen synthetischen Key bereitstellen, der über Renders deterministisch ist; ein Render-Order-Index oder eine flüchtige Laufzeit-ID **DARF NICHT [MUST NOT]** als Adressierungs-Key verwendet werden.
 
 ### Responsive Layout-Parität
 
-- Eine Komponente, die je Breakpoint eine andere DOM-Form rendert (Tabelle ↔ Karten, Toolbar ↔ Overflow-Menü, Tabs ↔ Scroller), **MUSS** in jedem Layout dieselben adressierbaren, key-basierten Identifikatoren ausgeben, sodass ein Konsument jedes Layout über dieselben Hooks liest; ein Identifikator, der nur in der Struktur eines Breakpoints existiert, erfüllt die Pflicht für die anderen nicht.
-- Jede wiederholte Liste oder Sektion **MUSS** in jedem Layout unterscheidbar sein: Ein Unterscheidungsmerkmal, das nur die Struktur eines Layouts trägt (ein Accessible Name allein auf der Desktop-Tabelle), lässt die Instanzen des anderen Layouts ununterscheidbar; der unterscheidende Identifikator sitzt daher auf einem Container, der in jedem Layout vorhanden ist.
+- Eine Komponente, die je Breakpoint eine andere DOM-Form rendert (Tabelle ↔ Karten, Toolbar ↔ Overflow-Menü, Tabs ↔ Scroller), **MUSS [MUST]** in jedem Layout dieselben adressierbaren, key-basierten Identifikatoren ausgeben, sodass ein Konsument jedes Layout über dieselben Hooks liest; ein Identifikator, der nur in der Struktur eines Breakpoints existiert, erfüllt die Pflicht für die anderen nicht.
+- Jede wiederholte Liste oder Sektion **MUSS [MUST]** in jedem Layout unterscheidbar sein: Ein Unterscheidungsmerkmal, das nur die Struktur eines Layouts trägt (ein Accessible Name allein auf der Desktop-Tabelle), lässt die Instanzen des anderen Layouts ununterscheidbar; der unterscheidende Identifikator sitzt daher auf einem Container, der in jedem Layout vorhanden ist.
 
 ### Namensschema
 
-- Identifikator-Werte **MÜSSEN** einem einzigen Namensschema folgen: kebab-case, Englisch, zusammengesetzt aus stabilen Fachbegriffen (`<entity>-<view>-page`, `form-field-<name>`, `<entity>-row-<businessKey>`).
-- Identifikator-Werte **DÜRFEN** keine volatilen Fakten kodieren (Positions-Index, Pixel-Geometrie, generierte Hashes, lokalisierter Anzeigetext); der Wert **MUSS** allein aus dem Schema lesbar und vorhersagbar bleiben.
+- Identifikator-Werte **MÜSSEN [MUST]** einem einzigen Namensschema folgen: kebab-case, Englisch, zusammengesetzt aus stabilen Fachbegriffen (`<entity>-<view>-page`, `form-field-<name>`, `<entity>-row-<businessKey>`).
+- Identifikator-Werte **DÜRFEN NICHT [MUST NOT]** volatile Fakten kodieren (Positions-Index, Pixel-Geometrie, generierte Hashes, lokalisierter Anzeigetext); der Wert **MUSS [MUST]** allein aus dem Schema lesbar und vorhersagbar bleiben.
 
 ### Stabilität als Vertrag
 
-- Ein bereitgestellter Identifikator **MUSS** über Renders deterministisch sein und **MUSS** über die Zustände eines Elements stabil bleiben (aktiviert/deaktiviert, ladend/geladen, valide/invalide, leer/befüllt).
-- Ein bereitgestellter Identifikator **DARF** **NICHT** still umbenannt oder entfernt werden; eine Änderung an einem Identifikator ist eine Breaking Change an der Testoberfläche und **MUSS** als solche behandelt werden (angekündigt, mit der konsumierenden Suite koordiniert).
-- Framework-autogenerierte Identifikatoren, gehashte CSS-Modul-Klassennamen und andere nicht-deterministische oder nicht-sprechende Werte **DÜRFEN** **NICHT** zur Erfüllung der Bereitstellungspflicht verwendet werden.
-- Ein Identifikator **MUSS** kosmetische Markup-Änderungen (Restyling, Wrapper-Elemente, Layout-Refactorings) überstehen, spiegelbildlich zur Konsumenten-Anforderung, dass Selektoren solche Änderungen überstehen.
+- Ein bereitgestellter Identifikator **MUSS [MUST]** über Renders deterministisch sein und **MUSS [MUST]** über die Zustände eines Elements stabil bleiben (aktiviert/deaktiviert, ladend/geladen, valide/invalide, leer/befüllt).
+- Ein bereitgestellter Identifikator **DARF NICHT [MUST NOT]** still umbenannt oder entfernt werden; eine Änderung an einem Identifikator ist eine Breaking Change an der Testoberfläche und **MUSS [MUST]** als solche behandelt werden (angekündigt, mit der konsumierenden Suite koordiniert).
+- Framework-autogenerierte Identifikatoren, gehashte CSS-Modul-Klassennamen und andere nicht-deterministische oder nicht-sprechende Werte **DÜRFEN NICHT [MUST NOT]** zur Erfüllung der Bereitstellungspflicht verwendet werden.
+- Ein Identifikator **MUSS [MUST]** kosmetische Markup-Änderungen (Restyling, Wrapper-Elemente, Layout-Refactorings) überstehen, spiegelbildlich zur Konsumenten-Anforderung, dass Selektoren solche Änderungen überstehen.
 
 ### Accessibility-Hooks als sekundärer Anker
 
-- Accessibility-Attribute (`role`, `aria-label` und Äquivalente) **DÜRFEN** als sekundärer Selektionsanker dienen und **SOLLTEN** um ihrer selbst willen vorhanden sein, **DÜRFEN** aber den primären bereitgestellten Identifikator **NICHT** ersetzen: a11y-Semantik und der Test-Hook sind komplementär, und ein test-relevantes Element trägt weiterhin seinen dedizierten Identifikator.
+- Accessibility-Attribute (`role`, `aria-label` und Äquivalente) **KÖNNEN [MAY]** als sekundärer Selektionsanker dienen und **SOLLTEN [SHOULD]** um ihrer selbst willen vorhanden sein, aber **DÜRFEN NICHT [MUST NOT]** den primären bereitgestellten Identifikator ersetzen: a11y-Semantik und der Test-Hook sind komplementär, und ein test-relevantes Element trägt weiterhin seinen dedizierten Identifikator.
 
 ### Pflicht der UX-/Usability-Rolle
 
-- Die UX-/Usability-Rolle (konkret der Agent `frontend-usability-optimizer`; sekundär die UX-Domäne des `webview-ui-expert`-Reviews) ist ein adressierter Provider und **MUSS** diesen Vertrag beachten.
-- WENN die UX-/Usability-Rolle ein bestehendes Element umgestaltet — ein Formular, einen Dialog, eine Liste oder Tabelle, eine Detailseite oder deren Lade-/Fehler-/Leer-Zustände — **MUSS** das Frontend den stabilen Identifikator des Elements erhalten: Eine Usability-Änderung **DARF** einen bereitgestellten Identifikator **NICHT** still umbenennen oder entfernen (ein Spezialfall des Stabilitätsvertrags oben).
+- Die UX-/Usability-Rolle (konkret der Agent `frontend-usability-optimizer`; sekundär die UX-Domäne des `webview-ui-expert`-Reviews) ist ein adressierter Provider und **MUSS [MUST]** diesen Vertrag beachten.
+- WENN die UX-/Usability-Rolle ein bestehendes Element umgestaltet — ein Formular, einen Dialog, eine Liste oder Tabelle, eine Detailseite oder deren Lade-/Fehler-/Leer-Zustände — **MUSS [MUST]** das Frontend den stabilen Identifikator des Elements erhalten: Eine Usability-Änderung **DARF NICHT [MUST NOT]** einen bereitgestellten Identifikator still umbenennen oder entfernen (ein Spezialfall des Stabilitätsvertrags oben).
 
 ### Optionale Durchsetzung
 
-- Ein konsumierendes Projekt **DARF** eine Lint- oder Review-Regel hinzufügen, dass eine neue interaktive Komponente einen bereitgestellten Identifikator mitliefert (das Definition-of-Done-Muster aus `UI-NFR-022`), aber diese Spec **DARF** keinen bestimmten Linter **benennen** oder einen bestimmten Durchsetzungsmechanismus vorschreiben; die Pflicht ist normativ, das Tooling ist eine Projektentscheidung.
+- Ein konsumierendes Projekt **KANN [MAY]** eine Lint- oder Review-Regel hinzufügen, dass eine neue interaktive Komponente einen bereitgestellten Identifikator mitliefert (das Definition-of-Done-Muster aus `UI-NFR-022`), aber diese Spec **DARF NICHT [MUST NOT]** einen bestimmten Linter **benennen** oder einen bestimmten Durchsetzungsmechanismus vorschreiben; die Pflicht ist normativ, das Tooling ist eine Projektentscheidung.
 
 ### Web-Referenzprofil (normativ)
 
 Dieses Profil ist die bindende Umsetzung des Kerns für Web-(DOM-)Projekte und der Default, den konsumierende Agents annehmen, wenn kein anderer Mechanismus angegeben ist. Ein Projekt auf einem anderen Stack ersetzt diesen Abschnitt vollständig, erfüllt aber weiterhin den Kern oben.
 
-- Der bereitgestellte Identifikator **MUSS** vom `data-testid`-Attribut im DOM getragen werden; es ist der dedizierte Test-Hook, den die Konsumenten-Hierarchie zuerst nennt.
-- Eine routbare Seite **MUSS** `data-testid="<entity>-<view>-page"` an ihrem Top-Level-Container rendern; eine Lade-Region **MUSS** `data-testid="loading-skeleton"` rendern, während sie lädt.
-- Ein Formularfeld **MUSS** `data-testid="form-field-<name>"` rendern; ein interaktives Steuerelement **MUSS** ein `data-testid` rendern; eine Dialog-Wurzel **MUSS** ein `data-testid` rendern; ein test-relevantes Status- oder Ergebnis-Element **MUSS** ein `data-testid` rendern.
-- Eine wiederholte Zeile **MUSS** `data-testid="<entity>-row-<businessKey>"` rendern, mit dem Business-Key als Schlüssel, niemals mit dem Index.
-- Alle `data-testid`-Werte **MÜSSEN** kebab-case Englisch gemäß §Namensschema sein, und `data-testid` **DARF** **NICHT** über einen positionsbasierten oder gehashten Wert vergeben werden.
-- `role`/`aria-label` **DÜRFEN** ein `data-testid` begleiten, **DÜRFEN** es aber **NICHT** ersetzen.
+- Der bereitgestellte Identifikator **MUSS [MUST]** vom `data-testid`-Attribut im DOM getragen werden; es ist der dedizierte Test-Hook, den die Konsumenten-Hierarchie zuerst nennt.
+- Eine routbare Seite **MUSS [MUST]** `data-testid="<entity>-<view>-page"` an ihrem Top-Level-Container rendern; eine Lade-Region **MUSS [MUST]** `data-testid="loading-skeleton"` rendern, während sie lädt.
+- Ein Formularfeld **MUSS [MUST]** `data-testid="form-field-<name>"` rendern; ein interaktives Steuerelement **MUSS [MUST]** ein `data-testid` rendern; eine Dialog-Wurzel **MUSS [MUST]** ein `data-testid` rendern; ein test-relevantes Status- oder Ergebnis-Element **MUSS [MUST]** ein `data-testid` rendern.
+- Eine wiederholte Zeile **MUSS [MUST]** `data-testid="<entity>-row-<businessKey>"` rendern, mit dem Business-Key als Schlüssel, niemals mit dem Index.
+- Alle `data-testid`-Werte **MÜSSEN [MUST]** kebab-case Englisch gemäß §Namensschema sein, und `data-testid` **DARF NICHT [MUST NOT]** über einen positionsbasierten oder gehashten Wert vergeben werden.
+- `role`/`aria-label` **KÖNNEN [MAY]** ein `data-testid` begleiten, aber **DÜRFEN NICHT [MUST NOT]** es ersetzen.
 
 ## Akzeptanzkriterien
 

@@ -23,7 +23,7 @@ Leser: Autoren, die die Identifikationsmethode für einen abgegrenzten Kontext a
 - Vorgaben, wie mit identifizierten Zielgruppen kommuniziert wird
 - Erzeugen einer dauerhaften, organisationsweiten Master-Zielgruppenliste (diese Spec gilt pro Kontext, nicht pro Organisation)
 - Threat Modeling — Zielgruppen fließen dort ein, sind aber nicht mit Angreifern gleichzusetzen
-- Vorschreiben eines einzigen Artefakt-Formats für jeden Kontext. Der kanonische Default für einen eigenständigen bounded context ist `AUDIENCES.md` an dessen Wurzel (siehe das Artefakt-Speicher-SHOULD in den Anforderungen), aber kleine oder Sub-Modul-Kontexte **DÜRFEN** die Liste in einen README-Abschnitt oder einen ADR einbetten; diese Spec ratifiziert den Default, verbietet die Alternativen aber nicht
+- Vorschreiben eines einzigen Artefakt-Formats für jeden Kontext. Der kanonische Default für einen eigenständigen bounded context ist `AUDIENCES.md` an dessen Wurzel (siehe das Artefakt-Speicher-SHOULD in den Anforderungen), aber kleine oder Sub-Modul-Kontexte **KÖNNEN [MAY]** die Liste in einen README-Abschnitt oder einen ADR einbetten; diese Spec ratifiziert den Default, verbietet die Alternativen aber nicht
 
 ## Anforderungen
 <!-- RFC-2119-Schlüsselwörter verwenden: MUST, SHOULD, MAY. Eine atomare Anforderung pro Bullet. -->

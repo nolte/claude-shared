@@ -32,26 +32,26 @@ Leserschaft: Autorinnen und Maintainer des Review-Skills und der Sprach-Reviewer
 
 ### Zwei-Schichten-Review-Modell
 
-- **MUSS** die Kern-Dimensionen (§Kern-Review-Dimensionen dieser Spec) sprachagnostisch halten: Keine Regel im Kern benennt ein Sprachkonstrukt, eine Bibliothek oder ein Tool
-- **MUSS** alles Sprachspezifische in einem benannten Sprachprofil definieren (§Sprachprofile); das Python-Referenzprofil unten ist das erste
-- **MUSS** je dispatchtem Reviewer gegen genau ein Profil reviewen; ein polyglottes Repository erhält je erkannter Sprache einen Reviewer-Dispatch, nie ein vermischtes Review
-- Eine Sprache ohne Profil in dieser Spec **MUSS** als nicht unterstützt gemeldet statt ad hoc reviewt werden; das Review benennt das angewandte Profil
+- **MUSS [MUST]** die Kern-Dimensionen (§Kern-Review-Dimensionen dieser Spec) sprachagnostisch halten: Keine Regel im Kern benennt ein Sprachkonstrukt, eine Bibliothek oder ein Tool
+- **MUSS [MUST]** alles Sprachspezifische in einem benannten Sprachprofil definieren (§Sprachprofile); das Python-Referenzprofil unten ist das erste
+- **MUSS [MUST]** je dispatchtem Reviewer gegen genau ein Profil reviewen; ein polyglottes Repository erhält je erkannter Sprache einen Reviewer-Dispatch, nie ein vermischtes Review
+- Eine Sprache ohne Profil in dieser Spec **MUSS [MUST]** als nicht unterstützt gemeldet statt ad hoc reviewt werden; das Review benennt das angewandte Profil
 
 ### Scope-Modell
 
-- **MUSS** Produktivcode und Testcode als **gleichrangige Review-Gegenstände** behandeln: Testcode ist langlebiger Engineering-Code, kein Anhang; jedes Finding trägt einen `production`- oder `test`-Marker
-- **MUSS** standardmäßig den gesamten Source-Tree (Produktiv- plus Test-Wurzeln) erfassen und ein explizit engeres Ziel (ein Package, eine Modulmenge, ein Verzeichnis) vom Aufrufer akzeptieren; der Report benennt den reviewten Scope in beiden Fällen
-- **MUSS** Source-Wurzeln und Test-Layout aus dem Repository selbst ermitteln (Build-Metadaten, Projektkonfiguration) statt ein Layout anzunehmen
+- **MUSS [MUST]** Produktivcode und Testcode als **gleichrangige Review-Gegenstände** behandeln: Testcode ist langlebiger Engineering-Code, kein Anhang; jedes Finding trägt einen `production`- oder `test`-Marker
+- **MUSS [MUST]** standardmäßig den gesamten Source-Tree (Produktiv- plus Test-Wurzeln) erfassen und ein explizit engeres Ziel (ein Package, eine Modulmenge, ein Verzeichnis) vom Aufrufer akzeptieren; der Report benennt den reviewten Scope in beiden Fällen
+- **MUSS [MUST]** Source-Wurzeln und Test-Layout aus dem Repository selbst ermitteln (Build-Metadaten, Projektkonfiguration) statt ein Layout anzunehmen
 
 ### Tooling-first-Regel
 
 - **DARF KEIN** Finding melden, das das konfigurierte mechanische Tooling des Projekts (Linter, Formatter, Type-Checker) bereits meldet oder automatisch beheben würde; der Wert des Reviews beginnt, wo das Tooling-Urteil endet
-- **MUSS**, wenn dem Projekt eine Tooling-Baseline fehlt, die das Sprachprofil als Standard benennt, genau **ein** Finding zur Einführung der Baseline erheben — statt die einzelnen mechanischen Verstöße von Hand zu melden, die das Tooling fangen würde
-- **SOLLTE** vermerken, wo eine Tooling-Konfiguration die Baseline wesentlich schwächt (breite Ignore-Listen, deaktivierte Strictness), als ein einzelnes Konfigurations-Finding
+- **MUSS [MUST]**, wenn dem Projekt eine Tooling-Baseline fehlt, die das Sprachprofil als Standard benennt, genau **ein** Finding zur Einführung der Baseline erheben — statt die einzelnen mechanischen Verstöße von Hand zu melden, die das Tooling fangen würde
+- **SOLLTE [SHOULD]** vermerken, wo eine Tooling-Konfiguration die Baseline wesentlich schwächt (breite Ignore-Listen, deaktivierte Strictness), als ein einzelnes Konfigurations-Finding
 
 ### Kern-Review-Dimensionen
 
-Der Reviewer **MUSS** jede Datei im Scope gegen die folgenden Dimensionen prüfen und jedes Finding mit seiner Dimensions-ID taggen. Der Katalog ist auf Regelebene geschlossen; ihn zu erweitern ist eine Spec-Änderung.
+Der Reviewer **MUSS [MUST]** jede Datei im Scope gegen die folgenden Dimensionen prüfen und jedes Finding mit seiner Dimensions-ID taggen. Der Katalog ist auf Regelebene geschlossen; ihn zu erweitern ist eine Spec-Änderung.
 
 - **D1—Korrektheit und Robustheit.** Logikfehler, unbehandelte Randfälle (leer, Grenzwert, Überlauf, Encoding), fehlende Fehlerbehandlung fehlbarer Operationen, still verschluckte oder unterdrückte Fehler (ein gefangenes Fehlersignal, das verworfen und weder behandelt noch propagiert noch geloggt wird), Eingabevalidierung an Vertrauensgrenzen, Ressourcen-Leaks, Race Conditions und geteilter veränderlicher Zustand, Off-by-one- und Reihenfolge-Annahmen.
 - **D2—Lesbarkeit und Wartbarkeit.** Absichtsoffenbarende Benennung, Funktions- und Modulgröße, Schachtelungstiefe und kognitive Komplexität, toter Code, auskommentierter Code, irreführende oder redundante Kommentare, Magic Values, die eine benannte Konstante verdienen.
@@ -69,7 +69,7 @@ Der Reviewer **MUSS** jede Datei im Scope gegen die folgenden Dimensionen prüfe
 
 Eine **Oberflächen-Erweiterung** darf diesem Kern Dimensionen hinzufügen, wo ein Review-Gegenstand Belange trägt, die kein Sprachprofil ausdrücken kann. `spec/frontend/source-code-review/` ist die erste: Für browsergerenderten Code legt sie Frontend-Dimensionen (F1–F11) und eine Framework-Profil-Achse über D1–D11. Eine Erweiterung übernimmt die Tooling-first-Regel, das Schweregrad-Vokabular, den Report-Vertrag und den Reviewer-Vertrag dieser Spec unverändert, wiederholt nie eine Kern-Regel und taggt jedes Finding mit genau einer Dimensions-ID.
 
-Jedes Sprachprofil **MUSS** definieren, und ein Reviewer wendet es als Einheit an:
+Jedes Sprachprofil **MUSS [MUST]** definieren, und ein Reviewer wendet es als Einheit an:
 
 - **Tooling-Baseline:** die Linter-/Formatter-/Type-Checker-Menge, an die die Tooling-first-Regel delegiert, und was „Standard-Strictness" bedeutet
 - **Idiom-Katalog:** die Konstrukte, die idiomatischer Code nutzt, und die nicht-idiomatischen Muster, die zu flaggen sind (D5)
@@ -91,20 +91,20 @@ Jedes Sprachprofil **MUSS** definieren, und ein Reviewer wendet es als Einheit a
 
 ### Report-Vertrag
 
-- **MUSS** jedes Finding mit dem portfolioweiten Schweregrad-Vokabular aus `spec/claude/review-plan/` §Schweregrad-Skala klassifizieren (Critical / Warning / Suggestion / Info, wörtlich in Title Case) — nie eine P0–P3- oder high/medium/low-Skala
-- **MUSS** auf D1-Fehlerbehandlungs-Findings einen Schweregrad-Boden anwenden: Ein Finding, das einen still verschluckten oder unterdrückten Fehler oder fehlende Fehlerbehandlung einer fehlbaren Operation meldet, wird als **Critical** klassifiziert, wenn confirmed, und mindestens als **Warning**, wenn suspected — nie als Suggestion oder Info —, sodass es immer in die §Work-Packages eingeht; fehlende oder verschluckte Fehlerbehandlung ist ein No-Go, keine Stilfrage
-- **MUSS** jedes Finding mit file:line, seiner Dimensions-ID (D1–D11), seinem `production`- oder `test`-Marker und dem Status confirmed oder suspected attribuieren; ein unsicheres Finding wird als suspected gemeldet, nie still verworfen
-- **MUSS** mit einer Gesamtbewertung führen: reviewter Scope (Wurzeln, Globs, Sprachprofil, Commit), gefundene Tooling-Baseline und Finding-Anzahl je Dimension
-- **MUSS** mit einer **§Work-Packages**-Sektion enden, die alle Critical- und Warning-Findings in Work-Packages zerlegt, bei denen **keine zwei Packages dieselbe Datei berühren**, sodass Spezialisten nebenläufig ohne Merge-Konflikte beheben können; jedes Package trägt seine Finding-IDs, seine Dateimenge, ein Ein-Zeilen-Ziel und ein **Routing-Ziel** (der Spezialisten-Skill oder -Agent, der die Behebung besitzt — Produktivcode-Fixes an die implementierende Engineer-Rolle, Tier-Konformitäts-Findings an den besitzenden Tier-Reviewer, D10-Böden an das besitzende Audit)
-- **MUSS** jede Reihenfolge-Abhängigkeit zwischen Packages explizit deklarieren; Packages ohne deklarierte Abhängigkeit sind per Vertrag parallel-sicher
-- **MUSS**, wenn vom aufrufenden Skill persistiert, unter `.audits/source-code-review/<target-slug>.md` liegen, per `spec/claude/review-plan/` §Dateiort und Namensgebung; ein Re-Run überschreibt die kanonische Datei
-- **SOLLTE** Suggestion- und Info-Findings aus den Work-Packages heraushalten (sie werden gelistet, nicht dispatcht)
+- **MUSS [MUST]** jedes Finding mit dem portfolioweiten Schweregrad-Vokabular aus `spec/claude/review-plan/` §Schweregrad-Skala klassifizieren (Critical / Warning / Suggestion / Info, wörtlich in Title Case) — nie eine P0–P3- oder high/medium/low-Skala
+- **MUSS [MUST]** auf D1-Fehlerbehandlungs-Findings einen Schweregrad-Boden anwenden: Ein Finding, das einen still verschluckten oder unterdrückten Fehler oder fehlende Fehlerbehandlung einer fehlbaren Operation meldet, wird als **Critical** klassifiziert, wenn confirmed, und mindestens als **Warning**, wenn suspected — nie als Suggestion oder Info —, sodass es immer in die §Work-Packages eingeht; fehlende oder verschluckte Fehlerbehandlung ist ein No-Go, keine Stilfrage
+- **MUSS [MUST]** jedes Finding mit file:line, seiner Dimensions-ID (D1–D11), seinem `production`- oder `test`-Marker und dem Status confirmed oder suspected attribuieren; ein unsicheres Finding wird als suspected gemeldet, nie still verworfen
+- **MUSS [MUST]** mit einer Gesamtbewertung führen: reviewter Scope (Wurzeln, Globs, Sprachprofil, Commit), gefundene Tooling-Baseline und Finding-Anzahl je Dimension
+- **MUSS [MUST]** mit einer **§Work-Packages**-Sektion enden, die alle Critical- und Warning-Findings in Work-Packages zerlegt, bei denen **keine zwei Packages dieselbe Datei berühren**, sodass Spezialisten nebenläufig ohne Merge-Konflikte beheben können; jedes Package trägt seine Finding-IDs, seine Dateimenge, ein Ein-Zeilen-Ziel und ein **Routing-Ziel** (der Spezialisten-Skill oder -Agent, der die Behebung besitzt — Produktivcode-Fixes an die implementierende Engineer-Rolle, Tier-Konformitäts-Findings an den besitzenden Tier-Reviewer, D10-Böden an das besitzende Audit)
+- **MUSS [MUST]** jede Reihenfolge-Abhängigkeit zwischen Packages explizit deklarieren; Packages ohne deklarierte Abhängigkeit sind per Vertrag parallel-sicher
+- **MUSS [MUST]**, wenn vom aufrufenden Skill persistiert, unter `.audits/source-code-review/<target-slug>.md` liegen, per `spec/claude/review-plan/` §Dateiort und Namensgebung; ein Re-Run überschreibt die kanonische Datei
+- **SOLLTE [SHOULD]** Suggestion- und Info-Findings aus den Work-Packages heraushalten (sie werden gelistet, nicht dispatcht)
 
 ### Reviewer-Vertrag
 
-- **MUSS** strikt read-only sein: Der Sprach-Reviewer-Agent deklariert nur Lese- und Suchwerkzeuge, wendet keine Fixes an und fügt keine Unterdrückungskommentare ein; der Report ist die einzige Ausgabe
-- **MUSS** diese Spec im Body oder in der `description` des Reviewer-Agents und des Skills zitieren
-- **MUSS** die Behebung durch den Operator über die Work-Packages des Reports routen (direkt oder über einen im Report gegründeten Implementierungsplan), nie über Ad-hoc-Fixen im Review-Fluss
+- **MUSS [MUST]** strikt read-only sein: Der Sprach-Reviewer-Agent deklariert nur Lese- und Suchwerkzeuge, wendet keine Fixes an und fügt keine Unterdrückungskommentare ein; der Report ist die einzige Ausgabe
+- **MUSS [MUST]** diese Spec im Body oder in der `description` des Reviewer-Agents und des Skills zitieren
+- **MUSS [MUST]** die Behebung durch den Operator über die Work-Packages des Reports routen (direkt oder über einen im Report gegründeten Implementierungsplan), nie über Ad-hoc-Fixen im Review-Fluss
 
 ## Akzeptanzkriterien
 

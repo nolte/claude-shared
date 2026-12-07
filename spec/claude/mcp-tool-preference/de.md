@@ -33,27 +33,27 @@ Leser: Skill- und Agent-Autoren in `claude-shared`, die GitHub-berührende Artef
 
 ### Optionalität und Fallback
 
-- Ein Skill oder Agent, der aus GitHub liest, **SOLLTE** ein verfügbares GitHub-MCP-Read-Tool gegenüber dem Parsen der `gh`-CLI-Ausgabe bevorzugen, wenn ein GitHub-MCP-Server verbunden ist.
-- Er **MUSS** einen funktionierenden `gh`/git-Fallback behalten und **DARF** den MCP-Server **NICHT** voraussetzen; ohne verbundenen Server **MUSS** das Artefakt allein über `gh`/git abschließen.
-- Er **MUSS** anmutig degradieren: Verfügbarkeit erkennen und still zurückfallen. Fehlende MCP-Tools **DÜRFEN** **NICHT** zu einem Prompt-Fehlschlag, einem Fehler oder einem abgebrochenen Lauf führen.
-- Der MCP-bevorzugte Pfad **DARF** das Verhalten **NICHT** ändern: dieselben Eingaben **MÜSSEN** auf beiden Wegen identische Artefakte und Entscheidungen erzeugen. Das ist die akzeptanz-testbare Invariante, gegen die ein übernehmendes Artefakt verifiziert wird (einmal mit vorhandenem Server, einmal nur mit `gh` laufen lassen und das Ergebnis diffen).
+- Ein Skill oder Agent, der aus GitHub liest, **SOLLTE [SHOULD]** ein verfügbares GitHub-MCP-Read-Tool gegenüber dem Parsen der `gh`-CLI-Ausgabe bevorzugen, wenn ein GitHub-MCP-Server verbunden ist.
+- Er **MUSS [MUST]** einen funktionierenden `gh`/git-Fallback behalten und **DARF NICHT [MUST NOT]** den MCP-Server voraussetzen; ohne verbundenen Server **MUSS [MUST]** das Artefakt allein über `gh`/git abschließen.
+- Er **MUSS [MUST]** anmutig degradieren: Verfügbarkeit erkennen und still zurückfallen. Fehlende MCP-Tools **DÜRFEN NICHT [MUST NOT]** zu einem Prompt-Fehlschlag, einem Fehler oder einem abgebrochenen Lauf führen.
+- Der MCP-bevorzugte Pfad **DARF NICHT [MUST NOT]** das Verhalten ändern: dieselben Eingaben **MÜSSEN [MUST]** auf beiden Wegen identische Artefakte und Entscheidungen erzeugen. Das ist die akzeptanz-testbare Invariante, gegen die ein übernehmendes Artefakt verifiziert wird (einmal mit vorhandenem Server, einmal nur mit `gh` laufen lassen und das Ergebnis diffen).
 
 ### Lesen versus Schreiben
 
 - Reads (get, list, search, Run-Logs) sind die MCP-bevorzugte Fläche.
-- Writes und Git-Plumbing (`git push`/`rebase`/`merge`, Pull-Request create/merge/label, `gh workflow run`) **MÜSSEN** standardmäßig auf `gh`/git bleiben; die Übernahme eines MCP-Write-Tools ist eine fallweise, separat begründete Entscheidung, niemals der Default dieser Konvention.
+- Writes und Git-Plumbing (`git push`/`rebase`/`merge`, Pull-Request create/merge/label, `gh workflow run`) **MÜSSEN [MUST]** standardmäßig auf `gh`/git bleiben; die Übernahme eines MCP-Write-Tools ist eine fallweise, separat begründete Entscheidung, niemals der Default dieser Konvention.
 
 ### Ausdruck im Artefakt
 
-- Ein übernehmender Skill oder Agent **MUSS** den optionalen Pfad an einer kurzen Stelle in seinem Body benennen (zum Beispiel einer Tooling-Notiz) und **MUSS** diese Spec referenzieren, sodass ein Leser weiß, dass der MCP-Pfad existiert und dass `gh`/git autoritativ bleibt.
-- Wenn ein Artefakt ein MCP-Tool in seinem Text referenziert, **MUSS** es die voll qualifizierte `ServerName:tool_name`-Syntax verwenden, die `spec/claude/skill-management/` und `spec/claude/agent-management/` fordern; diese Spec wiederholt jene Regel nicht, hängt aber von ihr ab.
-- Ein Agent, der MCP-Tools aufruft, **MUSS** diese Tool-Namen in seinem `tools:`-Frontmatter gewährt bekommen (additiv), und die Gewährung **MUSS** innerhalb der Agent-Description- und Tool-Routing-Budget-Governance bleiben; das `mcpServers`-Frontmatter-Feld wird für plugin-distribuierte Agents ignoriert, daher stellt die Consumer-Projektkonfiguration den Server bereit, nicht der Agent.
-- Die MCP-Tool-Namen, die ein Artefakt verwendet, **MÜSSEN** gemäß `spec/claude/permission-allowlist/` allowlisted sein, sodass kein Bestätigungs-Prompt pro Aufruf auftritt.
+- Ein übernehmender Skill oder Agent **MUSS [MUST]** den optionalen Pfad an einer kurzen Stelle in seinem Body benennen (zum Beispiel einer Tooling-Notiz) und **MUSS [MUST]** diese Spec referenzieren, sodass ein Leser weiß, dass der MCP-Pfad existiert und dass `gh`/git autoritativ bleibt.
+- Wenn ein Artefakt ein MCP-Tool in seinem Text referenziert, **MUSS [MUST]** es die voll qualifizierte `ServerName:tool_name`-Syntax verwenden, die `spec/claude/skill-management/` und `spec/claude/agent-management/` fordern; diese Spec wiederholt jene Regel nicht, hängt aber von ihr ab.
+- Ein Agent, der MCP-Tools aufruft, **MUSS [MUST]** diese Tool-Namen in seinem `tools:`-Frontmatter gewährt bekommen (additiv), und die Gewährung **MUSS [MUST]** innerhalb der Agent-Description- und Tool-Routing-Budget-Governance bleiben; das `mcpServers`-Frontmatter-Feld wird für plugin-distribuierte Agents ignoriert, daher stellt die Consumer-Projektkonfiguration den Server bereit, nicht der Agent.
+- Die MCP-Tool-Namen, die ein Artefakt verwendet, **MÜSSEN [MUST]** gemäß `spec/claude/permission-allowlist/` allowlisted sein, sodass kein Bestätigungs-Prompt pro Aufruf auftritt.
 
 ### Server und Tool-Katalog
 
-- Diese Spec **DARF** keinen bestimmten MCP-Server **vorschreiben**; der Referenz-Server ist GitHubs offizieller `github-mcp-server`, den ein Consumer ersetzen **KANN**.
-- Da MCP-Tool-Kataloge über Server-Versionen hinweg variieren, **MUSS** ein übernehmendes Artefakt die exakten Tool-Namen gegen die gepinnte Server-Version verifizieren, statt eine ungepinnte Annahme hart zu kodieren.
+- Diese Spec **DARF NICHT [MUST NOT]** einen bestimmten MCP-Server **vorschreiben**; der Referenz-Server ist GitHubs offizieller `github-mcp-server`, den ein Consumer ersetzen **KANN [MAY]**.
+- Da MCP-Tool-Kataloge über Server-Versionen hinweg variieren, **MUSS [MUST]** ein übernehmendes Artefakt die exakten Tool-Namen gegen die gepinnte Server-Version verifizieren, statt eine ungepinnte Annahme hart zu kodieren.
 
 ## Akzeptanzkriterien
 

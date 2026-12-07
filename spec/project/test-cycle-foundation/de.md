@@ -64,7 +64,7 @@ Leser: Spec-Autor:innen, die die vier Phasen-Specs auf diesem Fundament schreibe
 ### Feedback-Kanten
 
 - **MUSS [MUST]** die Feedback-Kanten als erstklassig definieren, nicht als Ausnahmen:
-  - **Analyse → Testfall-Ermittlung** (Phase 3 → Phase 1): Ein in der Analyse gefundener echter Defekt **MUSS** einen neuen **Regressionsfall** ergeben, der ihn reproduziert, bevor er behoben wird; eine Coverage- oder Verhaltenslücke ergibt einen neuen Fall [R6].
+  - **Analyse → Testfall-Ermittlung** (Phase 3 → Phase 1): Ein in der Analyse gefundener echter Defekt **MUSS [MUST]** einen neuen **Regressionsfall** ergeben, der ihn reproduziert, bevor er behoben wird; eine Coverage- oder Verhaltenslücke ergibt einen neuen Fall [R6].
   - **Analyse → Code-Anpassung** (Phase 3 → Phase 4): Ein bestätigter echter Fehlschlag wird an die Code-Anpassung geroutet, nicht an das Abschwächen des Tests.
   - **Code-Anpassung → Ausführung** (Phase 4 → Phase 2): Jede Code-Änderung tritt erneut in die Ausführung ein; eine Änderung wird nie ohne erneutes Ausführen der Fälle als korrekt angenommen.
 - **MUSS [MUST]** einen **Regressionsfall für jeden behobenen Defekt** verlangen (zuerst den fehlschlagenden Fall schreiben, dann bestehen lassen), damit der Zyklus über die Zeit Abdeckung realer Fehler ansammelt [R6].
@@ -78,7 +78,7 @@ Leser: Spec-Autor:innen, die die vier Phasen-Specs auf diesem Fundament schreibe
 ### Per-Phasen-Spec-Vertrag (der Meta-Vertrag)
 
 - Jede **Phasen-Spec MUSS [MUST]** mindestens definieren: ihren **Zweck und ihre Umfangsgrenze**; ihre **Inputs und Outputs** (gemäß §Inter-Phasen-Verträge); die **Best Practices**, die sie verlangt (je auf zitierte Quellen gegroundet); die **Capability-Specs, die sie referenziert** als Realisierungen, und die Grenze gegen sie; ihre **Feedback-Kanten** in die anderen Phasen; und ihre **kanonischen Anti-Patterns**.
-- Eine Phasen-Spec **MUSS [MUST]** eine bestehende Capability-Spec referenzieren statt sie zu wiederholen, wo eine ihre Arbeit abdeckt, und **MUSS** die Grenze nach Verantwortung deklarieren.
+- Eine Phasen-Spec **MUSS [MUST]** eine bestehende Capability-Spec referenzieren statt sie zu wiederholen, wo eine ihre Arbeit abdeckt, und **MUSS [MUST]** die Grenze nach Verantwortung deklarieren.
 
 ### Traceability über den Zyklus
 

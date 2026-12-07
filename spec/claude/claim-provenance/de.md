@@ -69,7 +69,7 @@ Leser: jeder Agent und jedes Skill, das eine Behauptung in ein Artefakt schreibt
 
 ### Abgrenzung
 
-Diese Spec ist gegen ihre Nachbarn begrenzt und **DARF** deren Regeln **NICHT** wiederholen:
+Diese Spec ist gegen ihre Nachbarn begrenzt und **DARF NICHT [MUST NOT]** deren Regeln wiederholen:
 
 - `spec/claude/dispatch-brief/` besitzt die **delegierte** Hälfte: ein Briefing mit Hypothese muss den empfangenden Spezialisten autorisieren, sie zu widerlegen, und definiert, was eine gültige Refutation enthält. Diese Regel braucht zwei Parteien. Diese Spec besitzt den Fall, in dem Analyst und Autor derselbe Agent sind, sodass kein Briefing existiert und nichts irgendetwas autorisiert. Ein Dispatch-Briefing ist zugleich ein Artefakt nach §A, also gelten beide für es; sie überlappen nicht, weil die eine regelt, was das Briefing dem Spezialisten schuldet, und die andere, was es seinem Leser schuldet.
 - `spec/claude/research-triangulate/` besitzt **repo-externe** Aussagen und ihre Quellenzahl-Disziplin und stellt fest, dass repo-interne Aussagen nicht trianguliert werden, weil sie durch direktes Lesen der Working Copy verifiziert werden. Diese Spec ist das, was aus jener Verifikation eine Pflicht statt einer Annahme macht. Beide sind komplementär und teilen keine Anforderung.
