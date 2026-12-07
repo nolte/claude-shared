@@ -103,7 +103,7 @@ Dieser Abschnitt gilt für jedes Image, dessen Deklaration `update_model: field-
 ### H. Hygiene der systemd-Units
 
 - **SOLLTE [SHOULD]** jeden Dienst, den das Image ausliefert, mit der jeweils passenden systemd-Sandbox betreiben (`ProtectSystem=strict` mit expliziten `ReadWritePaths=`, `ProtectHome=`, `PrivateTmp=`, `NoNewPrivileges=`, `DynamicUser=` oder ein dedizierter Systembenutzer, `CapabilityBoundingSet=`) und **SOLLTE [SHOULD]** paketierte Units über Drop-ins härten statt die Hersteller-Unit zu editieren [R11]
-- **SOLLTE [SHOULD]** die Exposure-Werte von `systemd-analyze security <unit>` für die eigenen Units des Images als Review-Hilfe festhalten. Der Wert spiegelt wider, welche systemd-Features genutzt werden, nicht die Sicherheit der Anwendung, und daher **DARF NICHT [MUST NOT]** er für sich allein als Bestanden/Nicht-bestanden-Schwelle dienen [R11]
+- **SOLLTE [SHOULD]** die Exposure-Werte von `systemd-analyze security <unit>` für die eigenen Units des Images als Review-Hilfe festhalten. Der Wert spiegelt wider, welche systemd-Features genutzt werden, nicht die Sicherheit der Anwendung; daher gilt: Er **DARF NICHT [MUST NOT]** für sich allein als Bestanden/Nicht-bestanden-Schwelle dienen [R11]
 - **SOLLTE [SHOULD]** die Health-Definition (§A) von den Diensten abhängig machen, für die die Appliance existiert, sodass ein gesunder Report bedeutet, dass diese Dienste laufen
 - **DARF NICHT [MUST NOT]** netzwerkseitige Dienste aktivieren, die die Appliance nicht braucht
 

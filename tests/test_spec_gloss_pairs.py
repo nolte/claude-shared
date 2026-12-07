@@ -99,7 +99,7 @@ SPLIT_NEGATION = re.compile(
 # **MUSS**, **DARF NICHT**, **DARF KEIN**, **DARF NIEMALS**, **Die Ebene MUSS null …**; one in a
 # bracket is the inverted shape (INVERTED), one in a hyphenated compound a term (MUSS-Regel).
 BOLD_RUN = re.compile(r"\*\*(?=\S)(.+?)\*\*")
-UNGLOSSED = re.compile(r"(?<![\w[-])(?:MUSS|MÜSSEN|SOLLTEN?|KANN|KÖNNEN|DARF|DÜRFEN|ERFORDERLICH)(?![\w-])(?!(?: NICHT)? \[)")
+UNGLOSSED = re.compile(r"(?<![\w[-])(?:MUSS|MÜSSEN|SOLLTEN?|KANN|KÖNNEN|DARF|DÜRFEN|ERFORDERLICH)(?![\w-])(?!(?: NICHT)? \[(?:MUST|SHOULD|MAY|REQUIRED|RECOMMENDED|OPTIONAL|SHALL|NOT)\b)")
 # A prohibition followed in the same sentence by a second bold NICHT: the negation is doubled.
 DOUBLE_NEGATION = re.compile(r"\b(?:DARF|DÜRFEN|SOLLTEN?) NICHT \[(?:MUST|SHOULD) NOT\]\*\*[^.;:\n]*?\*\*NICHT\b")
 # An English keyword opening a bold run, or a bracketed one left over once every gloss is blanked.
@@ -314,6 +314,7 @@ SHAPES = [
     ("Ein **Feld** ist **ERFORDERLICH**.", ["'**ERFORDERLICH**' (German keyword without its English gloss)"]),
     ("**Die Ebene MUSS null Abhängigkeit haben.**",
      ["'**Die Ebene MUSS null Abhängigkeit haben.**' (German keyword without its English gloss)"]),
+    ("- **Die Ebene MUSS [siehe R1]** x.", ["'**Die Ebene MUSS [siehe R1]**' (German keyword without its English gloss)"]),
     ("Er **DARF NICHT [MUST NOT]** es **NICHT** tun.",
      ["'DARF NICHT [MUST NOT]** es **NICHT' (negation doubled after the keyword)"]),
 ]

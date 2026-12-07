@@ -98,3 +98,4 @@ created: 2026-12-07
 | diff review | F8 double negation / `KANN keine` / compounds / link FP | double negation guarded; rest documented as not covered | 9d9f280b |
 | diff review | F9 e2e-test-stability:60 de MUSS vs en imperative (pre-existing) | out of scope → follow-up issue | 9d9f280b |
 | diff review | F10 artifact on branch | closeout `git rm` | 9d9f280b |
+| re-review | R1 linux:106 subject after NICHT; R2 same order in skill-agent-catalog:119, blog-author:55 (pre-existing); R3 any bracket exempted a bold run | fixed | 5d0d5bd5 |
