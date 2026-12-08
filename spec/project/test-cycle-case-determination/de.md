@@ -13,7 +13,7 @@ Diese Spec füllt den **Per-Phasen-Meta-Vertrag** des Fundaments (Zweck und Umfa
 **Verhältnis zu den anderen Specs.** Nach Verantwortung abgegrenzt:
 
 - `spec/project/test-cycle-foundation/` [R1] besitzt den Zyklus, den Loop und den Inter-Phasen-Vertrag dieser Phase. Diese Spec detailliert Phase 1.
-- `spec/project/test-case-derivation/` [R2] besitzt die Technik der Anforderung → abstrakter-Fall-Ableitung; diese Spec referenziert sie für diesen Schritt und **DARF** sie **NICHT** wiederholen.
+- `spec/project/test-case-derivation/` [R2] besitzt die Technik der Anforderung → abstrakter-Fall-Ableitung; diese Spec referenziert sie für diesen Schritt und **DARF NICHT [MUST NOT]** sie wiederholen.
 - `spec/project/test-pyramid-foundation/` [R3] besitzt die geschlossene Stufen-Taxonomie; diese Spec entscheidet, *dass* ein Fall nötig ist, und entwirft ihn, während *welche Stufe* er landet die Entscheidung des Stufenmodells ist (niedrigste Stufe, die Vertrauen gibt).
 - `spec/project/quality-gate/` [R4] und die Stufen-Specs besitzen die Ausführung; ein Coverage-Bericht aus der Ausführung speist *zurück* in diese Phase, um fehlende Fälle aufzudecken.
 
@@ -41,7 +41,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 ### Zweck und Umfangsgrenze
 
 - **MUSS [MUST]** diese Phase als **Entscheiden, welche Testfälle nötig sind, und ihr Entwerfen** definieren, das Fälle erzeugt, die fehlschlagen oder abwesend sein sollen, bis sie erfüllt sind, als Phase 1 des Zyklus [R1].
-- **DARF NICHT [MUST NOT]** die Anforderung → abstrakter-Fall-Ableitungstechnik wiederholen; wo ein Fall aus einem Anforderungsdokument abgeleitet wird, **MUSS** diese Phase `spec/project/test-case-derivation/` [R2] verwenden und referenzieren.
+- **DARF NICHT [MUST NOT]** die Anforderung → abstrakter-Fall-Ableitungstechnik wiederholen; wo ein Fall aus einem Anforderungsdokument abgeleitet wird, **MUSS [MUST]** diese Phase `spec/project/test-case-derivation/` [R2] verwenden und referenzieren.
 - **MUSS [MUST]** die **Stufen-Platzierung** `spec/project/test-pyramid-foundation/` [R3] überlassen: Diese Phase ermittelt, *dass* ein Fall nötig ist, und seinen Entwurf; das Stufenmodell fixiert, *welche Stufe* er landet.
 
 ### Inputs und Outputs (der Phase-1-Vertrag)
@@ -74,7 +74,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 
 ### Maschinell erzeugte Fälle
 
-- **KANN [MAY]** **Property-based Testing** (Invarianten über generierte Inputs prüfen; die Maschine ermittelt viele Fälle) und **modellbasiertes Testen** (Fälle aus einem Zustandsmodell ableiten) verwenden, um hand-entworfene Fälle zu ergänzen, wo ein Verhalten am besten als Eigenschaft oder Modell ausgedrückt wird [R10], [R11]; maschinell erzeugte Fälle **MÜSSEN** weiterhin die Determinismus-Regel des Fundaments erfüllen (ein fester Seed reproduziert einen Fehler).
+- **KANN [MAY]** **Property-based Testing** (Invarianten über generierte Inputs prüfen; die Maschine ermittelt viele Fälle) und **modellbasiertes Testen** (Fälle aus einem Zustandsmodell ableiten) verwenden, um hand-entworfene Fälle zu ergänzen, wo ein Verhalten am besten als Eigenschaft oder Modell ausgedrückt wird [R10], [R11]; maschinell erzeugte Fälle **MÜSSEN [MUST]** weiterhin die Determinismus-Regel des Fundaments erfüllen (ein fester Seed reproduziert einen Fehler).
 
 ### Risikobasierte Auswahl
 
@@ -82,7 +82,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 
 ### Die Iterations-Feedback-Regel
 
-- **MUSS [MUST]** die Testfall-Ermittlung als **über den Zyklus wiederkehrend** behandeln, nicht nur vorab. Die Phase **MUSS** einen neuen Fall erzeugen, wenn:
+- **MUSS [MUST]** die Testfall-Ermittlung als **über den Zyklus wiederkehrend** behandeln, nicht nur vorab. Die Phase **MUSS [MUST]** einen neuen Fall erzeugen, wenn:
   - ein **Defekt** in der Analyse bestätigt wird — einen **fehlschlagenden Regressionsfall schreiben, der ihn reproduziert, bevor er behoben wird** [R1], [R14];
   - eine **Coverage-Lücke** von der Ausführung aufgedeckt wird;
   - ein **explorativer Fund** einen skriptbasierten Fall rechtfertigt;
@@ -91,7 +91,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 ### Fall-Qualitätsmaßstab
 
 - **MUSS [MUST]** verlangen, dass jeder ermittelte Fall **unabhängig** ist (keine Reihenfolge- oder geteilte-Zustand-Abhängigkeit), **deterministisch by design**, auf **ein klares Verhalten** begrenzt, **absichtsoffenbarend** im Namen, und **beobachtbares Verhalten** statt Implementierungsdetail prüft [R12].
-- **DARF NICHT [MUST NOT]** **redundante oder überlappende** Fälle erzeugen und **DARF** einen Fall **NICHT** über das von ihm verifizierte Verhalten hinaus über-spezifizieren; Redundanz und Über-Spezifikation erhöhen die Wartungskosten und verursachen falsche Brüche.
+- **DARF NICHT [MUST NOT]** **redundante oder überlappende** Fälle erzeugen und **DARF NICHT [MUST NOT]** einen Fall über das von ihm verifizierte Verhalten hinaus über-spezifizieren; Redundanz und Über-Spezifikation erhöhen die Wartungskosten und verursachen falsche Brüche.
 
 ### Traceability
 

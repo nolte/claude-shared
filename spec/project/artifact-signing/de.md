@@ -33,75 +33,75 @@ Der Inhalt stammt aus einem dedizierten Recherchelauf am 2026-08-19 über die Pr
 
 ### A. Signieridentität
 
-- **MUSS** keyless über Sigstore signieren: Das GitHub-Actions-OIDC-Token wird gegen ein kurzlebiges Fulcio-Zertifikat getauscht, dessen SAN die Workflow-Identität ist und dessen Extensions Repository, Commit, Ref, Trigger und Runner-Umgebung tragen [R1], [R3]
-- **DARF NICHT** einen privaten Signierschlüssel in GitHub-Secrets, im Repository oder auf einem Runner ablegen; ein key-basierter `cosign sign --key`-Aufruf in CI ist ein Defekt
-- **MUSS** `id-token: write` ausschließlich dem Job gewähren, der signiert und attestiert, nie auf Workflow-Ebene
-- **MUSS** Signier-Jobs auf GitHub-gehosteten Runnern und nur auf `push`-Ereignisse für Release-Refs ausführen; die Verifikations-Policy pinnt die Extensions für `runner_environment` und Trigger entsprechend [R3]
-- **SOLLTE** die Signierschritte in einem wiederverwendbaren Release-Workflow zentralisieren, sodass die Zertifikatsidentität (`job_workflow_ref`) ein einzelner, repository-übergreifend pinbarer Wert ist und der Build die Isolation erhält, die GitHub als Pfad zu SLSA Build L3 dokumentiert [R4]
+- **MUSS [MUST]** keyless über Sigstore signieren: Das GitHub-Actions-OIDC-Token wird gegen ein kurzlebiges Fulcio-Zertifikat getauscht, dessen SAN die Workflow-Identität ist und dessen Extensions Repository, Commit, Ref, Trigger und Runner-Umgebung tragen [R1], [R3]
+- **DARF NICHT [MUST NOT]** einen privaten Signierschlüssel in GitHub-Secrets, im Repository oder auf einem Runner ablegen; ein key-basierter `cosign sign --key`-Aufruf in CI ist ein Defekt
+- **MUSS [MUST]** `id-token: write` ausschließlich dem Job gewähren, der signiert und attestiert, nie auf Workflow-Ebene
+- **MUSS [MUST]** Signier-Jobs auf GitHub-gehosteten Runnern und nur auf `push`-Ereignisse für Release-Refs ausführen; die Verifikations-Policy pinnt die Extensions für `runner_environment` und Trigger entsprechend [R3]
+- **SOLLTE [SHOULD]** die Signierschritte in einem wiederverwendbaren Release-Workflow zentralisieren, sodass die Zertifikatsidentität (`job_workflow_ref`) ein einzelner, repository-übergreifend pinbarer Wert ist und der Build die Isolation erhält, die GitHub als Pfad zu SLSA Build L3 dokumentiert [R4]
 
 ### B. Digest-Disziplin
 
-- **MUSS** per Digest (`name@sha256:…`) signieren und attestieren, nie per Tag; ein Tag ist ein veränderlicher Zeiger ohne Unveränderlichkeitsoption auf GHCR [R12], während ein Digest gemäß OCI-Image-Spec content-adressiert ist [R5]
-- **MUSS** den Digest aus dem erzeugenden Schritt selbst erfassen — dem `digest`-Output von `docker/build-push-action` für Images, der `Digest:`-Zeile von `helm push` für Charts — statt einen Tag nachträglich erneut aufzulösen
-- **MUSS** Images in Deployment-Manifesten und GitOps-Values per Digest referenzieren, gemäß `spec/project/kubernetes-deployment-best-practices/` §Image-Supply-Chain-Hygiene; Tags bleiben menschenlesbare Annotationen
-- **MUSS** vor dem Push eines Release-Images oder -Charts prüfen, dass der Ziel-Versions-Tag noch nicht existiert, und den Lauf andernfalls scheitern lassen; GHCR überschreibt Tags stillschweigend und Helm verweigert einen erneuten Push nicht [R6]
+- **MUSS [MUST]** per Digest (`name@sha256:…`) signieren und attestieren, nie per Tag; ein Tag ist ein veränderlicher Zeiger ohne Unveränderlichkeitsoption auf GHCR [R12], während ein Digest gemäß OCI-Image-Spec content-adressiert ist [R5]
+- **MUSS [MUST]** den Digest aus dem erzeugenden Schritt selbst erfassen — dem `digest`-Output von `docker/build-push-action` für Images, der `Digest:`-Zeile von `helm push` für Charts — statt einen Tag nachträglich erneut aufzulösen
+- **MUSS [MUST]** Images in Deployment-Manifesten und GitOps-Values per Digest referenzieren, gemäß `spec/project/kubernetes-deployment-best-practices/` §Image-Supply-Chain-Hygiene; Tags bleiben menschenlesbare Annotationen
+- **MUSS [MUST]** vor dem Push eines Release-Images oder -Charts prüfen, dass der Ziel-Versions-Tag noch nicht existiert, und den Lauf andernfalls scheitern lassen; GHCR überschreibt Tags stillschweigend und Helm verweigert einen erneuten Push nicht [R6]
 
 ### C. Container-Images: Signieren und Attestieren
 
-- **MUSS** pro Release-Image-Digest alle drei veröffentlichen: eine Cosign-Keyless-Signatur (`cosign sign --yes <name>@<digest>`), eine SLSA-v1-Provenance-Attestation, erzeugt durch den Attestierungsmechanismus der Plattform mit `push-to-registry: true`, und eine SPDX-SBOM, signiert als Cosign-Attestation (`cosign attest --type spdxjson`) [R2], [R7], [R8]
-- **KANN** in einem privaten Repository ohne GitHub Enterprise Cloud, in dem der Attestierungsmechanismus der Plattform nicht verfügbar ist, die SLSA-v1-Provenance stattdessen als Cosign-Attestation des gepushten Digests veröffentlichen (`cosign attest --type slsaprovenance1`); die Anforderungen an Signatur und SBOM oben bleiben unverändert. Der Keyless-Pfad schreibt Repository-Identität und Workflow-Pfad in das öffentliche Public-Good-Transparenzlog, sodass ein privater Publisher, der beides geheim halten muss, ihn nicht nutzen kann: Der Betrieb einer privaten Sigstore-Instanz liegt außerhalb des Scopes (§Nicht-Ziele)
-- **MUSS** die SBOM gegen den gepushten Digest erzeugen (`syft registry:<name>@<digest>`), nicht gegen einen lokalen Build, damit die beschriebenen Bytes die signierten Bytes sind
-- **MUSS** erst signieren, nachdem der Security-Scan des gepushten Digests bestanden ist; ein unsigniertes Image in GHCR ist ein sicherer Zwischenzustand, weil die Policy seine Zulassung verweigert
-- **MUSS** den Multi-Arch-Index-Digest signieren; das zusätzliche Signieren jedes Plattform-Manifests (`--recursive`) ist ein **KANN** für Konsumenten, die Plattform-Digests direkt pinnen
-- **DARF NICHT** `cosign attach sbom` verwenden (veraltet und unsigniert [R8]) oder BuildKits In-Index-SBOM/-Provenance als Nachweis werten — sie sind unsignierte Build-Metadaten und **KÖNNEN** als ergänzende Daten aktiviert bleiben
-- **DARF NICHT** auf Cosigns Legacy-Signaturformat zurückfallen (`--new-bundle-format=false`); die Verifier konsumieren das Bundle-Format, und Cosign v4 entfernt den Legacy-Pfad [R2]
+- **MUSS [MUST]** pro Release-Image-Digest alle drei veröffentlichen: eine Cosign-Keyless-Signatur (`cosign sign --yes <name>@<digest>`), eine SLSA-v1-Provenance-Attestation, erzeugt durch den Attestierungsmechanismus der Plattform mit `push-to-registry: true`, und eine SPDX-SBOM, signiert als Cosign-Attestation (`cosign attest --type spdxjson`) [R2], [R7], [R8]
+- **KANN [MAY]** in einem privaten Repository ohne GitHub Enterprise Cloud, in dem der Attestierungsmechanismus der Plattform nicht verfügbar ist, die SLSA-v1-Provenance stattdessen als Cosign-Attestation des gepushten Digests veröffentlichen (`cosign attest --type slsaprovenance1`); die Anforderungen an Signatur und SBOM oben bleiben unverändert. Der Keyless-Pfad schreibt Repository-Identität und Workflow-Pfad in das öffentliche Public-Good-Transparenzlog, sodass ein privater Publisher, der beides geheim halten muss, ihn nicht nutzen kann: Der Betrieb einer privaten Sigstore-Instanz liegt außerhalb des Scopes (§Nicht-Ziele)
+- **MUSS [MUST]** die SBOM gegen den gepushten Digest erzeugen (`syft registry:<name>@<digest>`), nicht gegen einen lokalen Build, damit die beschriebenen Bytes die signierten Bytes sind
+- **MUSS [MUST]** erst signieren, nachdem der Security-Scan des gepushten Digests bestanden ist; ein unsigniertes Image in GHCR ist ein sicherer Zwischenzustand, weil die Policy seine Zulassung verweigert
+- **MUSS [MUST]** den Multi-Arch-Index-Digest signieren; das zusätzliche Signieren jedes Plattform-Manifests (`--recursive`) ist ein **KANN [MAY]** für Konsumenten, die Plattform-Digests direkt pinnen
+- **DARF NICHT [MUST NOT]** `cosign attach sbom` verwenden (veraltet und unsigniert [R8]) oder BuildKits In-Index-SBOM/-Provenance als Nachweis werten — sie sind unsignierte Build-Metadaten und **KÖNNEN [MAY]** als ergänzende Daten aktiviert bleiben
+- **DARF NICHT [MUST NOT]** auf Cosigns Legacy-Signaturformat zurückfallen (`--new-bundle-format=false`); die Verifier konsumieren das Bundle-Format, und Cosign v4 entfernt den Legacy-Pfad [R2]
 
 ### D. Helm Charts: Signieren und Attestieren
 
-- **MUSS** Charts als OCI-Artefakte veröffentlichen (`helm push` auf den Portfolio-Registry-Pfad), den ausgegebenen Chart-Digest erfassen und dafür eine Cosign-Keyless-Signatur plus eine SLSA-Provenance-Attestation veröffentlichen, genau wie bei Images — ein Chart ist ein gewöhnliches OCI-Manifest, und Sigstore dokumentiert dessen Signierung [R7]
-- **MUSS** die Image-Referenz in den Default-Values des Charts vor dem Paketieren per Digest pinnen, sodass ein verifiziertes Chart transitiv ein verifiziertes Image pinnt
-- **MUSS** die Chart-`version` gleich der Release-Version und frei von `+`-Build-Metadata halten, die OCI-Tags nicht darstellen können (Helm schreibt `+` zu `_` um) [R6]
-- **KANN** zusätzlich eine GPG-`.prov`-Datei für externe Konsumenten von `helm install --verify` ausliefern; einmal gewählt, wird sie dauerhaft, weil die Provenance-Layer den Manifest-Digest des Charts verändert
+- **MUSS [MUST]** Charts als OCI-Artefakte veröffentlichen (`helm push` auf den Portfolio-Registry-Pfad), den ausgegebenen Chart-Digest erfassen und dafür eine Cosign-Keyless-Signatur plus eine SLSA-Provenance-Attestation veröffentlichen, genau wie bei Images — ein Chart ist ein gewöhnliches OCI-Manifest, und Sigstore dokumentiert dessen Signierung [R7]
+- **MUSS [MUST]** die Image-Referenz in den Default-Values des Charts vor dem Paketieren per Digest pinnen, sodass ein verifiziertes Chart transitiv ein verifiziertes Image pinnt
+- **MUSS [MUST]** die Chart-`version` gleich der Release-Version und frei von `+`-Build-Metadata halten, die OCI-Tags nicht darstellen können (Helm schreibt `+` zu `_` um) [R6]
+- **KANN [MAY]** zusätzlich eine GPG-`.prov`-Datei für externe Konsumenten von `helm install --verify` ausliefern; einmal gewählt, wird sie dauerhaft, weil die Provenance-Layer den Manifest-Digest des Charts verändert
 
 ### E. Speicherung in GHCR
 
-- **MUSS** die `sha256-<digest>`-Fallback-Index-Tags als tragende Artefakte behandeln: GHCR fehlt die Referrers-API, daher speichern Cosign, `actions/attest` und ORAS die Verknüpfung von Signatur und Subjekt in diesem client-gepflegten Tag (belegt durch die im §Kontext benannte Live-Probe; [R11])
-- **MUSS** `sha256-*`-Tags, Multi-Arch-Kindmanifeste und jeden aus GitOps referenzierten Digest von jedem GHCR-Retention- oder Cleanup-Job ausnehmen; ein naives Aufräumen ungetaggter Versionen löscht Signaturen, Attestations und Plattform-Manifeste
-- **MUSS** Registry-Schreibzugriffe in CI mit dem `GITHUB_TOKEN` des Workflows authentifizieren und jedes Package über das Label `org.opencontainers.image.source` mit seinem Repository verknüpfen, gemäß `spec/project/dockerfile-best-practices/`
-- **MUSS** Nicht-Actions-Konsumenten (Cluster-Pull-Secrets, Argo-CD-Repository-Credentials, Dependabot) mit einem klassischen PAT mit Scope `read:packages` unter einem Maschinen-Account mit dokumentierter Rotationskadenz ausstatten; fine-grained PATs und GitHub-App-Installationstokens können sich Stand 2026-08 nicht an GHCR authentifizieren [R16]
-- **SOLLTE** signierrelevante Release-Nachweise (die Digest-Zuordnung aus Image-Digest, Chart-Digest, Commit und Tag) als unveränderliches Release-Asset veröffentlichen, damit Audits nicht von der GHCR-Retention abhängen
+- **MUSS [MUST]** die `sha256-<digest>`-Fallback-Index-Tags als tragende Artefakte behandeln: GHCR fehlt die Referrers-API, daher speichern Cosign, `actions/attest` und ORAS die Verknüpfung von Signatur und Subjekt in diesem client-gepflegten Tag (belegt durch die im §Kontext benannte Live-Probe; [R11])
+- **MUSS [MUST]** `sha256-*`-Tags, Multi-Arch-Kindmanifeste und jeden aus GitOps referenzierten Digest von jedem GHCR-Retention- oder Cleanup-Job ausnehmen; ein naives Aufräumen ungetaggter Versionen löscht Signaturen, Attestations und Plattform-Manifeste
+- **MUSS [MUST]** Registry-Schreibzugriffe in CI mit dem `GITHUB_TOKEN` des Workflows authentifizieren und jedes Package über das Label `org.opencontainers.image.source` mit seinem Repository verknüpfen, gemäß `spec/project/dockerfile-best-practices/`
+- **MUSS [MUST]** Nicht-Actions-Konsumenten (Cluster-Pull-Secrets, Argo-CD-Repository-Credentials, Dependabot) mit einem klassischen PAT mit Scope `read:packages` unter einem Maschinen-Account mit dokumentierter Rotationskadenz ausstatten; fine-grained PATs und GitHub-App-Installationstokens können sich Stand 2026-08 nicht an GHCR authentifizieren [R16]
+- **SOLLTE [SHOULD]** signierrelevante Release-Nachweise (die Digest-Zuordnung aus Image-Digest, Chart-Digest, Commit und Tag) als unveränderliches Release-Asset veröffentlichen, damit Audits nicht von der GHCR-Retention abhängen
 
 ### F. Verifikation bei der Promotion
 
-- **MUSS** vor jeder GitOps-Änderung, die ein Release befördert, verifizieren: die Image-Signatur, die Chart-Signatur, die SBOM-Attestation und die Provenance-Attestation, jeweils gegen den gepinnten OIDC-Issuer `https://token.actions.githubusercontent.com` und ein verankertes Identitätsmuster für den Release-Workflow
-- **MUSS** jeden regulären Ausdruck für Identitäten verankern (`^…$`, escapte Punkte); ein unverankertes Muster matcht auch das täuschend ähnliche Repository eines Angreifers
-- **MUSS** die Provenance mit dem Plattform-Tooling verifizieren (`gh attestation verify` mit `--signer-workflow`, `--source-ref` und `--deny-self-hosted-runners`), weil die Prüfungen von Source-Ref und Signierer Zertifikats-Extensions auswerten, die der Workflow nicht fälschen kann [R4]; ein Artefakt, das über den Fallback privater Repositories aus §C veröffentlicht wurde, wird stattdessen mit `cosign verify-attestation --type slsaprovenance1` gegen dieselben gepinnten Issuer-, Identitäts- und Source-Ref-Constraints verifiziert
-- **MUSS** die beförderte Chart-Version und den Image-Digest über einen reviewten Pull Request ins GitOps-Repository schreiben; der Review ist das menschliche Produktions-Gate
+- **MUSS [MUST]** vor jeder GitOps-Änderung, die ein Release befördert, verifizieren: die Image-Signatur, die Chart-Signatur, die SBOM-Attestation und die Provenance-Attestation, jeweils gegen den gepinnten OIDC-Issuer `https://token.actions.githubusercontent.com` und ein verankertes Identitätsmuster für den Release-Workflow
+- **MUSS [MUST]** jeden regulären Ausdruck für Identitäten verankern (`^…$`, escapte Punkte); ein unverankertes Muster matcht auch das täuschend ähnliche Repository eines Angreifers
+- **MUSS [MUST]** die Provenance mit dem Plattform-Tooling verifizieren (`gh attestation verify` mit `--signer-workflow`, `--source-ref` und `--deny-self-hosted-runners`), weil die Prüfungen von Source-Ref und Signierer Zertifikats-Extensions auswerten, die der Workflow nicht fälschen kann [R4]; ein Artefakt, das über den Fallback privater Repositories aus §C veröffentlicht wurde, wird stattdessen mit `cosign verify-attestation --type slsaprovenance1` gegen dieselben gepinnten Issuer-, Identitäts- und Source-Ref-Constraints verifiziert
+- **MUSS [MUST]** die beförderte Chart-Version und den Image-Digest über einen reviewten Pull Request ins GitOps-Repository schreiben; der Review ist das menschliche Produktions-Gate
 
 ### G. Verifikation am Admission-Punkt
 
-- **MUSS** die Image-Verifikation im Cluster mit einer CEL-basierten Kyverno-`ImageValidatingPolicy` durchsetzen; neue `verifyImages`-Regeln im `ClusterPolicy`-Stil **DÜRFEN NICHT** geschrieben werden, weil Kyverno sie mit angekündigter Entfernung in v1.20 als veraltet markiert hat [R9]
-- **MUSS** zugelassene Images auf den Portfolio-Registry-Namespace beschränken und Images abweisen, deren Signatur nicht zum gepinnten Issuer und zur Release-Workflow-Identität passt, fail-closed (`failurePolicy: Fail`, Deny-Aktion), mit Ausnahmen nur für Cluster-Bootstrap-Namespaces
-- **MUSS** Tags am Admission-Punkt zu Digests auflösen (`mutateDigest`) und digest-lose Referenzen abweisen (`verifyDigest`), damit ein zwischen Promotion und Pod-Erzeugung verschobener Tag keinen Inhalt tauschen kann
-- **MUSS** für Produktions-Namespaces zusätzlich die SLSA-Provenance- und SBOM-Attestations verlangen und im Provenance-Predicate Source-Repository und Release-Ref-Muster gegen die Erwartungen prüfen
-- **MUSS** beim Entzug von Vertrauen den Verifikations-Cache berücksichtigen: Ein gesperrter Digest oder eine verengte Identität greift erst nach Ablauf der Cache-TTL, die Incident-Response leert den Cache daher
-- **SOLLTE** Kyverno-Background-Scans betreiben, damit bestehende Pods nach Policy-Änderungen in Reports neu bewertet werden, denn Admission allein blockiert laufende Workloads nie
-- **KANN** stattdessen den Sigstore Policy Controller mit GitHubs Trust-Policies-Chart einsetzen, wenn ein Cluster ausschließlich GitHub Artifact Attestations durchsetzt [R10]; das Namespace-Opt-in-Modell und die hinterherhinkende App-Version des Helm-Charts sind die akzeptierten Kompromisse
+- **MUSS [MUST]** die Image-Verifikation im Cluster mit einer CEL-basierten Kyverno-`ImageValidatingPolicy` durchsetzen; neue `verifyImages`-Regeln im `ClusterPolicy`-Stil **DÜRFEN NICHT [MUST NOT]** geschrieben werden, weil Kyverno sie mit angekündigter Entfernung in v1.20 als veraltet markiert hat [R9]
+- **MUSS [MUST]** zugelassene Images auf den Portfolio-Registry-Namespace beschränken und Images abweisen, deren Signatur nicht zum gepinnten Issuer und zur Release-Workflow-Identität passt, fail-closed (`failurePolicy: Fail`, Deny-Aktion), mit Ausnahmen nur für Cluster-Bootstrap-Namespaces
+- **MUSS [MUST]** Tags am Admission-Punkt zu Digests auflösen (`mutateDigest`) und digest-lose Referenzen abweisen (`verifyDigest`), damit ein zwischen Promotion und Pod-Erzeugung verschobener Tag keinen Inhalt tauschen kann
+- **MUSS [MUST]** für Produktions-Namespaces zusätzlich die SLSA-Provenance- und SBOM-Attestations verlangen und im Provenance-Predicate Source-Repository und Release-Ref-Muster gegen die Erwartungen prüfen
+- **MUSS [MUST]** beim Entzug von Vertrauen den Verifikations-Cache berücksichtigen: Ein gesperrter Digest oder eine verengte Identität greift erst nach Ablauf der Cache-TTL, die Incident-Response leert den Cache daher
+- **SOLLTE [SHOULD]** Kyverno-Background-Scans betreiben, damit bestehende Pods nach Policy-Änderungen in Reports neu bewertet werden, denn Admission allein blockiert laufende Workloads nie
+- **KANN [MAY]** stattdessen den Sigstore Policy Controller mit GitHubs Trust-Policies-Chart einsetzen, wenn ein Cluster ausschließlich GitHub Artifact Attestations durchsetzt [R10]; das Namespace-Opt-in-Modell und die hinterherhinkende App-Version des Helm-Charts sind die akzeptierten Kompromisse
 
 ### H. Rolle des GitOps-Deployments
 
-- **MUSS** Argo CD als Deployment-Mechanismus behandeln, nicht als Verifier: Argo CD 3.5 verifiziert für Helm-/OCI-Quellen weder Chart- noch Image-Signaturen, und sein Source-Integrity-Feature deckt nur Git-GPG ab [R13]
-- **MUSS** jedes `AppProject` auf den Portfolio-Registry-Namespace und das GitOps-Repository als Quellen beschränken, mit engen Destination-Listen
-- **MUSS** Chart-Referenzen auf eine exakte Version pinnen — nie auf einen SemVer-Range — und **SOLLTE** auf digest-gepinnte Chart-Referenzen wechseln, sobald der native OCI-Quelltyp übernommen ist, was das Chart-Tag-Mutabilitätsfenster zwischen Promotion und Sync schließt
-- **MUSS** Server-Side-Diff-Optionen (`ServerSideDiff=true,IncludeMutationWebhook=true`, `ServerSideApply=true`) an Applications setzen, die der Digest-Mutation unterliegen, damit Admission-Mutationen keinen dauerhaften Drift erzeugen [R9]
+- **MUSS [MUST]** Argo CD als Deployment-Mechanismus behandeln, nicht als Verifier: Argo CD 3.5 verifiziert für Helm-/OCI-Quellen weder Chart- noch Image-Signaturen, und sein Source-Integrity-Feature deckt nur Git-GPG ab [R13]
+- **MUSS [MUST]** jedes `AppProject` auf den Portfolio-Registry-Namespace und das GitOps-Repository als Quellen beschränken, mit engen Destination-Listen
+- **MUSS [MUST]** Chart-Referenzen auf eine exakte Version pinnen — nie auf einen SemVer-Range — und **SOLLTE [SHOULD]** auf digest-gepinnte Chart-Referenzen wechseln, sobald der native OCI-Quelltyp übernommen ist, was das Chart-Tag-Mutabilitätsfenster zwischen Promotion und Sync schließt
+- **MUSS [MUST]** Server-Side-Diff-Optionen (`ServerSideDiff=true,IncludeMutationWebhook=true`, `ServerSideApply=true`) an Applications setzen, die der Digest-Mutation unterliegen, damit Admission-Mutationen keinen dauerhaften Drift erzeugen [R9]
 
 ### I. Monitoring, Vorfalls-Eindämmung und Schlüssel
 
-- **MUSS** das Transparenzlog auf die Signieridentitäten des Portfolios überwachen (`rekor-monitor` oder gleichwertig) und bei Signaturen alarmieren, die keinem erwarteten Release-Lauf entsprechen; Sigstores Sicherheitsmodell ist detektionsbasiert und bietet keine Revocation [R1]
-- **MUSS** ein kompromittiertes Identitätsfenster per Policy eindämmen: die betroffenen Digests am Admission-Punkt sperren, die akzeptierte Identität verengen, neu bauen und neu releasen sowie die beteiligten Credentials rotieren — in dieser Reihenfolge
-- **MUSS** die Verifikation während eines Sigstore-Ausfalls funktionsfähig halten: Signatur-Bundles tragen Inclusion Proof und Timestamp, und die Verifier halten einen gepinnten Trusted Root, sodass das Signieren stoppt, die Admission aber weiter verifiziert
-- **MUSS** den Sigstore-Trusted-Root als versionierte Konfiguration mit wiederkehrender Update-Prüfung führen; ein veralteter Root lässt die Verifikation nach Upstream-Schlüsselrotationen irgendwann scheitern
-- **KANN** einen offline verwahrten, hardware-gestützten Schlüssel als dokumentierten Break-Glass-Signierer für einen längeren Sigstore-Ausfall vorhalten; sein Einsatz erfordert einen Vorfallsnachweis, und er erscheint nie in CI
+- **MUSS [MUST]** das Transparenzlog auf die Signieridentitäten des Portfolios überwachen (`rekor-monitor` oder gleichwertig) und bei Signaturen alarmieren, die keinem erwarteten Release-Lauf entsprechen; Sigstores Sicherheitsmodell ist detektionsbasiert und bietet keine Revocation [R1]
+- **MUSS [MUST]** ein kompromittiertes Identitätsfenster per Policy eindämmen: die betroffenen Digests am Admission-Punkt sperren, die akzeptierte Identität verengen, neu bauen und neu releasen sowie die beteiligten Credentials rotieren — in dieser Reihenfolge
+- **MUSS [MUST]** die Verifikation während eines Sigstore-Ausfalls funktionsfähig halten: Signatur-Bundles tragen Inclusion Proof und Timestamp, und die Verifier halten einen gepinnten Trusted Root, sodass das Signieren stoppt, die Admission aber weiter verifiziert
+- **MUSS [MUST]** den Sigstore-Trusted-Root als versionierte Konfiguration mit wiederkehrender Update-Prüfung führen; ein veralteter Root lässt die Verifikation nach Upstream-Schlüsselrotationen irgendwann scheitern
+- **KANN [MAY]** einen offline verwahrten, hardware-gestützten Schlüssel als dokumentierten Break-Glass-Signierer für einen längeren Sigstore-Ausfall vorhalten; sein Einsatz erfordert einen Vorfallsnachweis, und er erscheint nie in CI
 
 ## Akzeptanzkriterien
 

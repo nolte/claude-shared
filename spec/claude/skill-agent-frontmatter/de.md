@@ -30,41 +30,41 @@ Leser: Skill- und Agent-Autoren und Reviewer, die die vollständige Feld-Landkar
 
 ### Normatives Modell — beschreibend und aggregierend
 
-- **MUSS** als **beschreibende, aggregierende Referenz** verfasst sein: Für jedes Feld hält sie die Attribute des Feldes fest und verweist zurück auf die Spec, die die normativen Regeln des Feldes besitzt. Sie **DARF NICHT** als das autoritative Register dargestellt werden, auf das sich die Owner-Specs beziehen.
-- **MUSS** für jedes dokumentierte Feld einen Rückverweis auf den **normativen Owner**-Abschnitt tragen (`skill-management`, `agent-management` oder `skill-agent-catalog`); die hier gezeigten Limits und erlaubten Werte sind ein **Bequemlichkeits-Digest** dieses Owners, niemals eine konkurrierende Definition.
-- **MUSS** jede Abweichung zwischen dieser Referenz und einer Owner-Spec zugunsten des **Owners** auflösen; eine Divergenz ist ein Wartungsdefekt in diesem Dokument (§Wartung), keine neue Regel.
-- **DARF NICHT** eine Feldregel, ein Limit oder einen erlaubten Wert einführen, den keine Owner-Spec (oder die Upstream-Quelle Claude Code / Agent Skills) bereits definiert; ein Feld, das diese Referenz neu einschränken würde, gehört zuerst in seine Owner-Spec.
+- **MUSS [MUST]** als **beschreibende, aggregierende Referenz** verfasst sein: Für jedes Feld hält sie die Attribute des Feldes fest und verweist zurück auf die Spec, die die normativen Regeln des Feldes besitzt. Sie **DARF NICHT [MUST NOT]** als das autoritative Register dargestellt werden, auf das sich die Owner-Specs beziehen.
+- **MUSS [MUST]** für jedes dokumentierte Feld einen Rückverweis auf den **normativen Owner**-Abschnitt tragen (`skill-management`, `agent-management` oder `skill-agent-catalog`); die hier gezeigten Limits und erlaubten Werte sind ein **Bequemlichkeits-Digest** dieses Owners, niemals eine konkurrierende Definition.
+- **MUSS [MUST]** jede Abweichung zwischen dieser Referenz und einer Owner-Spec zugunsten des **Owners** auflösen; eine Divergenz ist ein Wartungsdefekt in diesem Dokument (§Wartung), keine neue Regel.
+- **DARF NICHT [MUST NOT]** eine Feldregel, ein Limit oder einen erlaubten Wert einführen, den keine Owner-Spec (oder die Upstream-Quelle Claude Code / Agent Skills) bereits definiert; ein Feld, das diese Referenz neu einschränken würde, gehört zuerst in seine Owner-Spec.
 
 ### Feldreferenz-Vertrag
 
-- **MUSS** für **jedes** Feld in §Feldreferenz alle sieben Attribute dokumentieren: **Feldname**, **gilt-für** (`skill` / `agent` / `both`), **Typ**, **Limits oder erlaubte Werte**, **Pflicht-/optional-Status**, **Provenienz-Marker** und **normativer Owner**.
-- **MUSS** in diesem einen Dokument **sowohl** Skills als auch Agents abdecken, unter Nutzung der geteilten `gilt-für`-Achse, sodass ein Feld, das beiden gemeinsam ist (zum Beispiel `name`, `description`, `model` und die Katalog-Felder), einmal statt zweimal beschrieben wird.
-- **MUSS** ein Feld nur dort als **Pflicht** markieren, wo seine Owner-Spec es zu einem `MUSS` macht: `name` und `description` für beide Objekte, `phase` für beide Objekte und `distribution` für Agents. Jedes andere Feld ist **optional** (manche tragen ein bedingtes `MUSS`, zum Beispiel `resumable`, wenn ein Skill oder Agent mehr als ein Freigabe-Gate umspannt — in der Zeile des Feldes vermerkt und dem Owner überlassen).
-- **MUSS** den Feldnamen und jeden technischen Wert in der Referenz verbatim aus der Quelle übernehmen; Feldnamen sind Identifier und werden zwischen der kanonischen und der übersetzten Datei nicht übersetzt.
+- **MUSS [MUST]** für **jedes** Feld in §Feldreferenz alle sieben Attribute dokumentieren: **Feldname**, **gilt-für** (`skill` / `agent` / `both`), **Typ**, **Limits oder erlaubte Werte**, **Pflicht-/optional-Status**, **Provenienz-Marker** und **normativer Owner**.
+- **MUSS [MUST]** in diesem einen Dokument **sowohl** Skills als auch Agents abdecken, unter Nutzung der geteilten `gilt-für`-Achse, sodass ein Feld, das beiden gemeinsam ist (zum Beispiel `name`, `description`, `model` und die Katalog-Felder), einmal statt zweimal beschrieben wird.
+- **MUSS [MUST]** ein Feld nur dort als **Pflicht** markieren, wo seine Owner-Spec es zu einem `MUSS` macht: `name` und `description` für beide Objekte, `phase` für beide Objekte und `distribution` für Agents. Jedes andere Feld ist **optional** (manche tragen ein bedingtes `MUSS`, zum Beispiel `resumable`, wenn ein Skill oder Agent mehr als ein Freigabe-Gate umspannt — in der Zeile des Feldes vermerkt und dem Owner überlassen).
+- **MUSS [MUST]** den Feldnamen und jeden technischen Wert in der Referenz verbatim aus der Quelle übernehmen; Feldnamen sind Identifier und werden zwischen der kanonischen und der übersetzten Datei nicht übersetzt.
 
 ### Provenienz-Taxonomie
 
-- **MUSS** jedes Feld mit genau einem **Provenienz-Marker** klassifizieren:
+- **MUSS [MUST]** jedes Feld mit genau einem **Provenienz-Marker** klassifizieren:
   - **Standard**: ein Feld, das durch die formale Agent-Skills-Spezifikation ([R1](#referenzen)), den Anthropic-Plattform-Validator ([R2](#referenzen)) oder das dokumentierte Claude-Code-Frontmatter ([R3](#referenzen) für Skills, [R7](#referenzen) für Agents) definiert ist. Standardfelder sind portabel zur Claude-Code-Laufzeit; die Agent-Skills-Spec-Teilmenge (`name`, `description`) ist portabel zu jeder konformen Agent-Skills-Laufzeit.
   - **nolte**: ein Feld, das dieses Repository für Katalog-Rendering, Routing oder Hauskonvention erfunden hat. Ein nolte-Feld ist **nicht portabel**: Eine Nicht-nolte-Laufzeit ignoriert es, und der Anthropic-Plattform-Validator behandelt unbekannte Felder nach seinen eigenen Regeln.
-- **MUSS** für jedes **Standard**-Feld die Upstream-Quelle zitieren ([R1](#referenzen), [R2](#referenzen), [R3](#referenzen), [R7](#referenzen)), sodass die Portabilitäts-Aussage prüfbar ist.
-- **MUSS** jedes derzeit von diesem Repository erfundene Feld als **nolte** erfassen: `distribution`, `tags`, `phase`, `summary`, `summary_<lang>`, `use_when`, `dont_use_when`, `see_also`, `examples` und `resumable`.
-- **MUSS** die zwei querschnittlichen Reservierungen bewahren, die die Owner bereits deklarieren: Die reservierten Tokens `anthropic` und `claude` sind in `name` verboten (nicht in anderen Feldern), und das Unterstrich-Präfix (zum Beispiel `_translation-pending`) ist für Katalog-Generator-Auto-Tags reserviert und **DARF NICHT** in autor-deklarierten `tags` erscheinen.
+- **MUSS [MUST]** für jedes **Standard**-Feld die Upstream-Quelle zitieren ([R1](#referenzen), [R2](#referenzen), [R3](#referenzen), [R7](#referenzen)), sodass die Portabilitäts-Aussage prüfbar ist.
+- **MUSS [MUST]** jedes derzeit von diesem Repository erfundene Feld als **nolte** erfassen: `distribution`, `tags`, `phase`, `summary`, `summary_<lang>`, `use_when`, `dont_use_when`, `see_also`, `examples` und `resumable`.
+- **MUSS [MUST]** die zwei querschnittlichen Reservierungen bewahren, die die Owner bereits deklarieren: Die reservierten Tokens `anthropic` und `claude` sind in `name` verboten (nicht in anderen Feldern), und das Unterstrich-Präfix (zum Beispiel `_translation-pending`) ist für Katalog-Generator-Auto-Tags reserviert und **DARF NICHT [MUST NOT]** in autor-deklarierten `tags` erscheinen.
 
 ### Maschinenlesbare Begleitdatei
 
-- **MUSS** eine JSON-Schema-Begleitdatei unter `schemas/skill-agent-frontmatter-v1.0.schema.yaml` ausliefern (JSON-Schema draft 2020-12), im Hausstil von `schemas/spec-config-v1.0.schema.yaml` und `portfolio/schemas/tech-stack-v1.0.schema.yaml`.
-- **MUSS** das Schema auf die **Parse-Fehler-Klasse** beschränken — Feld-Präsenz, Typ, primitive Limits (String-Länge, Listen-Länge, Enum-Zugehörigkeit, Pattern) — und **DARF NICHT** Semantik kodieren, die eine Owner-Regel forken würde (zum Beispiel die repoübergreifende Auflösbarkeit von `dont_use_when[].alternative`, die eine Audit-Zeit-Prüfung in `skill-agent-catalog` bleibt).
-- **MUSS** das Schema konsistent mit §Feldreferenz halten: Jedes hier als Pflicht markierte Feld ist dort `required`, jedes Enum hier ist dort ein `enum`/`pattern`, und jeder Provenienz-Marker bildet auf eine Schema-Beschreibungsnotiz ab.
-- **KANN** in einer späteren Änderung von `scripts/validate_skills.py` konsumiert werden; das Schema ist eine Begleitdatei, die der Validator übernehmen kann, und diese Spec verlangt diese Verdrahtung nicht.
+- **MUSS [MUST]** eine JSON-Schema-Begleitdatei unter `schemas/skill-agent-frontmatter-v1.0.schema.yaml` ausliefern (JSON-Schema draft 2020-12), im Hausstil von `schemas/spec-config-v1.0.schema.yaml` und `portfolio/schemas/tech-stack-v1.0.schema.yaml`.
+- **MUSS [MUST]** das Schema auf die **Parse-Fehler-Klasse** beschränken — Feld-Präsenz, Typ, primitive Limits (String-Länge, Listen-Länge, Enum-Zugehörigkeit, Pattern) — und **DARF NICHT [MUST NOT]** Semantik kodieren, die eine Owner-Regel forken würde (zum Beispiel die repoübergreifende Auflösbarkeit von `dont_use_when[].alternative`, die eine Audit-Zeit-Prüfung in `skill-agent-catalog` bleibt).
+- **MUSS [MUST]** das Schema konsistent mit §Feldreferenz halten: Jedes hier als Pflicht markierte Feld ist dort `required`, jedes Enum hier ist dort ein `enum`/`pattern`, und jeder Provenienz-Marker bildet auf eine Schema-Beschreibungsnotiz ab.
+- **KANN [MAY]** in einer späteren Änderung von `scripts/validate_skills.py` konsumiert werden; das Schema ist eine Begleitdatei, die der Validator übernehmen kann, und diese Spec verlangt diese Verdrahtung nicht.
 
 ### Wartung
 
-- **MUSS** einen `## Wartung`-Abschnitt tragen, der regelt, wie ein Feld in dieser Referenz **hinzugefügt, geändert oder entfernt** wird.
-- **MUSS** für jedes neue oder geänderte Feld eine **Provenienz-Prüfung** verlangen: Der Autor klassifiziert das Feld als **Standard** (und verlinkt die Upstream-Quelle, die es einführte) oder als **nolte** (und nennt die Owner-Spec und den Routing-/Katalog-Grund) und hält das Ergebnis in der Zeile des Feldes fest.
-- **MUSS** bei jeder Feldänderung ein **Sync-Gate** verlangen: Die Referenz-Zeile, die JSON-Schema-Begleitdatei, die normative Owner-Spec und (wo das Feld validator-durchgesetzt ist) `scripts/validate_skills.py` werden in **derselben Änderung** aktualisiert, oder die Divergenz wird explizit benannt; ein Feld, das in einer Fläche erscheint, aber nicht in den anderen, ist ein Defekt.
-- **MUSS** das Sync-Gate an einen **PR-Checklisten-Punkt** binden, sodass ein Reviewer bestätigt, dass die vier Flächen vor dem Merge übereinstimmen.
-- **SOLLTE** die Provenienz-Prüfung erneut ausführen, wenn Claude Code oder die Agent-Skills-Spec ein neues Frontmatter-Feld ausliefert, sodass ein Feld, das upstream zum Standard wird, von **nolte** (oder abwesend) zu **Standard** neu markiert wird, statt still falsch etikettiert zu bleiben.
+- **MUSS [MUST]** einen `## Wartung`-Abschnitt tragen, der regelt, wie ein Feld in dieser Referenz **hinzugefügt, geändert oder entfernt** wird.
+- **MUSS [MUST]** für jedes neue oder geänderte Feld eine **Provenienz-Prüfung** verlangen: Der Autor klassifiziert das Feld als **Standard** (und verlinkt die Upstream-Quelle, die es einführte) oder als **nolte** (und nennt die Owner-Spec und den Routing-/Katalog-Grund) und hält das Ergebnis in der Zeile des Feldes fest.
+- **MUSS [MUST]** bei jeder Feldänderung ein **Sync-Gate** verlangen: Die Referenz-Zeile, die JSON-Schema-Begleitdatei, die normative Owner-Spec und (wo das Feld validator-durchgesetzt ist) `scripts/validate_skills.py` werden in **derselben Änderung** aktualisiert, oder die Divergenz wird explizit benannt; ein Feld, das in einer Fläche erscheint, aber nicht in den anderen, ist ein Defekt.
+- **MUSS [MUST]** das Sync-Gate an einen **PR-Checklisten-Punkt** binden, sodass ein Reviewer bestätigt, dass die vier Flächen vor dem Merge übereinstimmen.
+- **SOLLTE [SHOULD]** die Provenienz-Prüfung erneut ausführen, wenn Claude Code oder die Agent-Skills-Spec ein neues Frontmatter-Feld ausliefert, sodass ein Feld, das upstream zum Standard wird, von **nolte** (oder abwesend) zu **Standard** neu markiert wird, statt still falsch etikettiert zu bleiben.
 
 ## Feldreferenz
 
@@ -135,8 +135,8 @@ Provenienz-Marker: **Standard·AgentSkills** (Agent-Skills-Spec [R1], portabel z
 
 ### Querschnittliche Reservierungen
 
-- **Reservierte Tokens.** `anthropic` und `claude` **DÜRFEN NICHT** irgendwo in `name` erscheinen; andere Felder (`description`, `tags`, `summary`, …) KÖNNEN sie erwähnen. Eine enge geschlossene Ausnahme existiert für Artefakte, die eine Claude-Code-/Anthropic-Fläche autoren, gated durch einen `## Reserved-token rationale`-Body-Abschnitt — siehe `skill-management` §Frontmatter-Validierung und `agent-management` §Struktur.
-- **Reserviertes Tag-Präfix.** Ein führender Unterstrich (`_translation-pending`) markiert ein generator-emittiertes Auto-Tag; autor-deklarierte `tags` **DÜRFEN** es **NICHT** nutzen — siehe `skill-agent-catalog` §Per-Sprache-Kurzbeschreibung.
+- **Reservierte Tokens.** `anthropic` und `claude` **DÜRFEN NICHT [MUST NOT]** irgendwo in `name` erscheinen; andere Felder (`description`, `tags`, `summary`, …) KÖNNEN sie erwähnen. Eine enge geschlossene Ausnahme existiert für Artefakte, die eine Claude-Code-/Anthropic-Fläche autoren, gated durch einen `## Reserved-token rationale`-Body-Abschnitt — siehe `skill-management` §Frontmatter-Validierung und `agent-management` §Struktur.
+- **Reserviertes Tag-Präfix.** Ein führender Unterstrich (`_translation-pending`) markiert ein generator-emittiertes Auto-Tag; autor-deklarierte `tags` **DÜRFEN NICHT [MUST NOT]** es nutzen — siehe `skill-agent-catalog` §Per-Sprache-Kurzbeschreibung.
 - **Kein Per-Artefakt-Versionsfeld.** Weder Skills noch Agents tragen ein `version`- oder Kompatibilitätsfeld; Versionierung ist plugin-scoped und Per-Artefakt-Historie ist git — siehe `skill-management` §Verteilung und `agent-management` §Distribution.
 
 ## Wartung

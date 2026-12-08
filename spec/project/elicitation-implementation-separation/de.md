@@ -32,7 +32,7 @@ zu „wer es baut" bleibt informell.
 Diese Spec benennt diese Trennung und schreibt ihren Ablauf vor. Sie macht die Trennung
 **nicht** verpflichtend: Wer Anforderungen und Umsetzung zusammen bearbeiten will, bleibt
 auf dem integrierten `issue-orchestration`-Pfad. Der Modus ist ein Werkzeug, zu dem eine
-mitwirkende Person greifen **MAY [KANN]**, wenn sie will, dass die Anforderungen ein
+mitwirkende Person greifen **KANN [MAY]**, wenn sie will, dass die Anforderungen ein
 gemergtes Artefakt sind, bevor die Umsetzung beginnt.
 
 ## Goals
@@ -49,7 +49,7 @@ gemergtes Artefakt sind, bevor die Umsetzung beginnt.
   Modus jemandem aufzuzwingen
 - Den Modus **komplementär zu `issue-orchestration`** halten, nicht konkurrierend: dieselbe
   Disziplin „Erfassung vor Umsetzung", gehoben zu einem Cross-Working-Copy-/Cross-Pull-Request-
-  Workflow, auf dem Orchestration aufbauen MAY [KANN]
+  Workflow, auf dem Orchestration aufbauen KANN [MAY]
 - Betroffene Dokumentation aktuell halten: Wenn Spezialisten umsetzen, wird jedes betroffene
   Doc/Spec im selben Pull-Request aktualisiert, reviewer-verifiziert
 
@@ -79,48 +79,48 @@ gemergtes Artefakt sind, bevor die Umsetzung beginnt.
 
 ### Der Arbeitsmodus und sein Ablauf
 
-- **MUST [MUSS]** „Trennung von Anforderungserfassung und Umsetzung" als **optionalen,
+- **MUSS [MUST]** „Trennung von Anforderungserfassung und Umsetzung" als **optionalen,
   benannten Arbeitsmodus** behandeln, nicht als verpflichtendes Gate: Eine mitwirkende Person
-  **MAY [KANN]** ihn wählen, wenn sie die Anforderungserfassung (*Bearbeitung*) von der
-  Umsetzung (*Implementation*) trennen will; das Portfolio **MUST NOT [DARF NICHT]** ihn
+  **KANN [MAY]** ihn wählen, wenn sie die Anforderungserfassung (*Bearbeitung*) von der
+  Umsetzung (*Implementation*) trennen will; das Portfolio **DARF NICHT [MUST NOT]** ihn
   verlangen, damit eine Änderung gültig ist
-- **MUST [MUSS]**, wenn der Modus gewählt wird, einem **4-Schritt-Ablauf** als verbindlicher
+- **MUSS [MUST]**, wenn der Modus gewählt wird, einem **4-Schritt-Ablauf** als verbindlicher
   Sequenz *innerhalb des Modus* folgen: (1) Anforderungserfassung in einem dedizierten
   Working-Copy; (2) ein Pull-Request, der **nur** das Anforderungsdokument in den Default-Branch
   landet; (3) ein Tracking-Issue, das das gemergte Dokument referenziert, erstellt im
-  umsetzungs-ownenden Repo; (4) Umsetzung durch Spezialisten. Die Schritte **MUST [MÜSSEN]** in
+  umsetzungs-ownenden Repo; (4) Umsetzung durch Spezialisten. Die Schritte **MÜSSEN [MUST]** in
   dieser Reihenfolge laufen — das gemergte Anforderungsdokument ist Vorbedingung für das
   Tracking-Issue, das Vorbedingung für die Umsetzung ist
-- **MUST [MUSS]** **portfolio-weit** autoriert sein: eine Spec unter `spec/project/`, von
+- **MUSS [MUST]** **portfolio-weit** autoriert sein: eine Spec unter `spec/project/`, von
   adoptierenden Repos geerbt gemäß `spec/project/portfolio-inherited-spec-layer/`, die den Modus
   als portfolio-weite Arbeitsweise beschreibt, nicht als repository-lokale Konvention
 
 ### Schritt 1 — Erfassung in einem dedizierten Working-Copy
 
-- **MUST [MUSS]**, wenn der Modus gewählt wird, die Anforderungserfassung in ihrem **eigenen
+- **MUSS [MUST]**, wenn der Modus gewählt wird, die Anforderungserfassung in ihrem **eigenen
   dedizierten Working-Copy** (einem Worktree gemäß `spec/project/parallel-working-copies/`)
   durchführen, dessen **einziges Deliverable** das Anforderungsdokument
   (`project/requirements/<slug>.md`) ist; in diesem Working-Copy findet keine Umsetzung statt
-- **SHOULD [SOLLTE]** dieses Dokument über `spec/project/requirements-elicitation/` (die
+- **SOLLTE [SHOULD]** dieses Dokument über `spec/project/requirements-elicitation/` (die
   `requirements-elicit`-Methodik) erzeugen, sodass das gemergte Artefakt ein bestätigtes
   Verständnis (seinen `U_gate`-/Confidence-Record) trägt statt unvalidierter Prosa
 
 ### Schritt 2 — Pull-Request des Anforderungsdokuments
 
-- **MUST [MUSS]** in Schritt 2 einen Pull-Request öffnen, der **nur das Anforderungsdokument**
+- **MUSS [MUST]** in Schritt 2 einen Pull-Request öffnen, der **nur das Anforderungsdokument**
   in den Default-Branch (`develop`) landet, **bevor irgendeine Umsetzung beginnt**; das gemergte,
   permalink-fähige Dokument ist das Übergabe-Artefakt. Der Pull-Request durchläuft
   `spec/project/pull-request-workflow/` unverändert
-- **MUST NOT [DARF NICHT]** Umsetzungsänderungen (Code, Specs über das Anforderungsdokument
+- **DARF NICHT [MUST NOT]** Umsetzungsänderungen (Code, Specs über das Anforderungsdokument
   hinaus, Konfiguration) in den Schritt-2-Pull-Request aufnehmen; sie zu vermischen unterläuft
   die Trennung, für die der Modus existiert
 
 ### Schritt 3 — Tracking-Issue mit stabiler Referenz
 
-- **MUST [MUSS]** das Tracking-Issue in **dem Repo erstellen, das das umzusetzende Artefakt
+- **MUSS [MUST]** das Tracking-Issue in **dem Repo erstellen, das das umzusetzende Artefakt
   ownt** — verallgemeinert als „das Repo, das das umzusetzende Artefakt ownt"; es ist nicht
   zwingend das Repo, in dem die Erfassung stattfand
-- **MUST [MUSS]** das Tracking-Issue mindestens tragen lassen: (a) einen **commit-stabilen
+- **MUSS [MUST]** das Tracking-Issue mindestens tragen lassen: (a) einen **commit-stabilen
   Permalink zum gemergten Anforderungsdokument** (die load-bearing Referenz — ein auf den
   Merge-Commit gepinnter Permalink, kein branch-relativer Link); (b) einen kurzen **Titel /
   eine Beschreibung** der umzusetzenden Änderung; (c) einen Pointer auf den/die **verantwortlichen
@@ -129,33 +129,33 @@ gemergtes Artefakt sind, bevor die Umsetzung beginnt.
 
 ### Schritt 4 — Umsetzung durch Spezialisten
 
-- **MUST [MUSS]** die Umsetzung durch **Spezialisten** (nicht den Elicitor) durchführen lassen,
+- **MUSS [MUST]** die Umsetzung durch **Spezialisten** (nicht den Elicitor) durchführen lassen,
   die die nötigen Änderungen aus dem gemergten Anforderungsdokument einschätzen und ausführen
-- **MUST [MUSS]**, wenn Spezialisten umsetzen, **jedes betroffene Doc/Spec im selben Pull-Request
-  wie die Umsetzung** aktualisieren, und der Pull-Request-Reviewer **MUST [MUSS]** dies als Teil
+- **MUSS [MUST]**, wenn Spezialisten umsetzen, **jedes betroffene Doc/Spec im selben Pull-Request
+  wie die Umsetzung** aktualisieren, und der Pull-Request-Reviewer **MUSS [MUST]** dies als Teil
   der Freigabe verifizieren; Dokumentations-Drift ist nicht zugelassen. Das ist die konkrete,
   acceptance-testbare Bedeutung von „die Docs aktuell halten"
 
 ### Beziehung zu `issue-orchestration` (komplementär, nicht konkurrierend)
 
-- **MUST [MUSS]** diesen Modus als **komplementär zu** `spec/project/issue-orchestration/`
+- **MUSS [MUST]** diesen Modus als **komplementär zu** `spec/project/issue-orchestration/`
   positionieren, das Analyse/Erfassung von Umsetzung bereits *innerhalb eines einzelnen
   orchestrierten Laufs* trennt: Dieser Modus hebt dieselbe Trennung zu einem **eigenständigen,
   opt-in Cross-Working-Copy-/Cross-Pull-Request-Workflow** — Erfassung als separates, gemergtes
-  Artefakt vor jeder Umsetzung —, auf dem Orchestration aufbauen **MAY [KANN]**. Er **MUST NOT
-  [DARF NICHT]** als konkurrierende Regel geframt werden; eine mitwirkende Person wählt je
+  Artefakt vor jeder Umsetzung —, auf dem Orchestration aufbauen **KANN [MAY]**. Er **DARF NICHT [MUST NOT]**
+  als konkurrierende Regel geframt werden; eine mitwirkende Person wählt je
   Änderung den integrierten oder den getrennten Pfad, und beide bleiben gültig
 
 ### Umfang der Modus-Wahl und aufgeschobene Mechanik
 
-- **MAY [KANN]** nach Ermessen der mitwirkenden Person gewählt werden: Weil der Modus opt-in ist,
+- **KANN [MAY]** nach Ermessen der mitwirkenden Person gewählt werden: Weil der Modus opt-in ist,
   gibt es **keine Trivial-Ausnahme zu definieren** — die Schwelle dafür, was „substantiell genug"
   ist, um die Phasen zu trennen, bleibt dem Urteil der mitwirkenden Person überlassen, nicht von
   dieser Spec fixiert
-- **MAY [KANN]** den Fallback für „kein passender Spezialist existiert" für Schritt 4 — ob der
+- **KANN [MAY]** den Fallback für „kein passender Spezialist existiert" für Schritt 4 — ob der
   Elicitor selbst umsetzt oder die Arbeit zurückgeroutet wird — dem Umsetzungsschritt überlassen;
   diese Spec fixiert diesen Fallback nicht
-- **MAY [KANN]** die exakte Tracking-Issue-Mechanik (ein festes Issue-Template, ein Label-Set) dem
+- **KANN [MAY]** die exakte Tracking-Issue-Mechanik (ein festes Issue-Template, ein Label-Set) dem
   adoptierenden Repo überlassen; nur das Minimal-Feldset aus Schritt 3 ist verbindlich
 
 ### Platzierung dieser Spec (entschieden)

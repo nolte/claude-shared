@@ -52,7 +52,7 @@ Wo diese Spec auf „die EN-Datei", „die DE-Datei", „den sprachübergreifend
 
 ### Briefing-Inputs
 
-Ein Post-Draft startet mit einem **Briefing**. Die unten aufgeführten Pflichtfelder sind der geschlossene Mindestsatz; fehlt eines, **DARF NICHT [MUST NOT]** der Draft starten, bevor die Lücke entweder gefüllt oder als dokumentierte offene Frage im Briefing festgehalten ist (siehe die „Briefing-Lücken"-Unterregel am Ende dieses Abschnitts). Die optionalen Felder erweitern den Draft; ihre Abwesenheit blockiert ihn nicht.
+Ein Post-Draft startet mit einem **Briefing**. Die unten aufgeführten Pflichtfelder sind der geschlossene Mindestsatz; fehlt eines, gilt: Der Draft **DARF NICHT [MUST NOT]** starten, bevor die Lücke entweder gefüllt oder als dokumentierte offene Frage im Briefing festgehalten ist (siehe die „Briefing-Lücken"-Unterregel am Ende dieses Abschnitts). Die optionalen Felder erweitern den Draft; ihre Abwesenheit blockiert ihn nicht.
 
 #### Pflichtfelder
 

@@ -38,24 +38,24 @@ Leser: Autoren des Frontend-Reviewer-Agents und des dispatchenden Skills; Review
 
 ### Verhältnis zum Kern-Review
 
-- **MUSS** ausschließlich zusammen mit `spec/project/source-code-review/` angewandt werden: Ein Frontend-Review ist das Kern-Review **plus** dieses Overlay, nie ein zweites, konkurrierendes Review, das Kern-Regeln in Frontend-Worten wiederholt
-- **DARF KEINE** Kern-Regel duplizieren; wo eine Frontend-Regel eine Kern-Dimension schärft, benennt sie die erweiterte Kern-Dimension (F4 erweitert D4, F6 erweitert D7, F11 erweitert D6, F9 erweitert D10)
-- **MUSS** jedes Finding mit genau **einer** Dimensions-ID taggen, entweder einer Kern-`D`-ID oder einer Frontend-`F`-ID; passen beide, gewinnt die **F**-ID als die spezifischere, und das Finding benennt die erweiterte Kern-Dimension
-- **MUSS** den Kern-§Report-Vertrag unverändert übernehmen: das Severity-Vokabular aus `spec/claude/review-plan/` §Schweregrad-Skala (Critical / Warning / Suggestion / Info, wortgleich in Title Case), je Finding `file:line`, den `production`- oder `test`-Marker, das Confirmed-oder-Suspected-Flag und den §Work-Packages-Abschnitt mit disjunkten Dateimengen und Routing-Zielen
-- **MUSS** den Kern-§Reviewer-Vertrag unverändert übernehmen: Der Reviewer ist strikt read-only, wendet keine Fixes an und fügt keine Suppression-Kommentare ein
-- **MUSS** die Tooling-first-Regel des Kerns übernehmen: Ein Finding, das der konfigurierte Linter, Formatter, Style-Linter, Accessibility-Linter oder Type-Checker des Projekts bereits meldet, ist kein Review-Finding, und eine fehlende Baseline ist genau **ein** Einführungs-Finding statt handgemeldeter mechanischer Verstöße
+- **MUSS [MUST]** ausschließlich zusammen mit `spec/project/source-code-review/` angewandt werden: Ein Frontend-Review ist das Kern-Review **plus** dieses Overlay, nie ein zweites, konkurrierendes Review, das Kern-Regeln in Frontend-Worten wiederholt
+- **DARF NICHT [MUST NOT]** eine Kern-Regel duplizieren; wo eine Frontend-Regel eine Kern-Dimension schärft, benennt sie die erweiterte Kern-Dimension (F4 erweitert D4, F6 erweitert D7, F11 erweitert D6, F9 erweitert D10)
+- **MUSS [MUST]** jedes Finding mit genau **einer** Dimensions-ID taggen, entweder einer Kern-`D`-ID oder einer Frontend-`F`-ID; passen beide, gewinnt die **F**-ID als die spezifischere, und das Finding benennt die erweiterte Kern-Dimension
+- **MUSS [MUST]** den Kern-§Report-Vertrag unverändert übernehmen: das Severity-Vokabular aus `spec/claude/review-plan/` §Schweregrad-Skala (Critical / Warning / Suggestion / Info, wortgleich in Title Case), je Finding `file:line`, den `production`- oder `test`-Marker, das Confirmed-oder-Suspected-Flag und den §Work-Packages-Abschnitt mit disjunkten Dateimengen und Routing-Zielen
+- **MUSS [MUST]** den Kern-§Reviewer-Vertrag unverändert übernehmen: Der Reviewer ist strikt read-only, wendet keine Fixes an und fügt keine Suppression-Kommentare ein
+- **MUSS [MUST]** die Tooling-first-Regel des Kerns übernehmen: Ein Finding, das der konfigurierte Linter, Formatter, Style-Linter, Accessibility-Linter oder Type-Checker des Projekts bereits meldet, ist kein Review-Finding, und eine fehlende Baseline ist genau **ein** Einführungs-Finding statt handgemeldeter mechanischer Verstöße
 
 ### Review-Einheit: der Component-Slice
 
-- **MUSS** den **Component-Slice** als Review-Einheit behandeln: die Component-Datei oder -Dateien, die von ihr besessenen Hooks oder Composables, die ko-lokierten Styles, die Tests und Fixtures oder Stories sowie die referenzierten Übersetzungsschlüssel. Ein Component ohne seine Tests zu reviewen ist ein unvollständiges Review, kein teilweises
-- **MUSS** die Frontend-Oberfläche aus dem Repository selbst ermitteln — Package-Manifest, Framework- und Bundler-Konfiguration, Router-Setup, Style-Pipeline, Übersetzungsschicht, Datenzugriffsschicht — statt ein Layout anzunehmen
-- **MUSS** im Report-Header die vier Baselines festhalten, gegen die das Overlay urteilt: das erkannte **Framework-Profil**, die **Design-Token- oder Theme-Quelle**, die **Internationalisierungsschicht** und die **Datenzugriffsschicht**. Ein Finding unter F1, F7 oder F10, das ohne festgehaltene Baseline gefällt wurde, ist nicht reproduzierbar
-- **MUSS** die Gleichrangigkeitsregel des Kerns beibehalten: Testcode trägt den `test`-Marker und dieselbe Sorgfalt wie Produktivcode
-- **SOLLTE** bei engerem Ziel benennen, welche Slices reviewt und welche bewusst ausgelassen wurden
+- **MUSS [MUST]** den **Component-Slice** als Review-Einheit behandeln: die Component-Datei oder -Dateien, die von ihr besessenen Hooks oder Composables, die ko-lokierten Styles, die Tests und Fixtures oder Stories sowie die referenzierten Übersetzungsschlüssel. Ein Component ohne seine Tests zu reviewen ist ein unvollständiges Review, kein teilweises
+- **MUSS [MUST]** die Frontend-Oberfläche aus dem Repository selbst ermitteln — Package-Manifest, Framework- und Bundler-Konfiguration, Router-Setup, Style-Pipeline, Übersetzungsschicht, Datenzugriffsschicht — statt ein Layout anzunehmen
+- **MUSS [MUST]** im Report-Header die vier Baselines festhalten, gegen die das Overlay urteilt: das erkannte **Framework-Profil**, die **Design-Token- oder Theme-Quelle**, die **Internationalisierungsschicht** und die **Datenzugriffsschicht**. Ein Finding unter F1, F7 oder F10, das ohne festgehaltene Baseline gefällt wurde, ist nicht reproduzierbar
+- **MUSS [MUST]** die Gleichrangigkeitsregel des Kerns beibehalten: Testcode trägt den `test`-Marker und dieselbe Sorgfalt wie Produktivcode
+- **SOLLTE [SHOULD]** bei engerem Ziel benennen, welche Slices reviewt und welche bewusst ausgelassen wurden
 
 ### F1 — Schichtung und Geschäftslogik im Client
 
-Die Dimension unterscheidet drei Klassen, und ein Finding **MUSS** benennen, zu welcher es gehört, weil sich die Behebung jeweils unterscheidet.
+Die Dimension unterscheidet drei Klassen, und ein Finding **MUSS [MUST]** benennen, zu welcher es gehört, weil sich die Behebung jeweils unterscheidet.
 
 - **Klasse 1 — falsch platzierte Logik im Component.** Eine Fachregel, Berechnung, Zustandsautomaten-Transition, Zuordnung oder Orchestrierung, die im Render-Rumpf oder im Markup steckt statt in einem Hook, einem Service oder einem framework-freien Fachmodul. Die Behebung ist eine Extraktion, die die Zielschicht benennt.
 - **Klasse 2 — autoritative Regeln clientseitig implementiert.** Eine Entscheidung, die der Server dem Client nicht glauben darf: Preise, Rabatte, Steuern, Berechtigungs- und Rechteprüfungen, Kontingente, Anspruchsvoraussetzungen oder jede Regel, deren Ergebnis das Backend konsumiert. Die Severity hängt an der Durchsetzungsfrage: Setzt der Server dieselbe Regel unabhängig durch, ist die Client-Kopie zugunsten der Reaktionsfähigkeit legitim und das Finding ein **Duplizierungs- und Drift**-Finding unter F4; ist das Client-Ergebnis die einzige Durchsetzung oder übernimmt der Server es ohne Nachrechnen, ist das Finding mindestens **Warning** und bei Bestätigung **Critical** und wird unter F9 an `spec/project/code-security-audit/` geroutet.
@@ -63,39 +63,39 @@ Die Dimension unterscheidet drei Klassen, und ein Finding **MUSS** benennen, zu 
 
 Weitere F1-Regeln:
 
-- **MUSS** direkte Netzwerkaufrufe aus einem Component heraus (oder aus markup-gebundenen Handlern) melden, wenn das Projekt eine Datenzugriffsschicht hat, und diese Schicht als Ziel benennen
-- **MUSS** Transportformate melden, die durch die UI durchschlagen — rohe API-Payloads, die ungemappt in Components gefädelt werden —, wenn das Projekt eine Anti-Corruption- oder Mapping-Schicht deklariert
-- **MUSS** Server-Zustand melden, der in einen Client-State-Store kopiert wird, wenn das Projekt einen Server-State-Cache hat, gemäß der Besitzregel: Daten, die der Server besitzt, gehören in die Query- oder Cache-Schicht, Daten, die der Client besitzt, in den Client-State
-- **DARF** Präsentationslogik **NICHT** als Geschäftslogik klassifizieren: Anzeigeformatierung, bedingtes Rendern, Layout-Verzweigungen und View-Model-Aufbereitung sind Aufgabe des Components
-- **DARF KEINE** bestimmte Architektur einfordern. Die vom Repository deklarierte Schichtung gewinnt; deklariert das Repository keine, benennt der Reviewer die angenommene Schichtung und meldet Schichtungs-Findings als **suspected**
+- **MUSS [MUST]** direkte Netzwerkaufrufe aus einem Component heraus (oder aus markup-gebundenen Handlern) melden, wenn das Projekt eine Datenzugriffsschicht hat, und diese Schicht als Ziel benennen
+- **MUSS [MUST]** Transportformate melden, die durch die UI durchschlagen — rohe API-Payloads, die ungemappt in Components gefädelt werden —, wenn das Projekt eine Anti-Corruption- oder Mapping-Schicht deklariert
+- **MUSS [MUST]** Server-Zustand melden, der in einen Client-State-Store kopiert wird, wenn das Projekt einen Server-State-Cache hat, gemäß der Besitzregel: Daten, die der Server besitzt, gehören in die Query- oder Cache-Schicht, Daten, die der Client besitzt, in den Client-State
+- **DARF NICHT [MUST NOT]** Präsentationslogik als Geschäftslogik klassifizieren: Anzeigeformatierung, bedingtes Rendern, Layout-Verzweigungen und View-Model-Aufbereitung sind Aufgabe des Components
+- **DARF NICHT [MUST NOT]** eine bestimmte Architektur einfordern. Die vom Repository deklarierte Schichtung gewinnt; deklariert das Repository keine, benennt der Reviewer die angenommene Schichtung und meldet Schichtungs-Findings als **suspected**
 
 ### F2 — Fehler- und Async-Zustandsbehandlung
 
 Der Severity-Floor aus Kern-D1 für verschluckte und fehlende Fehlerbehandlung gilt wortgleich: eine bestätigte Instanz ist **Critical**, eine vermutete mindestens **Warning**, und sie landet immer in den Work-Packages. Diese Dimension benennt die Frontend-Ausprägungen dieses Floors.
 
-- **MUSS** einen Request melden, dessen HTTP-Status nie geprüft wird, wo die Client-API bei Fehlerstatus auflöst statt zu rejecten, sodass ein `404` oder `500` still den Erfolgspfad weiterläuft
-- **MUSS** einen Rejection-Handler melden, der weder einen nutzersichtbaren Zustand erzeugt noch propagiert noch an die Fehlersenke des Projekts meldet — die Browser-Ausprägung des No-Gos „verschluckter Fehler" aus dem Kern
-- **MUSS** einen asynchronen oder Event-Handler-Fehlerpfad melden, der sich auf eine Render-Error-Boundary verlässt, die ihn strukturell nicht fangen kann
-- **MUSS** einen Routen- oder Widget-Teilbaum ohne darüberliegende Error-Boundary melden, bei dem ein Render-Fehler die gesamte Anwendung leert, und „eine Boundary an der Anwendungswurzel" als eben dieses Finding werten statt als Abdeckung
-- **MUSS** eine Verletzung des **Drei-Zustands-Vertrags** melden: Jede asynchrone Oberfläche rendert einen Pending-Zustand, einen Fehlerzustand mit Wiederherstellungsangebot und einen Leerzustand, jeweils unterscheidbar vom Erfolg. Ein fehlender Pending- oder Leerzustand allein ist **Warning**; ein fehlender Fehlerpfad ist der Critical-Floor oben
-- **SOLLTE** ein Zustandsmodell empfehlen, das widersprüchliche Kombinationen unrepräsentierbar macht, wenn unabhängige boolesche Flags sie zulassen — gleichzeitig ladend und fehlerhaft, oder abgeschlossen ohne Daten und ohne Fehler
-- **MUSS** einen laufenden Request ohne Veralterungs- oder Abbruchschutz melden, wenn sich die Eingaben ändern oder das Component unmounten kann, sodass eine späte Antwort eine neuere überschreibt
-- **MUSS** Fehlerausgaben melden, die rohen Exception-Text, Stacktraces oder Backend-Interna an den Nutzer durchreichen
-- **MUSS** ein optimistisches Update ohne Rollback im Fehlerfall melden sowie eine Mutation, deren Fehlschlag den gerenderten Zustand inkonsistent zum Server zurücklässt
-- **SOLLTE** unbegrenzte Retries ohne Backoff melden sowie pauschale Retries auf Client-Fehlerantworten, die bei Wiederholung nicht erfolgreich sein können
-- **SOLLTE** eine Anwendung ohne globalen Handler für nicht gefangene Fehler und nicht behandelte Rejections melden; der Zwei-Listener-Boden und seine Senke gehören `spec/project/error-tracking/` §„Integrationsvertrag (Pflicht)" und `spec/project/monitoring-observability/` §„Frontend-Observability (Pflicht-Boden + empfohlene Tiefe)", das Finding benennt also die Lücke und routet weiter, statt ein SDK vorzuschreiben
-- **MUSS** „Fehler erreichen die Observability-Senke nie" als D10-Route-out an `spec/project/error-tracking/` (der Tracker-seitige Vertrag, dessen Regel zur expliziten Erfassung an der Entscheidungsstelle das Laufzeit-Gegenstück zu diesem Floor ist) und `spec/project/monitoring-observability/` weiterreichen, statt es hier zu vertiefen
+- **MUSS [MUST]** einen Request melden, dessen HTTP-Status nie geprüft wird, wo die Client-API bei Fehlerstatus auflöst statt zu rejecten, sodass ein `404` oder `500` still den Erfolgspfad weiterläuft
+- **MUSS [MUST]** einen Rejection-Handler melden, der weder einen nutzersichtbaren Zustand erzeugt noch propagiert noch an die Fehlersenke des Projekts meldet — die Browser-Ausprägung des No-Gos „verschluckter Fehler" aus dem Kern
+- **MUSS [MUST]** einen asynchronen oder Event-Handler-Fehlerpfad melden, der sich auf eine Render-Error-Boundary verlässt, die ihn strukturell nicht fangen kann
+- **MUSS [MUST]** einen Routen- oder Widget-Teilbaum ohne darüberliegende Error-Boundary melden, bei dem ein Render-Fehler die gesamte Anwendung leert, und „eine Boundary an der Anwendungswurzel" als eben dieses Finding werten statt als Abdeckung
+- **MUSS [MUST]** eine Verletzung des **Drei-Zustands-Vertrags** melden: Jede asynchrone Oberfläche rendert einen Pending-Zustand, einen Fehlerzustand mit Wiederherstellungsangebot und einen Leerzustand, jeweils unterscheidbar vom Erfolg. Ein fehlender Pending- oder Leerzustand allein ist **Warning**; ein fehlender Fehlerpfad ist der Critical-Floor oben
+- **SOLLTE [SHOULD]** ein Zustandsmodell empfehlen, das widersprüchliche Kombinationen unrepräsentierbar macht, wenn unabhängige boolesche Flags sie zulassen — gleichzeitig ladend und fehlerhaft, oder abgeschlossen ohne Daten und ohne Fehler
+- **MUSS [MUST]** einen laufenden Request ohne Veralterungs- oder Abbruchschutz melden, wenn sich die Eingaben ändern oder das Component unmounten kann, sodass eine späte Antwort eine neuere überschreibt
+- **MUSS [MUST]** Fehlerausgaben melden, die rohen Exception-Text, Stacktraces oder Backend-Interna an den Nutzer durchreichen
+- **MUSS [MUST]** ein optimistisches Update ohne Rollback im Fehlerfall melden sowie eine Mutation, deren Fehlschlag den gerenderten Zustand inkonsistent zum Server zurücklässt
+- **SOLLTE [SHOULD]** unbegrenzte Retries ohne Backoff melden sowie pauschale Retries auf Client-Fehlerantworten, die bei Wiederholung nicht erfolgreich sein können
+- **SOLLTE [SHOULD]** eine Anwendung ohne globalen Handler für nicht gefangene Fehler und nicht behandelte Rejections melden; der Zwei-Listener-Boden und seine Senke gehören `spec/project/error-tracking/` §„Integrationsvertrag (Pflicht)" und `spec/project/monitoring-observability/` §„Frontend-Observability (Pflicht-Boden + empfohlene Tiefe)", das Finding benennt also die Lücke und routet weiter, statt ein SDK vorzuschreiben
+- **MUSS [MUST]** „Fehler erreichen die Observability-Senke nie" als D10-Route-out an `spec/project/error-tracking/` (der Tracker-seitige Vertrag, dessen Regel zur expliziten Erfassung an der Entscheidungsstelle das Laufzeit-Gegenstück zu diesem Floor ist) und `spec/project/monitoring-observability/` weiterreichen, statt es hier zu vertiefen
 
 ### F3 — Component-Design und öffentliche API
 
-- **MUSS** ein Component melden, das Rendering, Geschäftslogik, Seiteneffekte und sämtliche UI-Zustände zugleich trägt, und die zu extrahierende Verantwortung benennen
-- **DARF** ein Größen-Finding **NICHT** allein auf Zeilenzahl stützen: Ein Größen-Finding benennt die Verantwortung, die das Component verlassen sollte
-- **SOLLTE** konfigurationsgetriebene Components melden, die eine Komposition besser ausdrückt, boolesche Prop-Explosion, wo Varianten oder Children hingehören, sowie Props, die durch mehrere Schichten gefädelt werden, die sie nicht konsumieren
-- **SOLLTE** einen geteilten Zustandsmechanismus melden, wo lokaler Zustand genügt, und lokalen Zustand, wo der geteilte Mechanismus des Projekts der deklarierte Ort ist
-- **MUSS** inkohärentes Controlled-/Uncontrolled-Verhalten auf einer Eingabeoberfläche melden sowie Prop-Namen, die die Implementierung durchscheinen lassen statt den Vertrag zu beschreiben
-- **MUSS** instabile Listen-Identitäten melden — positionsbasierte Keys auf einer Collection, die umsortiert, einfügt oder löscht — sowie identitätsgetriebenes Remounten als Ersatz für Zustandsdesign
-- **SOLLTE** unbekannte Props melden, die auf Host-Elemente gespreadet werden, sowie imperative DOM-Manipulation, wo deklarativer Zustand dasselbe ausdrückt
-- **MUSS** ein neu eingeführtes Component melden, das eines aus der geteilten Component-Schicht des Projekts dupliziert, und beide benennen
+- **MUSS [MUST]** ein Component melden, das Rendering, Geschäftslogik, Seiteneffekte und sämtliche UI-Zustände zugleich trägt, und die zu extrahierende Verantwortung benennen
+- **DARF NICHT [MUST NOT]** ein Größen-Finding allein auf Zeilenzahl stützen: Ein Größen-Finding benennt die Verantwortung, die das Component verlassen sollte
+- **SOLLTE [SHOULD]** konfigurationsgetriebene Components melden, die eine Komposition besser ausdrückt, boolesche Prop-Explosion, wo Varianten oder Children hingehören, sowie Props, die durch mehrere Schichten gefädelt werden, die sie nicht konsumieren
+- **SOLLTE [SHOULD]** einen geteilten Zustandsmechanismus melden, wo lokaler Zustand genügt, und lokalen Zustand, wo der geteilte Mechanismus des Projekts der deklarierte Ort ist
+- **MUSS [MUST]** inkohärentes Controlled-/Uncontrolled-Verhalten auf einer Eingabeoberfläche melden sowie Prop-Namen, die die Implementierung durchscheinen lassen statt den Vertrag zu beschreiben
+- **MUSS [MUST]** instabile Listen-Identitäten melden — positionsbasierte Keys auf einer Collection, die umsortiert, einfügt oder löscht — sowie identitätsgetriebenes Remounten als Ersatz für Zustandsdesign
+- **SOLLTE [SHOULD]** unbekannte Props melden, die auf Host-Elemente gespreadet werden, sowie imperative DOM-Manipulation, wo deklarativer Zustand dasselbe ausdrückt
+- **MUSS [MUST]** ein neu eingeführtes Component melden, das eines aus der geteilten Component-Schicht des Projekts dupliziert, und beide benennen
 
 ### F4 — Frontend-Fachwissens-Duplizierung (erweitert D4)
 
@@ -109,85 +109,85 @@ Die Kern-D4-Regel gilt: Es geht um **semantische** Duplizierung, nicht um textue
 
 ### F5 — Rendering-, Effekt- und Reaktivitäts-Korrektheit
 
-- **MUSS** Zustand melden, der aus vorhandenen Props oder vorhandenem Zustand ableitbar ist und gespeichert statt während des Renderns berechnet wird
-- **MUSS** Effekte melden, die Logik tragen, die in einen Event-Handler gehört, sowie Effektketten, deren einziger Zweck es ist, einander über Zustand auszulösen
-- **MUSS** Zustandsrücksetzung über einen Effekt melden, wo der Identitätsmechanismus des Frameworks sie ausdrückt
-- **MUSS** fehlendes Cleanup melden, das leakt: Event-Listener, Timer, Subscriptions, Observer und erzeugte, nie freigegebene Objekt-URLs
-- **MUSS** Seiteneffekte in der Render-Phase melden — mutierter Modulzustand, geschriebener Storage oder DOM — statt im zuständigen Effekt oder Handler
-- **SOLLTE** unvollständige Dependency-Mengen melden sowie solche, die von bei jedem Render neu erzeugten Identitäten abhängen, sofern der Linter des Projekts das nicht bereits abdeckt
-- **MUSS** Render-Ausgaben melden, die für dieselben Eingaben nicht deterministisch sind, wenn das Projekt serverseitig rendert oder hydriert — einschließlich ungeschützter Zugriffe auf browser-exklusive globale Objekte
-- **SOLLTE** einen Effekt melden, der unter der Doppelausführung im Entwicklungsmodus des Frameworks nicht idempotent ist
+- **MUSS [MUST]** Zustand melden, der aus vorhandenen Props oder vorhandenem Zustand ableitbar ist und gespeichert statt während des Renderns berechnet wird
+- **MUSS [MUST]** Effekte melden, die Logik tragen, die in einen Event-Handler gehört, sowie Effektketten, deren einziger Zweck es ist, einander über Zustand auszulösen
+- **MUSS [MUST]** Zustandsrücksetzung über einen Effekt melden, wo der Identitätsmechanismus des Frameworks sie ausdrückt
+- **MUSS [MUST]** fehlendes Cleanup melden, das leakt: Event-Listener, Timer, Subscriptions, Observer und erzeugte, nie freigegebene Objekt-URLs
+- **MUSS [MUST]** Seiteneffekte in der Render-Phase melden — mutierter Modulzustand, geschriebener Storage oder DOM — statt im zuständigen Effekt oder Handler
+- **SOLLTE [SHOULD]** unvollständige Dependency-Mengen melden sowie solche, die von bei jedem Render neu erzeugten Identitäten abhängen, sofern der Linter des Projekts das nicht bereits abdeckt
+- **MUSS [MUST]** Render-Ausgaben melden, die für dieselben Eingaben nicht deterministisch sind, wenn das Projekt serverseitig rendert oder hydriert — einschließlich ungeschützter Zugriffe auf browser-exklusive globale Objekte
+- **SOLLTE [SHOULD]** einen Effekt melden, der unter der Doppelausführung im Entwicklungsmodus des Frameworks nicht idempotent ist
 
 ### F6 — Frontend-Performance im Quelltext (erweitert D7)
 
 Diese Dimension ist auf das begrenzt, was der Quelltext zeigt. Gemessene Budgets werden an `spec/frontend/webview-ui-optimization/` geroutet.
 
-- **MUSS** Request-Wasserfälle und Request-Fan-out je Eintrag melden, die die Datenschicht bündeln oder der Endpunkt bedienen sollte
-- **MUSS** eine vollständig gerenderte Collection melden, wenn die Datenmenge Virtualisierung oder Pagination zur etablierten Antwort macht
-- **SOLLTE** eine fehlende Route-Level-Aufteilung auf einer großen Route melden, Gesamtbibliotheks- oder Barrel-Importe, die Tree-Shaking aushebeln, sowie eine schwere Abhängigkeit für einen trivialen Zweck (die Abhängigkeitswahl-Seite ist D9)
-- **SOLLTE** teure Ableitungen melden, die bei jeder Interaktion neu berechnet werden, obwohl sich die Eingabe weit seltener ändert
-- **MUSS** das **Memoisierungs-Urteil abhängig von der Build-Konfiguration des reviewten Repositories** fällen:
+- **MUSS [MUST]** Request-Wasserfälle und Request-Fan-out je Eintrag melden, die die Datenschicht bündeln oder der Endpunkt bedienen sollte
+- **MUSS [MUST]** eine vollständig gerenderte Collection melden, wenn die Datenmenge Virtualisierung oder Pagination zur etablierten Antwort macht
+- **SOLLTE [SHOULD]** eine fehlende Route-Level-Aufteilung auf einer großen Route melden, Gesamtbibliotheks- oder Barrel-Importe, die Tree-Shaking aushebeln, sowie eine schwere Abhängigkeit für einen trivialen Zweck (die Abhängigkeitswahl-Seite ist D9)
+- **SOLLTE [SHOULD]** teure Ableitungen melden, die bei jeder Interaktion neu berechnet werden, obwohl sich die Eingabe weit seltener ändert
+- **MUSS [MUST]** das **Memoisierungs-Urteil abhängig von der Build-Konfiguration des reviewten Repositories** fällen:
   - Aktiviert das Projekt compilerbasierte automatische Memoisierung, ist handgeschriebene Memoisierung kein Finding, außer sie ist falsch, verdeckt einen echten Fehler oder hebelt den Compiler aus
   - Aktiviert es sie nicht, ist fehlende Memoisierung nur mit benannten, plausiblen Kosten ein Finding — eine große Collection, eine nachweislich teure Ableitung oder eine Abhängigkeit, die referenziell stabil bleiben muss
-  - **DARF** in keine der beiden Richtungen ein pauschales Memoisierungs-Finding erhoben werden, und hinzugefügte Memoisierung **DARF NICHT** ohne diese benannten Kosten als Verbesserung dargestellt werden
+  - **DARF NICHT [MUST NOT]** in irgendeine der beiden Richtungen ein pauschales Memoisierungs-Finding erhoben werden, und hinzugefügte Memoisierung **DARF NICHT [MUST NOT]** ohne diese benannten Kosten als Verbesserung dargestellt werden
 
 ### F7 — Styling und Design-System-Konformität
 
-- **MUSS** hartkodierte Design-Werte melden, wo das Projekt Tokens oder ein Theme mitliefert: Farben, Abstände, Schriftgrößen und -schnitte, Radien, Schatten, Z-Index-Werte, Breakpoints und Bewegungsdauern
-- **MUSS** Z-Index-Werte außerhalb einer deklarierten Skala melden sowie responsive Regeln gegen ad hoc gewählte Pixelwerte statt gegen die Breakpoint-Skala des Projekts
-- **SOLLTE** Spezifitäts-Eskalation und erzwungene Prioritätsdeklarationen melden, mit denen das System ausgehebelt wird, Style-Regeln, die ihrem Scoping-Mechanismus in den globalen Namensraum entkommen, sowie toten oder ungenutzten Style-Code
-- **SOLLTE** einen duplizierten Style-Block melden, den ein vorhandenes Token, eine Variante oder ein geteiltes Component bereits ausdrückt
-- **DARF NICHT** beurteilen, ob ein gewählter Wert der *richtige* Wert ist: Das ist Design. Diese Dimension besitzt allein die Frage, ob der Code das System umgeht, das das Projekt bereits hat
+- **MUSS [MUST]** hartkodierte Design-Werte melden, wo das Projekt Tokens oder ein Theme mitliefert: Farben, Abstände, Schriftgrößen und -schnitte, Radien, Schatten, Z-Index-Werte, Breakpoints und Bewegungsdauern
+- **MUSS [MUST]** Z-Index-Werte außerhalb einer deklarierten Skala melden sowie responsive Regeln gegen ad hoc gewählte Pixelwerte statt gegen die Breakpoint-Skala des Projekts
+- **SOLLTE [SHOULD]** Spezifitäts-Eskalation und erzwungene Prioritätsdeklarationen melden, mit denen das System ausgehebelt wird, Style-Regeln, die ihrem Scoping-Mechanismus in den globalen Namensraum entkommen, sowie toten oder ungenutzten Style-Code
+- **SOLLTE [SHOULD]** einen duplizierten Style-Block melden, den ein vorhandenes Token, eine Variante oder ein geteiltes Component bereits ausdrückt
+- **DARF NICHT [MUST NOT]** beurteilen, ob ein gewählter Wert der *richtige* Wert ist: Das ist Design. Diese Dimension besitzt allein die Frage, ob der Code das System umgeht, das das Projekt bereits hat
 
 ### F8 — Im Code sichtbare Accessibility-Defekte
 
 Begrenzt auf das, was ein Reviewer aus dem Quelltext entscheidet; die Konformitätsfrage wird weitergeroutet.
 
-- **MUSS** ein nicht-semantisches Element als Bedienelement melden — ein Click-Handler auf einem generischen Element ohne Rolle, ohne Fokussierbarkeit und ohne Tastaturbehandlung —, wo ein natives Element Semantik und Verhalten bereits mitbringt
-- **MUSS** eine Rolle melden, die ohne die versprochene Tastaturinteraktion und Zustandsverwaltung vergeben wurde, sowie Rollen oder Attribute, die der nativen Semantik ihres Elements widersprechen
-- **MUSS** ein Element melden, das vor assistiver Technologie verborgen oder als präsentational markiert ist und dennoch fokussierbar bleibt
-- **MUSS** Formularelemente ohne programmatisches Label melden, Validierungsmeldungen ohne programmatische Zuordnung zu ihrem Element, reine Icon-Bedienelemente ohne zugänglichen Namen sowie Bilder ohne getroffene Alternativtext-Entscheidung
-- **SOLLTE** statisch entscheidbare Fokus-Defekte melden: einen Dialog, der Fokus weder setzt noch zurückgibt, einen Routenwechsel, der den Fokus stranden lässt, einen positiven Tab-Index sowie einen entfernten Fokusindikator ohne Ersatz
-- **SOLLTE** asynchrone Statusänderungen melden, die nur sehenden Nutzern angekündigt werden, ohne Live-Region
-- **MUSS** Kontrastverhältnisse, Konformitätsstufe, Zielgrößen und Erfahrungen mit assistiver Technologie an `spec/frontend/webview-ui-optimization/` §Accessibility routen, statt hier darüber zu urteilen
-- **DARF NICHT** melden, was der Accessibility-Linter des Projekts bereits meldet (Tooling-first)
+- **MUSS [MUST]** ein nicht-semantisches Element als Bedienelement melden — ein Click-Handler auf einem generischen Element ohne Rolle, ohne Fokussierbarkeit und ohne Tastaturbehandlung —, wo ein natives Element Semantik und Verhalten bereits mitbringt
+- **MUSS [MUST]** eine Rolle melden, die ohne die versprochene Tastaturinteraktion und Zustandsverwaltung vergeben wurde, sowie Rollen oder Attribute, die der nativen Semantik ihres Elements widersprechen
+- **MUSS [MUST]** ein Element melden, das vor assistiver Technologie verborgen oder als präsentational markiert ist und dennoch fokussierbar bleibt
+- **MUSS [MUST]** Formularelemente ohne programmatisches Label melden, Validierungsmeldungen ohne programmatische Zuordnung zu ihrem Element, reine Icon-Bedienelemente ohne zugänglichen Namen sowie Bilder ohne getroffene Alternativtext-Entscheidung
+- **SOLLTE [SHOULD]** statisch entscheidbare Fokus-Defekte melden: einen Dialog, der Fokus weder setzt noch zurückgibt, einen Routenwechsel, der den Fokus stranden lässt, einen positiven Tab-Index sowie einen entfernten Fokusindikator ohne Ersatz
+- **SOLLTE [SHOULD]** asynchrone Statusänderungen melden, die nur sehenden Nutzern angekündigt werden, ohne Live-Region
+- **MUSS [MUST]** Kontrastverhältnisse, Konformitätsstufe, Zielgrößen und Erfahrungen mit assistiver Technologie an `spec/frontend/webview-ui-optimization/` §Accessibility routen, statt hier darüber zu urteilen
+- **DARF NICHT [MUST NOT]** melden, was der Accessibility-Linter des Projekts bereits meldet (Tooling-first)
 
 ### F9 — Client-Vertrauensgrenze und Security-Floors (erweitert D10)
 
 Die Kern-D10-Regel gilt: Diese Findings werden **gemeldet und geroutet**, nie hier vertieft, und die Behebungszeile lautet „das zuständige Audit dispatchen". Der Severity-Floor des Kerns gilt weiter, sodass eine aktive Senke mit angreiferkontrollierbarer Eingabe **Critical** ist.
 
-- **MUSS** HTML-Injection-Senken melden: rohe HTML-Zuweisung oder die Escape-Hatch-Property des Frameworks, gespeist mit nicht-konstanter Eingabe und ohne Sanitisierungsschritt
-- **MUSS** nutzerkontrollierte URL-Senken melden — Linkziele und Ressourcenquellen ohne Schema-Allowlist —, die das Framework-Escaping nicht abdeckt
-- **MUSS** Secrets, Schlüssel und Zugangsdaten melden, die im Client-Code liegen oder vom Build in das Bundle eingebettet werden
-- **MUSS** langlebige Zugangsdaten im Web-Storage melden sowie clientseitige Zugriffskontrolle, die als Durchsetzung behandelt wird (die Security-Seite von F1-Klasse 2: einmal melden, unter F9, mit Querverweis auf die F1-Klasse)
-- **SOLLTE** dokumentübergreifende Gefahren melden, die in Markup und Message-Handling sichtbar sind: ein extern geöffnetes Ziel ohne Opener-Beschränkung und ein Message-Empfänger, der den Absender-Origin nicht prüft
-- **SOLLTE** unsanitisierte Nutzerinhalte melden, die in einen Rich-Text-, Markdown- oder Chart-Renderer geleitet werden, sowie explizit deaktiviertes Framework-Escaping
-- **DARF** hier **KEINE** Content Security Policy, keine HTTP-Security-Header und kein Authentifizierungsdesign auditieren: Das wird an `spec/frontend/webview-ui-optimization/` §„Security und Sandboxing" und `spec/project/code-security-audit/` geroutet
+- **MUSS [MUST]** HTML-Injection-Senken melden: rohe HTML-Zuweisung oder die Escape-Hatch-Property des Frameworks, gespeist mit nicht-konstanter Eingabe und ohne Sanitisierungsschritt
+- **MUSS [MUST]** nutzerkontrollierte URL-Senken melden — Linkziele und Ressourcenquellen ohne Schema-Allowlist —, die das Framework-Escaping nicht abdeckt
+- **MUSS [MUST]** Secrets, Schlüssel und Zugangsdaten melden, die im Client-Code liegen oder vom Build in das Bundle eingebettet werden
+- **MUSS [MUST]** langlebige Zugangsdaten im Web-Storage melden sowie clientseitige Zugriffskontrolle, die als Durchsetzung behandelt wird (die Security-Seite von F1-Klasse 2: einmal melden, unter F9, mit Querverweis auf die F1-Klasse)
+- **SOLLTE [SHOULD]** dokumentübergreifende Gefahren melden, die in Markup und Message-Handling sichtbar sind: ein extern geöffnetes Ziel ohne Opener-Beschränkung und ein Message-Empfänger, der den Absender-Origin nicht prüft
+- **SOLLTE [SHOULD]** unsanitisierte Nutzerinhalte melden, die in einen Rich-Text-, Markdown- oder Chart-Renderer geleitet werden, sowie explizit deaktiviertes Framework-Escaping
+- **DARF NICHT [MUST NOT]** hier eine Content Security Policy, HTTP-Security-Header oder ein Authentifizierungsdesign auditieren: Das wird an `spec/frontend/webview-ui-optimization/` §„Security und Sandboxing" und `spec/project/code-security-audit/` geroutet
 
 ### F10 — Nutzersichtbarer Text und Locale-Behandlung im Code
 
-- **MUSS** nutzersichtbare Zeichenketten melden, die in Components hartkodiert sind, wenn das Projekt eine Internationalisierungsschicht mitliefert — einschließlich der Oberflächen, die ein naiver Scan verfehlt: zugängliche Namen, Alternativtexte, Tooltips und Dokumenttitel
-- **MUSS** Sätze melden, die aus konkatenierten oder interpolierten Fragmenten zusammengesetzt sind und von einer Übersetzerin weder umgestellt noch flektiert werden können, sowie mengenabhängigen Text ohne Pluralbehandlung
-- **MUSS** manuelle Formatierung von Datum, Uhrzeit, Zahlen, Währungen und Aufzählungen melden, wo eine locale-fähige Plattform-API existiert, sowie locale-unsicheres Sortieren, Groß-/Kleinschreiben oder Vergleichen
-- **SOLLTE** Übersetzungsschlüssel melden, die an der Aufrufstelle dynamisch zusammengebaut werden und statische Abdeckungsanalyse aushebeln
-- **MUSS** Schlüsselabdeckung und fehlende Übersetzungen an `spec/project/i18n-completeness/` routen
+- **MUSS [MUST]** nutzersichtbare Zeichenketten melden, die in Components hartkodiert sind, wenn das Projekt eine Internationalisierungsschicht mitliefert — einschließlich der Oberflächen, die ein naiver Scan verfehlt: zugängliche Namen, Alternativtexte, Tooltips und Dokumenttitel
+- **MUSS [MUST]** Sätze melden, die aus konkatenierten oder interpolierten Fragmenten zusammengesetzt sind und von einer Übersetzerin weder umgestellt noch flektiert werden können, sowie mengenabhängigen Text ohne Pluralbehandlung
+- **MUSS [MUST]** manuelle Formatierung von Datum, Uhrzeit, Zahlen, Währungen und Aufzählungen melden, wo eine locale-fähige Plattform-API existiert, sowie locale-unsicheres Sortieren, Groß-/Kleinschreiben oder Vergleichen
+- **SOLLTE [SHOULD]** Übersetzungsschlüssel melden, die an der Aufrufstelle dynamisch zusammengebaut werden und statische Abdeckungsanalyse aushebeln
+- **MUSS [MUST]** Schlüsselabdeckung und fehlende Übersetzungen an `spec/project/i18n-completeness/` routen
 
 ### F11 — Frontend-Testcode-Qualität (erweitert D6)
 
 Die Kern-D6-Regeln gelten wortgleich; dies sind die Frontend-Ausprägungen, und jedes Finding trägt den `test`-Marker.
 
-- **MUSS** Queries melden, die an der zugänglichen Oberfläche vorbeigreifen, wo eine Rollen-, Label- oder Text-Query treffen würde — Klassennamen, Component-Interna, tiefe DOM-Traversierung oder ein Test-Identifikator dort, wo eine semantische Query funktioniert
-- **MUSS**, wenn ein Test *nicht* über Rolle oder Label abfragen kann, das Finding als wahrscheinlichen **Accessibility**-Defekt des getesteten Components melden (ein F8-Finding, das als F11-Symptom auftritt), nicht als reines Testproblem
-- **MUSS** Assertions auf internen Zustand, Props oder Lebenszyklus melden statt auf gerenderte Ausgabe und beobachtbares Verhalten
-- **MUSS** Snapshot-Assertions melden, die Verhaltens-Assertions ersetzen, sowie Snapshots, die zu groß sind, um sinnvoll reviewt zu werden
-- **MUSS** Nichtdeterminismus melden: willkürliches Warten statt auf eine Assertion zu warten, nicht zurückgesetzte Fake-Timer, echten Netzwerkzugriff und Assertions, die ohne Fixierung von der Locale oder Zeitzone der Maschine abhängen
-- **MUSS** das Mocken projekteigener Components oder Hooks melden, wo die Netzwerkgrenze die ehrliche Naht ist
-- **MUSS** ungetestete Fehler- und Leerzweige melden, wo der Drei-Zustands-Vertrag aus F2 gilt. Ein F2-Finding über einen fehlenden Fehlerpfad und ein F11-Finding über dessen fehlende Testabdeckung gehören in **ein** Work-Package
-- **MUSS** ad hoc vergebene Test-Identifikatoren an `spec/frontend/testability-identifiers/` routen und Einzel-Stufen-Konformitätsdetails an den zuständigen Stufen-Reviewer
+- **MUSS [MUST]** Queries melden, die an der zugänglichen Oberfläche vorbeigreifen, wo eine Rollen-, Label- oder Text-Query treffen würde — Klassennamen, Component-Interna, tiefe DOM-Traversierung oder ein Test-Identifikator dort, wo eine semantische Query funktioniert
+- **MUSS [MUST]**, wenn ein Test *nicht* über Rolle oder Label abfragen kann, das Finding als wahrscheinlichen **Accessibility**-Defekt des getesteten Components melden (ein F8-Finding, das als F11-Symptom auftritt), nicht als reines Testproblem
+- **MUSS [MUST]** Assertions auf internen Zustand, Props oder Lebenszyklus melden statt auf gerenderte Ausgabe und beobachtbares Verhalten
+- **MUSS [MUST]** Snapshot-Assertions melden, die Verhaltens-Assertions ersetzen, sowie Snapshots, die zu groß sind, um sinnvoll reviewt zu werden
+- **MUSS [MUST]** Nichtdeterminismus melden: willkürliches Warten statt auf eine Assertion zu warten, nicht zurückgesetzte Fake-Timer, echten Netzwerkzugriff und Assertions, die ohne Fixierung von der Locale oder Zeitzone der Maschine abhängen
+- **MUSS [MUST]** das Mocken projekteigener Components oder Hooks melden, wo die Netzwerkgrenze die ehrliche Naht ist
+- **MUSS [MUST]** ungetestete Fehler- und Leerzweige melden, wo der Drei-Zustands-Vertrag aus F2 gilt. Ein F2-Finding über einen fehlenden Fehlerpfad und ein F11-Finding über dessen fehlende Testabdeckung gehören in **ein** Work-Package
+- **MUSS [MUST]** ad hoc vergebene Test-Identifikatoren an `spec/frontend/testability-identifiers/` routen und Einzel-Stufen-Konformitätsdetails an den zuständigen Stufen-Reviewer
 
 ### Framework-Profile
 
-Jedes Framework-Profil **MUSS** Folgendes definieren, und ein Reviewer wendet es als eine Einheit an:
+Jedes Framework-Profil **MUSS [MUST]** Folgendes definieren, und ein Reviewer wendet es als eine Einheit an:
 
 - **Tooling-Baseline:** den Linter mit seinen Framework- und Accessibility-Plugins, den Formatter, den Type-Checker samt Strictness, den Style-Linter und den Test-Runner mit seiner DOM-Testing-Bibliothek — die Menge, auf die die Tooling-first-Regel verweist
 - **Component- und Logikmodell:** wo Logik lebt (Component, Hook oder Composable, framework-freies Fachmodul) und wie Client- und Server-Zustand kategorisiert werden
@@ -198,7 +198,7 @@ Jedes Framework-Profil **MUSS** Folgendes definieren, und ein Reviewer wendet es
 - **Test-Stack-Profil:** der idiomatische Test-Stack und seine F11-relevanten Konventionen
 - **Accessibility-Zugeständnisse:** was Framework und Linter kostenlos liefern, damit F8 oberhalb der Tooling-Linie bleibt
 
-Ein Framework ohne Profil **MUSS** als nicht unterstützt gemeldet statt ad hoc reviewt werden, genau wie es die Kern-Spec für Sprachen fordert; der Report benennt das angewandte Profil.
+Ein Framework ohne Profil **MUSS [MUST]** als nicht unterstützt gemeldet statt ad hoc reviewt werden, genau wie es die Kern-Spec für Sprachen fordert; der Report benennt das angewandte Profil.
 
 ### React- und TypeScript-Referenzprofil
 
@@ -218,13 +218,13 @@ Vue, Angular, Svelte und native Web Components haben in dieser Spec noch kein Pr
 
 Der Kern-§Report-Vertrag gilt unverändert. Diese Spec ergänzt:
 
-- **MUSS** die Behebung jedes Critical- und Warning-Findings als **Umsetzungsvorschlag** formulieren, den ein Spezialist ausführen kann, ohne die Analyse neu herzuleiten. Der Vorschlag benennt: die **Zielschicht oder -datei** der Änderung, die **Form** der Änderung (die Regel in einen Hook extrahieren, eine Discriminated Union für den Request-Zustand einführen, eine Boundary um die Route legen, die Senke durch den sanitisierenden Pfad ersetzen, die Durchsetzung auf den Server verlagern), das **Abnahmesignal** (der Test oder das beobachtbare Verhalten, das die Behebung belegt) und das **Risiko** einer blinden Anwendung
-- **DARF** keinen Patch anwenden, vorbereiten oder anhängen: Der Reviewer bleibt read-only, und der Vorschlag ist Prosa plus, wo es die Form verdeutlicht, ein kurzes, als illustrativ gekennzeichnetes Snippet
-- **SOLLTE** Work-Packages entlang der **Component-Slice-Grenzen** schneiden, sodass keine zwei Packages denselben Slice berühren; das erfüllt und verstärkt die Disjunktheitsgarantie des Kerns, da Component, Styles und Tests eines Slice gemeinsam wandern
-- **MUSS** jedes Work-Package an den zuständigen Spezialisten routen: Frontend-Produktivcode-Behebung an die umsetzende Engineering-Rolle (`fullstack-developer`); Accessibility-Konformitätsfragen an `webview-ui-expert`; Security-Floors an `code-security-reviewer`; Übersetzungsabdeckung an den Internationalisierungs-Checker; Einzel-Stufen-Testkonformität an den zuständigen Stufen-Reviewer
-- **MUSS** die Findings des Reports zusätzlich zur Severity nach Component-Slice gruppieren, damit ein Spezialist eine zusammenhängende Arbeitseinheit erhält statt einer verstreuten Liste
-- **MUSS** an den Kern-Artefaktort persistieren, `.audits/source-code-review/<target-slug>.md` gemäß `spec/claude/review-plan/` §„Dateiort und Namensgebung", wobei der Target-Slug einen frontend-begrenzten Lauf von einem Gesamt-Tree-Lauf unterscheidet; ein erneuter Lauf überschreibt die kanonische Datei
-- **MUSS** im Header zusätzlich zu Scope und Tooling-Baseline des Kerns festhalten: das angewandte Framework-Profil, jedes erkannte nicht unterstützte Framework und die vier Baselines aus §„Review-Einheit: der Component-Slice"
+- **MUSS [MUST]** die Behebung jedes Critical- und Warning-Findings als **Umsetzungsvorschlag** formulieren, den ein Spezialist ausführen kann, ohne die Analyse neu herzuleiten. Der Vorschlag benennt: die **Zielschicht oder -datei** der Änderung, die **Form** der Änderung (die Regel in einen Hook extrahieren, eine Discriminated Union für den Request-Zustand einführen, eine Boundary um die Route legen, die Senke durch den sanitisierenden Pfad ersetzen, die Durchsetzung auf den Server verlagern), das **Abnahmesignal** (der Test oder das beobachtbare Verhalten, das die Behebung belegt) und das **Risiko** einer blinden Anwendung
+- **DARF NICHT [MUST NOT]** einen Patch anwenden, vorbereiten oder anhängen: Der Reviewer bleibt read-only, und der Vorschlag ist Prosa plus, wo es die Form verdeutlicht, ein kurzes, als illustrativ gekennzeichnetes Snippet
+- **SOLLTE [SHOULD]** Work-Packages entlang der **Component-Slice-Grenzen** schneiden, sodass keine zwei Packages denselben Slice berühren; das erfüllt und verstärkt die Disjunktheitsgarantie des Kerns, da Component, Styles und Tests eines Slice gemeinsam wandern
+- **MUSS [MUST]** jedes Work-Package an den zuständigen Spezialisten routen: Frontend-Produktivcode-Behebung an die umsetzende Engineering-Rolle (`fullstack-developer`); Accessibility-Konformitätsfragen an `webview-ui-expert`; Security-Floors an `code-security-reviewer`; Übersetzungsabdeckung an den Internationalisierungs-Checker; Einzel-Stufen-Testkonformität an den zuständigen Stufen-Reviewer
+- **MUSS [MUST]** die Findings des Reports zusätzlich zur Severity nach Component-Slice gruppieren, damit ein Spezialist eine zusammenhängende Arbeitseinheit erhält statt einer verstreuten Liste
+- **MUSS [MUST]** an den Kern-Artefaktort persistieren, `.audits/source-code-review/<target-slug>.md` gemäß `spec/claude/review-plan/` §„Dateiort und Namensgebung", wobei der Target-Slug einen frontend-begrenzten Lauf von einem Gesamt-Tree-Lauf unterscheidet; ein erneuter Lauf überschreibt die kanonische Datei
+- **MUSS [MUST]** im Header zusätzlich zu Scope und Tooling-Baseline des Kerns festhalten: das angewandte Framework-Profil, jedes erkannte nicht unterstützte Framework und die vier Baselines aus §„Review-Einheit: der Component-Slice"
 
 ### Abgrenzung zum UX-Review
 
@@ -232,8 +232,8 @@ Dies ist eine tragende Grenze, kein höflicher Hinweis. Beide Reviews blicken au
 
 **Die Regel:** Dieses Review beantwortet *Ist dieser Code korrekt, geschichtet, sicher, konstruktionsbedingt zugänglich, testbar und konsistent mit dem System, das das Projekt selbst deklariert?* Es beantwortet nie *Ist das die richtige Erfahrung?*
 
-- **DARF KEIN** Finding erheben, dessen einziger Beleg ein gerenderter Eindruck ist. Konstruktionsbedingt außerhalb des Scopes: Wortwahl, Tonalität oder Hilfreichkeit nutzersichtbarer Texte; visuelle Hierarchie, Abstände und ästhetische Wahl; Informationsarchitektur und Navigationsfluss; ob ein Bedienelement auffindbar ist; ob ein Ablauf weniger Schritte braucht; ob sich eine Interaktion reaktionsschnell anfühlt; ob ein Leerzustand motivierend ist
-- **MUSS** den **Code-seitigen Zwilling** erheben, wo es einen gibt, und nur diesen. Die wiederkehrenden Zwillinge:
+- **DARF NICHT [MUST NOT]** ein Finding erheben, dessen einziger Beleg ein gerenderter Eindruck ist. Konstruktionsbedingt außerhalb des Scopes: Wortwahl, Tonalität oder Hilfreichkeit nutzersichtbarer Texte; visuelle Hierarchie, Abstände und ästhetische Wahl; Informationsarchitektur und Navigationsfluss; ob ein Bedienelement auffindbar ist; ob ein Ablauf weniger Schritte braucht; ob sich eine Interaktion reaktionsschnell anfühlt; ob ein Leerzustand motivierend ist
+- **MUSS [MUST]** den **Code-seitigen Zwilling** erheben, wo es einen gibt, und nur diesen. Die wiederkehrenden Zwillinge:
 
 | UX-Frage (nicht dieses Review) | Code-Frage (dieses Review) |
 |---|---|
@@ -244,8 +244,8 @@ Dies ist eine tragende Grenze, kein höflicher Hinweis. Beide Reviews blicken au
 | Fühlt sich diese Liste langsam an? | Wird die gesamte Collection gerendert, und lädt jede Zeile nach? (F6) |
 | Ist das der richtige Standardwert? | Ist der Standardwert eine Fachregel, die der Server besitzen muss? (F1) |
 
-- **MUSS** eine UX-Beobachtung, die dem Reviewer zufällig auffällt, als **einzelnen Info-Eintrag** mit dem Routing-Ziel `frontend-usability-optimizer` oder `webview-ui-optimize` melden, nie oberhalb von Info und nie innerhalb der Work-Packages
-- **DARF NICHT** als Ersatz für das UX- oder Usability-Review dargestellt werden: Beide werden gebraucht, sie erzeugen getrennte Artefakte, und keines ist Gate für das andere
+- **MUSS [MUST]** eine UX-Beobachtung, die dem Reviewer zufällig auffällt, als **einzelnen Info-Eintrag** mit dem Routing-Ziel `frontend-usability-optimizer` oder `webview-ui-optimize` melden, nie oberhalb von Info und nie innerhalb der Work-Packages
+- **DARF NICHT [MUST NOT]** als Ersatz für das UX- oder Usability-Review dargestellt werden: Beide werden gebraucht, sie erzeugen getrennte Artefakte, und keines ist Gate für das andere
 - Die Grenze gilt in Gegenrichtung genauso: Das UX-Review erhebt keine Code-Findings, und ein Usability-Report wird nie in das Code-Review-Artefakt eingemischt
 
 ## Akzeptanzkriterien

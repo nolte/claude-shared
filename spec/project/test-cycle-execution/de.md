@@ -13,7 +13,7 @@ Diese Spec füllt den **Per-Phasen-Meta-Vertrag** des Fundaments (Zweck und Umfa
 **Verhältnis zu den anderen Specs.** Nach Verantwortung abgegrenzt:
 
 - `spec/project/test-cycle-foundation/` [R1] besitzt den Zyklus und den Inter-Phasen-Vertrag dieser Phase. Diese Spec detailliert Phase 2.
-- `spec/project/quality-gate/` [R2] besitzt das Single-Invocation-Gate (Lint + Typecheck + Test) und seine Ausgabetabelle; diese Spec referenziert es als Ausführer der schnellen Stufen und **DARF** seinen Aufruf-Vertrag **NICHT** wiederholen.
+- `spec/project/quality-gate/` [R2] besitzt das Single-Invocation-Gate (Lint + Typecheck + Test) und seine Ausgabetabelle; diese Spec referenziert es als Ausführer der schnellen Stufen und **DARF NICHT [MUST NOT]** seinen Aufruf-Vertrag wiederholen.
 - `spec/project/test-pyramid-foundation/` [R3] besitzt die Determinismus-Regel und die Ausführungs-Platzierung jeder Stufe; diese Spec wendet sie zur Laufzeit an, sie definiert sie nicht neu.
 - `spec/project/workflow-health/` [R4] triagiert einen *roten CI-Lauf* — diese Interpretation ist Phase 3 (Ergebnis-Analyse), nicht diese Phase; die Ausführung gibt rohe Ergebnisse aus, die Analyse klassifiziert sie.
 
@@ -42,7 +42,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 ### Zweck und Umfangsgrenze
 
 - **MUSS [MUST]** diese Phase als **Ausführen der ermittelten Fälle und Ausgeben roher Ergebnisse** definieren, als Phase 2 des Zyklus [R1]; sie führt aus, sie interpretiert nicht.
-- **DARF NICHT [MUST NOT]** den `quality-gate`-Single-Invocation-Vertrag oder die Ausgabetabelle wiederholen; diese Phase **MUSS** `spec/project/quality-gate/` [R2] als Ausführer der schnellen Stufen referenzieren.
+- **DARF NICHT [MUST NOT]** den `quality-gate`-Single-Invocation-Vertrag oder die Ausgabetabelle wiederholen; diese Phase **MUSS [MUST]** `spec/project/quality-gate/` [R2] als Ausführer der schnellen Stufen referenzieren.
 - **MUSS [MUST]** die Determinismus-Regel von `spec/project/test-pyramid-foundation/` und die Ausführungs-Platzierung jeder Stufe zur Laufzeit anwenden statt sie neu zu definieren [R3].
 
 ### Inputs und Outputs (der Phase-2-Vertrag)
@@ -58,7 +58,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 
 ### Isolation, Reihenfolge und Readiness-Waits
 
-- **MUSS [MUST]** Tests **isoliert** halten, sodass jede Ausführungsreihenfolge funktioniert, mit Per-Test-Setup und -Teardown; **SOLLTE** in **randomisierter Reihenfolge** laufen, um versteckte Inter-Test-Abhängigkeiten aufzudecken.
+- **MUSS [MUST]** Tests **isoliert** halten, sodass jede Ausführungsreihenfolge funktioniert, mit Per-Test-Setup und -Teardown; **SOLLTE [SHOULD]** in **randomisierter Reihenfolge** laufen, um versteckte Inter-Test-Abhängigkeiten aufzudecken.
 - **DARF NICHT [MUST NOT]** **nackte Sleeps** verwenden, um auf asynchrone Ergebnisse oder Dependency-Start zu warten; eine **Readiness-Bedingung** pollen (kleines Intervall, gebundenes Wartelimit) oder einen Callback nutzen [R5], [R14].
 - **DARF NICHT [MUST NOT]** gegen eine **geteilte, veränderliche, langlebige** Umgebung ausführen; ephemere echte Abhängigkeiten auf der Integration-Stufe folgen derselben Wait-on-Readiness-Regel [R14].
 
@@ -70,7 +70,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 
 ### Gestufte CI-Ausführung
 
-- **MUSS [MUST]** die Ausführung nach Stufe staffeln: Die **schnellen Stufen** (Static, Unit, Component, schmale Integration, Contract) **MÜSSEN** den Pull Request gaten, und die **langsamen/breiten Stufen** (E2E, breite Integration, Performance) **SOLLTEN** in einer dedizierten Stufe oder Nightly laufen, gemäß dem CI-Gating-Modell von `spec/project/test-pyramid-foundation/` und der Platzierung der Stufen-Specs [R3], [R10].
+- **MUSS [MUST]** die Ausführung nach Stufe staffeln: Die **schnellen Stufen** (Static, Unit, Component, schmale Integration, Contract) **MÜSSEN [MUST]** den Pull Request gaten, und die **langsamen/breiten Stufen** (E2E, breite Integration, Performance) **SOLLTEN [SHOULD]** in einer dedizierten Stufe oder Nightly laufen, gemäß dem CI-Gating-Modell von `spec/project/test-pyramid-foundation/` und der Platzierung der Stufen-Specs [R3], [R10].
 - **SOLLTE [SHOULD]** die PR-gatende Stufe schnell halten (eine ~10-Minuten-Commit-Build-Leitlinie) und die relevantesten oder schnellsten Specs **zuerst** ausführen (Fail-fast), damit Feedback früh ankommt; ob der Lauf dann kurzschließt oder bis zur Sammlung aller Fehlschläge durchläuft, ist eine Projekt-Wahl [R10], [R11].
 
 ### Flake-Handhabung zur Ausführungszeit
@@ -83,7 +83,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 
 ### Reproduzierbarkeit und Pinning
 
-- **MUSS [MUST]** die Runner-, Tool- und Dependency-Versionen pinnen, sodass eine Ausführung über Maschinen und über die Zeit reproduzierbar ist, und **SOLLTE** den exakten Befehl und die Umgebung festhalten, die ein Ergebnis erzeugt haben, sodass ein Fehlschlag von Phase 3 identisch erneut ausgeführt werden kann [R9].
+- **MUSS [MUST]** die Runner-, Tool- und Dependency-Versionen pinnen, sodass eine Ausführung über Maschinen und über die Zeit reproduzierbar ist, und **SOLLTE [SHOULD]** den exakten Befehl und die Umgebung festhalten, die ein Ergebnis erzeugt haben, sodass ein Fehlschlag von Phase 3 identisch erneut ausgeführt werden kann [R9].
 
 ### Traceability
 

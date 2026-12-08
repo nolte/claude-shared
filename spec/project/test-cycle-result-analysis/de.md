@@ -45,7 +45,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 
 ### Klassifikation vor Aktion
 
-- **MUSS [MUST]** **Klassifikation zur ersten Handlung** machen: Jedes Nicht-Pass-Ergebnis **MUSS** klassifiziert werden, bevor eine Aktion darauf erfolgt. Die Klassen, ausgerichtet an der Fehler-Taxonomie von `spec/project/workflow-health/` [R3], sind: **echter Defekt** (im getesteten Code), **Flake** (nicht-deterministisch), **Test-Bug** (der Test selbst ist falsch), **Infrastruktur / Umgebung**, **Stale Dependency** und **Config / Secret Drift**.
+- **MUSS [MUST]** **Klassifikation zur ersten Handlung** machen: Jedes Nicht-Pass-Ergebnis **MUSS [MUST]** klassifiziert werden, bevor eine Aktion darauf erfolgt. Die Klassen, ausgerichtet an der Fehler-Taxonomie von `spec/project/workflow-health/` [R3], sind: **echter Defekt** (im getesteten Code), **Flake** (nicht-deterministisch), **Test-Bug** (der Test selbst ist falsch), **Infrastruktur / Umgebung**, **Stale Dependency** und **Config / Secret Drift**.
 - **MUSS [MUST]** jede Klasse zur nächsten Phase routen: ein **echter Defekt** → Code-Anpassung (Phase 4), mit einem zuerst in Phase 1 ergänzten **neuen Regressionsfall**; ein **Test-Bug** → Testfall-Ermittlung (Phase 1), um den Fall zu korrigieren; ein **Flake** → Quarantäne-und-Verfolgen gemäß den Ausführungs- und Fundament-Regeln; **Infra / Stale Dep / Config Drift** → Umgebung beheben (außerhalb der Test-Zyklus-Phasen, via `workflow-health`).
 - **DARF NICHT [MUST NOT]** eine Aktion auf einem **unklassifizierten** Ergebnis ergreifen (es muten, erneut ausführen oder Code ändern) — vor dem Klassifizieren zu handeln ist das Kern-Anti-Pattern dieser Phase.
 
@@ -72,8 +72,8 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 
 ### Visuelle und CI-Signal-Analyse (referenzierte Capabilities)
 
-- **MUSS [MUST]** das **visuelle / E2E-Output-Review** (gerenderter Output, Screenshots, Protokoll gegen die Anforderungs-Specs) an `e2e-result-reviewer` in `spec/project/e2e-test-automation/` [R4] routen; diese Phase referenziert es und **DARF** seine Review-Disziplin **NICHT** wiederholen.
-- **MUSS [MUST]** die **Rote-CI-Lauf-Triage** (einen CI-Fehler lesen, ihn in die Lanes klassifizieren) an `spec/project/workflow-health/` [R3] routen; diese Phase nutzt diese Taxonomie wieder und **DARF** die Lanes **NICHT** wiederholen.
+- **MUSS [MUST]** das **visuelle / E2E-Output-Review** (gerenderter Output, Screenshots, Protokoll gegen die Anforderungs-Specs) an `e2e-result-reviewer` in `spec/project/e2e-test-automation/` [R4] routen; diese Phase referenziert es und **DARF NICHT [MUST NOT]** seine Review-Disziplin wiederholen.
+- **MUSS [MUST]** die **Rote-CI-Lauf-Triage** (einen CI-Fehler lesen, ihn in die Lanes klassifizieren) an `spec/project/workflow-health/` [R3] routen; diese Phase nutzt diese Taxonomie wieder und **DARF NICHT [MUST NOT]** die Lanes wiederholen.
 - **SOLLTE [SHOULD]** **Trends über Läufe** lesen — viele Fehlschläge mit einer Ursache zu einem Finding deduplizieren und Pass-Rate / Flake-Rate über die Zeit verfolgen, um einen neu-flaky Test oder ein systemisches Infra-Problem zu erkennen.
 
 ### Routing-Output (der Phase-3-Vertrag)

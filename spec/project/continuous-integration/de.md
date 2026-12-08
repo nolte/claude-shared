@@ -42,85 +42,85 @@ Pipeline-**Effizienz** — Laufzeit, Cache-Trefferquote, Feedback-Latenz — wir
 
 ### A. Stufenfolge
 
-- **MUSS** die Pre-Merge-Pipeline als geordnete Folge benannter Stufen strukturieren, jede mit einer festgelegten Vorbedingung an die vorangehenden Stufen. Die kanonische Folge ist:
+- **MUSS [MUST]** die Pre-Merge-Pipeline als geordnete Folge benannter Stufen strukturieren, jede mit einer festgelegten Vorbedingung an die vorangehenden Stufen. Die kanonische Folge ist:
   1. **checkout**: den exakten zu prüfenden Commit beziehen, mit der Fetch-Tiefe, die die späteren Stufen tatsächlich brauchen
   2. **provision**: die Toolchain installieren und Abhängigkeiten aus gepinnten Eingaben auflösen (§C)
   3. **statische Analyse**: die Lint- und Typecheck-Kategorien, deren Zusammensetzung `spec/project/quality-gate/` besitzt
   4. **test**: die Test-Tiers in aufsteigender Kostenordnung (§E)
   5. **package**: das Build-Artefakt erzeugen, das der Commit ausliefern würde (§F)
   6. **Supply-Chain-Prüfung**: Abhängigkeits-Schwachstellen, Lizenzpolitik und Code-Security-Review (§G)
-- **MUSS** einem Repository erlauben, eine nicht zutreffende Stufe wegzulassen (etwa **package** in einem Repository, das kein Build-Artefakt ausliefert), und **MUSS** verlangen, dass die Auslassung in der Pipeline-Definition sichtbar ist, statt kommentarlos zu fehlen
-- **DARF NICHT** **checkout** oder **provision** umsortieren; jede spätere Stufe hängt von ihnen ab
-- **SOLLTE** **statische Analyse** und **test** als getrennt gemeldete Einheiten führen statt als einen aggregierten Schritt, sodass ein roter Lauf die Problemklasse benennt, ohne dass man das Log öffnen muss
-- **KANN** unabhängige Stufen nebenläufig ausführen, solange keine Vorbedingung verletzt wird; Nebenläufigkeit ist eine Effizienzentscheidung und **DARF NICHT** dazu dienen, eine Vorbedingung zu überspringen
+- **MUSS [MUST]** einem Repository erlauben, eine nicht zutreffende Stufe wegzulassen (etwa **package** in einem Repository, das kein Build-Artefakt ausliefert), und **MUSS [MUST]** verlangen, dass die Auslassung in der Pipeline-Definition sichtbar ist, statt kommentarlos zu fehlen
+- **DARF NICHT [MUST NOT]** **checkout** oder **provision** umsortieren; jede spätere Stufe hängt von ihnen ab
+- **SOLLTE [SHOULD]** **statische Analyse** und **test** als getrennt gemeldete Einheiten führen statt als einen aggregierten Schritt, sodass ein roter Lauf die Problemklasse benennt, ohne dass man das Log öffnen muss
+- **KANN [MAY]** unabhängige Stufen nebenläufig ausführen, solange keine Vorbedingung verletzt wird; Nebenläufigkeit ist eine Effizienzentscheidung und **DARF NICHT [MUST NOT]** dazu dienen, eine Vorbedingung zu überspringen
 
 ### B. Schnelles Feedback und Fehlerverhalten
 
-- **MUSS** die Stufen so ordnen, dass die billigste Stufe mit der breitesten Fehlerabdeckung zuerst läuft: Ein Lint-Fehler, der in Sekunden erkennbar ist, **DARF NICHT** erst nach einer mehrminütigen Testsuite gemeldet werden
-- **MUSS** den Pipeline-Lauf fehlschlagen lassen, wenn irgendeine Stufe fehlschlägt, und **DARF NICHT** einen Lauf als erfolgreich ausweisen, während eine enthaltene Stufe Fehlschlag gemeldet hat
-- **DARF NICHT** über einen Continue-on-Error-Ausweg verhindern, dass eine erforderliche Stufe den Lauf fehlschlagen lässt. Ist eine Stufe wirklich beratend, **MUSS** sie als nicht erforderlicher Check deklariert werden statt als erforderlicher Check, der nicht fehlschlagen kann — eine beratende Stufe, die unabhängig von ihrem Ergebnis Erfolg meldet, ist von einer Stufe, die gar nicht läuft, nicht unterscheidbar
-- **SOLLTE** die übrigen unabhängigen Stufen nach dem ersten Fehlschlag zu Ende laufen lassen, statt den gesamten Lauf abzubrechen, sodass ein Lauf jede Problemklasse zeigt statt ein Problem pro Push
-- **SOLLTE** die Pipeline-Laufzeit als Design-Eingabe behandeln, die bei jeder Pipeline-Änderung geprüft wird, und **DARF NICHT** einen portfolioweiten Laufzeit-Schwellenwert als Merge-Gate festlegen
-- **DARF NICHT** eine langsame Pipeline dadurch beheben, dass eine Stufe aus dem erforderlichen Satz entfernt wird; das Mittel ist, die Stufe billiger zu machen, sie nebenläufig auszuführen oder ihren Umfang einzugrenzen, und jede Reduktion der Abdeckung ist eine prüfpflichtige Änderung, keine Performance-Korrektur
+- **MUSS [MUST]** die Stufen so ordnen, dass die billigste Stufe mit der breitesten Fehlerabdeckung zuerst läuft: Ein Lint-Fehler, der in Sekunden erkennbar ist, **DARF NICHT [MUST NOT]** erst nach einer mehrminütigen Testsuite gemeldet werden
+- **MUSS [MUST]** den Pipeline-Lauf fehlschlagen lassen, wenn irgendeine Stufe fehlschlägt, und **DARF NICHT [MUST NOT]** einen Lauf als erfolgreich ausweisen, während eine enthaltene Stufe Fehlschlag gemeldet hat
+- **DARF NICHT [MUST NOT]** über einen Continue-on-Error-Ausweg verhindern, dass eine erforderliche Stufe den Lauf fehlschlagen lässt. Ist eine Stufe wirklich beratend, **MUSS [MUST]** sie als nicht erforderlicher Check deklariert werden statt als erforderlicher Check, der nicht fehlschlagen kann — eine beratende Stufe, die unabhängig von ihrem Ergebnis Erfolg meldet, ist von einer Stufe, die gar nicht läuft, nicht unterscheidbar
+- **SOLLTE [SHOULD]** die übrigen unabhängigen Stufen nach dem ersten Fehlschlag zu Ende laufen lassen, statt den gesamten Lauf abzubrechen, sodass ein Lauf jede Problemklasse zeigt statt ein Problem pro Push
+- **SOLLTE [SHOULD]** die Pipeline-Laufzeit als Design-Eingabe behandeln, die bei jeder Pipeline-Änderung geprüft wird, und **DARF NICHT [MUST NOT]** einen portfolioweiten Laufzeit-Schwellenwert als Merge-Gate festlegen
+- **DARF NICHT [MUST NOT]** eine langsame Pipeline dadurch beheben, dass eine Stufe aus dem erforderlichen Satz entfernt wird; das Mittel ist, die Stufe billiger zu machen, sie nebenläufig auszuführen oder ihren Umfang einzugrenzen, und jede Reduktion der Abdeckung ist eine prüfpflichtige Änderung, keine Performance-Korrektur
 
 ### C. Reproduzierbarkeit der Eingaben
 
-- **MUSS** jede externe Eingabe der Pipeline aus einer gepinnten Referenz auflösen: die Toolchain-Version, den Abhängigkeitssatz, das Container-Basis-Image und jede wiederverwendete Pipeline-Komponente. Eine gleitende Referenz (ein wandernder Branch, ein bloßes `latest`, ein unbegrenzter Versionsbereich) **DARF NICHT** in einer Pipeline-Definition auftauchen
-- **MUSS** Abhängigkeiten aus einer eingecheckten Lock-Datei auflösen, wo das Ökosystem eine bereitstellt, sodass der Abhängigkeitssatz eine Eigenschaft des Commits ist und nicht des Zeitpunkts, zu dem die Pipeline lief
-- **MUSS** eine gepinnte Referenz als prüfpflichtiges Artefakt behandeln: Sie anzuheben ist eine Änderung, die dasselbe Gate passiert wie jede andere Änderung, gemäß `spec/project/pull-request-workflow/`
-- **DARF NICHT** zulassen, dass die Pipeline den Arbeitsbaum so verändert, dass sich ändert, was eine spätere Stufe sieht, ohne dass diese Veränderung eine ausdrückliche, benannte Stufe ist; ein impliziter Schreibvorgang ist für den Leser unsichtbar und bei einem erneuten Lauf nicht reproduzierbar
-- **SOLLTE** jede Stufe unabhängig vom Umgebungszustand des Runners halten — Dateien in einem Home-Verzeichnis, global installierte Werkzeuge oder Umgebungsvariablen aus einem früheren, unabhängigen Lauf — sodass das Ergebnis einer Stufe nur von ihren deklarierten Eingaben abhängt
-- **SOLLTE** für jeden grünen Lauf erklären können, welche gepinnten Eingaben ihn erzeugt haben, sodass ein späterer roter Lauf auf demselben Commit einer Eingabeänderung zurechenbar ist und nicht dem Zufall
+- **MUSS [MUST]** jede externe Eingabe der Pipeline aus einer gepinnten Referenz auflösen: die Toolchain-Version, den Abhängigkeitssatz, das Container-Basis-Image und jede wiederverwendete Pipeline-Komponente. Eine gleitende Referenz (ein wandernder Branch, ein bloßes `latest`, ein unbegrenzter Versionsbereich) **DARF NICHT [MUST NOT]** in einer Pipeline-Definition auftauchen
+- **MUSS [MUST]** Abhängigkeiten aus einer eingecheckten Lock-Datei auflösen, wo das Ökosystem eine bereitstellt, sodass der Abhängigkeitssatz eine Eigenschaft des Commits ist und nicht des Zeitpunkts, zu dem die Pipeline lief
+- **MUSS [MUST]** eine gepinnte Referenz als prüfpflichtiges Artefakt behandeln: Sie anzuheben ist eine Änderung, die dasselbe Gate passiert wie jede andere Änderung, gemäß `spec/project/pull-request-workflow/`
+- **DARF NICHT [MUST NOT]** zulassen, dass die Pipeline den Arbeitsbaum so verändert, dass sich ändert, was eine spätere Stufe sieht, ohne dass diese Veränderung eine ausdrückliche, benannte Stufe ist; ein impliziter Schreibvorgang ist für den Leser unsichtbar und bei einem erneuten Lauf nicht reproduzierbar
+- **SOLLTE [SHOULD]** jede Stufe unabhängig vom Umgebungszustand des Runners halten — Dateien in einem Home-Verzeichnis, global installierte Werkzeuge oder Umgebungsvariablen aus einem früheren, unabhängigen Lauf — sodass das Ergebnis einer Stufe nur von ihren deklarierten Eingaben abhängt
+- **SOLLTE [SHOULD]** für jeden grünen Lauf erklären können, welche gepinnten Eingaben ihn erzeugt haben, sodass ein späterer roter Lauf auf demselben Commit einer Eingabeänderung zurechenbar ist und nicht dem Zufall
 
 ### D. Caching, ohne ein Ergebnis zu verändern
 
 Caching ist die häufigste Stelle, an der eine Pipeline versehentlich Reproduzierbarkeit gegen Geschwindigkeit tauscht. Die folgenden Regeln ziehen die Grenze.
 
-- **MUSS** einen Cache strikt als **Beschleuniger** behandeln: Ein Lauf mit kaltem Cache und ein Lauf mit warmem Cache **MÜSSEN** auf demselben Commit dasselbe Urteil erreichen. Ein Cache, der ein Ergebnis verändern kann, ist ein Korrektheitsdefekt, kein Optimierungsproblem
-- **MUSS** einen Cache-Schlüssel aus dem Inhalt ableiten, der die zwischengespeicherten Daten bestimmt — typischerweise die Lock-Datei, die Toolchain-Version und die Plattform — sodass eine Änderung an einem davon einen anderen Schlüssel ergibt statt eines veralteten Treffers
-- **DARF NICHT** zwischenspeichern, was die Pipeline erzeugen und prüfen soll. Build-Ausgaben und Testergebnisse sind die Aussagen der Pipeline über den Commit; sie aus einem früheren Lauf wiederherzustellen, ersetzt die Aussage durch die Behauptung, es habe sich nichts geändert
-- **DARF NICHT** Anmeldedaten, Token oder sonstiges Geheimmaterial zwischenspeichern
-- **SOLLTE** beim Entwurf von Rückfallschlüsseln einen Cache-Fehlschlag einem falschen Treffer vorziehen: Ein Präfix-Rückfall ist nur dann sicher, wenn ein veralteter Eintrag von der konsumierenden Stufe erkannt und korrigiert werden kann
-- **SOLLTE** Caching vollständig abschalten können und dennoch einen korrekten (langsameren) Lauf erhalten; eine Pipeline, die nur mit warmem Cache besteht, ist nicht reproduzierbar
+- **MUSS [MUST]** einen Cache strikt als **Beschleuniger** behandeln: Ein Lauf mit kaltem Cache und ein Lauf mit warmem Cache **MÜSSEN [MUST]** auf demselben Commit dasselbe Urteil erreichen. Ein Cache, der ein Ergebnis verändern kann, ist ein Korrektheitsdefekt, kein Optimierungsproblem
+- **MUSS [MUST]** einen Cache-Schlüssel aus dem Inhalt ableiten, der die zwischengespeicherten Daten bestimmt — typischerweise die Lock-Datei, die Toolchain-Version und die Plattform — sodass eine Änderung an einem davon einen anderen Schlüssel ergibt statt eines veralteten Treffers
+- **DARF NICHT [MUST NOT]** zwischenspeichern, was die Pipeline erzeugen und prüfen soll. Build-Ausgaben und Testergebnisse sind die Aussagen der Pipeline über den Commit; sie aus einem früheren Lauf wiederherzustellen, ersetzt die Aussage durch die Behauptung, es habe sich nichts geändert
+- **DARF NICHT [MUST NOT]** Anmeldedaten, Token oder sonstiges Geheimmaterial zwischenspeichern
+- **SOLLTE [SHOULD]** beim Entwurf von Rückfallschlüsseln einen Cache-Fehlschlag einem falschen Treffer vorziehen: Ein Präfix-Rückfall ist nur dann sicher, wenn ein veralteter Eintrag von der konsumierenden Stufe erkannt und korrigiert werden kann
+- **SOLLTE [SHOULD]** Caching vollständig abschalten können und dennoch einen korrekten (langsameren) Lauf erhalten; eine Pipeline, die nur mit warmem Cache besteht, ist nicht reproduzierbar
 
 ### E. Testausführung in der Pipeline
 
-- **MUSS** die Test-Tiers in aufsteigender Kostenordnung ausführen, sodass der billigste Tier, der einen Defekt erkennen kann, zuerst meldet; die Tiers selbst und was jeder prüft, sind im Besitz von `spec/project/test-pyramid-foundation/` und den `test-tier-*`-Specs
-- **MUSS** die Teststufe über das deklarierte Taskfile-Target des Repositories aufrufen, statt den Aufruf inline nachzubauen, gemäß der Paritätsregel in `spec/project/taskfile/` §Lokal- und CI-Parität
-- **DARF NICHT** die Suite schwächen, um die Pipeline grün zu bekommen: Überspringen, Abwählen oder Markieren eines Falls als erwarteter Fehlschlag, um einen Merge freizumachen, ist unzulässig, und die No-Cheating-Invariante aus `spec/project/test-cycle-foundation/` und `spec/project/test-cycle-code-adaptation/` gilt vollumfänglich für jede unter Pipeline-Druck vorgenommene Änderung
-- **MUSS** sicherstellen, dass eine Teststufe fehlschlagen kann. Eine Stufe, die Erfolg meldet, wenn kein Test lief, wenn die Suite nicht eingesammelt werden konnte oder wenn der Runner vor Abschluss der Suite beendet wurde, ist ein wirkungsloses Gate; die Pipeline **MUSS** eine leere oder nicht eingesammelte Suite als Fehlschlag behandeln, nicht als Erfolg
-- **SOLLTE** Testdaten je Lauf isolieren, damit nebenläufige Pipeline-Läufe auf verschiedenen Commits einander nicht stören können; die Mechanik gehört den Tier-Specs, die Anforderung, dass die Pipeline sie nicht aushebelt, gehört hierher
-- **KANN** einen Tier über eine Matrix aus Plattformen oder Versionen auffächern, wenn das Ergebnis des Tiers tatsächlich von dieser Achse abhängt, und **MUSS** jeden Matrix-Zweig als erforderlich behandeln, sofern der Zweig nicht gemäß §B als beratend deklariert ist
+- **MUSS [MUST]** die Test-Tiers in aufsteigender Kostenordnung ausführen, sodass der billigste Tier, der einen Defekt erkennen kann, zuerst meldet; die Tiers selbst und was jeder prüft, sind im Besitz von `spec/project/test-pyramid-foundation/` und den `test-tier-*`-Specs
+- **MUSS [MUST]** die Teststufe über das deklarierte Taskfile-Target des Repositories aufrufen, statt den Aufruf inline nachzubauen, gemäß der Paritätsregel in `spec/project/taskfile/` §Lokal- und CI-Parität
+- **DARF NICHT [MUST NOT]** die Suite schwächen, um die Pipeline grün zu bekommen: Überspringen, Abwählen oder Markieren eines Falls als erwarteter Fehlschlag, um einen Merge freizumachen, ist unzulässig, und die No-Cheating-Invariante aus `spec/project/test-cycle-foundation/` und `spec/project/test-cycle-code-adaptation/` gilt vollumfänglich für jede unter Pipeline-Druck vorgenommene Änderung
+- **MUSS [MUST]** sicherstellen, dass eine Teststufe fehlschlagen kann. Eine Stufe, die Erfolg meldet, wenn kein Test lief, wenn die Suite nicht eingesammelt werden konnte oder wenn der Runner vor Abschluss der Suite beendet wurde, ist ein wirkungsloses Gate; die Pipeline **MUSS [MUST]** eine leere oder nicht eingesammelte Suite als Fehlschlag behandeln, nicht als Erfolg
+- **SOLLTE [SHOULD]** Testdaten je Lauf isolieren, damit nebenläufige Pipeline-Läufe auf verschiedenen Commits einander nicht stören können; die Mechanik gehört den Tier-Specs, die Anforderung, dass die Pipeline sie nicht aushebelt, gehört hierher
+- **KANN [MAY]** einen Tier über eine Matrix aus Plattformen oder Versionen auffächern, wenn das Ergebnis des Tiers tatsächlich von dieser Achse abhängt, und **MUSS [MUST]** jeden Matrix-Zweig als erforderlich behandeln, sofern der Zweig nicht gemäß §B als beratend deklariert ist
 
 ### F. Erzeugung des Kandidaten-Artefakts
 
-- **MUSS** in einem Repository, das ein Build-Artefakt ausliefert, dieses Artefakt in der Pre-Merge-Pipeline aus dem zu prüfenden Commit bauen, sodass ein Merge nicht der erste Bauversuch ist
-- **MUSS** das Artefakt aus derselben Definition bauen, die die Post-Merge-Pipeline verwendet, sodass der Pre-Merge-Build ein Beleg über das tatsächlich auszuliefernde Artefakt ist und nicht über einen parallelen Build-Pfad
-- **DARF NICHT** das Pre-Merge-Artefakt an einen für Konsumenten sichtbaren Ort veröffentlichen; Veröffentlichung ist Post-Merge und gehört zu `spec/project/continuous-delivery/`. Der Pre-Merge-Build weist nach, dass der Commit baut, und seine Ausgabe ist ein laufbezogenes Zwischenergebnis
-- **SOLLTE** das Pre-Merge-Artefakt nur so lange aufbewahren, wie die Diagnose des Laufs es benötigt
-- **SOLLTE NICHT** zulassen, dass etwas Nachgelagertes vom Pre-Merge-Artefakt abhängt
-- Die Artefakt-Taxonomie je Projekttyp ist im Besitz von `spec/project/release-artifact/` und **DARF NICHT** hier wiederholt werden
+- **MUSS [MUST]** in einem Repository, das ein Build-Artefakt ausliefert, dieses Artefakt in der Pre-Merge-Pipeline aus dem zu prüfenden Commit bauen, sodass ein Merge nicht der erste Bauversuch ist
+- **MUSS [MUST]** das Artefakt aus derselben Definition bauen, die die Post-Merge-Pipeline verwendet, sodass der Pre-Merge-Build ein Beleg über das tatsächlich auszuliefernde Artefakt ist und nicht über einen parallelen Build-Pfad
+- **DARF NICHT [MUST NOT]** das Pre-Merge-Artefakt an einen für Konsumenten sichtbaren Ort veröffentlichen; Veröffentlichung ist Post-Merge und gehört zu `spec/project/continuous-delivery/`. Der Pre-Merge-Build weist nach, dass der Commit baut, und seine Ausgabe ist ein laufbezogenes Zwischenergebnis
+- **SOLLTE [SHOULD]** das Pre-Merge-Artefakt nur so lange aufbewahren, wie die Diagnose des Laufs es benötigt
+- **SOLLTE NICHT [SHOULD NOT]** zulassen, dass etwas Nachgelagertes vom Pre-Merge-Artefakt abhängt
+- Die Artefakt-Taxonomie je Projekttyp ist im Besitz von `spec/project/release-artifact/` und **DARF NICHT [MUST NOT]** hier wiederholt werden
 
 ### G. Supply-Chain-Stufen
 
-- **MUSS** den Supply-Chain-Pflichten des Repositories eine festgelegte Position in der Stufenfolge geben, statt sie als von der Pipeline losgelöste Workflows zu belassen: Abhängigkeits-Schwachstellenprüfung (`spec/project/dependency-audit/`), Lizenzpolitik (`spec/project/license-check/`) und Code-Security-Review (`spec/project/code-security-audit/`)
-- **MUSS** eine Supply-Chain-Stufe gegen den **aufgelösten** Abhängigkeitssatz des zu prüfenden Commits ausführen, nicht gegen die deklarierten Bereiche, sodass der Befund dem entspricht, was tatsächlich ausgeliefert würde
-- **MUSS** die Schweregrad-Politik und die Reaktionsentscheidung bei der besitzenden Spec belassen; diese Spec platziert die Stufe und **DARF NICHT** festlegen, was ein Befund bedeutet oder wann er blockiert
-- **KANN** eine Supply-Chain-Pflicht in einer Kadenz statt bei jedem Pull Request ausführen, wenn die besitzende Spec eine festlegt, und **MUSS** in diesem Fall die Kadenz im Repository sichtbar halten, statt sie in einem Zeitplan zu verstecken, den niemand liest
-- **MUSS** für eine Pflicht, deren besitzende Spec weder eine Stufenposition noch eine Kadenz festlegt, eine festgehaltene Praxis außerhalb der Pipeline akzeptieren, die benennt, wann die Pflicht erfüllt wird. `spec/project/code-security-audit/` ist der aktuelle Fall: Es versteht sich als operatorgetriebener Durchgang über die gesamte Codebasis, diese Spec **DARF** daher **NICHT** eine Pipeline-Stufe verlangen, die jene nicht festlegt
+- **MUSS [MUST]** den Supply-Chain-Pflichten des Repositories eine festgelegte Position in der Stufenfolge geben, statt sie als von der Pipeline losgelöste Workflows zu belassen: Abhängigkeits-Schwachstellenprüfung (`spec/project/dependency-audit/`), Lizenzpolitik (`spec/project/license-check/`) und Code-Security-Review (`spec/project/code-security-audit/`)
+- **MUSS [MUST]** eine Supply-Chain-Stufe gegen den **aufgelösten** Abhängigkeitssatz des zu prüfenden Commits ausführen, nicht gegen die deklarierten Bereiche, sodass der Befund dem entspricht, was tatsächlich ausgeliefert würde
+- **MUSS [MUST]** die Schweregrad-Politik und die Reaktionsentscheidung bei der besitzenden Spec belassen; diese Spec platziert die Stufe und **DARF NICHT [MUST NOT]** festlegen, was ein Befund bedeutet oder wann er blockiert
+- **KANN [MAY]** eine Supply-Chain-Pflicht in einer Kadenz statt bei jedem Pull Request ausführen, wenn die besitzende Spec eine festlegt, und **MUSS [MUST]** in diesem Fall die Kadenz im Repository sichtbar halten, statt sie in einem Zeitplan zu verstecken, den niemand liest
+- **MUSS [MUST]** für eine Pflicht, deren besitzende Spec weder eine Stufenposition noch eine Kadenz festlegt, eine festgehaltene Praxis außerhalb der Pipeline akzeptieren, die benennt, wann die Pflicht erfüllt wird. `spec/project/code-security-audit/` ist der aktuelle Fall: Es versteht sich als operatorgetriebener Durchgang über die gesamte Codebasis, daher gilt: Diese Spec **DARF NICHT [MUST NOT]** eine Pipeline-Stufe verlangen, die jene nicht festlegt
 
 ### H. Wiederverwendung von Pipeline-Mechanik
 
-- **MUSS** Pipeline-Mechanik, die über Repositories hinweg identisch ist, einmal im Reusable-Pipeline-Repository des Portfolios implementieren und über eine gepinnte Referenz konsumieren, statt sie in jedes Repository zu kopieren. Das ist dieselbe Regel, die `spec/project/pull-request-workflow/` bereits auf den Pull-Request-Linter anwendet, verallgemeinert auf die Pipeline
-- **DARF NICHT** einen Defekt in geteilter Pipeline-Mechanik dadurch beheben, dass eine lokale Kopie in einem Consumer-Repository gepatcht wird; die Korrektur gehört in die geteilte Implementierung, damit jeder Consumer sie erhält. Ein Consumer-lokaler Umweg ist nur als dokumentierte Übergangsmaßnahme zulässig, die die Upstream-Änderung benennt, auf die sie wartet
-- **SOLLTE** repository-spezifische Pipeline-Inhalte auf das beschränken, was sich wirklich unterscheidet: die Toolchain, die Zielmatrix und den eigenen Stufensatz des Repositories
-- **SOLLTE** eine Regel, die in drei oder mehr Repositories kopiert wurde, als Kandidatin für die Auslagerung in die geteilte Implementierung behandeln
+- **MUSS [MUST]** Pipeline-Mechanik, die über Repositories hinweg identisch ist, einmal im Reusable-Pipeline-Repository des Portfolios implementieren und über eine gepinnte Referenz konsumieren, statt sie in jedes Repository zu kopieren. Das ist dieselbe Regel, die `spec/project/pull-request-workflow/` bereits auf den Pull-Request-Linter anwendet, verallgemeinert auf die Pipeline
+- **DARF NICHT [MUST NOT]** einen Defekt in geteilter Pipeline-Mechanik dadurch beheben, dass eine lokale Kopie in einem Consumer-Repository gepatcht wird; die Korrektur gehört in die geteilte Implementierung, damit jeder Consumer sie erhält. Ein Consumer-lokaler Umweg ist nur als dokumentierte Übergangsmaßnahme zulässig, die die Upstream-Änderung benennt, auf die sie wartet
+- **SOLLTE [SHOULD]** repository-spezifische Pipeline-Inhalte auf das beschränken, was sich wirklich unterscheidet: die Toolchain, die Zielmatrix und den eigenen Stufensatz des Repositories
+- **SOLLTE [SHOULD]** eine Regel, die in drei oder mehr Repositories kopiert wurde, als Kandidatin für die Auslagerung in die geteilte Implementierung behandeln
 
 ### I. Abgrenzung
 
-- **DARF NICHT** eine Regel wiederholen, die `workflow-health`, `branching-model`, `project-structure`, `pull-request-workflow`, `quality-gate`, `taskfile`, `release-artifact` oder den Test-Specs gehört; wo diese Spec eine dieser Regeln braucht, referenziert sie sie
-- **MUSS** einen roten Pipeline-Lauf zur Triage an `spec/project/workflow-health/` weiterreichen; diese Spec regelt, wie die Pipeline gebaut wird, nicht wie ein kaputter Lauf diagnostiziert wird
-- **MUSS** an der Merge-Grenze an `spec/project/continuous-delivery/` übergeben; eine Stufe, die nach dem Merge läuft, gehört zu jener Spec, selbst wenn sie in derselben Datei definiert ist
+- **DARF NICHT [MUST NOT]** eine Regel wiederholen, die `workflow-health`, `branching-model`, `project-structure`, `pull-request-workflow`, `quality-gate`, `taskfile`, `release-artifact` oder den Test-Specs gehört; wo diese Spec eine dieser Regeln braucht, referenziert sie sie
+- **MUSS [MUST]** einen roten Pipeline-Lauf zur Triage an `spec/project/workflow-health/` weiterreichen; diese Spec regelt, wie die Pipeline gebaut wird, nicht wie ein kaputter Lauf diagnostiziert wird
+- **MUSS [MUST]** an der Merge-Grenze an `spec/project/continuous-delivery/` übergeben; eine Stufe, die nach dem Merge läuft, gehört zu jener Spec, selbst wenn sie in derselben Datei definiert ist
 
 ## Akzeptanzkriterien
 

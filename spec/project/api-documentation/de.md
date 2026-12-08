@@ -31,50 +31,50 @@ Leser: Entwickler, die eine API dokumentieren; Reviewer und das Audit-Tooling, d
 
 ### Dokument-Präsenz und Format
 
-- **MUSS** für jede HTTP-API, die das Repository ausliefert, ein OpenAPI-Dokument publizieren: entweder ins Repository eingecheckt oder reproduzierbar aus dem Code exportierbar (siehe die Flavour-Regeln unten)
-- **MUSS** OpenAPI 3.0 oder höher verwenden; ein Swagger-2.0-Dokument ist ein Befund
-- **SOLLTE** OpenAPI 3.1 anstreben
-- **MUSS** ein kanonisches Entry-Point-Dokument auffindbar machen: an einem konventionellen Ort (zum Beispiel `openapi.yaml`, `openapi.json` oder unter `docs/` oder `api/`) oder in der Repository-Dokumentation deklariert; das Aufteilen des Dokuments in mehrere Dateien via `$ref` ist zulässig, aber der Entry-Point **MUSS** zu einem einzigen validen Dokument bündelbar sein
-- **MUSS** in einem code-first Repository ein reproduzierbares Export-Kommando bereitstellen (zum Beispiel ein Taskfile-Target oder einen dokumentierten CLI-Aufruf), das das publizierte Dokument aus dem Code regeneriert, damit Scanner und CI dasselbe Artefakt prüfen, das Konsumenten sehen
+- **MUSS [MUST]** für jede HTTP-API, die das Repository ausliefert, ein OpenAPI-Dokument publizieren: entweder ins Repository eingecheckt oder reproduzierbar aus dem Code exportierbar (siehe die Flavour-Regeln unten)
+- **MUSS [MUST]** OpenAPI 3.0 oder höher verwenden; ein Swagger-2.0-Dokument ist ein Befund
+- **SOLLTE [SHOULD]** OpenAPI 3.1 anstreben
+- **MUSS [MUST]** ein kanonisches Entry-Point-Dokument auffindbar machen: an einem konventionellen Ort (zum Beispiel `openapi.yaml`, `openapi.json` oder unter `docs/` oder `api/`) oder in der Repository-Dokumentation deklariert; das Aufteilen des Dokuments in mehrere Dateien via `$ref` ist zulässig, aber der Entry-Point **MUSS [MUST]** zu einem einzigen validen Dokument bündelbar sein
+- **MUSS [MUST]** in einem code-first Repository ein reproduzierbares Export-Kommando bereitstellen (zum Beispiel ein Taskfile-Target oder einen dokumentierten CLI-Aufruf), das das publizierte Dokument aus dem Code regeneriert, damit Scanner und CI dasselbe Artefakt prüfen, das Konsumenten sehen
 - Spec-first und code-first sind gleichermaßen akzeptable Flavours; keine Anforderung dieser Spec hängt davon ab, welcher Flavour das Dokument erzeugt hat
 
 ### Info-Vollständigkeit
 
-- **MUSS** `info.title`, `info.version` und `info.description` mit nicht-leeren, aussagekräftigen Werten füllen; `info.version` spiegelt die tatsächliche API-Version, keinen Platzhalter
-- **SOLLTE** `info.contact` und `info.license` deklarieren
-- **SOLLTE** `servers`-Einträge mit einer `description` pro Umgebung deklarieren
+- **MUSS [MUST]** `info.title`, `info.version` und `info.description` mit nicht-leeren, aussagekräftigen Werten füllen; `info.version` spiegelt die tatsächliche API-Version, keinen Platzhalter
+- **SOLLTE [SHOULD]** `info.contact` und `info.license` deklarieren
+- **SOLLTE [SHOULD]** `servers`-Einträge mit einer `description` pro Umgebung deklarieren
 
 ### Per-Operation-Contract
 
-- **MUSS** jeder Operation eine eindeutige, stabile `operationId` geben
-- **MUSS** jeder Operation mindestens ein Tag zuweisen und jedes verwendete Tag im Top-Level-`tags`-Array mit einer `description` deklarieren
-- **MUSS** jeder Operation ein `summary` geben; eine längere `description` **SOLLTE** vorhanden sein, wo das Summary allein das Verhalten nicht erklärt
-- **MUSS** jeden Parameter mit einer `description` und einem `schema` dokumentieren und `required` korrekt setzen
-- **MUSS** jeden Request-Body mit einem Schema dokumentieren; ein Request-Beispiel **SOLLTE** vorhanden sein
+- **MUSS [MUST]** jeder Operation eine eindeutige, stabile `operationId` geben
+- **MUSS [MUST]** jeder Operation mindestens ein Tag zuweisen und jedes verwendete Tag im Top-Level-`tags`-Array mit einer `description` deklarieren
+- **MUSS [MUST]** jeder Operation ein `summary` geben; eine längere `description` **SOLLTE [SHOULD]** vorhanden sein, wo das Summary allein das Verhalten nicht erklärt
+- **MUSS [MUST]** jeden Parameter mit einer `description` und einem `schema` dokumentieren und `required` korrekt setzen
+- **MUSS [MUST]** jeden Request-Body mit einem Schema dokumentieren; ein Request-Beispiel **SOLLTE [SHOULD]** vorhanden sein
 
 ### Response- und Schema-Hygiene
 
-- **MUSS** jede Success-Response einer Operation mit einem Response-Schema dokumentieren
-- **MUSS** die Fehlerantworten dokumentieren, die die API tatsächlich zurückgibt, pro Status-Code; das Fehler-Body-Schema folgt dem Fehler-Contract des Projekts per `spec/project/api-error-handling/` und wird hier nicht neu definiert
-- **SOLLTE** Response-Beispiele für die primäre Success-Response jeder Operation bereitstellen
-- **SOLLTE** gemeinsame Formen als benannte `components.schemas`-Einträge definieren, statt Inline-Schemas zu wiederholen; für Schema-Autorenfragen, die nicht OpenAPI-spezifisch sind, gilt `spec/project/yaml-json-schema/`
+- **MUSS [MUST]** jede Success-Response einer Operation mit einem Response-Schema dokumentieren
+- **MUSS [MUST]** die Fehlerantworten dokumentieren, die die API tatsächlich zurückgibt, pro Status-Code; das Fehler-Body-Schema folgt dem Fehler-Contract des Projekts per `spec/project/api-error-handling/` und wird hier nicht neu definiert
+- **SOLLTE [SHOULD]** Response-Beispiele für die primäre Success-Response jeder Operation bereitstellen
+- **SOLLTE [SHOULD]** gemeinsame Formen als benannte `components.schemas`-Einträge definieren, statt Inline-Schemas zu wiederholen; für Schema-Autorenfragen, die nicht OpenAPI-spezifisch sind, gilt `spec/project/yaml-json-schema/`
 
 ### Security-Dokumentation
 
-- **MUSS**, wenn die API Aufrufer authentifiziert, die Authentifizierungsmechanismen als `components.securitySchemes` dokumentieren und sie in per-Operation- (oder Top-Level-) `security`-Requirements referenzieren
-- **MUSS** bewusst öffentliche Operationen erkennbar machen (zum Beispiel ein explizites leeres `security: []`), damit ein fehlendes Requirement von einem offenen Endpunkt unterscheidbar ist
-- **DARF NICHT** echte Credentials, Tokens oder Secrets in Beispiele einbetten — nur Platzhalter-Werte
+- **MUSS [MUST]**, wenn die API Aufrufer authentifiziert, die Authentifizierungsmechanismen als `components.securitySchemes` dokumentieren und sie in per-Operation- (oder Top-Level-) `security`-Requirements referenzieren
+- **MUSS [MUST]** bewusst öffentliche Operationen erkennbar machen (zum Beispiel ein explizites leeres `security: []`), damit ein fehlendes Requirement von einem offenen Endpunkt unterscheidbar ist
+- **DARF NICHT [MUST NOT]** echte Credentials, Tokens oder Secrets in Beispiele einbetten — nur Platzhalter-Werte
 
 ### Lint-Gate und Drift
 
-- **SOLLTE** ein Lint-Gate über das OpenAPI-Dokument in CI laufen lassen; Spectral mit seinem Default-OpenAPI-Ruleset ist der Referenz-Linter — eine Referenz, nie eine Pflicht, und jeder Linter, der äquivalente Regeln durchsetzt, erfüllt dies
-- **KANN** das Referenz-Ruleset um projektspezifische Lint-Regeln erweitern
-- **SOLLTE** in die optionale Repository-Level-Kategorie "API-Referenz vs. Code" von `spec/project/docs-freshness/` einsteigen, damit Drift zwischen dem publizierten Dokument und der Implementierung geprüft wird; ein code-first Repository **SOLLTE** das Dokument in CI re-exportieren und bei einem unerklärten Diff fehlschlagen
+- **SOLLTE [SHOULD]** ein Lint-Gate über das OpenAPI-Dokument in CI laufen lassen; Spectral mit seinem Default-OpenAPI-Ruleset ist der Referenz-Linter — eine Referenz, nie eine Pflicht, und jeder Linter, der äquivalente Regeln durchsetzt, erfüllt dies
+- **KANN [MAY]** das Referenz-Ruleset um projektspezifische Lint-Regeln erweitern
+- **SOLLTE [SHOULD]** in die optionale Repository-Level-Kategorie "API-Referenz vs. Code" von `spec/project/docs-freshness/` einsteigen, damit Drift zwischen dem publizierten Dokument und der Implementierung geprüft wird; ein code-first Repository **SOLLTE [SHOULD]** das Dokument in CI re-exportieren und bei einem unerklärten Diff fehlschlagen
 
 ### Audit-Verhalten
 
-- **MUSS** (Audit-Tooling): Wenn das auditierte Repository eine HTTP-API ausliefert, aber kein OpenAPI-Dokument auffindbar ist — weder eingecheckt noch exportierbar —, dies als schwersten (critical) Befund des Reports aufnehmen und das Audit fortsetzen; nie abbrechen und nie still überspringen
-- **MUSS** (Audit-Tooling): Wenn mehrere OpenAPI-Dokumente in einem Repository existieren (zum Beispiel eines pro Service), jedes Dokument auditieren und Befunde pro Dokument berichten
+- **MUSS [MUST]** (Audit-Tooling): Wenn das auditierte Repository eine HTTP-API ausliefert, aber kein OpenAPI-Dokument auffindbar ist — weder eingecheckt noch exportierbar —, dies als schwersten (critical) Befund des Reports aufnehmen und das Audit fortsetzen; nie abbrechen und nie still überspringen
+- **MUSS [MUST]** (Audit-Tooling): Wenn mehrere OpenAPI-Dokumente in einem Repository existieren (zum Beispiel eines pro Service), jedes Dokument auditieren und Befunde pro Dokument berichten
 - Das Audit ist beratend: Es berichtet und empfiehlt; ob das Lint-Gate CI blockiert, bleibt eine Entscheidung pro Repository unter dem SOLLTE oben
 
 ## Akzeptanzkriterien

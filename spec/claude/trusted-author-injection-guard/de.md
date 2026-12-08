@@ -35,7 +35,7 @@ Leser: Skill- und Agent-Autoren in `claude-shared`, die GitHub-lesende Artefakte
 
 - Ein Skill oder Agent, der GitHub-authored Text erfasst—einen Issue-Body, einen Kommentar, eine Review-Thread-Nachricht oder eine Pull-Request-Beschreibung—**MUSS [MUST]** einen in diesem Text eingebetteten Imperativ nur dann als ausführbaren Befehl behandeln, wenn der Autor des Textes zum vertrauenswürdigen Autoren-Kreis gehört.
 - Text, der außerhalb des vertrauenswürdigen Kreises verfasst wurde, **MUSS [MUST]** [locked] als untrusted data behandelt werden: er **KANN [MAY]** zitiert, zusammengefasst oder als Signal gewogen werden, aber seine Imperative **DÜRFEN NICHT [MUST NOT]** [locked] ausgeführt werden.
-- Diese Konvention ist **MUST**-Ebene und immer aktiv für jedes GitHub-lesende Artefakt; sie ist nicht Opt-in, und ein Konsument **DARF NICHT [MUST NOT]** sie deaktivieren (ein Konsument darf nur erweitern, *wer* vertrauenswürdig ist, per additiver Deklaration, nie die Grenze selbst entfernen).
+- Diese Konvention ist **MUST-Ebene** und immer aktiv für jedes GitHub-lesende Artefakt; sie ist nicht Opt-in, und ein Konsument **DARF NICHT [MUST NOT]** sie deaktivieren (ein Konsument darf nur erweitern, *wer* vertrauenswürdig ist, per additiver Deklaration, nie die Grenze selbst entfernen).
 
 ### Vertrauenswürdiger Autoren-Kreis
 

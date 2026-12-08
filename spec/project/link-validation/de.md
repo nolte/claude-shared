@@ -25,26 +25,26 @@ Leser: Autoren von `scripts/check_links.py`, der CI- und Quality-Gate-Verdrahtun
 - Rendering-Validierung: `mkdocs build --strict` ist die autoritative Prüfung, dass die Site baut; dieser Checker läuft gegen Markdown-Quellen, vor und unabhängig vom Rendering
 - Links zu reparieren: der Checker und der Agent sind read-only. Einen toten Link zu reparieren, eine Ersatz-URL zu wählen oder ein Zitat zu archivieren ist ein bewusster, separater Autorenschafts-Schritt (siehe §Read-only-Disziplin)
 - Link-Shortener-Expansion, Archivierungs-Snapshotting (z. B. automatisches Einreichen bei web.archive.org) oder Content-Diffing einer entfernten Seite, um „die Seite existiert noch, aber der Abschnitt ist umgezogen" zu erkennen — das ist wertvoll, aber außerhalb des Geltungsbereichs der ersten Iteration; §Offene Fragen verfolgt die Archivierungs-Frage
-- Links innerhalb von Quellcode, Code-Kommentaren oder Nicht-Dokumentations-Dateien zu validieren. Der Geltungsbereich ist die Dokumentations-Fläche (siehe §Geltungsbereich); ein Repository **DARF** den Bereich erweitern, aber die Untergrenze ist die Doku
+- Links innerhalb von Quellcode, Code-Kommentaren oder Nicht-Dokumentations-Dateien zu validieren. Der Geltungsbereich ist die Dokumentations-Fläche (siehe §Geltungsbereich); ein Repository **KANN [MAY]** den Bereich erweitern, aber die Untergrenze ist die Doku
 
 ## Anforderungen
 
 ### Geltungsbereich
-- **MUSS** jede Markdown-Datei unter dem in `mkdocs.yml` konfigurierten MkDocs-`docs_dir` einschließen. Wenn keine `mkdocs.yml` existiert, fällt der Geltungsbereich auf jede getrackte `*.md`-Datei im Repository zurück, außer denen unter ignorierten Roots (`.git/`, `node_modules/`, `.audits/`, vendored Bäume)
-- **MUSS** die hand-gepflegte Top-Level-Markdown des Repositorys (`README.md`, `CLAUDE.md` und jede andere getrackte Root-Level-`*.md`) in die **internen und Cross-Tree**-Link-Prüfungen einschließen, weil diese Dateien nach `docs/`, `spec/` und `scripts/` verlinken und genauso rotten
+- **MUSS [MUST]** jede Markdown-Datei unter dem in `mkdocs.yml` konfigurierten MkDocs-`docs_dir` einschließen. Wenn keine `mkdocs.yml` existiert, fällt der Geltungsbereich auf jede getrackte `*.md`-Datei im Repository zurück, außer denen unter ignorierten Roots (`.git/`, `node_modules/`, `.audits/`, vendored Bäume)
+- **MUSS [MUST]** die hand-gepflegte Top-Level-Markdown des Repositorys (`README.md`, `CLAUDE.md` und jede andere getrackte Root-Level-`*.md`) in die **internen und Cross-Tree**-Link-Prüfungen einschließen, weil diese Dateien nach `docs/`, `spec/` und `scripts/` verlinken und genauso rotten
 - **MUSS [MUST]** die hand-gepflegten Markdown-Bäume des Repositorys, die *außerhalb* von `docs_dir` liegen — in diesem Portfolio der Spezifikations-Korpus unter `spec/` —, in die **internen und Cross-Tree**-Link-Prüfungen einschließen, aus demselben Grund wie die vorige Regel: Sie sind hand-geschrieben, verlinken nach `docs/`, `skills/`, `agents/` und untereinander und rotten genauso. Ein Baum, der nur *Linkziel* ist (§Link-Klassifikation, Cross-Tree-Referenz), bleibt eine ungeprüfte *Linkquelle*, solange diese Regel ihn nicht benennt — ein verschobenes oder gelöschtes Ziel in einem solchen Baum fällt dann still durch ein grünes Gate
 - **DARF NICHT [MUST NOT]** die **externe** Klasse standardmäßig auf diese Bäume ausweiten: Der Spezifikations-Korpus trägt Referenz-Abschnitte voller externer URLs (in diesem Repository rund 780 verschiedene, ein Mehrfaches des übrigen Geltungsbereichs zusammen), und das deterministische Gate ist per Vertrag offline. Externes Prüfen über diesen Korpus bleibt ein ausdrücklicher Lauf auf Anfrage (§Audit-Artefakt) statt einer Gate-Pflicht
-- **MUSS** diese Link-Formen in jeder in-scope-Datei extrahieren und klassifizieren:
+- **MUSS [MUST]** diese Link-Formen in jeder in-scope-Datei extrahieren und klassifizieren:
   - Inline-Links `[text](target)` und Autolinks `<https://…>`
   - Referenzstil-Links `[text][id]` mit ihren `[id]: target`-Definitionen
   - bare URLs, die Markdown-Renderer autolinken, wenn der Renderer des Repositorys auf Autolinking konfiguriert ist
   - Bildquellen `![alt](target)` — ein gebrochenes Bild ist ein gebrochener Link
   - HTML-`href`/`src`-Attribute, eingebettet in Markdown, wenn vorhanden
-- **DARF NICHT** umfasste oder Inline-**Code-Spans** als Link-Quellen behandeln — eine URL innerhalb eines Code-Blocks ist ein Beispiel, kein lebender Link
-- **DARF** einen Lauf auf eine einzelne Klasse einschränken (nur intern, nur extern, nur cross-tree) auf Anfrage; die Einschränkung **MUSS** in jedem persistierten Artefakt festgehalten werden (§Audit-Artefakt)
+- **DARF NICHT [MUST NOT]** umfasste oder Inline-**Code-Spans** als Link-Quellen behandeln — eine URL innerhalb eines Code-Blocks ist ein Beispiel, kein lebender Link
+- **KANN [MAY]** einen Lauf auf eine einzelne Klasse einschränken (nur intern, nur extern, nur cross-tree) auf Anfrage; die Einschränkung **MUSS [MUST]** in jedem persistierten Artefakt festgehalten werden (§Audit-Artefakt)
 
 ### Link-Klassifikation
-Der Checker **MUSS** jeden extrahierten Link in genau eine Klasse klassifizieren, weil sich Auflösungsmethode und Gating-Politik je Klasse unterscheiden:
+Der Checker **MUSS [MUST]** jeden extrahierten Link in genau eine Klasse klassifizieren, weil sich Auflösungsmethode und Gating-Politik je Klasse unterscheiden:
 
 - **Interner Link**: ein relativer Pfad, der auf eine andere In-Repo-Dokumentationsdatei auflöst (`./`, `../` oder repo-relativ), optional mit einem `#anchor`-Fragment. Offline gegen den Arbeitsbaum aufgelöst.
 - **Intra-Page-Anker**: ein fragment-nur-Link (`#section`) in dieselbe Datei. Offline gegen die eigenen Überschriften der Datei aufgelöst.
@@ -54,18 +54,18 @@ Der Checker **MUSS** jeden extrahierten Link in genau eine Klasse klassifizieren
 
 ### Was als toter Link zählt
 - **Interner Link / Cross-Tree-Referenz**: tot, wenn der Zielpfad im Arbeitsbaum nicht existiert. Pfadauflösung ist case-sensitive und respektiert den OS-Pfadtrenner, normalisiert auf `/`.
-- **Intra-Page-Anker und interner `#anchor`**: dass die **Datei** existiert, ist eine `MUSS`-Prüfung; dass der **Anker** innerhalb der Zieldatei auflöst, ist eine `MUSS`-Prüfung, aufgelöst gegen den GitHub-Flavored-Markdown- / `mkdocs-material`-Slugifizierungs-Algorithmus (lowercase, Leerzeichen→`-`, Interpunktion strippen, mit numerischen Suffixen deduplizieren). Anker-Auflösung war eine `SOLLTE`-Prüfung, solange Themes variierten; da `spec/project/mkdocs-structure/` nun `mkdocs-material` portfolioweit vorschreibt, ist der Slug-Algorithmus einzig und bekannt, sodass die Anker-Auflösung hier eine `MUSS`-Prüfung ist. Ein explizit autoriertes `{#custom-anchor}`-Attribut **MUSS** über dem abgeleiteten Slug honoriert werden.
+- **Intra-Page-Anker und interner `#anchor`**: dass die **Datei** existiert, ist eine `MUSS`-Prüfung; dass der **Anker** innerhalb der Zieldatei auflöst, ist eine `MUSS`-Prüfung, aufgelöst gegen den GitHub-Flavored-Markdown- / `mkdocs-material`-Slugifizierungs-Algorithmus (lowercase, Leerzeichen→`-`, Interpunktion strippen, mit numerischen Suffixen deduplizieren). Anker-Auflösung war eine `SOLLTE`-Prüfung, solange Themes variierten; da `spec/project/mkdocs-structure/` nun `mkdocs-material` portfolioweit vorschreibt, ist der Slug-Algorithmus einzig und bekannt, sodass die Anker-Auflösung hier eine `MUSS`-Prüfung ist. Ein explizit autoriertes `{#custom-anchor}`-Attribut **MUSS [MUST]** über dem abgeleiteten Slug honoriert werden.
 - **Externer Link**: klassifiziert anhand der HTTP-Antwort auf eine Anfrage, die `HEAD` bevorzugt und auf `GET` zurückfällt, wenn `HEAD` nicht erlaubt ist (`405`/`501`) oder einen mehrdeutigen Status zurückgibt:
   - **tot** (critical): finaler Status `404`, `410` oder ein DNS-Auflösungs- / Connection-refused-Fehler, der sich über alle Retries reproduziert
   - **tot** (critical): `400`, `401`, `403` **nur**, wenn sie sich beim `GET`-Fallback reproduzieren und der Host nicht auf der Known-Soft-403-Liste steht (manche Hosts, z. B. bestimmte CDNs und `linkedin.com`, geben `403`/`999` an automatisierte Agenten zurück, obwohl die Seite für Menschen lebt) — andernfalls als **unverifizierbar** (info) klassifiziert, nie als bestehender Link
   - **rate-limited** (warning, nie failend): `429` oder `403`/`999` von einem bekannt-bot-feindlichen Host; der Link wird als lebend angenommen, der Report hält fest, dass er nicht bestätigt werden konnte
-  - **transient** (warning, nie failend): `5xx`, Request-Timeout oder TLS-Fehler, der sich über Retries reproduziert; als lebend angenommen, zum Re-Check markiert, **DARF NICHT** einen offline-fähigen Gate failen
-  - **redirect-stale** (warning): ein permanenter Redirect (`301`/`308`), dessen finales Ziel von der angefragten URL abweicht; der Link funktioniert, **SOLLTE** aber auf das kanonische Ziel aktualisiert werden. Ein temporärer Redirect (`302`/`303`/`307`) ist **gesund**, nicht markiert
+  - **transient** (warning, nie failend): `5xx`, Request-Timeout oder TLS-Fehler, der sich über Retries reproduziert; als lebend angenommen, zum Re-Check markiert, **DARF NICHT [MUST NOT]** einen offline-fähigen Gate failen
+  - **redirect-stale** (warning): ein permanenter Redirect (`301`/`308`), dessen finales Ziel von der angefragten URL abweicht; der Link funktioniert, **SOLLTE [SHOULD]** aber auf das kanonische Ziel aktualisiert werden. Ein temporärer Redirect (`302`/`303`/`307`) ist **gesund**, nicht markiert
   - **gesund**: finaler Status `2xx`
-- **DARF NICHT** einen Timeout, ein transientes `5xx` oder eine Rate-Limit-Antwort als `tot` klassifizieren. Netz-Flakiness ist höchstens ein `warning`; nur ein reproduzierender `404`/`410`/DNS-Fehler (oder ein reproduzierender harter `4xx` außerhalb der Soft-Liste) ist Link-Rot
+- **DARF NICHT [MUST NOT]** einen Timeout, ein transientes `5xx` oder eine Rate-Limit-Antwort als `tot` klassifizieren. Netz-Flakiness ist höchstens ein `warning`; nur ein reproduzierender `404`/`410`/DNS-Fehler (oder ein reproduzierender harter `4xx` außerhalb der Soft-Liste) ist Link-Rot
 
 ### Gesunde, hilfreiche Links
-Über „nicht tot" hinaus **MUSS** der Checker Link-*Qualität* bewerten und `info`-Schweregrad-Befunde emittieren (die nie einen Gate failen), wenn ein lebender Link dennoch schlecht ist. Ein gesunder Link:
+Über „nicht tot" hinaus **MUSS [MUST]** der Checker Link-*Qualität* bewerten und `info`-Schweregrad-Befunde emittieren (die nie einen Gate failen), wenn ein lebender Link dennoch schlecht ist. Ein gesunder Link:
 
 - **Löst auf** — die nicht verhandelbare Untergrenze (oben)
 - **Bevorzugt `https://` über `http://`** bei externen Links, wo der Host HTTPS bedient; ein bloßes `http://` zu einem HTTPS-fähigen Host ist ein `info`-Befund
@@ -75,65 +75,65 @@ Der Checker **MUSS** jeden extrahierten Link in genau eine Klasse klassifizieren
 - **Ist keine tracking-belastete URL**: eine externe URL, die `utm_*`-, `fbclid`-, `gclid`- oder Session-ID-Query-Parameter trägt, ist ein `info`-Befund — auf die kanonische URL strippen
 - **Löst ihr Fragment auf**: ein externer Link mit einem `#anchor` wird auf Auflösung geprüft, nur wenn die Antwort HTML und günstig parsebar ist; andernfalls wird das Fragment nicht validiert (als nicht-geprüft festgehalten, nicht als Befund)
 
-Diese Qualitäts-Befunde sind beratend: sie schärfen, worauf Autoren zielen sollten, und **DÜRFEN NICHT** allein einen CI-Gate oder das Quality-Gate failen.
+Diese Qualitäts-Befunde sind beratend: sie schärfen, worauf Autoren zielen sollten, und **DÜRFEN NICHT [MUST NOT]** allein einen CI-Gate oder das Quality-Gate failen.
 
 ### Der deterministische Checker (`scripts/`)
-- **MUSS** als einzelnes stdlib-only-Python-Script unter `scripts/` ausgeliefert werden (Referenzname `scripts/check_links.py`), ohne Drittanbieter-Laufzeitabhängigkeit, konsistent mit den anderen Validatoren in diesem Verzeichnis (`validate_skills.py`, `readability_lix.py`)
-- **MUSS** diese Exit-Codes bereitstellen, passend zur Portfolio-Validator-Konvention:
+- **MUSS [MUST]** als einzelnes stdlib-only-Python-Script unter `scripts/` ausgeliefert werden (Referenzname `scripts/check_links.py`), ohne Drittanbieter-Laufzeitabhängigkeit, konsistent mit den anderen Validatoren in diesem Verzeichnis (`validate_skills.py`, `readability_lix.py`)
+- **MUSS [MUST]** diese Exit-Codes bereitstellen, passend zur Portfolio-Validator-Konvention:
   - `0` — kein Befund auf oder über der konfigurierten failenden Schweregrad-Untergrenze (Standard: `critical`)
   - `1` — mindestens ein Befund auf oder über der failenden Untergrenze
   - `2` — interner Fehler (eine Datei unlesbar, `mkdocs.yml` unparsebar usw.); nie verwechselt mit „Links sind tot"
-- **MUSS** einen Befund pro Zeile emittieren, präfigiert mit dem Schweregrad in Title Case (`Critical`, `Warning`, `Info`), sodass nachgelagerte Tools deterministisch greppen; jede Zeile **MUSS** die Quelldatei, die Quell-Zeilennummer, das Link-Ziel, die Klasse und einen Ein-Phrasen-Grund tragen
-- **MUSS** einen maschinenlesbaren Ausgabemodus (`--format json`) unterstützen, der die volle Befundliste plus eine per-Klasse-, per-Schweregrad-Zähl-Zusammenfassung emittiert, sodass der Agent und jeder CI-Annotations-Schritt strukturierte Daten konsumieren statt Prosa neu zu parsen
-- **MUSS** `--offline` unterstützen, das **nur** die internen, Intra-Page-Anker- und Cross-Tree-Klassen läuft und nie das Netz berührt — dies ist der Modus, den CI und das Quality-Gate laufen
-- **MUSS** Einschränkungs-Flags (`--internal`, `--external`, `--cross-tree`) und ein Pfad-/Ziel-Argument unterstützen, sodass eine aufrufende Person einen Lauf scopen kann; ohne Scoping prüft er den vollen §Geltungsbereich-Satz
-- **MUSS** im Offline-Modus deterministisch sein: derselbe Arbeitsbaum liefert byte-identische Ausgabe, sodass ein `git diff --exit-code`-artiger Gate möglich ist und CI-Fehlschläge reproduzierbar sind
-- **MUSS** seine Konfiguration (Ignore-Liste, Soft-403-Hosts, Timeout, Retries, Concurrency, failende Schweregrad-Untergrenze) aus einer einzelnen optionalen Repo-Root-Konfigurationsdatei lesen (Referenzname `.linkcheck.toml`, geparst mit stdlib-`tomllib`); ohne die Datei greifen dokumentierte Defaults
-- **SOLLTE**, wenn innerhalb eines verteilten Claude-Code-Plugins/-Skills gebündelt, über `${CLAUDE_PLUGIN_ROOT}` aufgerufen werden, sodass es in Consumer-Repositories auflöst (gemäß der bundled-script-Konvention, die für `image_generate.py` etabliert wurde)
+- **MUSS [MUST]** einen Befund pro Zeile emittieren, präfigiert mit dem Schweregrad in Title Case (`Critical`, `Warning`, `Info`), sodass nachgelagerte Tools deterministisch greppen; jede Zeile **MUSS [MUST]** die Quelldatei, die Quell-Zeilennummer, das Link-Ziel, die Klasse und einen Ein-Phrasen-Grund tragen
+- **MUSS [MUST]** einen maschinenlesbaren Ausgabemodus (`--format json`) unterstützen, der die volle Befundliste plus eine per-Klasse-, per-Schweregrad-Zähl-Zusammenfassung emittiert, sodass der Agent und jeder CI-Annotations-Schritt strukturierte Daten konsumieren statt Prosa neu zu parsen
+- **MUSS [MUST]** `--offline` unterstützen, das **nur** die internen, Intra-Page-Anker- und Cross-Tree-Klassen läuft und nie das Netz berührt — dies ist der Modus, den CI und das Quality-Gate laufen
+- **MUSS [MUST]** Einschränkungs-Flags (`--internal`, `--external`, `--cross-tree`) und ein Pfad-/Ziel-Argument unterstützen, sodass eine aufrufende Person einen Lauf scopen kann; ohne Scoping prüft er den vollen §Geltungsbereich-Satz
+- **MUSS [MUST]** im Offline-Modus deterministisch sein: derselbe Arbeitsbaum liefert byte-identische Ausgabe, sodass ein `git diff --exit-code`-artiger Gate möglich ist und CI-Fehlschläge reproduzierbar sind
+- **MUSS [MUST]** seine Konfiguration (Ignore-Liste, Soft-403-Hosts, Timeout, Retries, Concurrency, failende Schweregrad-Untergrenze) aus einer einzelnen optionalen Repo-Root-Konfigurationsdatei lesen (Referenzname `.linkcheck.toml`, geparst mit stdlib-`tomllib`); ohne die Datei greifen dokumentierte Defaults
+- **SOLLTE [SHOULD]**, wenn innerhalb eines verteilten Claude-Code-Plugins/-Skills gebündelt, über `${CLAUDE_PLUGIN_ROOT}` aufgerufen werden, sodass es in Consumer-Repositories auflöst (gemäß der bundled-script-Konvention, die für `image_generate.py` etabliert wurde)
 
 ### Externer-Probe-Disziplin
-- **MUSS** einen Pro-Request-Timeout anwenden (Standard 10 s) und einen begrenzten Retry mit Backoff (Standard 2 Retries), bevor ein externer Link als `transient` klassifiziert wird
-- **MUSS** Concurrency begrenzen und pro Host drosseln (Standard: globale Concurrency 8, pro Host nicht mehr als 2 gleichzeitig und eine kleine Inter-Request-Verzögerung), um selbstverschuldetes Rate-Limiting zu vermeiden und ein guter Netz-Bürger zu sein
-- **MUSS** einen beschreibenden, ehrlichen `User-Agent` senden, der den Checker identifiziert; **DARF NICHT** einen Browser spoofen, um Bot-Erkennung zu besiegen (ein Host, der Bots blockiert, liefert `unverifizierbar`/`rate-limited`, keinen gefälschten Erfolg)
-- **MUSS** einen Ignore-/Allowlist-Mechanismus unterstützen, sodass bekannt-flakige oder auth-gemauerte URLs einmal festgehalten und von failender Klassifikation ausgeschlossen werden: sowohl eine Konfigurationsdatei-Glob-Liste als auch einen Inline-`<!-- linkcheck-ignore -->`- / `<!-- linkcheck-ignore-next-line -->`-Marker in der Markdown. Jeder Ignore-Eintrag **SOLLTE** einen Grund tragen; der Report listet, was ignoriert wurde, sodass die Unterdrückung nie still ist
-- **DARF** externe Ergebnisse für eine kurze, konfigurierbare TTL (Standard 24 h) unter `.audits/link-validation/.cache/` cachen, sodass wiederholte Läufe in einem Release-Fenster nicht jede URL neu proben; der Cache **MUSS** ignorierbar sein (`--no-cache`) und **DARF NICHT** committet werden
-- **DARF NICHT** einer Redirect-Kette über eine begrenzte Länge hinaus folgen (Standard 5 Hops); eine längere Kette ist ein `warning`
+- **MUSS [MUST]** einen Pro-Request-Timeout anwenden (Standard 10 s) und einen begrenzten Retry mit Backoff (Standard 2 Retries), bevor ein externer Link als `transient` klassifiziert wird
+- **MUSS [MUST]** Concurrency begrenzen und pro Host drosseln (Standard: globale Concurrency 8, pro Host nicht mehr als 2 gleichzeitig und eine kleine Inter-Request-Verzögerung), um selbstverschuldetes Rate-Limiting zu vermeiden und ein guter Netz-Bürger zu sein
+- **MUSS [MUST]** einen beschreibenden, ehrlichen `User-Agent` senden, der den Checker identifiziert; **DARF NICHT [MUST NOT]** einen Browser spoofen, um Bot-Erkennung zu besiegen (ein Host, der Bots blockiert, liefert `unverifizierbar`/`rate-limited`, keinen gefälschten Erfolg)
+- **MUSS [MUST]** einen Ignore-/Allowlist-Mechanismus unterstützen, sodass bekannt-flakige oder auth-gemauerte URLs einmal festgehalten und von failender Klassifikation ausgeschlossen werden: sowohl eine Konfigurationsdatei-Glob-Liste als auch einen Inline-`<!-- linkcheck-ignore -->`- / `<!-- linkcheck-ignore-next-line -->`-Marker in der Markdown. Jeder Ignore-Eintrag **SOLLTE [SHOULD]** einen Grund tragen; der Report listet, was ignoriert wurde, sodass die Unterdrückung nie still ist
+- **KANN [MAY]** externe Ergebnisse für eine kurze, konfigurierbare TTL (Standard 24 h) unter `.audits/link-validation/.cache/` cachen, sodass wiederholte Läufe in einem Release-Fenster nicht jede URL neu proben; der Cache **MUSS [MUST]** ignorierbar sein (`--no-cache`) und **DARF NICHT [MUST NOT]** committet werden
+- **DARF NICHT [MUST NOT]** einer Redirect-Kette über eine begrenzte Länge hinaus folgen (Standard 5 Hops); eine längere Kette ist ein `warning`
 
 ### Schweregrad-Klassifikation
-- **MUSS** diese Skala übernehmen, ausgerichtet auf `docs-freshness` §Schweregrad, sodass ein toter Link über die beiden Audits hinweg identisch behandelt wird:
+- **MUSS [MUST]** diese Skala übernehmen, ausgerichtet auf `docs-freshness` §Schweregrad, sodass ein toter Link über die beiden Audits hinweg identisch behandelt wird:
   - **critical** (Reaktionsfenster: vor Merge / vor dem nächsten Release): Interner-Link-Rot, Intra-Page- oder interner `#anchor`, der nicht auflöst, Cross-Tree-Referenz-Rot, externer `404`/`410`/DNS-Fehler, reproduzierender harter `4xx` außerhalb der Soft-Liste
   - **warning** (Reaktionsfenster: innerhalb des laufenden Quartals): externer `transient` (5xx/Timeout/TLS), `rate-limited`, `redirect-stale`, zu lange Redirect-Kette, `localhost`/Private-Host/`file://`-Link, `unverifizierbarer` harter `4xx` auf der Soft-Liste
   - **info** (best effort): `http://`-zu-HTTPS-fähigem-Host, nicht-kanonischer/Branch-Ref-Permalink für ein dauerhaftes Zitat, schwacher Anker-Text, Tracking-Parameter-URL, nicht aufgelöstes externes Fragment
-- **DARF NICHT** einen Schweregrad allein auf lokales Urteil herabstufen; eine Unstimmigkeit wird als expliziter Ignore-Listen-Eintrag mit Grund festgehalten, nicht als stille Neuklassifikation
+- **DARF NICHT [MUST NOT]** einen Schweregrad allein auf lokales Urteil herabstufen; eine Unstimmigkeit wird als expliziter Ignore-Listen-Eintrag mit Grund festgehalten, nicht als stille Neuklassifikation
 
 ### Trigger, Kadenz und Gating
 - **Offline-Schicht (intern + Intra-Page-Anker + cross-tree)** — deterministisch, kein Netz:
-  - **MUSS** als blockierender CI-Gate (`--offline`) bei jedem PR laufen; ein `critical`-Befund failt den Build. Der deterministische Offline-Lauf ist sub-sekunden, läuft also unkonditioniert statt paths-gefiltert — das ist nicht nur einfacher, sondern korrekter: ein nur-`docs/`-Pfadfilter würde den gefährlichsten Fall verpassen, einen PR, der eine Datei unter einem referenzierten Root (`spec/`, `scripts/`, …) umbenennt und so einen Doku-Link bricht, ohne eine `docs/`-Datei zu berühren. Ein Repository **DARF** einen Pfadfilter hinzufügen, wenn CI-Minuten wirklich knapp sind, und akzeptiert damit diese Lücke
-  - **MUSS** vom aggregierten Quality-Gate (`task check` / `task lint`) gemäß `spec/project/quality-gate/` erreichbar sein, sodass ein lokaler Lauf tote interne Links vor dem Push fängt
-  - **SOLLTE** mindestens einmal pro Release auf dem vollen Satz laufen (nicht nur geänderte Dateien), um Rot zu fangen, das durch ein *Verschieben* in einer Datei eingeführt wurde, die der PR nicht berührt hat
+  - **MUSS [MUST]** als blockierender CI-Gate (`--offline`) bei jedem PR laufen; ein `critical`-Befund failt den Build. Der deterministische Offline-Lauf ist sub-sekunden, läuft also unkonditioniert statt paths-gefiltert — das ist nicht nur einfacher, sondern korrekter: ein nur-`docs/`-Pfadfilter würde den gefährlichsten Fall verpassen, einen PR, der eine Datei unter einem referenzierten Root (`spec/`, `scripts/`, …) umbenennt und so einen Doku-Link bricht, ohne eine `docs/`-Datei zu berühren. Ein Repository **KANN [MAY]** einen Pfadfilter hinzufügen, wenn CI-Minuten wirklich knapp sind, und akzeptiert damit diese Lücke
+  - **MUSS [MUST]** vom aggregierten Quality-Gate (`task check` / `task lint`) gemäß `spec/project/quality-gate/` erreichbar sein, sodass ein lokaler Lauf tote interne Links vor dem Push fängt
+  - **SOLLTE [SHOULD]** mindestens einmal pro Release auf dem vollen Satz laufen (nicht nur geänderte Dateien), um Rot zu fangen, das durch ein *Verschieben* in einer Datei eingeführt wurde, die der PR nicht berührt hat
 - **Online-Schicht (extern)** — netzabhängig, standardmäßig nie der blockierende PR-Gate:
-  - **MUSS** vor jedem Release-Tag laufen, der Dokumentationsänderungen seit dem vorherigen Lauf enthält, und **MUSS** mindestens einmal pro Kalenderquartal laufen
-  - **DARF** als **nicht-blockierender, geplanter** CI-Job laufen (z. B. wöchentlich `workflow_dispatch`/`schedule`), dessen Fehlschlag ein Tracking-Issue öffnet oder aktualisiert, statt einen Merge zu blockieren — pro Repository gewählt (§Offene Fragen hält den Default fest)
-  - **DARF NICHT** als erforderlicher, merge-blockierender Status-Check verdrahtet werden, weil externe Flakiness den Gate nicht-deterministisch machen und Vertrauen in CI erodieren würde
+  - **MUSS [MUST]** vor jedem Release-Tag laufen, der Dokumentationsänderungen seit dem vorherigen Lauf enthält, und **MUSS [MUST]** mindestens einmal pro Kalenderquartal laufen
+  - **KANN [MAY]** als **nicht-blockierender, geplanter** CI-Job laufen (z. B. wöchentlich `workflow_dispatch`/`schedule`), dessen Fehlschlag ein Tracking-Issue öffnet oder aktualisiert, statt einen Merge zu blockieren — pro Repository gewählt (§Offene Fragen hält den Default fest)
+  - **DARF NICHT [MUST NOT]** als erforderlicher, merge-blockierender Status-Check verdrahtet werden, weil externe Flakiness den Gate nicht-deterministisch machen und Vertrauen in CI erodieren würde
 
 ### Read-only-Disziplin
-- Der Checker und der Agent **MÜSSEN** read-only sein: sie melden Befunde; einen Link zu reparieren ist ein separater, opt-in-Autorenschafts-Schritt
-- **DARF NICHT** eine in-scope-Datei modifizieren, erzeugen oder löschen — nicht einmal, um einen offensichtlichen Tippfehler in einem Link zu „reparieren" oder einen Tracking-Parameter zu strippen
-- Der Agent **DARF NICHT** das Netz über die externen HTTP-Probes hinaus berühren, die der Lauf erfordert, und **DARF NICHT** irgendeine URL an einen Drittanbieter-Archivierungs- oder Analyse-Dienst einreichen
+- Der Checker und der Agent **MÜSSEN [MUST]** read-only sein: sie melden Befunde; einen Link zu reparieren ist ein separater, opt-in-Autorenschafts-Schritt
+- **DARF NICHT [MUST NOT]** eine in-scope-Datei modifizieren, erzeugen oder löschen — nicht einmal, um einen offensichtlichen Tippfehler in einem Link zu „reparieren" oder einen Tracking-Parameter zu strippen
+- Der Agent **DARF NICHT [MUST NOT]** das Netz über die externen HTTP-Probes hinaus berühren, die der Lauf erfordert, und **DARF NICHT [MUST NOT]** irgendeine URL an einen Drittanbieter-Archivierungs- oder Analyse-Dienst einreichen
 - Die einzigen Dateien, die die Praxis schreiben darf, sind ihr eigener Cache (unter `.audits/link-validation/.cache/`, uncommittet) und ihr Audit-Artefakt (unten)
 
 ### Audit-Artefakt
-- **MUSS** jedes volle Online-(externe-)Audit unter der Portfolio-Audit-Trail-Konvention `.audits/link-validation/<YYYY>-Q<n>.md` persistieren (oder `<YYYY-MM-DD>.md` für einen Ad-hoc-/Pre-Release-Lauf), passend zum `.audits/<topic>/`-Muster, und **MUSS** außerhalb des MkDocs-`docs_dir` liegen, sodass das Audit nie seine eigenen Artefakte selbst scannt
-- **MUSS** im Artefakt festhalten: Datum, Trigger (quartalsweise / pre-release / scheduled / manuell), den verwendeten Repo-Root und `mkdocs.yml`-Pfad, welche Klassen gelaufen (oder herausgenommen) wurden, die auditierte Git-Revision, die Per-Klasse-/Per-Schweregrad-Zählungen, die volle nach Schweregrad sortierte Befundliste und die volle angewendete Ignore-Liste (Ziel + Grund)
-- **MUSS** Per-Klasse-Auflistungen im Artefakt auf 15 Einträge begrenzen und den Rest mit einer Zählung zusammenfassen, sodass große Rot-Cluster den Report nicht fluten
+- **MUSS [MUST]** jedes volle Online-(externe-)Audit unter der Portfolio-Audit-Trail-Konvention `.audits/link-validation/<YYYY>-Q<n>.md` persistieren (oder `<YYYY-MM-DD>.md` für einen Ad-hoc-/Pre-Release-Lauf), passend zum `.audits/<topic>/`-Muster, und **MUSS [MUST]** außerhalb des MkDocs-`docs_dir` liegen, sodass das Audit nie seine eigenen Artefakte selbst scannt
+- **MUSS [MUST]** im Artefakt festhalten: Datum, Trigger (quartalsweise / pre-release / scheduled / manuell), den verwendeten Repo-Root und `mkdocs.yml`-Pfad, welche Klassen gelaufen (oder herausgenommen) wurden, die auditierte Git-Revision, die Per-Klasse-/Per-Schweregrad-Zählungen, die volle nach Schweregrad sortierte Befundliste und die volle angewendete Ignore-Liste (Ziel + Grund)
+- **MUSS [MUST]** Per-Klasse-Auflistungen im Artefakt auf 15 Einträge begrenzen und den Rest mit einer Zählung zusammenfassen, sodass große Rot-Cluster den Report nicht fluten
 - Die Offline-CI-Schicht persistiert **kein** Artefakt (ihre Ausgabe ist das Build-Log und die failende Annotation); nur das Online-Audit produziert ein committetes Artefakt
-- **SOLLTE** `spec/project/parallel-working-copies/` §Audit-Artefakte in mehreren Worktrees konsultieren, wenn das Audit innerhalb eines Worktrees statt im primären Checkout läuft
+- **SOLLTE [SHOULD]** `spec/project/parallel-working-copies/` §Audit-Artefakte in mehreren Worktrees konsultieren, wenn das Audit innerhalb eines Worktrees statt im primären Checkout läuft
 
 ### Abgrenzung
-- **MUSS** der einzige Eigentümer deterministischer Link-Auflösung bleiben. `spec/project/docs-freshness/` **MUSS** seine Kategorien `Interner-Link-Rot` und `Cross-Tree-Referenz-Rot` an diesen Checker delegieren, statt sie neu zu detektieren: der `docs-freshness-checker`-Agent ruft entweder `scripts/check_links.py --offline` auf oder zitiert diese Spec als Autorität für diese beiden Kategorien, und behält die alleinige Eigentümerschaft an Sprach-Parität, Inhalts-Staleness, Mermaid-Drift, ADR-Index-/Status-Hygiene, Stale-Markern und Track-/Content-Mode-Frontmatter
-- **MUSS** getrennt bleiben von `spec/project/prose-style/` und `prose-vale-curator`: Vale besitzt Prosa und Vokabular; dieser Checker besitzt Link-Auflösung und Link-Form. Der eine Überlappungspunkt — schwacher Anker-*Text* (`here`, `click here`) — wird hier als Link-Qualitäts-`info`-Befund besessen, eng auf das Klick-Ziel-Wort begrenzt, und **DARF NICHT** als Vale-Regel dupliziert werden
-- **MUSS** getrennt bleiben von `mkdocs build --strict`: der Build ist die Rendering-Prüfung; dieser Checker löst Link-Ziele gegen Quellen auf, unabhängig von und vor dem Rendering
-- **DARF NICHT** der Ort sein, an dem die On-Disk-MkDocs-Form, das Theme oder die Nav deklariert werden — das ist `spec/project/mkdocs-structure/`; dieser Checker liest `mkdocs.yml` nur, um `docs_dir` zu erkennen
+- **MUSS [MUST]** der einzige Eigentümer deterministischer Link-Auflösung bleiben. `spec/project/docs-freshness/` **MUSS [MUST]** seine Kategorien `Interner-Link-Rot` und `Cross-Tree-Referenz-Rot` an diesen Checker delegieren, statt sie neu zu detektieren: der `docs-freshness-checker`-Agent ruft entweder `scripts/check_links.py --offline` auf oder zitiert diese Spec als Autorität für diese beiden Kategorien, und behält die alleinige Eigentümerschaft an Sprach-Parität, Inhalts-Staleness, Mermaid-Drift, ADR-Index-/Status-Hygiene, Stale-Markern und Track-/Content-Mode-Frontmatter
+- **MUSS [MUST]** getrennt bleiben von `spec/project/prose-style/` und `prose-vale-curator`: Vale besitzt Prosa und Vokabular; dieser Checker besitzt Link-Auflösung und Link-Form. Der eine Überlappungspunkt — schwacher Anker-*Text* (`here`, `click here`) — wird hier als Link-Qualitäts-`info`-Befund besessen, eng auf das Klick-Ziel-Wort begrenzt, und **DARF NICHT [MUST NOT]** als Vale-Regel dupliziert werden
+- **MUSS [MUST]** getrennt bleiben von `mkdocs build --strict`: der Build ist die Rendering-Prüfung; dieser Checker löst Link-Ziele gegen Quellen auf, unabhängig von und vor dem Rendering
+- **DARF NICHT [MUST NOT]** der Ort sein, an dem die On-Disk-MkDocs-Form, das Theme oder die Nav deklariert werden — das ist `spec/project/mkdocs-structure/`; dieser Checker liest `mkdocs.yml` nur, um `docs_dir` zu erkennen
 
 ## Akzeptanzkriterien
 - [ ] Ein einzelner deterministischer Befehl (`scripts/check_links.py`) validiert interne, Intra-Page-Anker-, Cross-Tree- und externe Links über die Dokumentations-Fläche, mit Exit-Codes `0`/`1`/`2` und einem schweregrad-präfigierten Befund pro Zeile, plus einem `--format json`-Modus

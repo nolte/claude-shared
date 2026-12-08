@@ -94,7 +94,7 @@ Spezialisten-Remediation nie selbst aus, wenn ein passender Spezialist existiert
   diesen **optionalen, benannten Modus** (die Erfassung landet als eigenes gemergtes
   Anforderungs-Artefakt, bevor irgendeine Umsetzung beginnt). Diese Spezifikation trennt
   die beiden Phasen *innerhalb eines einzelnen orchestrierten Laufs*; beide sind
-  **komplementär, nicht konkurrierend** — eine Orchestration MAY [KANN] auf einem
+  **komplementär, nicht konkurrierend** — eine Orchestration KANN [MAY] auf einem
   Anforderungs-Artefakt aufbauen, das jener Modus erzeugt hat, und eine mitwirkende
   Person wählt je Issue den integrierten oder den getrennten Pfad
 
@@ -132,7 +132,7 @@ Spezialisten-Remediation nie selbst aus, wenn ein passender Spezialist existiert
   Artefakt unter `project/requirements/` für das Issue existiert und ob dessen
   `U_gate` `τ_high` erreicht. Wenn keines existiert oder `U_gate` unter `τ_high` liegt
   — der Regelfall für ein rohes Issue, dessen Anforderungen nur als Prosa formuliert
-  sind — **MUSS** zuerst `requirements-elicit` dispatcht werden, um das Issue in ein
+  sind — **MUSS [MUST]** zuerst `requirements-elicit` dispatcht werden, um das Issue in ein
   bestätigtes Requirement-Artefakt zu analysieren, oder ein expliziter Operator-
   Override im Voranalyse-Artefakt festgehalten werden; gegen ungenannte oder schwach
   verstandene Anforderungen zu dekomponieren ist verboten. Ein `question`-Issue (das
@@ -164,8 +164,8 @@ Spezialisten-Remediation nie selbst aus, wenn ein passender Spezialist existiert
   Request geöffnet wird — in einem **dedizierten, off `origin/develop` erzeugten
   Worktree** ausführen, gemäß `spec/project/parallel-working-copies/`
   §Branch-to-worktree mapping und §Lifecycle: Create; der Referenz-Erzeugungspfad ist
-  `task worktree:add -- <branch> [slug]`; ein Repository ohne dieses Target nutzt den `git worktree add -b`-Fallback aus `spec/project/parallel-working-copies/` §Lebenszyklus: Anlegen und hält ihn im Voranalyse-Artefakt fest. Der Primary-Checkout **MUSS** auf `develop`
-  bleiben und **DARF NICHT** auf den Feature-Branch umgeschaltet werden, auch nicht
+  `task worktree:add -- <branch> [slug]`; ein Repository ohne dieses Target nutzt den `git worktree add -b`-Fallback aus `spec/project/parallel-working-copies/` §Lebenszyklus: Anlegen und hält ihn im Voranalyse-Artefakt fest. Der Primary-Checkout **MUSS [MUST]** auf `develop`
+  bleiben und **DARF NICHT [MUST NOT]** auf den Feature-Branch umgeschaltet werden, auch nicht
   für ein Ein-Paket-Issue
 - **MUSS [MUST]** den Worktree vor dem ersten versionierten Datei-Write etablieren,
   sodass keine Orchestrierungs-Ausgabe je im Primary-Checkout landet; das
@@ -176,7 +176,7 @@ Spezialisten-Remediation nie selbst aus, wenn ein passender Spezialist existiert
   Agenten ausführen, der die Issue-ID als Parameter übernimmt**
   (`Agent(..., isolation: "worktree")`), als sanktionierte Alternative zum
   Fresh-Top-Level-Session-Default von `spec/project/parallel-working-copies/`
-  §Claude Code session scoping. Wenn er das tut, **MUSS** er den Worktree-Root des
+  §Claude Code session scoping. Wenn er das tut, **MUSS [MUST]** er den Worktree-Root des
   Agenten auf den spec-konformen Pfad
   `${NOLTE_WORKTREE_ROOT:-~/repos/.worktrees}/<repo>/agents/` gemäß §Path layout zeigen
   (nie unter `.claude/worktrees/`), und er akzeptiert den Resumability-Trade-off, dass
@@ -327,8 +327,8 @@ verifiziert und gemergt ist.
 - **MUSS [MUST]** ein Issue in die formale Pipeline `roadmap → feature → sprint`
   routen, statt es für die direkte Umsetzung zu dekomponieren, wenn es mehr als ein
   Goal-Outcome umspannt, mehr als einen kohärenten PR-Strang erfordert oder ein
-  Roadmap-Item anlegen oder umtargeten würde; die Routing-Entscheidung **MUSS
-  [MUST]** ein explizites, operator-bestätigtes Gate sein, das im Voranalyse-Artefakt
+  Roadmap-Item anlegen oder umtargeten würde; die Routing-Entscheidung **MUSS [MUST]**
+  ein explizites, operator-bestätigtes Gate sein, das im Voranalyse-Artefakt
   festgehalten wird
 - **MUSS [MUST]** beim Routing in die Pipeline das Issue an `feature-decompose` (für
   ein bestehendes Roadmap-Item) oder an `roadmap-plan` (wenn ein neues Outcome oder
@@ -411,8 +411,8 @@ verifiziert und gemergt ist.
     sind nicht austauschbar
   - die Ziele der Pipeline-Route, `feature-decompose` und `roadmap-plan`, werden mit
     `nolte-planning` ausgeliefert (`plugins/nolte-planning/skills/`). Ohne dieses
-    Plugin lässt sich die Route überhaupt nicht nehmen; die Orchestrierung **MUSS
-    [MUST]** die Lücke festhalten und anhalten, statt Features oder Roadmap-Einträge
+    Plugin lässt sich die Route überhaupt nicht nehmen; die Orchestrierung **MUSS [MUST]**
+    die Lücke festhalten und anhalten, statt Features oder Roadmap-Einträge
     inline zu entwerfen — was §Routing in die formale Pipeline (kein Planungs-Bypass)
     bereits unabhängig verbietet
 - **MUSS [MUST]** sicherstellen, dass jeder Pull Request, den die Orchestrierung

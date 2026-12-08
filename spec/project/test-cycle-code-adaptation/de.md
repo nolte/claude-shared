@@ -75,7 +75,7 @@ Leser: Spec-Autor:innen, die die Zyklus-Familie vervollständigen; Skill- und Ag
 
 ### Refactor unter Grün
 
-- **SOLLTE [SHOULD]** nach grünem Fall refactoren: **kleine, verhaltenswahrende Transformationen** anwenden, um die Struktur zu verbessern, mit der Suite als Sicherheitsnetz — Refactoring **DARF** das beobachtbare Verhalten **NICHT** ändern [R8], [R9].
+- **SOLLTE [SHOULD]** nach grünem Fall refactoren: **kleine, verhaltenswahrende Transformationen** anwenden, um die Struktur zu verbessern, mit der Suite als Sicherheitsnetz — Refactoring **DARF NICHT [MUST NOT]** das beobachtbare Verhalten ändern [R8], [R9].
 - **DARF NICHT [MUST NOT]** **Refactoring mit einem Verhaltenswechsel** im selben Schritt mischen; nur unter Grün refactoren, und Verhaltensänderungen als eigenen Red-Green-Schritt machen [R9], [R10].
 
 ### Regressionsgetriebener Fix
@@ -84,8 +84,8 @@ Leser: Spec-Autor:innen, die die Zyklus-Familie vervollständigen; Skill- und Ag
 
 ### Verify-by-Re-Execution und Review
 
-- **DARF NICHT [MUST NOT]** annehmen, dass die Änderung korrekt ist: Sie **MUSS** erneut in die Ausführung (Phase 2) eintreten, und **alle** Fälle **MÜSSEN** grün sein mit **keiner Regression**, bevor die Zyklus-Umdrehung enden kann [R3], [R11].
-- **MUSS [MUST]** die Änderung **klein und reviewbar** halten, und **SOLLTE** sie reviewen lassen (durch einen Menschen oder einen automatisierten Reviewer) auf Korrektheit und darauf, den Test nicht ausgetrickst zu haben, konsistent mit dem Pull-Request-Review des Projekts.
+- **DARF NICHT [MUST NOT]** annehmen, dass die Änderung korrekt ist: Sie **MUSS [MUST]** erneut in die Ausführung (Phase 2) eintreten, und **alle** Fälle **MÜSSEN [MUST]** grün sein mit **keiner Regression**, bevor die Zyklus-Umdrehung enden kann [R3], [R11].
+- **MUSS [MUST]** die Änderung **klein und reviewbar** halten, und **SOLLTE [SHOULD]** sie reviewen lassen (durch einen Menschen oder einen automatisierten Reviewer) auf Korrektheit und darauf, den Test nicht ausgetrickst zu haben, konsistent mit dem Pull-Request-Review des Projekts.
 
 ### Traceability
 

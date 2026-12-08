@@ -44,78 +44,78 @@ Zwei Eigenschaften werden aus der Pre-Merge-Hälfte übernommen und bedeuten hie
 
 ### A. Geltungsbereich und Auslöser der Delivery-Pipeline
 
-- **MUSS** Delivery als beginnend mit dem Merge nach `develop` und endend mit der Veröffentlichung jedes Artefakts behandeln, das die Version ausliefert; Arbeit vor dem Merge gehört zu `spec/project/continuous-integration/`
-- **MUSS** jede Delivery-Stufe aus einem deklarierten Ereignis auslösen statt aus einem manuellen Aufruf, dessen Schritte nur im Gedächtnis eines Operators existieren. Wo das Portfolio bewusst einen menschlichen Entscheidungspunkt beibehält, **MUSS** diese Entscheidung ein deklarierter Auslöser mit festgehaltener Begründung sein statt einer undokumentierten Gewohnheit
-- **DARF NICHT** ein Artefakt aus einem Commit veröffentlichen, der das Pre-Merge-Gate nicht bestanden hat; Delivery baut auf dem Pre-Merge-Urteil auf, statt es zu ersetzen
-- **SOLLTE** die Stufe, die ein Artefakt **erzeugt**, von der Stufe trennen, die es **veröffentlicht**, sodass ein Build-Fehler und ein Veröffentlichungsfehler unterscheidbar sind und ein erzeugtes Artefakt geprüft werden kann, bevor es sichtbar wird
+- **MUSS [MUST]** Delivery als beginnend mit dem Merge nach `develop` und endend mit der Veröffentlichung jedes Artefakts behandeln, das die Version ausliefert; Arbeit vor dem Merge gehört zu `spec/project/continuous-integration/`
+- **MUSS [MUST]** jede Delivery-Stufe aus einem deklarierten Ereignis auslösen statt aus einem manuellen Aufruf, dessen Schritte nur im Gedächtnis eines Operators existieren. Wo das Portfolio bewusst einen menschlichen Entscheidungspunkt beibehält, **MUSS [MUST]** diese Entscheidung ein deklarierter Auslöser mit festgehaltener Begründung sein statt einer undokumentierten Gewohnheit
+- **DARF NICHT [MUST NOT]** ein Artefakt aus einem Commit veröffentlichen, der das Pre-Merge-Gate nicht bestanden hat; Delivery baut auf dem Pre-Merge-Urteil auf, statt es zu ersetzen
+- **SOLLTE [SHOULD]** die Stufe, die ein Artefakt **erzeugt**, von der Stufe trennen, die es **veröffentlicht**, sodass ein Build-Fehler und ein Veröffentlichungsfehler unterscheidbar sind und ein erzeugtes Artefakt geprüft werden kann, bevor es sichtbar wird
 
 ### B. Artefakt-Identität und Unveränderlichkeit
 
-- **MUSS** jedem veröffentlichten Artefakt eine Versionsreferenz geben, die für immer auf dieselben Bytes auflöst; das erneute Veröffentlichen abweichenden Inhalts unter einer bestehenden Versionsreferenz ist unzulässig
-- **MUSS** eine versehentliche Veröffentlichung als ausschließlich vorwärtsgerichtetes Ereignis behandeln: Das Mittel ist, eine neue Version zu veröffentlichen und, wo das Ökosystem es unterstützt, die fehlerhafte Version als zurückgezogen zu kennzeichnen. Die fehlerhafte Version an Ort und Stelle zu überschreiben, zerstört die Unveränderlichkeitsgarantie, auf die sich jeder Konsument stützt
-- **DARF NICHT** eine Versionsreferenz aus etwas ableiten, das sich unabhängig vom Inhalt ändern kann, etwa aus einem wandernden Branch-Namen oder einer nächtlich neu gebauten Kennzeichnung
-- **MUSS** sicherstellen, dass eine Versionsreferenz zum Zeitpunkt, zu dem die Version als ausgeliefert erklärt wird, unabhängig erneut abrufbar ist, gemäß `spec/project/release-artifact/`; diese Spec ergänzt, dass der erneute Abruf denselben Inhalt liefern **MUSS**, den die Pipeline veröffentlicht hat
-- **SOLLTE** neben der Versionsreferenz einen Inhalts-Digest veröffentlichen, wo das Ökosystem einen bereitstellt, sodass ein Konsument die Identität prüfen kann, ohne allein der Referenz zu vertrauen
+- **MUSS [MUST]** jedem veröffentlichten Artefakt eine Versionsreferenz geben, die für immer auf dieselben Bytes auflöst; das erneute Veröffentlichen abweichenden Inhalts unter einer bestehenden Versionsreferenz ist unzulässig
+- **MUSS [MUST]** eine versehentliche Veröffentlichung als ausschließlich vorwärtsgerichtetes Ereignis behandeln: Das Mittel ist, eine neue Version zu veröffentlichen und, wo das Ökosystem es unterstützt, die fehlerhafte Version als zurückgezogen zu kennzeichnen. Die fehlerhafte Version an Ort und Stelle zu überschreiben, zerstört die Unveränderlichkeitsgarantie, auf die sich jeder Konsument stützt
+- **DARF NICHT [MUST NOT]** eine Versionsreferenz aus etwas ableiten, das sich unabhängig vom Inhalt ändern kann, etwa aus einem wandernden Branch-Namen oder einer nächtlich neu gebauten Kennzeichnung
+- **MUSS [MUST]** sicherstellen, dass eine Versionsreferenz zum Zeitpunkt, zu dem die Version als ausgeliefert erklärt wird, unabhängig erneut abrufbar ist, gemäß `spec/project/release-artifact/`; diese Spec ergänzt, dass der erneute Abruf denselben Inhalt liefern **MUSS [MUST]**, den die Pipeline veröffentlicht hat
+- **SOLLTE [SHOULD]** neben der Versionsreferenz einen Inhalts-Digest veröffentlichen, wo das Ökosystem einen bereitstellt, sodass ein Konsument die Identität prüfen kann, ohne allein der Referenz zu vertrauen
 
 ### C. Provenienz
 
-- **MUSS** für jedes veröffentlichte Artefakt den Commit festhalten, aus dem es gebaut wurde, den Pipeline-Lauf, der es gebaut hat, und die gepinnten Eingaben, die der Build aufgelöst hat
-- **MUSS** den Provenienz-Nachweis von der Pipeline selbst erzeugen lassen statt vom Build, der attestiert wird; ein Build, der seine eigene Integrität attestiert, kann seine eigene Kompromittierung nicht erkennen
-- **MUSS** den Provenienz-Nachweis für einen Konsumenten des Artefakts abrufbar machen, statt ihn nur innerhalb der Pipeline-Logs lesbar zu halten, die verfallen
-- **SOLLTE** den Provenienz-Nachweis in prüfbarer Form (als signierte Attestierung) veröffentlichen statt als unsignierte Metadaten, sodass Manipulation nach der Veröffentlichung erkennbar ist
-- **SOLLTE** Provenienz als Beleg für **Herkunft** behandeln, nie als Beleg für **Sicherheit**: Ein attestiertes Artefakt ist eines, dessen Build-Pfad bekannt ist, nicht eines, das als sicher beurteilt wurde. Sicherheitsbefunde bleiben Sache der Supply-Chain-Stufen in `spec/project/continuous-integration/` §G
-- **KANN** die signierte Attestierung für eine Artefaktklasse weglassen, deren Ökosystem keinen Prüfpfad bietet, und **MUSS** in diesem Fall festhalten, welchen Artefaktklassen die Provenienz fehlt, statt die Lücke implizit zu lassen
+- **MUSS [MUST]** für jedes veröffentlichte Artefakt den Commit festhalten, aus dem es gebaut wurde, den Pipeline-Lauf, der es gebaut hat, und die gepinnten Eingaben, die der Build aufgelöst hat
+- **MUSS [MUST]** den Provenienz-Nachweis von der Pipeline selbst erzeugen lassen statt vom Build, der attestiert wird; ein Build, der seine eigene Integrität attestiert, kann seine eigene Kompromittierung nicht erkennen
+- **MUSS [MUST]** den Provenienz-Nachweis für einen Konsumenten des Artefakts abrufbar machen, statt ihn nur innerhalb der Pipeline-Logs lesbar zu halten, die verfallen
+- **SOLLTE [SHOULD]** den Provenienz-Nachweis in prüfbarer Form (als signierte Attestierung) veröffentlichen statt als unsignierte Metadaten, sodass Manipulation nach der Veröffentlichung erkennbar ist
+- **SOLLTE [SHOULD]** Provenienz als Beleg für **Herkunft** behandeln, nie als Beleg für **Sicherheit**: Ein attestiertes Artefakt ist eines, dessen Build-Pfad bekannt ist, nicht eines, das als sicher beurteilt wurde. Sicherheitsbefunde bleiben Sache der Supply-Chain-Stufen in `spec/project/continuous-integration/` §G
+- **KANN [MAY]** die signierte Attestierung für eine Artefaktklasse weglassen, deren Ökosystem keinen Prüfpfad bietet, und **MUSS [MUST]** in diesem Fall festhalten, welchen Artefaktklassen die Provenienz fehlt, statt die Lücke implizit zu lassen
 
 ### D. Die Artefakt-zu-sichernder-Stufe-Matrix
 
 Jede Artefaktklasse, die ein Projekt ausliefert, braucht eine benannte Stufe, die sie absichert. Der Zweck der Matrix ist, dass eine Lücke sichtbar wird: Eine Artefaktklasse ohne sichernde Stufe ist ein Artefakt, das ungeschützt ausgeliefert wird.
 
-- **MUSS** je Projekt eine Abbildung von jeder ausgelieferten Artefaktklasse auf die Delivery-Stufe festlegen, die diese Klasse absichert, samt der Garantie, die diese Stufe bietet. Die Artefaktklassen stammen aus `spec/project/release-artifact/` §Artefakt-Taxonomie und **DÜRFEN NICHT** hier erneut aufgezählt werden
-- **MUSS** die folgenden Garantien als die Sicherungspflichten behandeln, die eine Stufe tragen kann, und **MUSS** für jede Artefaktklasse mindestens eine benennen:
+- **MUSS [MUST]** je Projekt eine Abbildung von jeder ausgelieferten Artefaktklasse auf die Delivery-Stufe festlegen, die diese Klasse absichert, samt der Garantie, die diese Stufe bietet. Die Artefaktklassen stammen aus `spec/project/release-artifact/` §Artefakt-Taxonomie und **DÜRFEN NICHT [MUST NOT]** hier erneut aufgezählt werden
+- **MUSS [MUST]** die folgenden Garantien als die Sicherungspflichten behandeln, die eine Stufe tragen kann, und **MUSS [MUST]** für jede Artefaktklasse mindestens eine benennen:
   - **aus-Quelle-gebaut**: Das Artefakt wurde von der Pipeline aus dem attestierten Commit erzeugt, nicht von anderswo hochgeladen
   - **Integrität**: Der Inhalt des Artefakts liegt fest und ist über Digest oder Signatur prüfbar
   - **Provenienz**: Das Artefakt trägt einen abrufbaren Herkunftsnachweis gemäß §C
   - **richtlinien-geprüft**: Die Abhängigkeits-, Lizenz- und Sicherheitspflichten des Artefakts wurden vor der Veröffentlichung bewertet, gemäß den besitzenden Specs
-- **MUSS** eine Artefaktklasse ohne sichernde Stufe als Defekt im Pipeline-Design behandeln statt als hinnehmbare Auslassung, und **MUSS** sie bei der Pipeline-Prüfung als solchen ausweisen
-- **SOLLTE** die Abbildung in einer Form halten, die ein Reviewer lesen kann, ohne sie aus Workflow-Dateien zu rekonstruieren
-- **KANN** eine Stufe mehrere Artefaktklassen absichern lassen, wenn die Garantie tatsächlich für alle gilt
+- **MUSS [MUST]** eine Artefaktklasse ohne sichernde Stufe als Defekt im Pipeline-Design behandeln statt als hinnehmbare Auslassung, und **MUSS [MUST]** sie bei der Pipeline-Prüfung als solchen ausweisen
+- **SOLLTE [SHOULD]** die Abbildung in einer Form halten, die ein Reviewer lesen kann, ohne sie aus Workflow-Dateien zu rekonstruieren
+- **KANN [MAY]** eine Stufe mehrere Artefaktklassen absichern lassen, wenn die Garantie tatsächlich für alle gilt
 
 ### E. Grenze zum Release-Dispatch
 
-- **MUSS** für den Übergang vom Entwurf zum veröffentlichten Release nach `spec/project/release-automation/` dispatchen, statt diesen Übergang in der Delivery-Pipeline zu implementieren; das Pre-Publish-Gate, der Abgleich versionstragender Dateien und die Veröffentlichungsmechanik gehören dorthin
-- **DARF NICHT** ein von jener Spec festgelegtes Pre-Publish-Gate wiederholen, schwächen oder abkürzen. Eine Delivery-Pipeline, die ohne diese Gates veröffentlicht, hat den geregelten Pfad durch einen ungeregelten ersetzt
-- **MUSS** die Fortpflanzung eines veröffentlichten Releases nach `main` als im Besitz von `spec/project/branching-model/` behandeln und **DARF NICHT** einen parallelen Mechanismus dafür implementieren
-- **SOLLTE** einen fehlgeschlagenen Dispatch als Delivery-Fehler ausweisen statt als stilles Nichts, sodass ein unveröffentlichtes Release sichtbar wird statt bloß abwesend zu sein
+- **MUSS [MUST]** für den Übergang vom Entwurf zum veröffentlichten Release nach `spec/project/release-automation/` dispatchen, statt diesen Übergang in der Delivery-Pipeline zu implementieren; das Pre-Publish-Gate, der Abgleich versionstragender Dateien und die Veröffentlichungsmechanik gehören dorthin
+- **DARF NICHT [MUST NOT]** ein von jener Spec festgelegtes Pre-Publish-Gate wiederholen, schwächen oder abkürzen. Eine Delivery-Pipeline, die ohne diese Gates veröffentlicht, hat den geregelten Pfad durch einen ungeregelten ersetzt
+- **MUSS [MUST]** die Fortpflanzung eines veröffentlichten Releases nach `main` als im Besitz von `spec/project/branching-model/` behandeln und **DARF NICHT [MUST NOT]** einen parallelen Mechanismus dafür implementieren
+- **SOLLTE [SHOULD]** einen fehlgeschlagenen Dispatch als Delivery-Fehler ausweisen statt als stilles Nichts, sodass ein unveröffentlichtes Release sichtbar wird statt bloß abwesend zu sein
 
 ### F. Übergabe an das Deployment
 
-- **MUSS** die Verantwortung der Delivery-Pipeline beim veröffentlichten Artefakt samt seiner Provenienz enden lassen; Konfigurieren, Härten und Betreiben der Arbeitslast gehören `spec/project/kubernetes-deployment-best-practices/` und `spec/project/bjw-s-common-chart-deployment/`
-- **MUSS** die Übergabe ausdrücklich machen: Die Delivery-Pipeline benennt die Artefaktreferenz, die ein Deployment konsumiert, und die Deployment-Seite löst sie auf. Eine implizite Übergabe, bei der das Deployment eine neue Version durch Beobachten einer wandernden Referenz entdeckt, hebelt §B aus
-- **DARF NICHT** zulassen, dass ein Deployment-Belang als undeklarierte Stufe in die Delivery-Pipeline zurückläuft; wenn Delivery tatsächlich ein Deployment auslösen muss, **MUSS** der Auslöser eine deklarierte Stufe sein, die eine Artefaktreferenz übergibt, statt einer Stufe, die die Arbeitslast konfiguriert
-- **SOLLTE** die Menge der Konsumenten eines veröffentlichten Artefakts als bekannte Größe führen, sodass ein Rollback (§G) benennen kann, wer betroffen ist
+- **MUSS [MUST]** die Verantwortung der Delivery-Pipeline beim veröffentlichten Artefakt samt seiner Provenienz enden lassen; Konfigurieren, Härten und Betreiben der Arbeitslast gehören `spec/project/kubernetes-deployment-best-practices/` und `spec/project/bjw-s-common-chart-deployment/`
+- **MUSS [MUST]** die Übergabe ausdrücklich machen: Die Delivery-Pipeline benennt die Artefaktreferenz, die ein Deployment konsumiert, und die Deployment-Seite löst sie auf. Eine implizite Übergabe, bei der das Deployment eine neue Version durch Beobachten einer wandernden Referenz entdeckt, hebelt §B aus
+- **DARF NICHT [MUST NOT]** zulassen, dass ein Deployment-Belang als undeklarierte Stufe in die Delivery-Pipeline zurückläuft; wenn Delivery tatsächlich ein Deployment auslösen muss, **MUSS [MUST]** der Auslöser eine deklarierte Stufe sein, die eine Artefaktreferenz übergibt, statt einer Stufe, die die Arbeitslast konfiguriert
+- **SOLLTE [SHOULD]** die Menge der Konsumenten eines veröffentlichten Artefakts als bekannte Größe führen, sodass ein Rollback (§G) benennen kann, wer betroffen ist
 
 ### G. Rollback
 
-- **MUSS** die Erholung von einer fehlerhaften Version als **Auswahl einer anderen Artefakt-Version** definieren, was nur möglich ist, weil §B garantiert, dass alte Versionen weiterhin auf ihren ursprünglichen Inhalt auflösen
-- **DARF NICHT** Rollback als Neubau eines älteren Commits definieren: Ein Neubau löst Eingaben zum Zeitpunkt des Neubaus auf und erzeugt daher ein anderes Artefakt als das, das als gut bekannt war
-- **MUSS** die zuletzt als gut bekannte Versionsreferenz so lange abrufbar halten, wie ein Rollback auf diese Version eine plausible Reaktion bleibt
-- **SOLLTE** den Rollback-Pfad einüben statt ihn ungetestet zu dokumentieren; ein ungeübter Rollback erweist sich im ungünstigsten Moment als kaputt
-- **SOLLTE** beim Zurückziehen einer Version festhalten, warum sie zurückgezogen wurde und welche Version sie ablöst, sodass ein auf die fehlerhafte Version gepinnter Konsument erfährt, was zu tun ist
+- **MUSS [MUST]** die Erholung von einer fehlerhaften Version als **Auswahl einer anderen Artefakt-Version** definieren, was nur möglich ist, weil §B garantiert, dass alte Versionen weiterhin auf ihren ursprünglichen Inhalt auflösen
+- **DARF NICHT [MUST NOT]** Rollback als Neubau eines älteren Commits definieren: Ein Neubau löst Eingaben zum Zeitpunkt des Neubaus auf und erzeugt daher ein anderes Artefakt als das, das als gut bekannt war
+- **MUSS [MUST]** die zuletzt als gut bekannte Versionsreferenz so lange abrufbar halten, wie ein Rollback auf diese Version eine plausible Reaktion bleibt
+- **SOLLTE [SHOULD]** den Rollback-Pfad einüben statt ihn ungetestet zu dokumentieren; ein ungeübter Rollback erweist sich im ungünstigsten Moment als kaputt
+- **SOLLTE [SHOULD]** beim Zurückziehen einer Version festhalten, warum sie zurückgezogen wurde und welche Version sie ablöst, sodass ein auf die fehlerhafte Version gepinnter Konsument erfährt, was zu tun ist
 
 ### H. Umgebungen und Promotion
 
-- **MUSS** einstufige Auslieferung als Standardmodell behandeln: Ein Artefakt wird einmal veröffentlicht und direkt konsumiert. Das entspricht der tatsächlichen Auslieferungspraxis des Portfolios und hält den geregelten Pfad kurz
-- **MUSS**, wenn ein Projekt doch Umgebungs-Promotion einführt, **dasselbe Artefakt** durch die Umgebungen befördern statt je Umgebung neu zu bauen; ein Neubau je Umgebung bedeutet, dass das getestete Artefakt nicht das ausgelieferte Artefakt ist
-- **MUSS** umgebungsspezifische Werte in einer zur Deployment-Zeit konsumierten Konfiguration halten, statt sie in das Artefakt einzubacken, sodass das beförderte Artefakt über alle Umgebungen hinweg identisch bleibt
-- **MUSS** für eine Artefaktklasse, die ihre Konfiguration wirklich nicht auf die Deployment-Zeit verschieben kann, genau einen von zwei Wegen wählen und festhalten, welchen: den Build so aufteilen, dass der umgebungsspezifische Teil eine getrennt veröffentlichte, zur Deployment-Zeit aufgelöste Eingabe ist, oder eine festgehaltene Ausnahme erklären, die die Artefaktklasse, die eingebackenen Werte und die ausgleichende Prüfung benennt, dass sich die Builds je Umgebung nur in diesen Werten unterscheiden. Ein nicht festgehaltener Neubau je Umgebung bleibt unzulässig
-- **SOLLTE** ein Freigabe-Gate zwischen Umgebungen als ausdrücklichen, festgehaltenen Entscheidungspunkt deklarieren, wo eines existiert, statt als Operator-Konvention
-- **KANN** Umgebungs-Promotion vollständig weglassen; sie ist ein optionales Muster, und ein Projekt ohne sie ist nicht mangelhaft
+- **MUSS [MUST]** einstufige Auslieferung als Standardmodell behandeln: Ein Artefakt wird einmal veröffentlicht und direkt konsumiert. Das entspricht der tatsächlichen Auslieferungspraxis des Portfolios und hält den geregelten Pfad kurz
+- **MUSS [MUST]**, wenn ein Projekt doch Umgebungs-Promotion einführt, **dasselbe Artefakt** durch die Umgebungen befördern statt je Umgebung neu zu bauen; ein Neubau je Umgebung bedeutet, dass das getestete Artefakt nicht das ausgelieferte Artefakt ist
+- **MUSS [MUST]** umgebungsspezifische Werte in einer zur Deployment-Zeit konsumierten Konfiguration halten, statt sie in das Artefakt einzubacken, sodass das beförderte Artefakt über alle Umgebungen hinweg identisch bleibt
+- **MUSS [MUST]** für eine Artefaktklasse, die ihre Konfiguration wirklich nicht auf die Deployment-Zeit verschieben kann, genau einen von zwei Wegen wählen und festhalten, welchen: den Build so aufteilen, dass der umgebungsspezifische Teil eine getrennt veröffentlichte, zur Deployment-Zeit aufgelöste Eingabe ist, oder eine festgehaltene Ausnahme erklären, die die Artefaktklasse, die eingebackenen Werte und die ausgleichende Prüfung benennt, dass sich die Builds je Umgebung nur in diesen Werten unterscheiden. Ein nicht festgehaltener Neubau je Umgebung bleibt unzulässig
+- **SOLLTE [SHOULD]** ein Freigabe-Gate zwischen Umgebungen als ausdrücklichen, festgehaltenen Entscheidungspunkt deklarieren, wo eines existiert, statt als Operator-Konvention
+- **KANN [MAY]** Umgebungs-Promotion vollständig weglassen; sie ist ein optionales Muster, und ein Projekt ohne sie ist nicht mangelhaft
 
 ### I. Abgrenzung
 
-- **DARF NICHT** eine Regel wiederholen, die `release-artifact`, `release-automation`, `release-skill-layer`, `branching-model`, `workflow-health` oder den Deployment-Specs gehört; wo diese Spec eine dieser Regeln braucht, referenziert sie sie
-- **MUSS** einen roten Delivery-Lauf zur Triage an `spec/project/workflow-health/` weiterreichen
-- **MUSS** für alles, was vor dem Merge läuft, an `spec/project/continuous-integration/` zurückgeben, selbst wenn es in derselben Datei definiert ist
+- **DARF NICHT [MUST NOT]** eine Regel wiederholen, die `release-artifact`, `release-automation`, `release-skill-layer`, `branching-model`, `workflow-health` oder den Deployment-Specs gehört; wo diese Spec eine dieser Regeln braucht, referenziert sie sie
+- **MUSS [MUST]** einen roten Delivery-Lauf zur Triage an `spec/project/workflow-health/` weiterreichen
+- **MUSS [MUST]** für alles, was vor dem Merge läuft, an `spec/project/continuous-integration/` zurückgeben, selbst wenn es in derselben Datei definiert ist
 
 ## Akzeptanzkriterien
 
