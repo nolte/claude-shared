@@ -45,15 +45,18 @@ pairing above, to exactly one spec folder ``<folder>``, and the source of
 ``research-notes/<path>`` is ``<folder>/research/<path>``. The copy fails when
 the skill has no canonical spec copy, when its copies resolve to no or to more
 than one spec folder, when the source doesn't exist, or when its bytes differ.
-One allowance, and only in the directory's top-level ``README.md``: its second
-paragraph is a blockquote whose first line starts with ``> **Bundled copy.**``,
+One allowance, and only in the directory's top-level ``README.md``: its first
+line is a paragraph of its own (the title), and its second paragraph is a blockquote whose first line starts with ``> **Bundled copy.**``,
 every line starts with ``>``, and one blank line follows it. That paragraph is
 removed before the byte comparison; the README fails when the note is missing,
 appears anywhere else, appears twice, or appears in the source. A directory also
-fails when its source ``research/`` folder holds a tracked file it lacks.
+fails when its source ``research/`` folder holds a tracked file it lacks, and a
+skill whose spec copy resolves to a folder with a tracked ``research/`` fails for
+every such file when it bundles no ``references/research-notes/`` at all.
 
 Not covered: bundled copies outside ``references/spec/`` and
-``references/research-notes/`` (none is tracked today); whether the bundled-copy
+``references/research-notes/`` under another directory name (none is tracked
+today); whether the bundled-copy
 note's own wording is right; a source that is itself wrong (the spec guards own
 that).
 """
@@ -156,7 +159,7 @@ def research_folder_of(notes_dir: str, copies: list[str], folders: list[str],
     """(spec folder, "") a research-notes directory mirrors, or (None, reason) when there isn't exactly one."""
     skill = notes_dir[: -len(f"/{RESEARCH_DIR}")] if notes_dir != RESEARCH_DIR else ""
     spec_dir = f"{skill}/{BUNDLE_DIR}/" if skill else f"{BUNDLE_DIR}/"
-    canonical = [copy for copy in copies if copy.startswith(spec_dir) and "/" not in copy[len(spec_dir):]
+    canonical = [copy for copy in copies if copy.startswith(spec_dir)
                  and not any(copy.endswith(f".{lang}.md") for lang in config.languages)]
     if not canonical:
         return None, f"no canonical spec copy under {spec_dir} names the spec it mirrors"
@@ -186,6 +189,8 @@ def strip_note(data: bytes) -> tuple[bytes | None, str]:
     while end < len(lines) and lines[end].strip():
         if not lines[end].startswith(b">"):
             return None, f"the {NOTE_PREFIX.decode()} note has a line {end + 1} that isn't a blockquote line"
+        if end > 2 and lines[end].startswith(NOTE_PREFIX):
+            return None, f"it carries the {NOTE_PREFIX.decode()} note more than once"
         end += 1
     if end == len(lines) or lines[end] not in (b"\n", b"\r\n"):
         return None, f"no single blank line follows the {NOTE_PREFIX.decode()} note"
@@ -219,12 +224,19 @@ def research_problem(root: Path, copy: str, copies: list[str], folders: list[str
 
 def missing_research_copies(root: Path, notes: list[str], copies: list[str], folders: list[str],
                             config: Config, use_git: bool = True) -> list[str]:
-    """Every tracked source research file a research-notes directory doesn't mirror."""
+    """Every tracked source research file a research-notes directory (or a skill whose spec has one) lacks."""
     rels = tracked(root, use_git)
     if rels is None:
         rels = [p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()]
+    notes_dirs = {notes_dir_of(note) for note in notes}
+    for copy in copies:  # a skill whose spec has research notes bundles them, even before its first note
+        head, _, _ = f"/{copy}".partition(f"/{BUNDLE_DIR}/")
+        notes_dir = f"{head[1:]}/{RESEARCH_DIR}" if head else RESEARCH_DIR
+        folder, _ = research_folder_of(notes_dir, copies, folders, config)
+        if folder is not None and any(rel.startswith(f"{folder}/research/") for rel in rels):
+            notes_dirs.add(notes_dir)
     missing = []
-    for notes_dir in sorted({notes_dir_of(note) for note in notes}):
+    for notes_dir in sorted(notes_dirs):
         folder, _ = research_folder_of(notes_dir, copies, folders, config)
         if folder is None:
             continue  # research_problem reports the directory's every file
@@ -424,8 +436,9 @@ def test_readme_without_its_note_in_place_fails(tmp_path, readme, reason):
 
 
 def test_note_is_allowed_only_in_the_readme(tmp_path):
-    problems = _research(tmp_path, {**RESEARCH, f"{NOTES_DIR}/a.md": "# A\n\n" + NOTE})
-    assert problems and problems[0].startswith(f"{NOTES_DIR}/a.md: differs from its source")
+    assert _research(tmp_path, {**RESEARCH, f"{NOTES_DIR}/a.md": "# A\n\n" + NOTE}) == [
+        f"{NOTES_DIR}/a.md: differs from its source spec/area/topic/research/a.md (outside the "
+        f"bundled-copy note); resync it from the source (edit the source, never the copy)"]
 
 
 def test_note_in_the_source_fails(tmp_path):
@@ -478,3 +491,39 @@ def test_research_selector_skips_the_spec_tree(tmp_path):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text(text, encoding="utf-8")
     assert research_copies(tmp_path, "spec", use_git=False) == [f"{NOTES_DIR}/README.md", f"{NOTES_DIR}/a.md"]
+
+
+def test_nested_spec_copy_counts_for_the_pairing(tmp_path):
+    files = {**RESEARCH, "spec/other/second/en.md": "# S\n", "plugins/p/skills/s/references/spec/sub/second.md": "# S\n"}
+    assert _research(tmp_path, files) == [
+        f"{NOTES_DIR}/{name}: its spec copies resolve to 2 spec folders: spec/area/topic, spec/other/second"
+        for name in ("README.md", "a.md")]
+
+
+def test_skill_with_only_a_translation_copy_fails_closed(tmp_path):
+    files = {rel: text for rel, text in RESEARCH.items() if not rel.endswith("/references/spec/topic.md")}
+    files[COPY] = SOURCE["spec/area/topic/de.md"]
+    assert _research(tmp_path, files) == [
+        f"{NOTES_DIR}/{name}: no canonical spec copy under plugins/p/skills/s/references/spec/ names the spec "
+        f"it mirrors" for name in ("README.md", "a.md")]
+
+
+def test_non_markdown_note_is_selected_and_checked(tmp_path):
+    files = {**RESEARCH, "spec/area/topic/research/data.json": "{}\n", f"{NOTES_DIR}/data.json": "[]\n"}
+    assert _research(tmp_path, files) == [
+        f"{NOTES_DIR}/data.json: differs from its source spec/area/topic/research/data.json (outside the "
+        f"bundled-copy note); resync it from the source (edit the source, never the copy)"]
+
+
+def test_second_note_inside_the_note_paragraph_fails(tmp_path):
+    readme = "# R\n\n> **Bundled copy.** A.\n> **Bundled copy.** B.\n\nThis folder is the source.\n"
+    assert _research(tmp_path, {**RESEARCH, f"{NOTES_DIR}/README.md": readme}) == [
+        f"{NOTES_DIR}/README.md: it carries the > **Bundled copy.** note more than once"]
+
+
+def test_skill_whose_spec_has_research_but_bundles_none_fails(tmp_path):
+    other = "plugins/p/skills/t/references/spec/second.md"
+    files = {**RESEARCH, "spec/other/second/en.md": "# S\n", "spec/other/second/research/n.md": "# N\n",
+             other: "# S\n"}
+    assert _research(tmp_path, files) == [
+        "plugins/p/skills/t/references/research-notes/n.md: missing copy of spec/other/second/research/n.md"]
