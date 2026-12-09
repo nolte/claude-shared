@@ -476,6 +476,9 @@ FAKE_HYPERVISOR = r'''#!{python}
 """FAKE hypervisor for the runner's harness tests. Boots nothing."""
 import hashlib, json, os, signal, socket, sys, threading, urllib.error, urllib.request
 argv = sys.argv[1:]
+if os.environ.get("FAKE_QUERY_NOT_UTF8") and ("-version" in argv or "-help" in argv):
+    sys.stdout.buffer.write(b"\xff\xfe -uuid\n")
+    sys.exit(0)
 if "-version" in argv:
     print("QEMU emulator version 0.0.0 (fake harness double, boots nothing)")
     sys.exit(0)
@@ -1026,6 +1029,7 @@ def test_harness_hypervisor_without_uuid_makes_identity_not_run(tmp_path, fake_b
     assert summary["scenarios"] == {"smoke": "pass", "identity": "not-run"} and code == 0
     protocol = json.loads((out / "protocol.json").read_text(encoding="utf-8"))
     assert "can't assign a machine UUID" in protocol["scenarios"][1]["not_run_cause"]["reason"]
+    assert protocol["scenarios"][1]["not_run_cause"]["install_hint"].startswith("Install the QEMU system emulator")
     assert protocol["serial_logs"] == ["smoke.serial.log"]
 
 
@@ -1630,17 +1634,63 @@ def test_run_validator_reports_output_that_is_not_utf8(tmp_path, monkeypatch):
 
 
 @_utf8_locale
-def test_hypervisor_queries_survive_output_that_is_not_utf8(tmp_path):
-    run = argparse.Namespace(hypervisor=str(_not_utf8_tool(tmp_path, "qemu-system-x86_64")))
+def test_hypervisor_queries_name_output_that_is_not_utf8(tmp_path):
+    """#859: the cause names the undecodable tool output, not the purpose of the query that read it."""
+    tool = str(_not_utf8_tool(tmp_path, "qemu-system-x86_64"))
+    run = argparse.Namespace(hypervisor=tool)
     version = bv.Run._qemu_version(run)
-    assert version["status"] == "unavailable" and "can't decode" in version["reason"]
-    assert bv.Run._supports_uuid(run) is False
+    assert version["status"] == "unavailable"
+    assert version["reason"].startswith(f"the output of {tool} -version can't be decoded (")
+    assert "can't decode" in version["reason"] and "version query failed" not in version["reason"]
+    reason, hint = bv.Run._uuid_cause(run)
+    assert reason.startswith(f"the output of {tool} -help can't be decoded (")
+    assert "isn't known" in reason and hint == bv.UNDECODABLE_HINT
+
+
+def test_uuid_cause_reads_the_help_text(tmp_path):
+    def help_tool(text: str) -> str:
+        tool = tmp_path / f"qemu-{len(text)}"
+        tool.write_text(f"#!{sys.executable}\nprint({text!r})\n", encoding="utf-8")
+        tool.chmod(0o755)
+        return str(tool)
+
+    def run(hypervisor: str) -> argparse.Namespace:
+        return argparse.Namespace(hypervisor=hypervisor, qemu_hint="Install QEMU.")
+
+    assert bv.Run._uuid_cause(run(help_tool("-uuid %08x\n-name x"))) is None
+    assert bv.Run._uuid_cause(run(help_tool("-name x"))) == (bv.UUID_UNSUPPORTED_REASON, "Install QEMU.")
+    missing = str(tmp_path / "missing")
+    reason, hint = bv.Run._uuid_cause(run(missing))
+    assert reason.startswith(f"the query {missing} -help failed (") and "isn't known" in reason
+    assert reason != bv.UUID_UNSUPPORTED_REASON and hint is None
 
 
 @_utf8_locale
 def test_overlay_creation_with_output_that_is_not_utf8_is_not_run(tmp_path):
-    run = argparse.Namespace(qemu_img=str(_not_utf8_tool(tmp_path, "qemu-img")),
-                             sock_dir=tmp_path, artifact_format="qcow2",
+    tool = str(_not_utf8_tool(tmp_path, "qemu-img"))
+    run = argparse.Namespace(qemu_img=tool, sock_dir=tmp_path, artifact_format="qcow2",
                              args=argparse.Namespace(artifact=str(tmp_path / "disk.qcow2")))
-    with pytest.raises(bv.NotRun, match=r"overlay couldn't be created \(.*can't decode"):
+    with pytest.raises(bv.NotRun) as caught:
         bv.Run._create_overlay(run, "positive")
+    reason = caught.value.reason
+    assert reason.startswith(f"committed state can't be kept: the output of {tool} create can't be decoded (")
+    assert "can't decode" in reason and "overlay couldn't be created" not in reason
+    assert caught.value.hint == bv.UNDECODABLE_HINT
+
+
+@_utf8_locale
+def test_harness_undecodable_hypervisor_queries_keep_their_own_cause(tmp_path, fake_bin):
+    """#859 end to end: identity is not-run (exit class unchanged) under the decode cause, not '-uuid'."""
+    decl = _write_declaration(tmp_path, _reflash_only)
+    code, summary, out = _run(tmp_path, fake_bin, "--declaration", str(decl), *_fw(tmp_path),
+                              env_extra={"FAKE_QUERY_NOT_UTF8": "1"})
+    assert summary["scenarios"] == {"smoke": "pass", "identity": "not-run"} and code == 0
+    protocol_path = out / "protocol.json"
+    protocol = json.loads(protocol_path.read_text(encoding="utf-8"))
+    reason = protocol["scenarios"][1]["not_run_cause"]["reason"]
+    assert reason.startswith("precondition failed: the output of ") and "-help can't be decoded" in reason
+    assert "can't assign a machine UUID" not in reason
+    assert protocol["scenarios"][1]["not_run_cause"]["install_hint"] == bv.UNDECODABLE_HINT
+    version = protocol["hypervisor"]["version"]
+    assert version["status"] == "unavailable" and "-version can't be decoded" in version["reason"]
+    assert _validate(protocol_path) == 0
