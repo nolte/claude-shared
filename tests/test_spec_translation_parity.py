@@ -1,4 +1,4 @@
-"""Class guard: a spec translation keeps the canonical's headings, AC checkboxes and list items (#829, #840).
+"""Class guard: a spec translation keeps the canonical's structure and RFC 2119 keywords (#829, #840, #852).
 
 Guard origin (spec/project/defect-class-guards/ G5): #829, where
 ``spec/claude/skill-management/de.md`` was missing two ``###`` sections that
@@ -6,7 +6,9 @@ its canonical ``en.md`` carries. The class is "a translation drifts
 structurally from its canonical", which no other gate catches: both files
 lint clean on their own. #840 extended it to list items after
 ``spec/claude/agent-management/de.md`` had lost a requirement bullet inside a
-section whose heading tree still matched.
+section whose heading tree still matched. #852 extended it to keywords after
+``spec/project/e2e-test-stability/de.md`` glossed ``**MUSS [MUST]**`` on a
+line where ``en.md`` had only an imperative.
 
 Selector (G6). The canonical language and the configured languages come from
 ``spec/.spec-config.yml`` (``canonical_language``, ``languages``,
@@ -33,7 +35,22 @@ by the same character with at least the opening run length):
    equal the canonical's. Bold is irrelevant: ``- **MUST** x`` and ``- x``
    are both one item. A failure names the folder, the 1-based section number
    (the heading's position, as in "heading #N"), the canonical heading text
-   and both counts.
+   and both counts;
+4. once 1 to 3 hold, per section, no RFC 2119 keyword is glossed in the
+   translation (``[K]``, e.g. ``**MUSS [MUST]**``) more often than the
+   canonical section states it as an all-caps word (bold or not, not touching
+   a word character or a bracket). A heading line counts into the section it
+   opens, on both sides. Keywords are matched longest first, so ``MUST NOT``
+   isn't a ``MUST``; inline code spans, then single-line HTML comments are
+   removed on both sides first (spans first, so a comment marker inside a
+   span can't swallow text between spans). The check is one-sided: a
+   canonical's prose mention ("every MUST below") may exceed. Excesses that
+   predate the guard are listed in ``KEYWORD_EXCESS_ALLOWLIST`` as (folder,
+   language, canonical section title, keyword, size of the excess); the found
+   set must equal it exactly, so a grown or a stale entry fails as well, and
+   two found excesses sharing one key (same-titled sections) fail too. A pair
+   that fails 1 to 3 is reported as not keyword-checked, and its allowlist
+   entries are exempt from the stale check until its structure is synced.
 
 A fence still open at the end of a file is itself a failure, because it would
 hide every heading, checkbox and list item after it from the comparison.
@@ -43,7 +60,12 @@ sequence); the order or nesting depth of list items within a section (only
 the two counts); ordered list items (``1.``); list items after a tab
 indent; table rows; Setext headings; checked boxes (``- [x]``); indented
 checkboxes as checkboxes (they count as nested list items); fences indented
-by four or more spaces (inside deep list items) are not recognised as fences.
+by four or more spaces (inside deep list items) are not recognised as fences;
+a keyword moved from one item to another within the same section (only the
+per-section count); HTML comments spanning several lines (their keywords
+count); a keyword moved between a heading and its section body (both count
+into the same section); an excess masked by a canonical prose mention of the same keyword in
+the same section; a keyword the translation drops (predicate 4 is one-sided).
 The rule itself is spec/project/docs-multilingual-authoring/ §"Structural
 parity of the translation", applied to spec/ by the ``spec`` skill.
 """
@@ -382,3 +404,296 @@ def test_list_markers_inside_fences_do_not_count(tmp_path):
     # positive control: a list item outside a fence is counted and fails
     problem = _lists_pair(tmp_path / "control", LISTS.replace("### Beta\n\n", "### Beta\n\n- an item\n\n"))
     assert problem is not None and 'section #4 "Beta": 3 top-level' in problem
+
+
+# --- RFC 2119 keywords a translation states beyond its canonical (#852) -----------
+
+KEYWORDS = ("MUST NOT", "SHALL NOT", "SHOULD NOT", "NOT RECOMMENDED", "MUST", "SHALL", "SHOULD",
+            "REQUIRED", "RECOMMENDED", "MAY", "OPTIONAL")  # longest first: MUST NOT is not a MUST
+_ALTERNATION = "|".join(re.escape(k) for k in KEYWORDS)
+CANONICAL_KEYWORD = re.compile(rf"(?<![\w\[\]])(?:{_ALTERNATION})(?![\w\[\]])")
+GLOSSED_KEYWORD = re.compile(rf"\[({_ALTERNATION})\]")
+CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
+HTML_COMMENT = re.compile(r"<!--.*?-->")
+
+AllowlistKey = tuple[str, str, str, str, int]  # (folder, lang, canonical section title, keyword, excess)
+
+# Translations that, before this guard existed, already stated a keyword more often than their
+# canonical section. Measured remainder, tracked in #854; remove an entry once its section is
+# synced via the spec skill.
+KEYWORD_EXCESS_ALLOWLIST: frozenset[AllowlistKey] = frozenset({
+    ("spec/claude/plugin-scoping", "de", "Discoverability is the real scaling pressure", "SHOULD NOT", 1),
+    ("spec/frontend/webview-ui-optimization", "de", "Focus management", "MUST NOT", 1),
+    ("spec/portfolio/portfolio-management", "de", "MkDocs extension-hook declaration", "MUST", 1),
+    ("spec/project/backstage-catalog-generation", "de", "Context", "MUST", 2),
+    ("spec/project/backstage-catalog-generation", "de", "Context", "MUST NOT", 1),
+    ("spec/project/backstage-catalog-generation", "de", "Context", "SHOULD", 1),
+    ("spec/project/docs-audience-tracks", "de", "Context", "MAY", 1),
+    ("spec/project/docs-multilingual-authoring", "de", "Context", "MUST", 1),
+    ("spec/project/elicitation-implementation-separation", "de",
+     "Relation to `issue-orchestration` (complementary, not competing)", "MUST NOT", 1),
+    ("spec/project/mkdocs-structure", "de", "Content modes (Diátaxis alignment)", "MAY", 2),
+    ("spec/project/readme-structure", "de", "Required sections (in this order)", "MUST NOT", 1),
+    ("spec/project/release-artifact", "de", "Acceptance Criteria", "MUST", 1),
+    ("spec/project/release-artifact", "de", "Artefact taxonomy", "MUST", 1),
+    ("spec/project/sprint", "de", "Context", "MUST", 1),
+    ("spec/project/test-tier-component", "de", "Isolation and permitted test doubles", "MAY", 1),
+})
+
+
+@dataclass(frozen=True)
+class KeywordExcess:
+    folder: str
+    lang: str
+    number: int  # the 1-based heading position, 0 for the part before the first heading
+    title: str  # the canonical heading text
+    keyword: str
+    got: int  # `[K]` glosses in the translation section
+    want: int  # all-caps K in the canonical section
+
+    @property
+    def key(self) -> AllowlistKey:
+        return (self.folder, self.lang, self.title, self.keyword, self.got - self.want)
+
+    def message(self) -> str:
+        where = (f'section #{self.number} "{self.title}"' if self.number
+                 else "the part before the first heading")
+        return (f"{self.folder}: {self.lang}.md {where} states [{self.keyword}] {self.got}x, "
+                f"the canonical states {self.keyword} {self.want}x; drop the keyword from the translation "
+                f"or add it to the canonical via the spec skill "
+                f"(spec/project/docs-multilingual-authoring/ §Structural parity)")
+
+
+def strip_inline(line: str) -> str:
+    """The line without inline code spans, then without single-line HTML comments.
+
+    Spans go first: a `<!--` or `-->` inside a span must neither start nor end a comment.
+    """
+    return HTML_COMMENT.sub("", CODE_SPAN.sub("", line))
+
+
+def keyword_counts(text: str, pattern: re.Pattern[str]) -> list[dict[str, int]]:
+    """Per section (segmented as in `count_sections`), how often each keyword matches `pattern`.
+
+    A heading line counts into the section it opens.
+    """
+    sections: list[dict[str, int]] = [{}]
+    for line in outside_fences(text)[0]:
+        if HEADING.match(line):
+            sections.append({})
+        for match in pattern.finditer(strip_inline(line)):
+            keyword = match.group(0).strip("[]")
+            sections[-1][keyword] = sections[-1].get(keyword, 0) + 1
+    return sections
+
+
+def keyword_excesses(root: Path, folder: str, canonical: str, lang: str) -> list[KeywordExcess]:
+    """Keywords the translation glosses more often per section than the canonical states them.
+
+    Only meaningful once `parity_problem` is None (the sections align by index).
+    """
+    want_text = (root / folder / f"{canonical}.md").read_text(encoding="utf-8")
+    got_text = (root / folder / f"{lang}.md").read_text(encoding="utf-8")
+    titles = [s.title for s in count_sections(want_text)]
+    want = keyword_counts(want_text, CANONICAL_KEYWORD)
+    got = keyword_counts(got_text, GLOSSED_KEYWORD)
+    return [KeywordExcess(folder, lang, number, titles[number], keyword, count, w.get(keyword, 0))
+            for number, (w, g) in enumerate(zip(want, got, strict=True))
+            for keyword, count in sorted(g.items())
+            if count > w.get(keyword, 0)]
+
+
+def allowlist_problems(found: list[KeywordExcess], allowlist: frozenset[AllowlistKey]) -> list[str]:
+    """A message per new excess (not allowlisted), per key shared by several found excesses
+    (same-titled sections; one allowlist entry would hide the other) and per stale allowlist
+    entry (no longer found)."""
+    keys: dict[AllowlistKey, list[KeywordExcess]] = {}
+    for excess in found:
+        keys.setdefault(excess.key, []).append(excess)
+    problems = [excess.message() for excess in found if excess.key not in allowlist]
+    problems += [f"{key[0]}: {key[1]}.md sections "
+                 f"{', '.join(f'#{e.number}' for e in shared)} share the allowlist key {key!r}; "
+                 f"an allowlist entry can't tell them apart, sync them via the spec skill"
+                 for key, shared in keys.items() if len(shared) > 1 and key in allowlist]
+    problems += [f"{folder}: {lang}.md section \"{title}\" no longer states [{keyword}] {excess}x beyond "
+                 f"the canonical; remove or correct {(folder, lang, title, keyword, excess)!r} in "
+                 f"KEYWORD_EXCESS_ALLOWLIST"
+                 for folder, lang, title, keyword, excess in sorted(allowlist - keys.keys())]
+    return problems
+
+
+def keyword_problems(found: list[KeywordExcess], skipped: list[tuple[str, str]],
+                     allowlist: frozenset[AllowlistKey]) -> list[str]:
+    """`allowlist_problems`, plus one message per (folder, lang) pair the keyword check skipped
+    because its structure differs; allowlist entries of a skipped pair are not reported stale."""
+    skipped_set = set(skipped)
+    problems = [f"{folder}: {lang}.md structure differs from the canonical; keyword check not run "
+                f"(see test_translation_matches_canonical_structure)" for folder, lang in skipped]
+    live = frozenset(entry for entry in allowlist if (entry[0], entry[1]) not in skipped_set)
+    return problems + allowlist_problems(found, live)
+
+
+def test_translation_states_no_keyword_beyond_canonical():
+    """Predicate 4 over the real corpus: the found excesses equal the allowlist exactly."""
+    found: list[KeywordExcess] = []
+    skipped: list[tuple[str, str]] = []
+    for folder, lang in PAIRS:
+        if parity_problem(ROOT, folder, CFG.canonical, lang) is None:
+            found += keyword_excesses(ROOT, folder, CFG.canonical, lang)
+        else:
+            skipped.append((folder, lang))
+    problems = keyword_problems(found, skipped, KEYWORD_EXCESS_ALLOWLIST)
+    assert not problems, "\n".join(problems)
+
+
+KEYWORDS_EN = (
+    "# Title\n\n## Requirements\n\n- A suite **MUST** keep an inventory.\n"
+    "- Fixes **SHOULD** add a test.\n- A client **MUST NOT** retry.\n"
+    "- When auditing, **enumerate the resource**.\n"
+)
+
+
+def _keyword_pair(tmp_path: Path, en: str, de: str) -> list[KeywordExcess]:
+    folder = tmp_path / "spec" / "topic" / "keywords"
+    folder.mkdir(parents=True)
+    (folder / "en.md").write_text(en, encoding="utf-8")
+    (folder / "de.md").write_text(de, encoding="utf-8")
+    pairs = translation_pairs(tmp_path, Config("en", ("en", "de"), "spec"), use_git=False)
+    assert pairs == [("spec/topic/keywords", "de")], pairs
+    assert parity_problem(tmp_path, "spec/topic/keywords", "en", "de") is None
+    return keyword_excesses(tmp_path, "spec/topic/keywords", "en", "de")
+
+
+KEYWORDS_DE = (
+    "# Titel\n\n## Anforderungen\n\n- Eine Suite **MUSS [MUST]** ein Inventar führen.\n"
+    "- Fixes **SOLLTEN [SHOULD]** einen Test ergänzen.\n"
+    "- Ein Client **DARF NICHT [MUST NOT]** wiederholen.\n"
+    "- Bei einem Audit **zähle die Ressource auf**.\n"
+)
+
+
+def test_equal_keywords_pass(tmp_path):
+    assert _keyword_pair(tmp_path, KEYWORDS_EN, KEYWORDS_DE) == []
+
+
+def test_excess_gloss_is_detected_and_named(tmp_path):
+    de = KEYWORDS_DE.replace("**SOLLTEN [SHOULD]**", "**MÜSSEN [MUST]**")
+    found = _keyword_pair(tmp_path, KEYWORDS_EN, de)
+    assert found == [KeywordExcess("spec/topic/keywords", "de", 2, "Requirements", "MUST", 2, 1)]
+    message = found[0].message()
+    assert message.startswith('spec/topic/keywords: de.md section #2 "Requirements" states [MUST] 2x')
+    assert "the canonical states MUST 1x" in message and "via the spec skill" in message
+
+
+def test_issue_852_shape_is_detected(tmp_path):
+    """en.md:60 had an imperative in bold, de.md:60 glossed `**MUSS [MUST]**`."""
+    de = KEYWORDS_DE.replace("**zähle die Ressource auf**",
+                             "**MUSS [MUST]** die Ressource aufgezählt werden")
+    found = _keyword_pair(tmp_path, KEYWORDS_EN, de)
+    assert [(e.number, e.keyword, e.got, e.want) for e in found] == [(2, "MUST", 2, 1)]
+
+
+def test_canonical_prose_mention_exceeding_passes(tmp_path):
+    en = KEYWORDS_EN.replace("- When auditing", "Every MUST and MAY below is binding.\n\n- When auditing")
+    assert _keyword_pair(tmp_path, en, KEYWORDS_DE) == []
+
+
+def test_must_not_is_not_a_must(tmp_path):
+    de = KEYWORDS_DE.replace("**DARF NICHT [MUST NOT]**", "**MUSS NICHT [MUST]**")
+    found = _keyword_pair(tmp_path, KEYWORDS_EN, de)
+    assert [(e.keyword, e.got, e.want) for e in found] == [("MUST", 2, 1)]
+    assert keyword_counts("- **MUST NOT** x\n- NOT RECOMMENDED y\n", CANONICAL_KEYWORD) == [
+        {"MUST NOT": 1, "NOT RECOMMENDED": 1}]
+
+
+def test_keywords_in_code_spans_and_html_comments_are_ignored(tmp_path):
+    hidden = "- Literal `[MAY]` and ``a `MAY` b`` and <!-- [MAY] MAY --> stay out.\n"
+    assert keyword_counts(hidden, GLOSSED_KEYWORD) == [{}]
+    assert keyword_counts(hidden, CANONICAL_KEYWORD) == [{}]
+    found = _keyword_pair(tmp_path, KEYWORDS_EN + hidden, KEYWORDS_DE + hidden)
+    assert found == []
+    # positive control: the same gloss outside a code span counts
+    found = _keyword_pair(tmp_path / "control", KEYWORDS_EN + hidden, KEYWORDS_DE + "- Ein [MAY] Beispiel.\n")
+    assert [(e.keyword, e.got, e.want) for e in found] == [("MAY", 1, 0)]
+
+
+def test_keywords_in_fences_are_ignored(tmp_path):
+    fence = "\n```text\n**KANN [MAY]**\n```\n"
+    assert _keyword_pair(tmp_path, KEYWORDS_EN, KEYWORDS_DE + fence) == []
+
+
+def test_canonical_gloss_brackets_are_not_canonical_keywords():
+    assert keyword_counts("- [MUST] and MUSTARD and MAYBE\n", CANONICAL_KEYWORD) == [{}]
+
+
+def test_allowlist_flags_new_and_stale_entries():
+    excess = KeywordExcess("spec/a", "de", 3, "Alpha", "MUST", 2, 1)
+    assert allowlist_problems([excess], frozenset({("spec/a", "de", "Alpha", "MUST", 1)})) == []
+    new = allowlist_problems([excess], frozenset())
+    assert len(new) == 1 and new[0].startswith('spec/a: de.md section #3 "Alpha" states [MUST] 2x')
+    stale = allowlist_problems([], frozenset({("spec/b", "de", "Beta", "MAY", 1)}))
+    assert len(stale) == 1 and 'de.md section "Beta" no longer states [MAY] 1x beyond' in stale[0]
+    assert "remove or correct ('spec/b', 'de', 'Beta', 'MAY', 1) in KEYWORD_EXCESS_ALLOWLIST" in stale[0]
+
+
+def test_allowlisted_excess_that_grows_fails():
+    """The allowlist pins the size of each excess, not only its existence."""
+    grown = KeywordExcess("spec/a", "de", 3, "Alpha", "MUST", 3, 1)
+    problems = allowlist_problems([grown], frozenset({("spec/a", "de", "Alpha", "MUST", 1)}))
+    assert len(problems) == 2
+    assert problems[0].startswith('spec/a: de.md section #3 "Alpha" states [MUST] 3x')
+    assert "remove or correct ('spec/a', 'de', 'Alpha', 'MUST', 1)" in problems[1]
+
+
+def test_allowlist_key_includes_the_language():
+    """An entry allowlisted for one translation doesn't cover the same excess in another."""
+    de = KeywordExcess("spec/a", "de", 3, "Alpha", "MUST", 2, 1)
+    fr = KeywordExcess("spec/a", "fr", 3, "Alpha", "MUST", 2, 1)
+    assert de.key == ("spec/a", "de", "Alpha", "MUST", 1) != fr.key
+    problems = allowlist_problems([de, fr], frozenset({de.key}))
+    assert len(problems) == 1 and problems[0].startswith('spec/a: fr.md section #3 "Alpha" states [MUST] 2x')
+
+
+def test_same_titled_sections_sharing_a_key_fail():
+    """Two found excesses with one key: the allowlist entry would hide the second one."""
+    first = KeywordExcess("spec/a", "de", 3, "Context", "MUST", 2, 1)
+    second = KeywordExcess("spec/a", "de", 7, "Context", "MUST", 2, 1)
+    assert first.key == second.key
+    assert allowlist_problems([first], frozenset({first.key})) == []
+    problems = allowlist_problems([first, second], frozenset({first.key}))
+    assert len(problems) == 1
+    assert problems[0].startswith("spec/a: de.md sections #3, #7 share the allowlist key")
+
+
+def test_keyword_order_strips_code_spans_before_html_comments(tmp_path):
+    """A comment marker inside a code span must not swallow a gloss (SCR-001)."""
+    shapes = ("`<!-- x -->` a **MUSS [MUST]** b ``a``", "`<!--` a **MUSS [MUST]** b `-->`")
+    for shape in shapes:
+        assert strip_inline(shape) == " a **MUSS [MUST]** b ", shape
+        assert keyword_counts(shape, GLOSSED_KEYWORD) == [{"MUST": 1}], shape
+    for number, shape in enumerate(shapes):
+        found = _keyword_pair(tmp_path / str(number), KEYWORDS_EN, KEYWORDS_DE + "\n" + shape + "\n")
+        assert [(e.keyword, e.got, e.want) for e in found] == [("MUST", 2, 1)], shape
+
+
+def test_heading_keywords_count_into_their_section(tmp_path):
+    """`### … DÜRFEN [MUST NOT]` in a heading against a keyword-free canonical heading."""
+    en = KEYWORDS_EN + "\n### Retries\n\nText.\n"
+    de = KEYWORDS_DE + "\n### Wiederholungen DÜRFEN NICHT [MUST NOT] erfolgen\n\nText.\n"
+    assert keyword_counts(de, GLOSSED_KEYWORD)[3] == {"MUST NOT": 1}
+    found = _keyword_pair(tmp_path, en, de)
+    assert found == [KeywordExcess("spec/topic/keywords", "de", 3, "Retries", "MUST NOT", 1, 0)]
+    # the canonical heading stating the keyword balances it
+    stated = en.replace("### Retries", "### Retries MUST NOT happen")
+    assert _keyword_pair(tmp_path / "control", stated, de) == []
+
+
+def test_structurally_broken_pair_is_reported_not_skipped():
+    """A pair failing predicates 1 to 3 is named, and its allowlist entries are not called stale."""
+    allowlist = frozenset({("spec/a", "de", "Alpha", "MUST", 1), ("spec/b", "de", "Beta", "MAY", 1)})
+    problems = keyword_problems([], [("spec/a", "de")], allowlist)
+    assert problems[0] == ("spec/a: de.md structure differs from the canonical; keyword check not run "
+                           "(see test_translation_matches_canonical_structure)")
+    assert len(problems) == 2 and "remove or correct ('spec/b', 'de', 'Beta', 'MAY', 1)" in problems[1]
+    assert not any("('spec/a'" in problem for problem in problems)
+    assert keyword_problems([], [], frozenset()) == []
