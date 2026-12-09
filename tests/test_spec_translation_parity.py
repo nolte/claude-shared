@@ -39,13 +39,18 @@ by the same character with at least the opening run length):
 4. once 1 to 3 hold, per section, no RFC 2119 keyword is glossed in the
    translation (``[K]``, e.g. ``**MUSS [MUST]**``) more often than the
    canonical section states it as an all-caps word (bold or not, not touching
-   a word character or a bracket). Keywords are matched longest first, so
-   ``MUST NOT`` isn't a ``MUST``; inline code spans and single-line HTML
-   comments are removed on both sides first. The check is one-sided: a
+   a word character or a bracket). A heading line counts into the section it
+   opens, on both sides. Keywords are matched longest first, so ``MUST NOT``
+   isn't a ``MUST``; inline code spans, then single-line HTML comments are
+   removed on both sides first (spans first, so a comment marker inside a
+   span can't swallow text between spans). The check is one-sided: a
    canonical's prose mention ("every MUST below") may exceed. Excesses that
-   predate the guard are listed in ``KEYWORD_EXCESS_ALLOWLIST`` with the size
-   of each excess; the found set must equal it exactly, so a grown or a stale
-   entry fails as well.
+   predate the guard are listed in ``KEYWORD_EXCESS_ALLOWLIST`` as (folder,
+   language, canonical section title, keyword, size of the excess); the found
+   set must equal it exactly, so a grown or a stale entry fails as well, and
+   two found excesses sharing one key (same-titled sections) fail too. A pair
+   that fails 1 to 3 is reported as not keyword-checked, and its allowlist
+   entries are exempt from the stale check until its structure is synced.
 
 A fence still open at the end of a file is itself a failure, because it would
 hide every heading, checkbox and list item after it from the comparison.
@@ -58,7 +63,8 @@ checkboxes as checkboxes (they count as nested list items); fences indented
 by four or more spaces (inside deep list items) are not recognised as fences;
 a keyword moved from one item to another within the same section (only the
 per-section count); HTML comments spanning several lines (their keywords
-count); an excess masked by a canonical prose mention of the same keyword in
+count); a keyword moved between a heading and its section body (both count
+into the same section); an excess masked by a canonical prose mention of the same keyword in
 the same section; a keyword the translation drops (predicate 4 is one-sided).
 The rule itself is spec/project/docs-multilingual-authoring/ §"Structural
 parity of the translation", applied to spec/ by the ``spec`` skill.
@@ -410,26 +416,28 @@ GLOSSED_KEYWORD = re.compile(rf"\[({_ALTERNATION})\]")
 CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
 HTML_COMMENT = re.compile(r"<!--.*?-->")
 
-# (folder, canonical section title, keyword, excess): translations that, before this guard existed,
-# already stated a keyword more often than their canonical section. Measured remainder,
-# tracked in #854; remove an entry once its section is synced via the spec skill.
-KEYWORD_EXCESS_ALLOWLIST: frozenset[tuple[str, str, str, int]] = frozenset({
-    ("spec/claude/plugin-scoping", "Discoverability is the real scaling pressure", "SHOULD NOT", 1),
-    ("spec/frontend/webview-ui-optimization", "Focus management", "MUST NOT", 1),
-    ("spec/portfolio/portfolio-management", "MkDocs extension-hook declaration", "MUST", 1),
-    ("spec/project/backstage-catalog-generation", "Context", "MUST", 2),
-    ("spec/project/backstage-catalog-generation", "Context", "MUST NOT", 1),
-    ("spec/project/backstage-catalog-generation", "Context", "SHOULD", 1),
-    ("spec/project/docs-audience-tracks", "Context", "MAY", 1),
-    ("spec/project/docs-multilingual-authoring", "Context", "MUST", 1),
-    ("spec/project/elicitation-implementation-separation",
+AllowlistKey = tuple[str, str, str, str, int]  # (folder, lang, canonical section title, keyword, excess)
+
+# Translations that, before this guard existed, already stated a keyword more often than their
+# canonical section. Measured remainder, tracked in #854; remove an entry once its section is
+# synced via the spec skill.
+KEYWORD_EXCESS_ALLOWLIST: frozenset[AllowlistKey] = frozenset({
+    ("spec/claude/plugin-scoping", "de", "Discoverability is the real scaling pressure", "SHOULD NOT", 1),
+    ("spec/frontend/webview-ui-optimization", "de", "Focus management", "MUST NOT", 1),
+    ("spec/portfolio/portfolio-management", "de", "MkDocs extension-hook declaration", "MUST", 1),
+    ("spec/project/backstage-catalog-generation", "de", "Context", "MUST", 2),
+    ("spec/project/backstage-catalog-generation", "de", "Context", "MUST NOT", 1),
+    ("spec/project/backstage-catalog-generation", "de", "Context", "SHOULD", 1),
+    ("spec/project/docs-audience-tracks", "de", "Context", "MAY", 1),
+    ("spec/project/docs-multilingual-authoring", "de", "Context", "MUST", 1),
+    ("spec/project/elicitation-implementation-separation", "de",
      "Relation to `issue-orchestration` (complementary, not competing)", "MUST NOT", 1),
-    ("spec/project/mkdocs-structure", "Content modes (Diátaxis alignment)", "MAY", 2),
-    ("spec/project/readme-structure", "Required sections (in this order)", "MUST NOT", 1),
-    ("spec/project/release-artifact", "Acceptance Criteria", "MUST", 1),
-    ("spec/project/release-artifact", "Artefact taxonomy", "MUST", 1),
-    ("spec/project/sprint", "Context", "MUST", 1),
-    ("spec/project/test-tier-component", "Isolation and permitted test doubles", "MAY", 1),
+    ("spec/project/mkdocs-structure", "de", "Content modes (Diátaxis alignment)", "MAY", 2),
+    ("spec/project/readme-structure", "de", "Required sections (in this order)", "MUST NOT", 1),
+    ("spec/project/release-artifact", "de", "Acceptance Criteria", "MUST", 1),
+    ("spec/project/release-artifact", "de", "Artefact taxonomy", "MUST", 1),
+    ("spec/project/sprint", "de", "Context", "MUST", 1),
+    ("spec/project/test-tier-component", "de", "Isolation and permitted test doubles", "MAY", 1),
 })
 
 
@@ -444,8 +452,8 @@ class KeywordExcess:
     want: int  # all-caps K in the canonical section
 
     @property
-    def key(self) -> tuple[str, str, str, int]:
-        return (self.folder, self.title, self.keyword, self.got - self.want)
+    def key(self) -> AllowlistKey:
+        return (self.folder, self.lang, self.title, self.keyword, self.got - self.want)
 
     def message(self) -> str:
         where = (f'section #{self.number} "{self.title}"' if self.number
@@ -457,17 +465,22 @@ class KeywordExcess:
 
 
 def strip_inline(line: str) -> str:
-    """The line without inline code spans and single-line HTML comments."""
-    return CODE_SPAN.sub("", HTML_COMMENT.sub("", line))
+    """The line without inline code spans, then without single-line HTML comments.
+
+    Spans go first: a `<!--` or `-->` inside a span must neither start nor end a comment.
+    """
+    return HTML_COMMENT.sub("", CODE_SPAN.sub("", line))
 
 
 def keyword_counts(text: str, pattern: re.Pattern[str]) -> list[dict[str, int]]:
-    """Per section (segmented as in `count_sections`), how often each keyword matches `pattern`."""
+    """Per section (segmented as in `count_sections`), how often each keyword matches `pattern`.
+
+    A heading line counts into the section it opens.
+    """
     sections: list[dict[str, int]] = [{}]
     for line in outside_fences(text)[0]:
         if HEADING.match(line):
             sections.append({})
-            continue
         for match in pattern.finditer(strip_inline(line)):
             keyword = match.group(0).strip("[]")
             sections[-1][keyword] = sections[-1].get(keyword, 0) + 1
@@ -490,22 +503,46 @@ def keyword_excesses(root: Path, folder: str, canonical: str, lang: str) -> list
             if count > w.get(keyword, 0)]
 
 
-def allowlist_problems(found: list[KeywordExcess],
-                       allowlist: frozenset[tuple[str, str, str, int]]) -> list[str]:
-    """A message per new excess (not allowlisted) and per stale allowlist entry (no longer found)."""
-    keys = {excess.key for excess in found}
+def allowlist_problems(found: list[KeywordExcess], allowlist: frozenset[AllowlistKey]) -> list[str]:
+    """A message per new excess (not allowlisted), per key shared by several found excesses
+    (same-titled sections; one allowlist entry would hide the other) and per stale allowlist
+    entry (no longer found)."""
+    keys: dict[AllowlistKey, list[KeywordExcess]] = {}
+    for excess in found:
+        keys.setdefault(excess.key, []).append(excess)
     problems = [excess.message() for excess in found if excess.key not in allowlist]
-    problems += [f"{folder}: section \"{title}\" no longer states [{keyword}] {excess}x beyond the "
-                 f"canonical; remove or correct {(folder, title, keyword, excess)!r} in KEYWORD_EXCESS_ALLOWLIST"
-                 for folder, title, keyword, excess in sorted(allowlist - keys)]
+    problems += [f"{key[0]}: {key[1]}.md sections "
+                 f"{', '.join(f'#{e.number}' for e in shared)} share the allowlist key {key!r}; "
+                 f"an allowlist entry can't tell them apart, sync them via the spec skill"
+                 for key, shared in keys.items() if len(shared) > 1 and key in allowlist]
+    problems += [f"{folder}: {lang}.md section \"{title}\" no longer states [{keyword}] {excess}x beyond "
+                 f"the canonical; remove or correct {(folder, lang, title, keyword, excess)!r} in "
+                 f"KEYWORD_EXCESS_ALLOWLIST"
+                 for folder, lang, title, keyword, excess in sorted(allowlist - keys.keys())]
     return problems
+
+
+def keyword_problems(found: list[KeywordExcess], skipped: list[tuple[str, str]],
+                     allowlist: frozenset[AllowlistKey]) -> list[str]:
+    """`allowlist_problems`, plus one message per (folder, lang) pair the keyword check skipped
+    because its structure differs; allowlist entries of a skipped pair are not reported stale."""
+    skipped_set = set(skipped)
+    problems = [f"{folder}: {lang}.md structure differs from the canonical; keyword check not run "
+                f"(see test_translation_matches_canonical_structure)" for folder, lang in skipped]
+    live = frozenset(entry for entry in allowlist if (entry[0], entry[1]) not in skipped_set)
+    return problems + allowlist_problems(found, live)
 
 
 def test_translation_states_no_keyword_beyond_canonical():
     """Predicate 4 over the real corpus: the found excesses equal the allowlist exactly."""
-    found = [excess for folder, lang in PAIRS if parity_problem(ROOT, folder, CFG.canonical, lang) is None
-             for excess in keyword_excesses(ROOT, folder, CFG.canonical, lang)]
-    problems = allowlist_problems(found, KEYWORD_EXCESS_ALLOWLIST)
+    found: list[KeywordExcess] = []
+    skipped: list[tuple[str, str]] = []
+    for folder, lang in PAIRS:
+        if parity_problem(ROOT, folder, CFG.canonical, lang) is None:
+            found += keyword_excesses(ROOT, folder, CFG.canonical, lang)
+        else:
+            skipped.append((folder, lang))
+    problems = keyword_problems(found, skipped, KEYWORD_EXCESS_ALLOWLIST)
     assert not problems, "\n".join(problems)
 
 
@@ -591,18 +628,72 @@ def test_canonical_gloss_brackets_are_not_canonical_keywords():
 
 def test_allowlist_flags_new_and_stale_entries():
     excess = KeywordExcess("spec/a", "de", 3, "Alpha", "MUST", 2, 1)
-    assert allowlist_problems([excess], frozenset({("spec/a", "Alpha", "MUST", 1)})) == []
+    assert allowlist_problems([excess], frozenset({("spec/a", "de", "Alpha", "MUST", 1)})) == []
     new = allowlist_problems([excess], frozenset())
     assert len(new) == 1 and new[0].startswith('spec/a: de.md section #3 "Alpha" states [MUST] 2x')
-    stale = allowlist_problems([], frozenset({("spec/b", "Beta", "MAY", 1)}))
-    assert len(stale) == 1 and 'section "Beta" no longer states [MAY] 1x beyond' in stale[0]
-    assert "remove or correct ('spec/b', 'Beta', 'MAY', 1) in KEYWORD_EXCESS_ALLOWLIST" in stale[0]
+    stale = allowlist_problems([], frozenset({("spec/b", "de", "Beta", "MAY", 1)}))
+    assert len(stale) == 1 and 'de.md section "Beta" no longer states [MAY] 1x beyond' in stale[0]
+    assert "remove or correct ('spec/b', 'de', 'Beta', 'MAY', 1) in KEYWORD_EXCESS_ALLOWLIST" in stale[0]
 
 
 def test_allowlisted_excess_that_grows_fails():
     """The allowlist pins the size of each excess, not only its existence."""
     grown = KeywordExcess("spec/a", "de", 3, "Alpha", "MUST", 3, 1)
-    problems = allowlist_problems([grown], frozenset({("spec/a", "Alpha", "MUST", 1)}))
+    problems = allowlist_problems([grown], frozenset({("spec/a", "de", "Alpha", "MUST", 1)}))
     assert len(problems) == 2
     assert problems[0].startswith('spec/a: de.md section #3 "Alpha" states [MUST] 3x')
-    assert "remove or correct ('spec/a', 'Alpha', 'MUST', 1)" in problems[1]
+    assert "remove or correct ('spec/a', 'de', 'Alpha', 'MUST', 1)" in problems[1]
+
+
+def test_allowlist_key_includes_the_language():
+    """An entry allowlisted for one translation doesn't cover the same excess in another."""
+    de = KeywordExcess("spec/a", "de", 3, "Alpha", "MUST", 2, 1)
+    fr = KeywordExcess("spec/a", "fr", 3, "Alpha", "MUST", 2, 1)
+    assert de.key == ("spec/a", "de", "Alpha", "MUST", 1) != fr.key
+    problems = allowlist_problems([de, fr], frozenset({de.key}))
+    assert len(problems) == 1 and problems[0].startswith('spec/a: fr.md section #3 "Alpha" states [MUST] 2x')
+
+
+def test_same_titled_sections_sharing_a_key_fail():
+    """Two found excesses with one key: the allowlist entry would hide the second one."""
+    first = KeywordExcess("spec/a", "de", 3, "Context", "MUST", 2, 1)
+    second = KeywordExcess("spec/a", "de", 7, "Context", "MUST", 2, 1)
+    assert first.key == second.key
+    assert allowlist_problems([first], frozenset({first.key})) == []
+    problems = allowlist_problems([first, second], frozenset({first.key}))
+    assert len(problems) == 1
+    assert problems[0].startswith("spec/a: de.md sections #3, #7 share the allowlist key")
+
+
+def test_keyword_order_strips_code_spans_before_html_comments(tmp_path):
+    """A comment marker inside a code span must not swallow a gloss (SCR-001)."""
+    shapes = ("`<!-- x -->` a **MUSS [MUST]** b ``a``", "`<!--` a **MUSS [MUST]** b `-->`")
+    for shape in shapes:
+        assert strip_inline(shape) == " a **MUSS [MUST]** b ", shape
+        assert keyword_counts(shape, GLOSSED_KEYWORD) == [{"MUST": 1}], shape
+    for number, shape in enumerate(shapes):
+        found = _keyword_pair(tmp_path / str(number), KEYWORDS_EN, KEYWORDS_DE + "\n" + shape + "\n")
+        assert [(e.keyword, e.got, e.want) for e in found] == [("MUST", 2, 1)], shape
+
+
+def test_heading_keywords_count_into_their_section(tmp_path):
+    """`### … DÜRFEN [MUST NOT]` in a heading against a keyword-free canonical heading."""
+    en = KEYWORDS_EN + "\n### Retries\n\nText.\n"
+    de = KEYWORDS_DE + "\n### Wiederholungen DÜRFEN NICHT [MUST NOT] erfolgen\n\nText.\n"
+    assert keyword_counts(de, GLOSSED_KEYWORD)[3] == {"MUST NOT": 1}
+    found = _keyword_pair(tmp_path, en, de)
+    assert found == [KeywordExcess("spec/topic/keywords", "de", 3, "Retries", "MUST NOT", 1, 0)]
+    # the canonical heading stating the keyword balances it
+    stated = en.replace("### Retries", "### Retries MUST NOT happen")
+    assert _keyword_pair(tmp_path / "control", stated, de) == []
+
+
+def test_structurally_broken_pair_is_reported_not_skipped():
+    """A pair failing predicates 1 to 3 is named, and its allowlist entries are not called stale."""
+    allowlist = frozenset({("spec/a", "de", "Alpha", "MUST", 1), ("spec/b", "de", "Beta", "MAY", 1)})
+    problems = keyword_problems([], [("spec/a", "de")], allowlist)
+    assert problems[0] == ("spec/a: de.md structure differs from the canonical; keyword check not run "
+                           "(see test_translation_matches_canonical_structure)")
+    assert len(problems) == 2 and "remove or correct ('spec/b', 'de', 'Beta', 'MAY', 1)" in problems[1]
+    assert not any("('spec/a'" in problem for problem in problems)
+    assert keyword_problems([], [], frozenset()) == []
