@@ -141,9 +141,12 @@ def run_headless(
         model=model,
         extra_args=extra_args,
     )
-    proc = subprocess.run(
-        cmd, capture_output=True, text=True, cwd=cwd, timeout=timeout, check=False
-    )
+    try:
+        proc = subprocess.run(
+            cmd, capture_output=True, text=True, cwd=cwd, timeout=timeout, check=False
+        )
+    except UnicodeDecodeError as exc:
+        raise RuntimeError(f"run_headless: `claude -p` output can't be decoded ({exc})") from exc
     return RunResult(
         text=parse_json_result(proc.stdout) if proc.stdout else "",
         returncode=proc.returncode,

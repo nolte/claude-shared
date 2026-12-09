@@ -1593,3 +1593,54 @@ def test_qmp_acknowledges_only_an_object_reply_with_return(reply, acknowledged):
         thread.join(timeout=5.0)
         os.unlink(path)
         os.rmdir(os.path.dirname(path))
+
+
+# --------------------------------------------------------------------------- #
+# Tool output that isn't UTF-8 (#827): a cause, never a traceback
+# --------------------------------------------------------------------------- #
+_utf8_locale = pytest.mark.skipif(
+    __import__("locale").getpreferredencoding(False).replace("-", "").lower() != "utf8",
+    reason="text-mode decoding follows the locale; the bytes only fail under UTF-8",
+)
+
+
+def _not_utf8_tool(tmp_path: Path, name: str, exit_code: int = 0) -> Path:
+    tool = tmp_path / name
+    tool.write_text(f"#!{sys.executable}\nimport sys\nsys.stdout.buffer.write(b'\\xff\\xfe\\n')\n"
+                    f"sys.stderr.buffer.write(b'\\xff\\n')\nsys.exit({exit_code})\n", encoding="utf-8")
+    tool.chmod(0o755)
+    return tool
+
+
+def test_host_os_falls_back_when_os_release_is_not_utf8(monkeypatch):
+    def undecodable(self, *args, **kwargs):
+        raise UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
+
+    monkeypatch.setattr(bv.Path, "read_text", undecodable)
+    monkeypatch.setattr(bv.platform, "system", lambda: "Linux")
+    assert bv.host_os() == "Linux"
+
+
+@_utf8_locale
+def test_run_validator_reports_output_that_is_not_utf8(tmp_path, monkeypatch):
+    monkeypatch.setattr(bv, "VALIDATOR", _not_utf8_tool(tmp_path, "validator.py"))
+    code, payload = bv.run_validator(tmp_path / "decl.yaml")
+    assert code == 2 and payload["result"] == "not-decidable"
+    assert "can't be decoded" in payload["cause"] and str(tmp_path / "decl.yaml") in payload["cause"]
+
+
+@_utf8_locale
+def test_hypervisor_queries_survive_output_that_is_not_utf8(tmp_path):
+    run = argparse.Namespace(hypervisor=str(_not_utf8_tool(tmp_path, "qemu-system-x86_64")))
+    version = bv.Run._qemu_version(run)
+    assert version["status"] == "unavailable" and "can't decode" in version["reason"]
+    assert bv.Run._supports_uuid(run) is False
+
+
+@_utf8_locale
+def test_overlay_creation_with_output_that_is_not_utf8_is_not_run(tmp_path):
+    run = argparse.Namespace(qemu_img=str(_not_utf8_tool(tmp_path, "qemu-img")),
+                             sock_dir=tmp_path, artifact_format="qcow2",
+                             args=argparse.Namespace(artifact=str(tmp_path / "disk.qcow2")))
+    with pytest.raises(bv.NotRun, match=r"overlay couldn't be created \(.*can't decode"):
+        bv.Run._create_overlay(run, "positive")

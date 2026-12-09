@@ -535,7 +535,7 @@ def host_os() -> str | dict:
         for line in Path("/etc/os-release").read_text(encoding="utf-8").splitlines():
             if line.startswith("PRETTY_NAME="):
                 return line.split("=", 1)[1].strip().strip('"') or platform.system()
-    except OSError:
+    except (OSError, UnicodeDecodeError):  # unreadable or not UTF-8: fall back like a missing file
         pass
     return platform.system() or unavailable("the host operating system couldn't be read")
 
@@ -581,6 +581,8 @@ def run_validator(path: Path, kind: str = "declaration") -> tuple[int, dict]:
                               capture_output=True, text=True, timeout=120, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return 2, {"result": "not-decidable", "cause": f"validator couldn't run: {exc}"}
+    except UnicodeDecodeError as exc:
+        return 2, {"result": "not-decidable", "cause": f"validator output for {path} can't be decoded: {exc}"}
     try:
         payload = json.loads(proc.stdout)
     except ValueError:
@@ -1305,7 +1307,7 @@ class Run:
             proc = subprocess.run([self.qemu_img, "create", "-q", "-f", "qcow2", "-F", self.artifact_format,
                                    "-b", str(Path(self.args.artifact).resolve()), str(overlay)],
                                   capture_output=True, text=True, timeout=60, check=False)
-        except (OSError, subprocess.TimeoutExpired) as exc:
+        except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError) as exc:
             raise NotRun(f"committed state can't be kept: the overlay couldn't be created ({exc})") from exc
         if proc.returncode != 0 or not overlay.is_file():
             raise NotRun("committed state can't be kept: the overlay couldn't be created "
@@ -1802,7 +1804,7 @@ class Run:
         try:
             out = subprocess.run([self.hypervisor, "-version"], capture_output=True, text=True,
                                  timeout=30, check=False).stdout
-        except (OSError, subprocess.TimeoutExpired) as exc:
+        except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError) as exc:
             return unavailable(f"version query failed: {exc}")
         first = out.strip().splitlines()[0] if out.strip() else ""
         return first or unavailable("the hypervisor printed no version")
@@ -1811,7 +1813,7 @@ class Run:
         try:
             out = subprocess.run([self.hypervisor, "-help"], capture_output=True, text=True,
                                  timeout=30, check=False).stdout
-        except (OSError, subprocess.TimeoutExpired):
+        except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError):
             return False
         return re.search(r"^-uuid\b", out, re.MULTILINE) is not None
 

@@ -82,7 +82,10 @@ def _claude(prompt: str, *, allowed_tools, permission_mode: str, model: str,
         "--allowedTools", ",".join(allowed_tools),
         "--output-format", "json",
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd, timeout=timeout, check=False)
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd, timeout=timeout, check=False)
+    except UnicodeDecodeError as exc:
+        raise RuntimeError(f"[optimise] `claude -p` output can't be decoded ({exc})") from exc
     return parse_json_result(proc.stdout) if proc.stdout else ""
 
 
@@ -120,6 +123,14 @@ def run_optimizer_agent(target_copy: Path, report: str, model: str) -> None:
     )
 
 
+def _read_text(path: Path) -> str:
+    """The file's text (locale encoding, as before), or SystemExit naming the file."""
+    try:
+        return path.read_text()
+    except UnicodeDecodeError as exc:
+        raise SystemExit(f"[optimise] {path} can't be decoded ({exc})") from exc
+
+
 def _diff(before: str, after: str, label: str) -> str:
     lines = list(difflib.unified_diff(
         before.splitlines(keepends=True),
@@ -135,7 +146,7 @@ def optimize(target_rel: str, scenario_module_path: str, scenario_desc: str, *,
              max_iters: int, quality: float, samples: int, model: str) -> list[tuple[str, float]]:
     scenario_module = importlib.import_module(scenario_module_path)
     target = REPO_ROOT / target_rel
-    best_text = target.read_text()
+    best_text = _read_text(target)
 
     # Fixture is read-only across samples for this kind of scenario; prepare once.
     with tempfile.TemporaryDirectory() as fixture_root:
@@ -154,7 +165,7 @@ def optimize(target_rel: str, scenario_module_path: str, scenario_desc: str, *,
 
         for i in range(1, max_iters + 1):
             print(f"[optimise] --- iter {i} ---", flush=True)
-            current_text = target.read_text()
+            current_text = _read_text(target)
             report = run_report_agent(current_text, scenario_desc, last_samples, model)
             print(f"[optimise] iter {i} REPORT (truncated to 800 chars):\n{report[:800]}", flush=True)
 
@@ -162,7 +173,7 @@ def optimize(target_rel: str, scenario_module_path: str, scenario_desc: str, *,
                 copy = Path(td) / target.name
                 copy.write_text(current_text)
                 run_optimizer_agent(copy, report, model)
-                candidate_text = copy.read_text()
+                candidate_text = _read_text(copy)
 
             diff_text = _diff(current_text, candidate_text, label=f"iter{i}")
             print(f"[optimise] iter {i} DIFF (current -> candidate):\n{diff_text}", flush=True)

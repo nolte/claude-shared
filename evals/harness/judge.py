@@ -95,7 +95,10 @@ def judge_score(output: str, rubric: str, model: str | None = None, timeout: int
     from evals.harness.runner import parse_json_result
 
     cmd = build_judge_command(build_judge_prompt(output, rubric), model)
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
+    except UnicodeDecodeError as exc:
+        raise RuntimeError(f"judge: `claude -p` output can't be decoded ({exc})") from exc
     return parse_score(parse_json_result(proc.stdout))
 
 
