@@ -3,10 +3,14 @@
 This is the regression engine the harness exists for: run the suite on `develop`
 (baseline), run it again on a branch that edits a skill/agent/spec (change), then diff.
 A change is justified when targeted scenarios' pass-rate rises with no regression
-elsewhere. `compare` exits non-zero when any scenario regresses beyond the tolerance,
+elsewhere. `compare` exits 1 when any scenario regresses beyond the tolerance,
 so CI can gate on it.
 
 CLI: ``python -m evals.harness.compare base.json head.json [--tolerance 0.0]``
+
+Exit status: 0 no regression, 1 regression, 2 a scorecard can't be read (missing,
+not UTF-8, not JSON, or not a scorecard of this harness's schema), so a broken
+input never reads as a regression.
 """
 from __future__ import annotations
 
@@ -16,6 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from evals.harness.scorecard import Scorecard
+
+EXIT_UNREADABLE = 2  # distinct from 1 (regression); argparse uses 2 for usage errors too
 
 
 @dataclass(frozen=True)
@@ -88,8 +94,28 @@ def render(diff: Diff) -> str:
     return "\n".join(lines)
 
 
+class UnreadableScorecard(Exception):
+    """A scorecard file that can't be read as a scorecard of this harness (#859)."""
+
+
+def _read(path: Path) -> Scorecard:
+    """Scorecard.read, plus the per-scenario values diff_scorecards uses, or UnreadableScorecard naming the file."""
+    try:
+        card = Scorecard.read(path)
+        # from_dict doesn't check types; compute what the diff needs here so a misshapen value
+        # (a string count, an unhashable id) fails as unreadable input, not as a traceback.
+        _ = {s.id: float(s.pass_rate) for s in card.scenarios}
+    except (OSError, ValueError, KeyError, TypeError, ZeroDivisionError) as exc:
+        # ValueError covers json.JSONDecodeError and the UTF-8 failure Scorecard.read names;
+        # KeyError/TypeError come from a JSON object that isn't shaped like a scorecard.
+        raise UnreadableScorecard(f"scorecard {path} can't be read: {type(exc).__name__}: {exc}") from exc
+    return card
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("base", type=Path, help="baseline scorecard.json")
     parser.add_argument("head", type=Path, help="change scorecard.json")
     parser.add_argument(
@@ -100,9 +126,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    diff = diff_scorecards(
-        Scorecard.read(args.base), Scorecard.read(args.head), tolerance=args.tolerance
-    )
+    try:
+        base, head = _read(args.base), _read(args.head)
+    except UnreadableScorecard as exc:
+        print(f"compare: {exc}", file=sys.stderr)
+        return EXIT_UNREADABLE
+    diff = diff_scorecards(base, head, tolerance=args.tolerance)
     print(render(diff))
     return 1 if diff.has_regression else 0
 

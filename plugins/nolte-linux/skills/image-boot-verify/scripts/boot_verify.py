@@ -133,6 +133,15 @@ def unavailable(reason: str) -> dict:
     return {"status": "unavailable", "reason": reason}
 
 
+UUID_UNSUPPORTED_REASON = "the hypervisor can't assign a machine UUID (-uuid)"
+UNDECODABLE_HINT = "Run under a UTF-8 locale, or check what the tool's wrapper prints."
+
+
+def undecodable_output(tool: str, query: str, exc: UnicodeDecodeError) -> str:
+    """The cause for a host tool whose output can't be decoded: names the tool, not the query's purpose."""
+    return f"the output of {tool} {query} can't be decoded ({exc})"
+
+
 # --------------------------------------------------------------------------- #
 # Pure: report-line parsing (§F)
 # --------------------------------------------------------------------------- #
@@ -1307,7 +1316,11 @@ class Run:
             proc = subprocess.run([self.qemu_img, "create", "-q", "-f", "qcow2", "-F", self.artifact_format,
                                    "-b", str(Path(self.args.artifact).resolve()), str(overlay)],
                                   capture_output=True, text=True, timeout=60, check=False)
-        except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError) as exc:
+        except UnicodeDecodeError as exc:
+            # qemu-img ran to its end; only its output is unreadable, so its result isn't known (#859).
+            raise NotRun(f"committed state can't be kept: {undecodable_output(self.qemu_img, 'create', exc)}, "
+                         "so whether the overlay was created isn't known", UNDECODABLE_HINT) from exc
+        except (OSError, subprocess.TimeoutExpired) as exc:
             raise NotRun(f"committed state can't be kept: the overlay couldn't be created ({exc})") from exc
         if proc.returncode != 0 or not overlay.is_file():
             raise NotRun("committed state can't be kept: the overlay couldn't be created "
@@ -1693,9 +1706,10 @@ class Run:
                     acceleration = {"mode": "emulation", "timeout_factor": factor,
                                     "warning": f"Emulated boot ({why}); every timeout scaled by {factor:g}."}
                     print(f"WARNING: {acceleration['warning']}", file=sys.stderr)
-                if "identity" in args.scenarios and fw_type == "uefi" and not self._supports_uuid():
-                    self._cause("precondition failed: the hypervisor can't assign a machine UUID (-uuid)",
-                                self.qemu_hint, scenarios=("identity",))
+                uuid_cause = self._uuid_cause() if "identity" in args.scenarios and fw_type == "uefi" else None
+                if uuid_cause:
+                    reason, hint = uuid_cause
+                    self._cause(f"precondition failed: {reason}", hint, scenarios=("identity",))
             self.fw_type = fw_type
             if fw_type in ("uefi", "u-boot"):
                 self.fw_code, self.fw_vars = self.find_firmware(self.arch, fw_type, self.secure)
@@ -1804,18 +1818,27 @@ class Run:
         try:
             out = subprocess.run([self.hypervisor, "-version"], capture_output=True, text=True,
                                  timeout=30, check=False).stdout
-        except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError) as exc:
+        except UnicodeDecodeError as exc:
+            return unavailable(undecodable_output(self.hypervisor, "-version", exc))
+        except (OSError, subprocess.TimeoutExpired) as exc:
             return unavailable(f"version query failed: {exc}")
         first = out.strip().splitlines()[0] if out.strip() else ""
         return first or unavailable("the hypervisor printed no version")
 
-    def _supports_uuid(self) -> bool:
+    def _uuid_cause(self) -> tuple[str, str | None] | None:
+        """None when the hypervisor lists -uuid; otherwise the identity precondition's (reason, hint)."""
+        unknown = "so whether the hypervisor can assign a machine UUID (-uuid) isn't known"
         try:
             out = subprocess.run([self.hypervisor, "-help"], capture_output=True, text=True,
                                  timeout=30, check=False).stdout
-        except (OSError, subprocess.TimeoutExpired, UnicodeDecodeError):
-            return False
-        return re.search(r"^-uuid\b", out, re.MULTILINE) is not None
+        except UnicodeDecodeError as exc:
+            # The help text can't be read, which says nothing about -uuid itself (#859).
+            return f"{undecodable_output(self.hypervisor, '-help', exc)}, {unknown}", UNDECODABLE_HINT
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return f"the query {self.hypervisor} -help failed ({exc}), {unknown}", None
+        if re.search(r"^-uuid\b", out, re.MULTILINE):
+            return None
+        return UUID_UNSUPPORTED_REASON, self.qemu_hint
 
 
 # --------------------------------------------------------------------------- #

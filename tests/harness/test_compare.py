@@ -1,8 +1,10 @@
 """Unit tests for the baseline-vs-change scorecard diff (the regression engine)."""
 from __future__ import annotations
 
-from evals.harness.compare import diff_scorecards, main
-from evals.harness.scorecard import Scorecard, aggregate_samples
+import pytest
+
+from evals.harness.compare import EXIT_UNREADABLE, diff_scorecards, main
+from evals.harness.scorecard import SCHEMA_VERSION, Scorecard, aggregate_samples
 
 
 def _card(rates: dict[str, float], n: int = 4, model: str = "m") -> Scorecard:
@@ -63,3 +65,42 @@ def test_main_exit_codes(tmp_path):
     _card({"s": 0.5}).write(head_p)
     assert main([str(base_p), str(head_p)]) == 1
     assert main([str(base_p), str(head_p), "--tolerance", "0.6"]) == 0
+
+
+@pytest.mark.parametrize(
+    ("content", "cause"),
+    [
+        (b"\xff\xfe not utf-8\n", "isn't valid UTF-8"),
+        (b"{not json", "JSONDecodeError"),
+        (b"[]", "is not a JSON object"),
+        (b'{"schema_version": 0}', "unsupported scorecard schema_version"),
+        (b'{"schema_version": %d}' % SCHEMA_VERSION, "KeyError"),
+        (b'{"schema_version": %d, "model": "m", "generated": "t", "scenarios": [{"id": "s", '
+         b'"n_samples": "3", "pass_count": 1, "assertions": []}]}' % SCHEMA_VERSION, "TypeError"),
+        (b'{"schema_version": %d, "model": "m", "generated": "t", "scenarios": [{"id": ["s"], '
+         b'"n_samples": 3, "pass_count": 1, "assertions": []}]}' % SCHEMA_VERSION, "TypeError"),
+        (None, "FileNotFoundError"),
+    ],
+    ids=["not-utf8", "not-json", "not-object", "wrong-schema", "not-shaped", "not-typed", "unhashable-id",
+         "missing"],
+)
+@pytest.mark.parametrize("broken", ["base", "head"])
+def test_main_unreadable_scorecard_is_not_a_regression(tmp_path, capsys, content, cause, broken):
+    """#859: a broken input exits EXIT_UNREADABLE (2), never 1, which means "regression"."""
+    good = tmp_path / "good.json"
+    bad = tmp_path / "bad.json"
+    _card({"s": 1.0}).write(good)
+    if content is not None:
+        bad.write_bytes(content)
+    argv = [str(bad), str(good)] if broken == "base" else [str(good), str(bad)]
+    assert main(argv) == EXIT_UNREADABLE == 2
+    out = capsys.readouterr()
+    assert "regression" not in out.out
+    assert f"scorecard {bad} can't be read" in out.err and cause in out.err
+
+
+def test_exit_statuses_are_documented_in_the_help(capsys):
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    help_text = " ".join(capsys.readouterr().out.split())
+    assert "0 no regression, 1 regression, 2 a scorecard can't be read" in help_text
