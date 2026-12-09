@@ -43,7 +43,7 @@ by the same character with at least the opening run length):
    canonical section states it as an all-caps word (bold or not, not touching
    a word character or a bracket). Keywords are counted per block, on both
    sides: the lines of one paragraph or list item are joined with a space
-   (a block ends at a blank line, a heading, a table row, or the next line
+   (a block ends at a blank line, a fence, a heading, a table row, or the next line
    that opens a list item, ``-``/``*``/``+``/``1.``/``1)``), so a keyword or
    a bold run wrapped across a soft line break (``**MUST`` / ``NOT**``,
    ``[MUST`` / ``NOT]``) counts once, as written. A heading line is its own
@@ -52,7 +52,7 @@ by the same character with at least the opening run length):
    comments within a block are removed on both sides first (spans first, so
    a comment marker inside a span can't swallow text between spans). The check is one-sided: a
    canonical's prose mention ("every MUST below") may exceed. Excesses that
-   predate the guard are listed in ``KEYWORD_EXCESS_ALLOWLIST`` as (folder,
+   predate the guard are listed (none since #856) in ``KEYWORD_EXCESS_ALLOWLIST`` as (folder,
    language, canonical section title, keyword, size of the excess); the found
    set must equal it exactly, so a grown or a stale entry fails as well, and
    two found excesses sharing one key (same-titled sections) fail too. A pair
@@ -137,8 +137,12 @@ def load_config(path: Path = CONFIG) -> Config:
     return Config(canonical, tuple(languages), spec_root)
 
 
-def outside_fences(text: str) -> tuple[list[str], bool]:
-    """The lines outside fenced code blocks, and whether a fence is still open at EOF."""
+def outside_fences(text: str, mark_fences: bool = False) -> tuple[list[str], bool]:
+    """The lines outside fenced code blocks, and whether a fence is still open at EOF.
+
+    With `mark_fences`, an empty line stands in for each fenced block, so a caller that joins
+    lines (`blocks`) sees the fence as a boundary.
+    """
     lines: list[str] = []
     fence: str | None = None  # the opening run, e.g. "```" or "~~~~"
     for line in text.splitlines():
@@ -146,6 +150,8 @@ def outside_fences(text: str) -> tuple[list[str], bool]:
         if fence is None:
             if match and not (match.group(1)[0] == "`" and "`" in match.group(2)):
                 fence = match.group(1)
+                if mark_fences:
+                    lines.append("")
                 continue
             lines.append(line)
         elif (match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence)
@@ -465,27 +471,30 @@ def strip_inline(line: str) -> str:
     return HTML_COMMENT.sub("", CODE_SPAN.sub("", line))
 
 
-def blocks(text: str) -> list[str]:
-    """The text outside fenced code blocks as blocks: each paragraph or list item joined into one line.
+def blocks(text: str) -> list[tuple[str, bool]]:
+    """The text outside fenced code blocks as blocks, each paragraph or list item joined into one
+    line, paired with whether the block is a heading.
 
-    A block ends at a blank line, a heading, a table row or a line opening a list item; a heading
-    and a table row are blocks of their own. Joining the lines with a space reads a keyword or a
-    bold run wrapped across a soft line break (``**MUST`` / ``NOT**``) as written (#856).
+    A block ends at a blank line, a fence, a heading, a table row or a line opening a list item; a
+    heading and a table row are blocks of their own. Joining the lines with a space reads a keyword
+    or a bold run wrapped across a soft line break (``**MUST`` / ``NOT**``) as written (#856). The
+    heading flag comes from the raw line, as in `count_sections`, so an indented ``#`` line that
+    opens a paragraph block never opens a section.
     """
-    found: list[str] = []
+    found: list[tuple[str, bool]] = []
     current: list[str] = []
 
     def flush() -> None:
         if current:
-            found.append(" ".join(line.strip() for line in current))
+            found.append((" ".join(line.strip() for line in current), False))
             current.clear()
 
-    for line in outside_fences(text)[0]:
+    for line in outside_fences(text, mark_fences=True)[0]:
         if not line.strip():
             flush()
         elif HEADING.match(line) or line.lstrip().startswith("|"):
             flush()
-            found.append(line)
+            found.append((line, bool(HEADING.match(line))))
         else:
             if LIST_ITEM.match(line):
                 flush()
@@ -501,8 +510,8 @@ def keyword_counts(text: str, pattern: re.Pattern[str]) -> list[dict[str, int]]:
     A heading line counts into the section it opens.
     """
     sections: list[dict[str, int]] = [{}]
-    for block in blocks(text):
-        if HEADING.match(block):
+    for block, heading in blocks(text):
+        if heading:
             sections.append({})
         for match in pattern.finditer(strip_inline(block)):
             keyword = match.group(0).strip("[]")
@@ -751,8 +760,10 @@ def test_wrapped_gloss_bracket_counts_as_written():
 def test_blocks_join_soft_breaks_but_not_items_paragraphs_or_tables():
     text = ("# T\n\nA client MUST\nNOT retry.\n\n- one MUST\n- NOT two\n  MAY\n* three\n1. four\n"
             "2) five\n\nMUST\n\nNOT\n| MUST |\n| NOT |\n")
-    assert blocks(text) == ["# T", "A client MUST NOT retry.", "- one MUST", "- NOT two MAY", "* three",
-                            "1. four", "2) five", "MUST", "NOT", "| MUST |", "| NOT |"]
+    assert [block for block, _ in blocks(text)] == [
+        "# T", "A client MUST NOT retry.", "- one MUST", "- NOT two MAY", "* three", "1. four", "2) five",
+        "MUST", "NOT", "| MUST |", "| NOT |"]
+    assert [heading for _, heading in blocks(text)] == [True] + [False] * 10
     assert keyword_counts(text, CANONICAL_KEYWORD) == [{}, {"MUST NOT": 1, "MUST": 3, "MAY": 1}]
 
 
@@ -762,3 +773,21 @@ def test_wrapped_excess_is_still_detected(tmp_path):
                             "ein Server\n  **MUSS [MUST]** antworten.")
     found = _keyword_pair(tmp_path, WRAPPED_EN, de)
     assert [(e.keyword, e.got, e.want) for e in found] == [("MUST", 2, 1)]
+
+
+def test_fence_ends_a_block(tmp_path):
+    """A paragraph before a fence and one after it, without blank lines, stay two blocks."""
+    text = "A client MUST\n```text\nx\n```\nNOT retry.\n"
+    assert keyword_counts(text, CANONICAL_KEYWORD) == [{"MUST": 1}]
+    assert [block for block, _ in blocks(text)] == ["A client MUST", "NOT retry."]
+    # positive control: without the fence the two lines are one block and one MUST NOT
+    assert keyword_counts("A client MUST\nNOT retry.\n", CANONICAL_KEYWORD) == [{"MUST NOT": 1}]
+
+
+def test_indented_hash_line_opens_no_section(tmp_path):
+    """An indented `#` line (indented code) is no heading for `count_sections`, nor for the keywords."""
+    text = KEYWORDS_EN + "\nText.\n\n    # comment MAY\n"
+    assert len(keyword_counts(text, CANONICAL_KEYWORD)) == len(count_sections(text)) == 3
+    assert keyword_counts(text, CANONICAL_KEYWORD)[2]["MAY"] == 1
+    de = KEYWORDS_DE + "\nText.\n\n    # comment MAY\n"
+    assert _keyword_pair(tmp_path, text, de) == []

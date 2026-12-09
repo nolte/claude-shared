@@ -67,7 +67,9 @@ Not covered: bold written with underscores (``__MUSS__``, unused in the
 corpus); a permission followed by a lowercase ``kein`` (``KANN [MAY] keine
 Datei``), which German also uses for "may omit"; a gloss wrapped inside a blockquote (the ``>`` of the
 continuation line stays between its words); lowercase modals and a
-lowercase split ``**nicht**`` (the corpus uses it for contrast); a gloss
+lowercase split ``**nicht**`` (the corpus uses it for contrast); a stray
+``**`` earlier in the block (``a**b``), which pairs with the opener of a
+later bold keyword and hides it (#856 widened this from a line to a block); a gloss
 without bold before a split ``NICHT``; Setext headings or HTML blocks
 (checked like prose).
 """

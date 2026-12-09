@@ -13,18 +13,19 @@ changed only the source. The copies are therefore exact copies, not trimmed
 excerpts, and the spec guards (structure parity, gloss pairs) reach them through
 this equality: a copy that equals a passing source passes too.
 
-Selector (G6). Every ``*.md`` that ``git -C ROOT ls-files -z`` lists in a
-``references/spec/`` directory outside ``spec_root`` (from
+Selector (G6). Every ``*.md`` that ``git -C ROOT ls-files -z`` lists below a
+``references/spec/`` directory (at any depth) outside ``spec_root`` (from
 ``spec/.spec-config.yml``, default ``spec``); a copy joins by being committed,
 not by being named. Fallback when git isn't available, ``ROOT`` isn't a work
 tree, or a caller forces it (``use_git=False``): ``rglob`` for
-``references/spec/*.md``.
+``references/spec/**/*.md``.
 
 Predicate (G3). A copy is named ``<slug>.md`` (the canonical language) or
 ``<slug>.<lang>.md`` (another configured language). Its source is
 ``<spec_root>/**/<slug>/<lang>.md``, where the folder is the one tracked spec
 folder named ``<slug>`` that holds a canonical ``<canonical>.md``. The copy
-fails when that source doesn't exist, when more than one folder is named
+fails when that source doesn't exist (a copy in a subfolder is paired by
+its file name alone, so a misplaced one fails rather than drops out), when more than one folder is named
 ``<slug>``, or when its bytes differ from the source's. The repair is copying
 the source over the copy (``cp <source> <copy>``), never editing the copy.
 
@@ -60,12 +61,12 @@ def tracked(root: Path, use_git: bool = True) -> list[str] | None:
 
 
 def bundled_copies(root: Path, spec_root: str, use_git: bool = True) -> list[str]:
-    """Every *.md in a references/spec/ directory outside `spec_root`, relative to `root`."""
+    """Every *.md below a references/spec/ directory outside `spec_root`, relative to `root`."""
     rels = tracked(root, use_git)
     if rels is None:
-        rels = [p.relative_to(root).as_posix() for p in root.rglob(f"{BUNDLE_DIR}/*.md")]
+        rels = [p.relative_to(root).as_posix() for p in root.rglob(f"{BUNDLE_DIR}/**/*.md")]
     return sorted(rel for rel in rels
-                  if rel.endswith(".md") and f"/{rel.rpartition('/')[0]}".endswith(f"/{BUNDLE_DIR}")
+                  if rel.endswith(".md") and f"/{BUNDLE_DIR}/" in f"/{rel}"
                   and not rel.startswith(f"{spec_root}/") and (root / rel).is_file())
 
 
@@ -107,7 +108,9 @@ def copy_problem(root: Path, copy: str, folders: list[str], config: Config) -> s
     want_lines, got_lines = want.splitlines(), got.splitlines()
     line = next((i for i, pair in enumerate(zip(want_lines, got_lines), start=1) if pair[0] != pair[1]),
                 min(len(want_lines), len(got_lines)) + 1)
-    return (f"{copy}: differs from its source {source} from line {line}; "
+    where = ("only in its line endings or final newline" if want_lines == got_lines
+             else f"from line {line}")
+    return (f"{copy}: differs from its source {source} {where}; "
             f"resync it with `cp {source} {copy}` (edit the source, never the copy)")
 
 
@@ -175,7 +178,9 @@ def test_truncated_copy_fails(tmp_path):
     problems = _problems(tmp_path, {**SOURCE, COPY: "# T\n"})
     assert problems[0] is not None and "from line 2;" in problems[0]
     problems = _problems(tmp_path / "eol", {**SOURCE, COPY: SOURCE["spec/area/topic/de.md"].rstrip("\n")})
-    assert problems[0] is not None and "from line 4;" in problems[0]
+    assert problems[0] is not None and "only in its line endings or final newline;" in problems[0]
+    problems = _problems(tmp_path / "crlf", {**SOURCE, COPY: SOURCE["spec/area/topic/de.md"].replace("\n", "\r\n")})
+    assert problems[0] is not None and "only in its line endings or final newline;" in problems[0]
 
 
 def test_copy_without_source_fails(tmp_path):
@@ -204,6 +209,13 @@ def test_ambiguous_slug_fails(tmp_path):
 
 def test_selector_skips_spec_tree_and_other_directories(tmp_path):
     files = {**SOURCE, COPY: "x\n", "spec/area/references/spec/inner.md": "x\n",
-             "plugins/p/skills/s/references/notes/topic.md": "x\n",
-             "plugins/p/skills/s/references/spec/sub/topic.md": "x\n"}
-    assert _tree(tmp_path, files) == [COPY]
+             "plugins/p/skills/s/references/notes/topic.md": "x\n", "references/spec/topic.md": "x\n"}
+    assert _tree(tmp_path, files) == [COPY, "references/spec/topic.md"]
+
+
+def test_copy_in_a_subfolder_is_selected_and_checked(tmp_path):
+    """A copy one level deeper isn't dropped from the selection: it is paired by its file name."""
+    nested = "plugins/p/skills/s/references/spec/sub/topic.de.md"
+    assert _problems(tmp_path, {**SOURCE, nested: "# T\n\n- **MUSS** x\n"}) == [
+        f"{nested}: differs from its source spec/area/topic/de.md from line 3; "
+        f"resync it with `cp spec/area/topic/de.md {nested}` (edit the source, never the copy)"]
