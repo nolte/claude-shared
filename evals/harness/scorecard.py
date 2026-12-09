@@ -146,7 +146,11 @@ class Scorecard:
 
     @classmethod
     def read(cls, path: str | Path) -> "Scorecard":
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        try:
+            text = Path(path).read_text(encoding="utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValueError(f"scorecard {path} isn't valid UTF-8 ({exc})") from exc
+        data = json.loads(text)
         if not isinstance(data, dict):
             raise ValueError(
                 f"scorecard {path} is not a JSON object: got {type(data).__name__}"

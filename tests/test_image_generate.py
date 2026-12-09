@@ -1559,3 +1559,13 @@ def test_a_missing_prompt_source_still_exits_one_not_two(flag, state, cf_env):
     code, m = run(_prompt_source_argv(state, flag, state / "nope.md"))
     assert code == ig.EXIT_ERROR
     assert m.call_count == 0
+
+
+def test_consent_ack_that_is_not_utf8_counts_as_no_acknowledgement(state):
+    """#827: a corrupt ack file asks for consent again instead of ending in a traceback."""
+    ig.ack_path("pollinations").parent.mkdir(parents=True, exist_ok=True)
+    ig.ack_path("pollinations").write_bytes(b"\xff\xfe\n")
+    code, _ = run(["--provider", "pollinations", "--prompt", "x", "--out", str(state / "x.png"),
+                   "--accept-data-policy"], pollinations_bytes())
+    assert code == 0
+    assert re.fullmatch(r"[0-9a-f]{64}", ig.ack_path("pollinations").read_text(encoding="utf-8").strip())

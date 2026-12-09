@@ -855,7 +855,7 @@ def ensure_consent(provider: Provider, accept_flag: bool) -> None:
     try:
         if path.read_text(encoding="utf-8").strip() == want:
             return
-    except OSError:
+    except (OSError, UnicodeDecodeError):  # a corrupt ack file is no acknowledgement
         pass
     print(notice, file=sys.stderr)
     if accept_flag:
