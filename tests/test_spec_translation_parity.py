@@ -1,4 +1,4 @@
-"""Class guard: a spec translation keeps the canonical's structure and RFC 2119 keywords (#829, #840, #852).
+"""Class guard: a spec translation keeps the canonical's structure and RFC 2119 keywords (#829, #840, #852, #856).
 
 Guard origin (spec/project/defect-class-guards/ G5): #829, where
 ``spec/claude/skill-management/de.md`` was missing two ``###`` sections that
@@ -8,7 +8,9 @@ lint clean on their own. #840 extended it to list items after
 ``spec/claude/agent-management/de.md`` had lost a requirement bullet inside a
 section whose heading tree still matched. #852 extended it to keywords after
 ``spec/project/e2e-test-stability/de.md`` glossed ``**MUSS [MUST]**`` on a
-line where ``en.md`` had only an imperative.
+line where ``en.md`` had only an imperative. #856 made the keyword count
+read a keyword wrapped across a soft line break (``**MUST`` / ``NOT**`` in
+``spec/project/elicitation-implementation-separation/en.md``) as one keyword.
 
 Selector (G6). The canonical language and the configured languages come from
 ``spec/.spec-config.yml`` (``canonical_language``, ``languages``,
@@ -39,11 +41,16 @@ by the same character with at least the opening run length):
 4. once 1 to 3 hold, per section, no RFC 2119 keyword is glossed in the
    translation (``[K]``, e.g. ``**MUSS [MUST]**``) more often than the
    canonical section states it as an all-caps word (bold or not, not touching
-   a word character or a bracket). A heading line counts into the section it
-   opens, on both sides. Keywords are matched longest first, so ``MUST NOT``
-   isn't a ``MUST``; inline code spans, then single-line HTML comments are
-   removed on both sides first (spans first, so a comment marker inside a
-   span can't swallow text between spans). The check is one-sided: a
+   a word character or a bracket). Keywords are counted per block, on both
+   sides: the lines of one paragraph or list item are joined with a space
+   (a block ends at a blank line, a heading, a table row, or the next line
+   that opens a list item, ``-``/``*``/``+``/``1.``/``1)``), so a keyword or
+   a bold run wrapped across a soft line break (``**MUST`` / ``NOT**``,
+   ``[MUST`` / ``NOT]``) counts once, as written. A heading line is its own
+   block and counts into the section it opens. Keywords are matched longest
+   first, so ``MUST NOT`` isn't a ``MUST``; inline code spans, then HTML
+   comments within a block are removed on both sides first (spans first, so
+   a comment marker inside a span can't swallow text between spans). The check is one-sided: a
    canonical's prose mention ("every MUST below") may exceed. Excesses that
    predate the guard are listed in ``KEYWORD_EXCESS_ALLOWLIST`` as (folder,
    language, canonical section title, keyword, size of the excess); the found
@@ -62,8 +69,9 @@ indent; table rows; Setext headings; checked boxes (``- [x]``); indented
 checkboxes as checkboxes (they count as nested list items); fences indented
 by four or more spaces (inside deep list items) are not recognised as fences;
 a keyword moved from one item to another within the same section (only the
-per-section count); HTML comments spanning several lines (their keywords
-count); a keyword moved between a heading and its section body (both count
+per-section count); HTML comments spanning a blank line, a heading or a list
+item (their keywords count); a keyword wrapped inside a blockquote (the
+``>`` of the continuation line stays between its words); a keyword moved between a heading and its section body (both count
 into the same section); an excess masked by a canonical prose mention of the same keyword in
 the same section; a keyword the translation drops (predicate 4 is one-sided).
 The rule itself is spec/project/docs-multilingual-authoring/ §"Structural
@@ -415,17 +423,15 @@ CANONICAL_KEYWORD = re.compile(rf"(?<![\w\[\]])(?:{_ALTERNATION})(?![\w\[\]])")
 GLOSSED_KEYWORD = re.compile(rf"\[({_ALTERNATION})\]")
 CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
 HTML_COMMENT = re.compile(r"<!--.*?-->")
+LIST_ITEM = re.compile(r"^ *(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)")
 
 AllowlistKey = tuple[str, str, str, str, int]  # (folder, lang, canonical section title, keyword, excess)
 
 # Translations that, before this guard existed, already stated a keyword more often than their
 # canonical section; remove an entry once its section is synced via the spec skill. #854 synced
-# the measured remainder. The one entry left isn't a translation excess: its canonical states
-# **MUST NOT** wrapped across a line break, which the line-based count reads as a MUST.
-KEYWORD_EXCESS_ALLOWLIST: frozenset[AllowlistKey] = frozenset({
-    ("spec/project/elicitation-implementation-separation", "de",
-     "Relation to `issue-orchestration` (complementary, not competing)", "MUST NOT", 1),
-})
+# the measured remainder; #856 removed the last entry, a canonical **MUST NOT** wrapped across a
+# line break that the then line-based count read as a MUST. Empty: every excess is a failure.
+KEYWORD_EXCESS_ALLOWLIST: frozenset[AllowlistKey] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -459,16 +465,46 @@ def strip_inline(line: str) -> str:
     return HTML_COMMENT.sub("", CODE_SPAN.sub("", line))
 
 
+def blocks(text: str) -> list[str]:
+    """The text outside fenced code blocks as blocks: each paragraph or list item joined into one line.
+
+    A block ends at a blank line, a heading, a table row or a line opening a list item; a heading
+    and a table row are blocks of their own. Joining the lines with a space reads a keyword or a
+    bold run wrapped across a soft line break (``**MUST`` / ``NOT**``) as written (#856).
+    """
+    found: list[str] = []
+    current: list[str] = []
+
+    def flush() -> None:
+        if current:
+            found.append(" ".join(line.strip() for line in current))
+            current.clear()
+
+    for line in outside_fences(text)[0]:
+        if not line.strip():
+            flush()
+        elif HEADING.match(line) or line.lstrip().startswith("|"):
+            flush()
+            found.append(line)
+        else:
+            if LIST_ITEM.match(line):
+                flush()
+            current.append(line)
+    flush()
+    return found
+
+
 def keyword_counts(text: str, pattern: re.Pattern[str]) -> list[dict[str, int]]:
     """Per section (segmented as in `count_sections`), how often each keyword matches `pattern`.
 
+    Counted per block (`blocks`), so a keyword wrapped across a soft line break counts once.
     A heading line counts into the section it opens.
     """
     sections: list[dict[str, int]] = [{}]
-    for line in outside_fences(text)[0]:
-        if HEADING.match(line):
+    for block in blocks(text):
+        if HEADING.match(block):
             sections.append({})
-        for match in pattern.finditer(strip_inline(line)):
+        for match in pattern.finditer(strip_inline(block)):
             keyword = match.group(0).strip("[]")
             sections[-1][keyword] = sections[-1].get(keyword, 0) + 1
     return sections
@@ -684,3 +720,45 @@ def test_structurally_broken_pair_is_reported_not_skipped():
     assert len(problems) == 2 and "remove or correct ('spec/b', 'de', 'Beta', 'MAY', 1)" in problems[1]
     assert not any("('spec/a'" in problem for problem in problems)
     assert keyword_problems([], [], frozenset()) == []
+
+
+# --- a keyword wrapped across a soft line break (#856) ---------------------------
+
+WRAPPED_EN = KEYWORDS_EN.replace("- A client **MUST NOT** retry.\n",
+                                 "- A client **MUST\n  NOT** retry, and a server\n  **MAY** answer.\n")
+WRAPPED_DE = KEYWORDS_DE.replace("- Ein Client **DARF NICHT [MUST NOT]** wiederholen.\n",
+                                 "- Ein Client **DARF NICHT [MUST NOT]** wiederholen, ein Server\n"
+                                 "  **KANN [MAY]** antworten.\n")
+
+
+def test_wrapped_canonical_keyword_counts_as_written(tmp_path):
+    """en.md:145-146 of elicitation-implementation-separation: `**MUST` / `NOT**` is one MUST NOT."""
+    assert keyword_counts(WRAPPED_EN, CANONICAL_KEYWORD)[2] == {"MUST": 1, "SHOULD": 1, "MUST NOT": 1, "MAY": 1}
+    assert _keyword_pair(tmp_path, WRAPPED_EN, WRAPPED_DE) == []
+    # positive control: read line by line, as before #856, the wrap is a second MUST and no MUST NOT
+    by_line: dict[str, int] = {}
+    for line in WRAPPED_EN.splitlines():
+        for match in CANONICAL_KEYWORD.finditer(line):
+            by_line[match.group(0)] = by_line.get(match.group(0), 0) + 1
+    assert by_line == {"MUST": 2, "SHOULD": 1, "MAY": 1}
+
+
+def test_wrapped_gloss_bracket_counts_as_written():
+    assert keyword_counts("- Ein Client **DARF NICHT [MUST\n  NOT]** wiederholen.\n", GLOSSED_KEYWORD) == [
+        {"MUST NOT": 1}]
+
+
+def test_blocks_join_soft_breaks_but_not_items_paragraphs_or_tables():
+    text = ("# T\n\nA client MUST\nNOT retry.\n\n- one MUST\n- NOT two\n  MAY\n* three\n1. four\n"
+            "2) five\n\nMUST\n\nNOT\n| MUST |\n| NOT |\n")
+    assert blocks(text) == ["# T", "A client MUST NOT retry.", "- one MUST", "- NOT two MAY", "* three",
+                            "1. four", "2) five", "MUST", "NOT", "| MUST |", "| NOT |"]
+    assert keyword_counts(text, CANONICAL_KEYWORD) == [{}, {"MUST NOT": 1, "MUST": 3, "MAY": 1}]
+
+
+def test_wrapped_excess_is_still_detected(tmp_path):
+    """Joining doesn't swallow an excess: a wrapped gloss the canonical doesn't state fails."""
+    de = WRAPPED_DE.replace("ein Server\n  **KANN [MAY]** antworten.",
+                            "ein Server\n  **MUSS [MUST]** antworten.")
+    found = _keyword_pair(tmp_path, WRAPPED_EN, de)
+    assert [(e.keyword, e.got, e.want) for e in found] == [("MUST", 2, 1)]
