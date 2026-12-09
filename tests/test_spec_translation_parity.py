@@ -419,25 +419,12 @@ HTML_COMMENT = re.compile(r"<!--.*?-->")
 AllowlistKey = tuple[str, str, str, str, int]  # (folder, lang, canonical section title, keyword, excess)
 
 # Translations that, before this guard existed, already stated a keyword more often than their
-# canonical section. Measured remainder, tracked in #854; remove an entry once its section is
-# synced via the spec skill.
+# canonical section; remove an entry once its section is synced via the spec skill. #854 synced
+# the measured remainder. The one entry left isn't a translation excess: its canonical states
+# **MUST NOT** wrapped across a line break, which the line-based count reads as a MUST.
 KEYWORD_EXCESS_ALLOWLIST: frozenset[AllowlistKey] = frozenset({
-    ("spec/claude/plugin-scoping", "de", "Discoverability is the real scaling pressure", "SHOULD NOT", 1),
-    ("spec/frontend/webview-ui-optimization", "de", "Focus management", "MUST NOT", 1),
-    ("spec/portfolio/portfolio-management", "de", "MkDocs extension-hook declaration", "MUST", 1),
-    ("spec/project/backstage-catalog-generation", "de", "Context", "MUST", 2),
-    ("spec/project/backstage-catalog-generation", "de", "Context", "MUST NOT", 1),
-    ("spec/project/backstage-catalog-generation", "de", "Context", "SHOULD", 1),
-    ("spec/project/docs-audience-tracks", "de", "Context", "MAY", 1),
-    ("spec/project/docs-multilingual-authoring", "de", "Context", "MUST", 1),
     ("spec/project/elicitation-implementation-separation", "de",
      "Relation to `issue-orchestration` (complementary, not competing)", "MUST NOT", 1),
-    ("spec/project/mkdocs-structure", "de", "Content modes (Diátaxis alignment)", "MAY", 2),
-    ("spec/project/readme-structure", "de", "Required sections (in this order)", "MUST NOT", 1),
-    ("spec/project/release-artifact", "de", "Acceptance Criteria", "MUST", 1),
-    ("spec/project/release-artifact", "de", "Artefact taxonomy", "MUST", 1),
-    ("spec/project/sprint", "de", "Context", "MUST", 1),
-    ("spec/project/test-tier-component", "de", "Isolation and permitted test doubles", "MAY", 1),
 })
 
 

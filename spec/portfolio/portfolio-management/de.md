@@ -100,7 +100,7 @@ Das gerenderte Portfolio-Inventar erweitert das Dokumentations-Skelett von `spec
   - **Einfügeposition**: unmittelbar nach der Standard-Sektion **Projekt** (und vor den von `spec/claude/skill-agent-catalog/` beigesteuerten Sektionen **Skills**/**Agents**, wenn beide Extensions aktiv sind).
   - **Primäre Audience**: `maintainer` (der `developer-docs`-Track); die gerenderten Seiten sind generator-fixiert auf `track: developer-docs`.
   - **Frontmatter-Form pro Seite**: die fünf Baseline-Schlüssel (`title`, `audience`, `content_mode`, `track`, `last_updated`), mit generator-fixiertem `last_updated: generated`; keine zusätzlichen Schlüssel über die Baseline hinaus.
-  - **Sprachparität**: die Sektion folgt der Standard-Sprachparitäts-Regel — nach §Dokumentations-Rendering MUSS [MUST] unter jedem konfigurierten `docs/<lang>/portfolio/`-Baum eine Gegenstück-Seite existieren, gerendert vom selben Generator-Lauf.
+  - **Sprachparität**: die Sektion folgt der Standard-Sprachparitäts-Regel — §Dokumentations-Rendering schreibt unter jedem konfigurierten `docs/<lang>/portfolio/`-Baum eine Gegenstück-Seite vor, gerendert vom selben Generator-Lauf.
 - **Plugin-Extension**: keine. Das Inventar wird von `scripts/docs/gen_portfolio.py` (aufgerufen über `task docs:portfolio`) vor dem Build als physische Dateien gerendert, sodass das Baseline-Plugin-Set genügt und kein zusätzliches MkDocs-Plugin deklariert wird.
 
 ### Entscheidungs-Dokumentation

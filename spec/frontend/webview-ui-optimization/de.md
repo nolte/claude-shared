@@ -154,7 +154,7 @@ Jede browsergehostete UI im Portfolio baut auf denselben Primitiven auf — schl
 #### Focus-Management
 
 - **MUSS [MUST]** einen „Skip to main content"-Link als erstes fokussierbares Element ausliefern; visuell versteckt, aber fokussierbar, niemals `display:none`; **MUSS [MUST]** den Fokus auf `<main>` oder ein `tabindex="-1"`-Element darin verschieben.
-- **MUSS [MUST]** den Fokus bei jedem Routenwechsel entweder (a) auf den Hauptinhalts-Container mit `tabindex="-1"` oder (b) auf das neue `<h1>` mit `tabindex="-1"` verschieben; **DARF NICHT [MUST NOT]** ein Landmark-Element fokussiert werden, und **DARF NICHT [MUST NOT]** ein beliebiger Input autofokussiert werden.
+- **MUSS [MUST]** den Fokus bei jedem Routenwechsel entweder (a) auf den Hauptinhalts-Container mit `tabindex="-1"` oder (b) auf das neue `<h1>` mit `tabindex="-1"` verschieben; **DARF NICHT [MUST NOT]** ein Landmark-Element fokussieren oder einen beliebigen Input autofokussieren.
 - **DARF NICHT [MUST NOT]** `outline: 0` / `outline: none` ohne einen gleichwertigen Ersatz setzen; **MUSS [MUST]** `:focus-visible` für angepasste Fokus-Styles verwenden und das 3:1-Non-Text-Kontrast- und WCAG-2.4.13-Focus-Appearance-Perimeter-Limit erfüllen (2.4.13 ist Level AAA, bewusst über den AA-Boden hinaus adoptiert).
 - **MUSS [MUST]** sicherstellen, dass der Fokus nicht von sticky Chrome verdeckt wird (WCAG 2.4.11): `scroll-margin-top` / `scroll-padding` gleich der Bar-Höhe.
 - **DARF NICHT [MUST NOT]** `tabindex`-Werte größer als `0` verwenden; nur `0` und `-1` sind zulässig.
