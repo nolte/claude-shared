@@ -1,4 +1,4 @@
-"""Class guard: a German spec glosses each RFC 2119 keyword with a modal that means it (#841).
+"""Class guard: a German spec glosses each RFC 2119 keyword with a modal that means it (#841, #856).
 
 Guard origin (spec/project/defect-class-guards/ G5): #841, where German
 translations glossed ``MUST NOT`` as ``MUSS NICHT`` ("need not"), ``MAY`` as
@@ -15,7 +15,12 @@ caller forces it (``use_git=False``): ``rglob`` below ``spec_root``.
 
 Predicate (G3). Outside fenced code blocks (````` ``` ````` or ``~~~``, closed
 by the same character with at least the opening run length) and outside
-inline code spans (a backtick run closed by a run of the same length), every
+inline code spans (a backtick run closed by a run of the same length), and
+per block -- the lines of one paragraph or list item joined with a space, a
+block ending at a blank line, a fence, a heading, a table row, or the next
+line that opens a list item, so a gloss or a bold run wrapped across a soft
+line break (``**DARF`` / ``NICHT [MUST NOT]**``) is read as written (#856);
+a failure names the line its match starts on -- every
 gloss -- an uppercase German word sequence followed by one space and a
 bracketed RFC 2119 keyword, ``MUSS [MUST]`` -- is one of the allowed pairs of
 spec/project/docs-multilingual-authoring/ §"Structural parity of the
@@ -60,8 +65,11 @@ Three further shapes fail (#844), each outside code like the pairs above:
 
 Not covered: bold written with underscores (``__MUSS__``, unused in the
 corpus); a permission followed by a lowercase ``kein`` (``KANN [MAY] keine
-Datei``), which German also uses for "may omit"; glosses split across a line break; lowercase modals and a
-lowercase split ``**nicht**`` (the corpus uses it for contrast); a gloss
+Datei``), which German also uses for "may omit"; a gloss wrapped inside a blockquote (the ``>`` of the
+continuation line stays between its words); lowercase modals and a
+lowercase split ``**nicht**`` (the corpus uses it for contrast); a stray
+``**`` earlier in the block (``a**b``), which pairs with the opener of a
+later bold keyword and hides it (#856 widened this from a line to a block); a gloss
 without bold before a split ``NICHT``; Setext headings or HTML blocks
 (checked like prose).
 """
@@ -110,6 +118,9 @@ ENGLISH = re.compile(
 # A German keyword in the bracket where the English one belongs: [MUSS].
 INVERTED = re.compile(r"\[(?:MUSS|MÜSSEN|SOLLTEN?|KANN|KÖNNEN|DARF|DÜRFEN)(?: NICHT)?\]")
 CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+# Block boundaries (`blocks`): an ATX heading and a line opening a list item.
+HEADING = re.compile(r"^#{1,6}(?:[ \t]|$)")
+LIST_ITEM = re.compile(r"^ *(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)")
 
 
 def load_spec_root(path: Path = CONFIG) -> str:
@@ -146,42 +157,88 @@ def _blank_code_spans(line: str) -> str:
     return CODE_SPAN.sub(lambda m: " " * len(m.group(0)), line)
 
 
-def _shape_problems(line: str, where: str) -> list[str]:
-    """Unglossed, English-only, and inverted keywords on a code-blanked line (#844)."""
-    found = [(run.start(), f"{where}: {run.group(0)!r} (German keyword without its English gloss)")
+def _shape_problems(line: str) -> list[tuple[int, str]]:
+    """Unglossed, English-only, and inverted keywords on a code-blanked block, by position (#844)."""
+    found = [(run.start(), f"{run.group(0)!r} (German keyword without its English gloss)")
              for run in BOLD_RUN.finditer(line) if UNGLOSSED.search(run.group(1))]
-    found += [(m.start(), f"{where}: {m.group(0)!r} (negation doubled after the keyword)")
+    found += [(m.start(), f"{m.group(0)!r} (negation doubled after the keyword)")
               for m in DOUBLE_NEGATION.finditer(line)]
     # Blank each gloss's bracket, so only an English keyword that isn't a gloss remains.
     rest = GLOSS.sub(lambda g: g.group(1) + " " * (len(g.group(0)) - len(g.group(1))), line)
-    found += [(m.start(), f"{where}: {m.group(0)!r} (English keyword not glossing a German one)")
+    found += [(m.start(), f"{m.group(0)!r} (English keyword not glossing a German one)")
               for m in ENGLISH.finditer(rest)]
-    found += [(m.start(), f"{where}: {m.group(0)!r} (German keyword in the gloss bracket)")
+    found += [(m.start(), f"{m.group(0)!r} (German keyword in the gloss bracket)")
               for m in INVERTED.finditer(line)]
-    return [text for _, text in sorted(found)]
+    return found
 
 
-def gloss_problems(text: str, name: str) -> list[str]:
-    """One ``name:line: text`` entry per gloss outside code that isn't an allowed pair."""
-    problems: list[str] = []
+Block = tuple[str, list[tuple[int, int]]]  # the joined text, and (offset, line number) per joined line
+
+
+def blocks(text: str) -> tuple[list[Block], bool]:
+    """The text outside fenced code blocks as blocks, and whether a fence is still open at EOF.
+
+    A block is a paragraph or a list item, its lines stripped and joined with a space, so a gloss
+    or a bold run wrapped across a soft line break (``**DARF`` / ``NICHT [MUST NOT]**``) is read
+    as written (#856). A block ends at a blank line, a fence, a heading, a table row or a line
+    opening a list item; a heading and a table row are blocks of their own.
+    """
+    found: list[Block] = []
+    current: list[tuple[int, str]] = []
+
+    def flush() -> None:
+        if current:
+            starts, offset = [], 0
+            for number, line in current:
+                starts.append((offset, number))
+                offset += len(line.strip()) + 1
+            found.append((" ".join(line.strip() for _, line in current), starts))
+            current.clear()
+
     fence: str | None = None  # the opening run, e.g. "```" or "~~~~"
     for number, line in enumerate(text.splitlines(), start=1):
         match = FENCE.match(line)
         if fence is None:
             if match and not (match.group(1)[0] == "`" and "`" in match.group(2)):
+                flush()
                 fence = match.group(1)
-                continue
-            for gloss in GLOSS.finditer(_blank_code_spans(line)):
-                german, keyword = gloss.group(1), gloss.group(2)
-                if german not in ALLOWED.get(keyword, frozenset()):
-                    problems.append(f"{name}:{number}: {gloss.group(0)!r}")
-            for split in SPLIT_NEGATION.finditer(_blank_code_spans(line)):
-                problems.append(f"{name}:{number}: {split.group(0)!r} (negation split from its modal)")
-            problems.extend(_shape_problems(_blank_code_spans(line), f"{name}:{number}"))
+            elif not line.strip():
+                flush()
+            elif HEADING.match(line) or line.lstrip().startswith("|"):
+                flush()
+                current.append((number, line))
+                flush()
+            else:
+                if LIST_ITEM.match(line):
+                    flush()
+                current.append((number, line))
         elif (match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence)
               and not match.group(2).strip()):
             fence = None
-    if fence is not None:
+    flush()
+    return found, fence is not None
+
+
+def gloss_problems(text: str, name: str) -> list[str]:
+    """One ``name:line: text`` entry per gloss outside code that isn't an allowed pair.
+
+    Checked per block (`blocks`); an entry names the line its match starts on.
+    """
+    problems: list[str] = []
+    found_blocks, unclosed = blocks(text)
+    for joined, starts in found_blocks:
+        line = _blank_code_spans(joined)
+
+        def at(pos: int, starts: list[tuple[int, int]] = starts) -> int:
+            return next(number for offset, number in reversed(starts) if offset <= pos)
+
+        found = [(at(g.start()), 0, g.start(), repr(g.group(0))) for g in GLOSS.finditer(line)
+                 if g.group(1) not in ALLOWED.get(g.group(2), frozenset())]
+        found += [(at(m.start()), 1, m.start(), f"{m.group(0)!r} (negation split from its modal)")
+                  for m in SPLIT_NEGATION.finditer(line)]
+        found += [(at(pos), 2, pos, text) for pos, text in _shape_problems(line)]
+        problems += [f"{name}:{number}: {text}" for number, _, _, text in sorted(found)]
+    if unclosed:
         problems.append(f"{name}: ends inside a fenced code block; close the fence")
     return problems
 
@@ -341,3 +398,36 @@ def test_844_shapes_in_code_pass():
     assert gloss_problems(line, "f.md") == []
     # positive control: without the backticks all three shapes are refused
     assert len(gloss_problems(line.replace("`", ""), "f.md")) == 4
+
+
+# --- a gloss or a bold run wrapped across a soft line break (#856) -----------------
+
+def test_wrapped_gloss_is_read_as_written():
+    text = "# Titel\n\n- Ein Client **DARF\n  NICHT [MUST NOT]** wiederholen, ein Server **KANN\n  [MAY]** antworten.\n"
+    assert gloss_problems(text, "f.md") == []
+    # positive control: line by line, `NICHT [MUST NOT]` would be a forbidden pair
+    assert gloss_problems("- NICHT [MUST NOT]** wiederholen.\n", "f.md") == ["f.md:1: 'NICHT [MUST NOT]'"]
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("# Titel\n\nEin Client **DARF\nNICHT** wiederholen.\n",
+     ["f.md:3: '**DARF NICHT**' (German keyword without its English gloss)"]),
+    ("Text.\n\n- **Die Ebene MUSS\n  null Abhängigkeit haben.**\n",
+     ["f.md:3: '**Die Ebene MUSS null Abhängigkeit haben.**' (German keyword without its English gloss)"]),
+    ("- Sie **KANN [MAY]** es\n  **NICHT** kombinieren.\n",
+     ["f.md:1: 'KANN [MAY]** es **NICHT' (negation split from its modal)"]),
+    ("- Der Agent **MUSS NICHT\n  [MUST NOT]** schreiben.\n", ["f.md:1: 'MUSS NICHT [MUST NOT]'"]),
+    ("- Er liest.\n  Der Agent **DARF [MAY]** schreiben.\n", ["f.md:2: 'DARF [MAY]'"]),
+])
+def test_wrapped_defect_is_refused_at_its_line(text, expected):
+    assert gloss_problems(text, "f.md") == expected
+
+
+def test_blocks_end_at_items_headings_fences_and_tables():
+    text = ("# T\nA **DARF\n\nNICHT** b\n- **DARF\n- NICHT** c\n```\nx\n```\n| **DARF |\n| NICHT** |\n"
+            "1. **DARF\n2) NICHT** d\n")
+    found, unclosed = blocks(text)
+    assert [joined for joined, _ in found] == ["# T", "A **DARF", "NICHT** b", "- **DARF", "- NICHT** c",
+                                               "| **DARF |", "| NICHT** |", "1. **DARF", "2) NICHT** d"]
+    assert not unclosed
+    assert found[1] == ("A **DARF", [(0, 2)])
