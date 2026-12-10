@@ -11,8 +11,8 @@ Implements the read side of spec/portfolio/verification-policy/:
     verification_policy.py coverage [--root DIR] COMMAND [COMMAND ...]
         For each heavy-tier command (``task test``, ``task docs``, or any other
         command line), print one tab-separated line ``<command>\t<verdict>\t<workflows>``
-        where the verdict is ``pull-request`` (a workflow triggered by a pull
-        request runs it), ``dispatch`` (only a ``workflow_dispatch`` workflow
+        where the verdict is ``pull-request`` (a workflow job that runs on a
+        draft pull request runs it; comments and draft-skipping jobs don't count), ``dispatch`` (only a ``workflow_dispatch`` workflow
         runs it), or ``uncovered``. Exits 3 when any command is uncovered, so
         the caller halts and asks (§Uncovered tier); exits 2 when a workflow
         file can't be read.
@@ -69,31 +69,57 @@ def read_mode(root: Path) -> str:
     return value
 
 
-def triggers(workflow: dict) -> set[str]:
-    # PyYAML reads the bare key `on` as the boolean True.
+def pr_config(workflow: dict) -> tuple[set[str], bool]:
+    """Return the workflow's events and whether its pull-request trigger fires on a draft.
+
+    PyYAML reads the bare key ``on`` as the boolean True. A ``pull_request``
+    trigger narrowed by ``types:`` fires on a draft's pushes only when the list
+    keeps ``opened`` or ``synchronize`` (``ready_for_review`` alone never does).
+    """
     on = workflow.get("on", workflow.get(True))
     if isinstance(on, str):
-        return {on}
+        return {on}, on in PR_EVENTS
     if isinstance(on, list):
-        return {str(event) for event in on}
-    if isinstance(on, dict):
-        return {str(event) for event in on}
-    return set()
+        events = {str(event) for event in on}
+        return events, bool(events & set(PR_EVENTS))
+    if not isinstance(on, dict):
+        return set(), False
+    events = {str(event) for event in on}
+    on_draft = False
+    for event in PR_EVENTS:
+        if event not in on:
+            continue
+        config = on[event]
+        types = config.get("types") if isinstance(config, dict) else None
+        if types is None or (isinstance(types, list) and {"opened", "synchronize"} & set(map(str, types))):
+            on_draft = True
+    return events, on_draft
 
 
-def run_texts(workflow: dict) -> list[str]:
-    texts = []
+def strip_comments(text: str) -> str:
+    # A shell comment never runs a tier: `# task docs later` is not coverage.
+    return "\n".join(re.sub(r"(?:^|\s)#.*$", "", line) for line in text.splitlines())
+
+
+def job_runs(workflow: dict) -> list[tuple[list[str], bool]]:
+    """Per job: its ``run:`` texts without comments, and whether it can run on a draft.
+
+    A job whose ``if:`` mentions ``draft`` is taken as skipped on a draft pull
+    request, the usual ``github.event.pull_request.draft == false`` guard.
+    """
+    result = []
     jobs = workflow.get("jobs")
     if not isinstance(jobs, dict):
-        return texts
+        return result
     for job in jobs.values():
-        steps = job.get("steps") if isinstance(job, dict) else None
+        if not isinstance(job, dict):
+            continue
+        steps = job.get("steps")
         if not isinstance(steps, list):
             continue
-        for step in steps:
-            if isinstance(step, dict) and isinstance(step.get("run"), str):
-                texts.append(step["run"])
-    return texts
+        texts = [strip_comments(step["run"]) for step in steps if isinstance(step, dict) and isinstance(step.get("run"), str)]
+        result.append((texts, "draft" not in str(job.get("if", ""))))
+    return result
 
 
 def matcher(command: str):
@@ -117,17 +143,18 @@ def coverage(root: Path, commands: list[str]) -> list[tuple[str, str, list[str]]
         found = matcher(command)
         on_pr, on_dispatch = [], []
         for name, workflow in workflows:
-            if not any(found(text) for text in run_texts(workflow)):
-                continue
-            events = triggers(workflow)
-            if events & set(PR_EVENTS):
-                on_pr.append(name)
-            elif "workflow_dispatch" in events:
-                on_dispatch.append(name)
+            events, pr_on_draft = pr_config(workflow)
+            for texts, job_on_draft in job_runs(workflow):
+                if not any(found(text) for text in texts):
+                    continue
+                if pr_on_draft and job_on_draft:
+                    on_pr.append(name)
+                elif "workflow_dispatch" in events:
+                    on_dispatch.append(name)
         if on_pr:
-            rows.append((command, "pull-request", on_pr))
+            rows.append((command, "pull-request", sorted(set(on_pr))))
         elif on_dispatch:
-            rows.append((command, "dispatch", on_dispatch))
+            rows.append((command, "dispatch", sorted(set(on_dispatch))))
         else:
             rows.append((command, "uncovered", []))
     return rows

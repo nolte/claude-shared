@@ -41,7 +41,7 @@ Nothing tells the skills today that a repository wants its heavy verification on
 - **MUST** run the fast tiers locally before the first push, and **MUST NOT** run a heavy tier locally, except as the operator-approved exception of §Uncovered tier.
 - **MUST** push the branch and open the pull request as a draft once the fast tiers pass; the heavy tiers run in the pull request's CI on that draft.
 - **MUST** keep the pull request a draft until every heavy tier's check on the head commit is green, and only then flip it to ready and trigger automerge (`spec/project/pull-request-workflow/` §Automerge trigger protocol).
-- **MUST** wait for those checks through the single background watcher of `pull-request-merge`'s wait mode, which prints one status line per state change; a heavy tier that a workflow runs only on dispatch is dispatched and followed by that watcher too.
+- **MUST** wait for those checks through the single background watcher of `pull-request-merge`'s wait mode, which prints one status line per state change (inside `backlog-delivery-orchestrate`'s merge train, the train script is that watcher); a heavy tier that a workflow runs only on dispatch is dispatched and followed by that watcher too.
 - **MUST** treat a red heavy tier on the draft like any red required check: classify it with `workflow-health-triage` and fix it forward on the same branch.
 - **MUST**, in the serial pull-request flow (`spec/project/pull-request-workflow/` §Serial pull-request flow), record a lane that passed its fast tiers as `committed-locally`; its heavy tiers run once the lane is the head of the train and its pull request is open as a draft.
 
@@ -59,7 +59,7 @@ Nothing tells the skills today that a repository wants its heavy verification on
 ### Relation to other specs
 
 - **MUST** be referenced from `spec/portfolio/portfolio-management/`, which defines the rest of `project/portfolio.yml`; this spec alone defines the `verification` key.
-- The pre-push and pre-pull-request verification requirements of `spec/project/pull-request-workflow/`, `spec/project/issue-orchestration/`, `spec/project/issue-batch-integration/`, and `spec/project/quality-gate/` apply in full under `local` and in the form of §Delivery under `remote` under `remote`; each of those specs says so where it states the requirement.
+- The pre-push and pre-pull-request verification requirements of `spec/project/pull-request-workflow/`, `spec/project/issue-orchestration/`, `spec/project/issue-batch-integration/`, `spec/project/quality-gate/`, and `spec/project/parallel-working-copies/` apply in full under `local` and in the form of §Delivery under `remote` under `remote`; each of those specs says so where it states the requirement.
 
 ## Acceptance Criteria
 
@@ -67,7 +67,7 @@ Nothing tells the skills today that a repository wants its heavy verification on
 - [ ] A repository without the file or the key is treated as `local`, and its delivery runs behave as before.
 - [ ] Under `remote`, a delivery run executes only fast tiers locally, opens the pull request as a draft, and flips it to ready only once every heavy tier's check is green.
 - [ ] Under `remote`, a heavy tier without a covering workflow halts the run with a question offering a local exception or a `not-run` report; the run never runs it locally on its own.
-- [ ] The pre-push and pre-pull-request verification requirements of the four specs in §Relation to other specs name the `remote` form, in English and German.
+- [ ] The pre-push and pre-pull-request verification requirements of the five specs in §Relation to other specs name the `remote` form, in English and German.
 
 ## Open Questions
 

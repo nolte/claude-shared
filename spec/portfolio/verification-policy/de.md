@@ -41,7 +41,7 @@ Heute sagt nichts den Skills, dass ein Repository seine schwere Verifikation auf
 - **MUSS [MUST]** die schnellen Stufen vor dem ersten Push lokal ausführen und **DARF NICHT [MUST NOT]** eine schwere Stufe lokal ausführen, außer als vom Operator genehmigte Ausnahme nach §Nicht abgedeckte Stufe.
 - **MUSS [MUST]** den Branch pushen und den Pull Request als Draft öffnen, sobald die schnellen Stufen bestanden sind; die schweren Stufen laufen in der CI des Pull Requests auf diesem Draft.
 - **MUSS [MUST]** den Pull Request als Draft halten, bis der Check jeder schweren Stufe auf dem Head-Commit grün ist, und ihn erst dann auf ready setzen und Automerge auslösen (`spec/project/pull-request-workflow/` §Automerge-Auslösungsprotokoll).
-- **MUSS [MUST]** auf diese Checks über den einen Hintergrund-Watcher aus dem Wait-mode von `pull-request-merge` warten, der pro Zustandswechsel eine Statuszeile ausgibt; eine schwere Stufe, die ein Workflow nur per Dispatch ausführt, wird dispatcht und ebenfalls von diesem Watcher verfolgt.
+- **MUSS [MUST]** auf diese Checks über den einen Hintergrund-Watcher aus dem Wait-mode von `pull-request-merge` warten, der pro Zustandswechsel eine Statuszeile ausgibt (im Merge-Train von `backlog-delivery-orchestrate` ist das Train-Skript dieser Watcher); eine schwere Stufe, die ein Workflow nur per Dispatch ausführt, wird dispatcht und ebenfalls von diesem Watcher verfolgt.
 - **MUSS [MUST]** eine rote schwere Stufe auf dem Draft wie jeden roten Required Check behandeln: mit `workflow-health-triage` klassifizieren und auf demselben Branch per Fix-forward beheben.
 - **MUSS [MUST]** im seriellen Pull-Request-Ablauf (`spec/project/pull-request-workflow/` §Serieller Pull-Request-Fluss) eine Lane, deren schnelle Stufen bestanden sind, als `committed-locally` festhalten; ihre schweren Stufen laufen, sobald die Lane Kopf des Zugs ist und ihr Pull Request als Draft offen ist.
 
@@ -59,7 +59,7 @@ Heute sagt nichts den Skills, dass ein Repository seine schwere Verifikation auf
 ### Bezug zu anderen Specs
 
 - **MUSS [MUST]** von `spec/portfolio/portfolio-management/` referenziert werden, die den Rest von `project/portfolio.yml` definiert; allein diese Spec definiert den Key `verification`.
-- Die Verifikationsanforderungen vor dem Push und vor dem Pull Request aus `spec/project/pull-request-workflow/`, `spec/project/issue-orchestration/`, `spec/project/issue-batch-integration/` und `spec/project/quality-gate/` gelten unter `local` vollständig und unter `remote` in der Form von §Auslieferung unter `remote`; jede dieser Specs sagt das dort, wo sie die Anforderung stellt.
+- Die Verifikationsanforderungen vor dem Push und vor dem Pull Request aus `spec/project/pull-request-workflow/`, `spec/project/issue-orchestration/`, `spec/project/issue-batch-integration/`, `spec/project/quality-gate/` und `spec/project/parallel-working-copies/` gelten unter `local` vollständig und unter `remote` in der Form von §Auslieferung unter `remote`; jede dieser Specs sagt das dort, wo sie die Anforderung stellt.
 
 ## Akzeptanzkriterien
 
@@ -67,7 +67,7 @@ Heute sagt nichts den Skills, dass ein Repository seine schwere Verifikation auf
 - [ ] Ein Repository ohne die Datei oder ohne den Key wird als `local` behandelt, und seine Delivery-Läufe verhalten sich wie bisher.
 - [ ] Unter `remote` führt ein Delivery-Lauf lokal nur schnelle Stufen aus, öffnet den Pull Request als Draft und setzt ihn erst auf ready, wenn der Check jeder schweren Stufe grün ist.
 - [ ] Unter `remote` hält eine schwere Stufe ohne abdeckenden Workflow den Lauf mit einer Frage an, die eine lokale Ausnahme oder eine `not-run`-Meldung anbietet; der Lauf führt sie nie aus eigenem Antrieb lokal aus.
-- [ ] Die Verifikationsanforderungen vor dem Push und vor dem Pull Request der vier Specs in §Bezug zu anderen Specs nennen die `remote`-Form, auf Englisch und Deutsch.
+- [ ] Die Verifikationsanforderungen vor dem Push und vor dem Pull Request der fünf Specs in §Bezug zu anderen Specs nennen die `remote`-Form, auf Englisch und Deutsch.
 
 ## Open Questions
 

@@ -113,7 +113,7 @@ Files under `.audits/` carry the persistent on-disk output of review, sweep, and
 ### Interaction with other portfolio specs
 - **MUST** continue to follow `spec/project/pull-request-workflow/` for PR creation from a worktree; the worktree's branch is pushed and the PR opened identically to a primary-checkout branch
 - **MUST** keep `spec/project/branching-model/`'s rule that `main` is presentation-only; a worktree **MUST NOT** be created against `main` for feature work
-- **MUST** apply `spec/project/quality-gate/` inside each worktree before opening or marking a PR ready, because the worktree has its own working tree and a green gate in a different worktree isn't evidence for this one
+- **MUST** apply `spec/project/quality-gate/` inside each worktree before opening or marking a PR ready, because the worktree has its own working tree and a green gate in a different worktree isn't evidence for this one. Under `verification: remote` (`spec/portfolio/verification-policy/`) the gate applied in the worktree is the `fast` scope, and the heavy tiers run on the draft pull request before it's marked ready
 
 ## Acceptance Criteria
 - [ ] `git worktree list` lists the primary checkout plus one entry per active feature branch and no entries marked `prunable`

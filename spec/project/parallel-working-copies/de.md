@@ -111,7 +111,7 @@ Dateien unter `.audits/` tragen die persistente On-Disk-Ausgabe von Review-, Swe
 ### Zusammenspiel mit anderen Portfolio-Specs
 - **MUSS [MUST]** weiterhin `spec/project/pull-request-workflow/` für die PR-Erstellung aus einem Worktree befolgen; der Branch des Worktree wird gepusht und der PR identisch zu einem Branch aus dem primären Checkout geöffnet
 - **MUSS [MUST]** die Regel aus `spec/project/branching-model/` einhalten, dass `main` nur Präsentationszwecken dient; ein Worktree **DARF NICHT [MUST NOT]** für Feature-Arbeit gegen `main` angelegt werden
-- **MUSS [MUST]** `spec/project/quality-gate/` innerhalb jedes Worktree anwenden, bevor ein PR geöffnet oder als ready markiert wird, weil der Worktree einen eigenen Working Tree hat und ein grünes Gate in einem anderen Worktree kein Beleg für diesen ist
+- **MUSS [MUST]** `spec/project/quality-gate/` innerhalb jedes Worktree anwenden, bevor ein PR geöffnet oder als ready markiert wird, weil der Worktree einen eigenen Working Tree hat und ein grünes Gate in einem anderen Worktree kein Beleg für diesen ist. Unter `verification: remote` (`spec/portfolio/verification-policy/`) ist das im Worktree angewendete Gate der `fast`-Umfang, und die schweren Stufen laufen auf dem Draft-Pull-Request, bevor er als ready markiert wird
 
 ## Akzeptanzkriterien
 - [ ] `git worktree list` zeigt das primäre Checkout plus einen Eintrag pro aktivem Feature-Branch und keine Einträge mit `prunable`-Markierung

@@ -59,7 +59,7 @@ Leser: Maintainer von `nolte/*`-Repositories, der Claude-Code-Skill / -Agent, de
 
 ### Verifikations-Key
 
-- **MUSS [MUST]** den Top-Level-Key `verification:` in `project/portfolio.yml` vollständig von `spec/portfolio/verification-policy/` definiert ansehen, die festlegt, wo die schweren Verifikationsstufen eines Repositories während eines Delivery-Laufs laufen; diese Spec definiert ihn nicht neu, und ein fehlender Key bedeutet `local`.
+- **MUSS [MUST]** den Top-Level-Key `verification:` in `project/portfolio.yml` als vollständig von `spec/portfolio/verification-policy/` definiert ansehen, die festlegt, wo die schweren Verifikationsstufen eines Repositories während eines Delivery-Laufs laufen; diese Spec definiert ihn nicht neu, und ein fehlender Key bedeutet `local`.
 
 ### Cross-Repository-Duplikat-Erkennung
 
