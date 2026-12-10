@@ -22,6 +22,7 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 - Every classification is **justified by recorded answers** to a fixed set of tests, so a reader can follow and challenge it
 - Functions that no audience values on their own but that core functions can't run without (sign-in, persistence) are captured as **enabling**, so they aren't lost and aren't mistaken for the application's purpose
 - The core set stays **small enough to discriminate**: a result in which nearly everything is core carries no information
+- The method **refuses to run without a written purpose**, and marks what rests on weak inputs as unsettled, so the result never looks firmer than its sources
 - The classification is a **human decision**: tooling proposes, the operator confirms
 - The result is **re-runnable**: a later pass shows what was added, removed, or reclassified
 
@@ -36,12 +37,19 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 
 ## Requirements
 
+### P. Preconditions
+
+- P1. **Hard precondition.** At least one **purpose source** **MUST** exist before any capability is tested: `project/mission.md`, `project/goals.md`, or at least one requirement artifact under `project/requirements/`. When none exists, the method **MUST** stop, **MUST NOT** write an artifact, and **MUST** name the capabilities that produce a purpose source (`mission-define`, `requirements-elicit`). Without a purpose source the purpose test (B1) has nothing to ladder to, which is why this gate is hard although the sibling specs [R1] use soft gates only
+- P2. The method **MUST NOT** satisfy P1 with a purpose inferred from source code, a README, or the conversation; the purpose source is a written, reviewable artifact
+- P3. **Soft preconditions.** The method **SHOULD** find (a) an audience artifact [R2] that ranks its audiences, and (b) requirement artifacts whose understanding gate meets the `τ_high` threshold of [R3] §D. When a soft precondition is unmet, the method **MUST** continue, and every entry whose classification depends on the unmet precondition **MUST** stay `proposed` until an operator settles it. For (b) these are the entries whose purpose test traces only to `assumed` requirements or to an artifact below the threshold
+- P4. The method **MUST** check all preconditions before the first test and **MUST** record for each one whether it was met
+
 ### A. Unit and sources
 
 - A1. The method **MUST** classify **business-facing capabilities** as defined by [R1] §"The capability inventory": user-meaningful functions a named audience recognises, each traceable to a requirement. It **MUST NOT** classify code artifacts (modules, classes, endpoints)
 - A2. When a capability inventory already exists (`project/maturity/<slug>.md`), the method **MUST** reuse its capabilities and their identifiers. When none exists, the method **MUST** inventory the capabilities top-down by the rules of [R1] and assign identifiers in the same `C<n>` scheme, so a later maturity assessment adopts them unchanged
 - A3. The method **MUST** read, where present, the mission and goals [R4], the requirement artifacts under `project/requirements/` [R3], and the audience artifact [R2], and **MUST** name in the output which of them it consumed
-- A4. When a source is missing, the method **MUST** warn, **SHOULD** recommend the capability that produces it, and **MUST** record which baseline the classification used instead. A missing source is a **soft gate**: it never blocks the run
+- A4. When a source is missing, the method **MUST** warn, **SHOULD** recommend the capability that produces it, and **MUST** record which baseline the classification used instead. Beyond the hard precondition P1, a missing source is a **soft gate**: it doesn't block the run
 - A5. Usage frequency, code size, and implementation effort **MUST NOT** be used as identification criteria. They **MAY** be recorded as context
 
 ### B. The identification tests
@@ -73,7 +81,7 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 ### E. The output artifact
 
 - E1. The result **MUST** be written to `project/core-functions/<slug>.md`, pluralised like `project/requirements/` so several scopes coexist
-- E2. The header **MUST** name the scope, the date, the sources consumed (A3), and every baseline substitution (A4)
+- E2. The header **MUST** name the scope, the date, the result of the precondition check (P4), the sources consumed (A3), and every baseline substitution (A4)
 - E3. Each capability entry **MUST** carry: `id`, `name`, a one-sentence `description`, the `audiences` served, the `class`, the three test answers with their reasons, the `traces` to the mission, goal, or requirement statements that support the purpose test, the `status`, and for `enabling` entries the `gates` list
 - E4. The artifact **MUST** be human-readable Markdown that lists the `core` capabilities first, then `enabling`, then `supporting`
 - E5. Every audience named in an entry **MUST** resolve to an audience in the consumed audience artifact, and every trace **MUST** resolve to an existing statement; a reference that resolves to nothing is a defect
@@ -100,7 +108,9 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 - [ ] The unit is the business-facing capability of [R1]; code artifacts are barred; an existing inventory and its identifiers are reused (A1, A2)
 - [ ] The three tests (purpose, removal, audience) are stated, each answer is recorded with a reason, and usage frequency, code size, and effort are barred as criteria (A5, B1)
 - [ ] The three classes `core`, `enabling`, `supporting` are defined with a decision rule, `enabling` entries list what they gate, and `supporting` entries stay listed with the failed test (C1, C2, C5)
-- [ ] A missing source warns and records a baseline without blocking; an unanswerable audience test leaves the entry `proposed` (A4, B3)
+- [ ] Without any purpose source the method stops and writes no artifact, and a purpose inferred from code or conversation doesn't count (P1, P2)
+- [ ] An unmet soft precondition lets the run continue, leaves the dependent entries `proposed`, and the check result is recorded per precondition (P3, P4)
+- [ ] Beyond P1, a missing source warns and records a baseline without blocking; an unanswerable audience test leaves the entry `proposed` (A4, B3)
 - [ ] No class is `confirmed` without an operator decision, and `proposed` is distinguishable from `confirmed` (D1–D3)
 - [ ] The artifact path, header, and per-entry fields are specified, and unresolved audience or trace references count as defects (E1–E5)
 - [ ] A re-run reports additions, removals, and reclassifications with reasons, and identifiers stay stable (F1–F3)

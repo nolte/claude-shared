@@ -22,6 +22,7 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
 - Jede Klassifikation ist **durch festgehaltene Antworten** auf einen festen Satz von Tests begründet, sodass ein Leser sie nachvollziehen und anfechten kann
 - Funktionen, die keine Zielgruppe für sich genommen schätzt, ohne die Kernfunktionen aber nicht laufen (Anmeldung, Persistenz), werden als **enabling** erfasst, damit sie nicht verloren gehen und nicht mit dem Zweck der Anwendung verwechselt werden
 - Der Kernsatz bleibt **klein genug, um zu unterscheiden**: Ein Ergebnis, in dem fast alles Kern ist, trägt keine Information
+- Die Methode **läuft nicht ohne geschriebenen Zweck** und markiert, was auf schwachen Eingaben ruht, als unentschieden, sodass das Ergebnis nie fester wirkt als seine Quellen
 - Die Klassifikation ist eine **menschliche Entscheidung**: Werkzeuge schlagen vor, der Operator bestätigt
 - Das Ergebnis ist **wiederholbar**: Ein späterer Durchlauf zeigt, was hinzugekommen, entfallen oder umklassifiziert ist
 
@@ -36,12 +37,19 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
 
 ## Anforderungen
 
+### P. Vorbedingungen
+
+- P1. **Harte Vorbedingung.** Mindestens eine **Zweckquelle** **MUSS [MUST]** existieren, bevor eine Capability geprüft wird: `project/mission.md`, `project/goals.md` oder mindestens ein Anforderungs-Artefakt unter `project/requirements/`. Existiert keine, **MUSS [MUST]** die Methode stoppen, **DARF NICHT [MUST NOT]** ein Artefakt schreiben und **MUSS [MUST]** die Fähigkeiten benennen, die eine Zweckquelle erzeugen (`mission-define`, `requirements-elicit`). Ohne Zweckquelle hat der Zwecktest (B1) nichts, worauf er zurückführen kann; deshalb ist dieses Gate hart, obwohl die Schwester-Specs [R1] nur weiche Gates kennen
+- P2. Die Methode **DARF NICHT [MUST NOT]** P1 mit einem Zweck erfüllen, der aus Quellcode, einem README oder dem Gespräch abgeleitet ist; die Zweckquelle ist ein geschriebenes, prüfbares Artefakt
+- P3. **Weiche Vorbedingungen.** Die Methode **SOLLTE [SHOULD]** (a) ein Zielgruppen-Artefakt [R2] vorfinden, das seine Zielgruppen einstuft, und (b) Anforderungs-Artefakte, deren Verständnis-Gate die Schwelle `τ_high` aus [R3] §D erreicht. Ist eine weiche Vorbedingung nicht erfüllt, **MUSS [MUST]** die Methode fortfahren, und jeder Eintrag, dessen Klassifikation von der nicht erfüllten Vorbedingung abhängt, **MUSS [MUST]** `proposed` bleiben, bis ein Operator ihn entscheidet. Für (b) sind das die Einträge, deren Zwecktest nur auf `assumed`-Anforderungen oder auf ein Artefakt unterhalb der Schwelle zurückführt
+- P4. Die Methode **MUSS [MUST]** alle Vorbedingungen vor dem ersten Test prüfen und **MUSS [MUST]** für jede festhalten, ob sie erfüllt war
+
 ### A. Einheit und Quellen
 
 - A1. Die Methode **MUSS [MUST]** **fachliche Capabilities** klassifizieren, wie [R1] §„Das Capability-Inventar" sie definiert: nutzer-bedeutsame Funktionen, die eine benannte Zielgruppe erkennt, jede auf eine Anforderung rückverfolgbar. Sie **DARF NICHT [MUST NOT]** Code-Artefakte (Module, Klassen, Endpunkte) klassifizieren
 - A2. Wenn bereits ein Capability-Inventar existiert (`project/maturity/<slug>.md`), **MUSS [MUST]** die Methode dessen Capabilities und Identifier wiederverwenden. Wenn keines existiert, **MUSS [MUST]** die Methode die Capabilities top-down nach den Regeln von [R1] inventarisieren und Identifier im selben `C<n>`-Schema vergeben, sodass eine spätere Reifegrad-Bewertung sie unverändert übernimmt
 - A3. Die Methode **MUSS [MUST]**, soweit vorhanden, Mission und Ziele [R4], die Anforderungs-Artefakte unter `project/requirements/` [R3] und das Zielgruppen-Artefakt [R2] lesen und **MUSS [MUST]** im Ergebnis benennen, welche davon sie konsumiert hat
-- A4. Fehlt eine Quelle, **MUSS [MUST]** die Methode warnen, **SOLLTE [SHOULD]** die Fähigkeit empfehlen, die sie erzeugt, und **MUSS [MUST]** festhalten, welche Ersatzgrundlage die Klassifikation stattdessen verwendet hat. Eine fehlende Quelle ist ein **Soft Gate**: Sie blockiert den Lauf nie
+- A4. Fehlt eine Quelle, **MUSS [MUST]** die Methode warnen, **SOLLTE [SHOULD]** die Fähigkeit empfehlen, die sie erzeugt, und **MUSS [MUST]** festhalten, welche Ersatzgrundlage die Klassifikation stattdessen verwendet hat. Über die harte Vorbedingung P1 hinaus ist eine fehlende Quelle ein **Soft Gate**: Sie blockiert den Lauf nicht
 - A5. Nutzungshäufigkeit, Codeumfang und Implementierungsaufwand **DÜRFEN NICHT [MUST NOT]** als Identifikationskriterien verwendet werden. Sie **KÖNNEN [MAY]** als Kontext festgehalten werden
 
 ### B. Die Identifikationstests
@@ -73,7 +81,7 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
 ### E. Das Ergebnis-Artefakt
 
 - E1. Das Ergebnis **MUSS [MUST]** nach `project/core-functions/<slug>.md` geschrieben werden, pluralisiert wie `project/requirements/`, sodass mehrere Scopes nebeneinander bestehen
-- E2. Der Kopf **MUSS [MUST]** den Scope, das Datum, die konsumierten Quellen (A3) und jede Ersatzgrundlage (A4) benennen
+- E2. Der Kopf **MUSS [MUST]** den Scope, das Datum, das Ergebnis der Vorbedingungsprüfung (P4), die konsumierten Quellen (A3) und jede Ersatzgrundlage (A4) benennen
 - E3. Jeder Capability-Eintrag **MUSS [MUST]** tragen: `id`, `name`, eine Ein-Satz-`description`, die bedienten `audiences`, die `class`, die drei Testantworten mit ihren Begründungen, die `traces` auf die Aussagen aus Mission, Ziel oder Anforderung, die den Zwecktest stützen, den `status` und bei `enabling`-Einträgen die `gates`-Liste
 - E4. Das Artefakt **MUSS [MUST]** menschenlesbares Markdown sein, das zuerst die `core`-Capabilities aufführt, dann `enabling`, dann `supporting`
 - E5. Jede in einem Eintrag genannte Zielgruppe **MUSS [MUST]** auf eine Zielgruppe im konsumierten Zielgruppen-Artefakt auflösen, und jeder Trace **MUSS [MUST]** auf eine existierende Aussage auflösen; ein Verweis, der ins Leere führt, ist ein Fehler
@@ -100,7 +108,9 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
 - [ ] Die Einheit ist die fachliche Capability aus [R1]; Code-Artefakte sind ausgeschlossen; ein bestehendes Inventar und seine Identifier werden wiederverwendet (A1, A2)
 - [ ] Die drei Tests (Zweck, Wegfall, Zielgruppe) sind benannt, jede Antwort wird mit Begründung festgehalten, und Nutzungshäufigkeit, Codeumfang und Aufwand sind als Kriterien ausgeschlossen (A5, B1)
 - [ ] Die drei Klassen `core`, `enabling`, `supporting` sind mit einer Entscheidungsregel definiert, `enabling`-Einträge listen auf, was von ihnen abhängt, und `supporting`-Einträge bleiben mit dem nicht bestandenen Test aufgeführt (C1, C2, C5)
-- [ ] Eine fehlende Quelle warnt und hält eine Ersatzgrundlage fest, ohne zu blockieren; ein nicht beantwortbarer Zielgruppentest belässt den Eintrag bei `proposed` (A4, B3)
+- [ ] Ohne jede Zweckquelle stoppt die Methode und schreibt kein Artefakt, und ein aus Code oder Gespräch abgeleiteter Zweck zählt nicht (P1, P2)
+- [ ] Eine nicht erfüllte weiche Vorbedingung lässt den Lauf weiterlaufen, belässt die abhängigen Einträge bei `proposed`, und das Prüfergebnis wird je Vorbedingung festgehalten (P3, P4)
+- [ ] Über P1 hinaus warnt eine fehlende Quelle und hält eine Ersatzgrundlage fest, ohne zu blockieren; ein nicht beantwortbarer Zielgruppentest belässt den Eintrag bei `proposed` (A4, B3)
 - [ ] Keine Klasse ist ohne Operator-Entscheidung `confirmed`, und `proposed` ist von `confirmed` unterscheidbar (D1–D3)
 - [ ] Artefaktpfad, Kopf und die Felder je Eintrag sind spezifiziert, und nicht auflösbare Zielgruppen- oder Trace-Verweise gelten als Fehler (E1–E5)
 - [ ] Ein erneuter Lauf berichtet Zugänge, Wegfälle und Umklassifikationen mit Gründen, und Identifier bleiben stabil (F1–F3)
