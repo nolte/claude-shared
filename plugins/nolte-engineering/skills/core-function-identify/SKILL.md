@@ -53,7 +53,7 @@ Detect the user's language from their message and conduct the dialogue in it; ev
 
 ## The hard boundary (load-bearing)
 
-This skill **identifies and stops**. It yields a three-way classification, never a scale: no criticality level, impact class, likelihood, ranking among the core functions, priority, or merge/release gate (spec §Non-Goals). Criticality grading is the next step and nothing ships for it yet; say so instead of improvising a grade or naming a tool. Prioritisation belongs to the roadmap and sprint planning skills, build-maturity grading to `maturity-assess`.
+This skill **identifies and stops**. It yields a three-way classification, never a scale: no criticality level, impact class, likelihood, ranking among the core functions, priority, or merge/release gate (spec §Non-Goals). Criticality grading is the next step, defined by `spec/project/business-criticality-assessment/`; no skill ships for it yet, so say that instead of improvising a grade or naming a tool. Prioritisation belongs to the roadmap and sprint planning skills, build-maturity grading to `maturity-assess`.
 
 ## Inputs
 

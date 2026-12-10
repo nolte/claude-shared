@@ -11,7 +11,7 @@ This spec defines that method. It governs how to take the application's business
 
 The method isn't invented from nothing. Three established practices ask the same question from different angles: IT service management singles out the **vital business function**, the part of a business process that is critical to the success of the business [R6]; site reliability engineering scopes its objectives to **critical user journeys**, the interactions a user performs to reach an end result [R7]; business-continuity practice runs a **business impact analysis** to determine which activities are prioritized [R8]. All three separate *naming the functions that matter* from *measuring how much they matter*. The external sources were retrieved on 2026-12-10; §References records what was and wasn't reachable.
 
-Boundaries: this spec identifies core functions and stops. Grading *how* critical each one is (levels, impact, likelihood) belongs to a criticality-assessment spec that doesn't exist yet: `ls spec/project/` on 2026-12-10 shows no `criticality` or `business-criticality` folder. The capability unit and its inventory rules are owned by `spec/project/capability-maturity-assessment/` [R1]; audiences by `spec/project/audience-identification/` [R2]; requirements by `spec/project/requirements-elicitation/` [R3]; the mission by `spec/project/mission/` [R4], and the goals by `spec/project/roadmap/`.
+Boundaries: this spec identifies core functions and stops. Grading *how* critical each one is (levels, impact, likelihood) belongs to `spec/project/business-criticality-assessment/`, which consumes this spec's artifact. The capability unit and its inventory rules are owned by `spec/project/capability-maturity-assessment/` [R1]; audiences by `spec/project/audience-identification/` [R2]; requirements by `spec/project/requirements-elicitation/` [R3]; the mission by `spec/project/mission/` [R4], and the goals by `spec/project/roadmap/`.
 
 Readers: teams that need an agreed answer to "what is this application for"; the authors of the `core-function-identify` skill and of the criticality assessment that consumes its output; reviewers checking a core-function artifact.
 
@@ -28,7 +28,7 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 
 ## Non-Goals
 
-- **Grading criticality.** Assigning levels, impact classes, or likelihoods to a core function is the next step and belongs to the criticality-assessment spec named in §Context; this spec yields a three-way classification, not a scale
+- **Grading criticality.** Assigning levels, impact classes, or likelihoods to a core function is the next step and belongs to `spec/project/business-criticality-assessment/`; this spec yields a three-way classification, not a scale
 - **Prioritisation and planning.** Deciding what to build or fix next stays with `spec/project/roadmap/` and `spec/project/sprint/`
 - **Grading build maturity.** How completely, well, and verifiably a function is built is owned by `spec/project/capability-maturity-assessment/` [R1]
 - **Eliciting requirements or defining audiences.** This spec consumes those artifacts [R2], [R3]; it doesn't produce them
@@ -95,7 +95,7 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 
 ### G. Consumers
 
-- G1. A criticality assessment **MUST** take its set of functions from this artifact instead of deriving its own, and **MUST** treat `proposed` entries as unsettled
+- G1. The criticality assessment of `spec/project/business-criticality-assessment/` **MUST** take its set of functions from this artifact instead of deriving its own, and **MUST** treat `proposed` entries as unsettled
 - G2. Other capabilities, such as risk-based test selection per `spec/project/test-cycle-case-determination/` [R5], **MAY** consume the classification as an input. This spec changes none of them
 
 ### H. Portfolio scope and inheritance

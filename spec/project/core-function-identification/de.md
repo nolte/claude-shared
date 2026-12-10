@@ -11,7 +11,7 @@ Diese Spec definiert diese Methode. Sie regelt, wie die fachlichen Capabilities 
 
 Die Methode ist nicht frei erfunden. Drei etablierte Praktiken stellen dieselbe Frage aus verschiedenen Blickwinkeln: Das IT-Service-Management hebt die **Vital Business Function** hervor, den Teil eines Geschäftsprozesses, der für den Erfolg des Geschäfts kritisch ist [R6]; Site Reliability Engineering richtet seine Ziele an **Critical User Journeys** aus, den Interaktionen, die ein Nutzer ausführt, um ein Ergebnis zu erreichen [R7]; das Business-Continuity-Management führt eine **Business-Impact-Analyse** durch, um die priorisierten Aktivitäten zu bestimmen [R8]. Alle drei trennen das *Benennen der Funktionen, auf die es ankommt*, vom *Messen, wie sehr es auf sie ankommt*. Die externen Quellen wurden am 2026-12-10 abgerufen; §Quellen hält fest, was erreichbar war und was nicht.
 
-Abgrenzung: Diese Spec identifiziert Kernfunktionen und endet dort. Die Einstufung, *wie* kritisch jede einzelne ist (Stufen, Auswirkung, Eintrittswahrscheinlichkeit), gehört in eine Spec zur Kritikalitätsbewertung, die es noch nicht gibt: `ls spec/project/` zeigt am 2026-12-10 keinen Ordner `criticality` oder `business-criticality`. Die Capability-Einheit und ihre Inventarregeln verantwortet `spec/project/capability-maturity-assessment/` [R1]; Zielgruppen `spec/project/audience-identification/` [R2]; Anforderungen `spec/project/requirements-elicitation/` [R3]; die Mission `spec/project/mission/` [R4] und die Ziele `spec/project/roadmap/`.
+Abgrenzung: Diese Spec identifiziert Kernfunktionen und endet dort. Die Einstufung, *wie* kritisch jede einzelne ist (Stufen, Auswirkung, Eintrittswahrscheinlichkeit), gehört in `spec/project/business-criticality-assessment/`, die das Artefakt dieser Spec konsumiert. Die Capability-Einheit und ihre Inventarregeln verantwortet `spec/project/capability-maturity-assessment/` [R1]; Zielgruppen `spec/project/audience-identification/` [R2]; Anforderungen `spec/project/requirements-elicitation/` [R3]; die Mission `spec/project/mission/` [R4] und die Ziele `spec/project/roadmap/`.
 
 Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anwendung da?" brauchen; die Autoren des Skills `core-function-identify` und der Kritikalitätsbewertung, die dessen Ergebnis konsumiert; Reviewer, die ein Kernfunktions-Artefakt prüfen.
 
@@ -28,7 +28,7 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
 
 ## Nicht-Ziele
 
-- **Kritikalität einstufen.** Einer Kernfunktion Stufen, Auswirkungsklassen oder Wahrscheinlichkeiten zuzuweisen, ist der nächste Schritt und gehört in die in §Kontext genannte Spec zur Kritikalitätsbewertung; diese Spec liefert eine Dreier-Klassifikation, keine Skala
+- **Kritikalität einstufen.** Einer Kernfunktion Stufen, Auswirkungsklassen oder Wahrscheinlichkeiten zuzuweisen, ist der nächste Schritt und gehört in `spec/project/business-criticality-assessment/`; diese Spec liefert eine Dreier-Klassifikation, keine Skala
 - **Priorisierung und Planung.** Die Entscheidung, was als Nächstes gebaut oder behoben wird, bleibt bei `spec/project/roadmap/` und `spec/project/sprint/`
 - **Bau-Reifegrad benoten.** Wie vollständig, gut und überprüfbar eine Funktion gebaut ist, verantwortet `spec/project/capability-maturity-assessment/` [R1]
 - **Anforderungen erheben oder Zielgruppen definieren.** Diese Spec konsumiert diese Artefakte [R2], [R3]; sie erzeugt sie nicht
@@ -95,7 +95,7 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
 
 ### G. Konsumenten
 
-- G1. Eine Kritikalitätsbewertung **MUSS [MUST]** ihren Funktionssatz aus diesem Artefakt beziehen, statt einen eigenen abzuleiten, und **MUSS [MUST]** `proposed`-Einträge als unentschieden behandeln
+- G1. Die Kritikalitätsbewertung aus `spec/project/business-criticality-assessment/` **MUSS [MUST]** ihren Funktionssatz aus diesem Artefakt beziehen, statt einen eigenen abzuleiten, und **MUSS [MUST]** `proposed`-Einträge als unentschieden behandeln
 - G2. Andere Fähigkeiten, etwa die risikobasierte Testauswahl gemäß `spec/project/test-cycle-case-determination/` [R5], **KÖNNEN [MAY]** die Klassifikation als Eingabe konsumieren. Diese Spec ändert keine von ihnen
 
 ### H. Portfolio-Scope und Vererbung
