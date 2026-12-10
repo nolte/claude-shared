@@ -48,7 +48,7 @@ Heute sagt nichts den Skills, dass ein Repository seine schwere Verifikation auf
 ### Stufenabdeckung
 
 - **MUSS [MUST]** vor dem ersten Push entscheiden, ob jede schwere Stufe, die die Änderung braucht, remote läuft, indem der Lauf `.github/workflows/` durchsucht: Eine Stufe ist abgedeckt, wenn ein vom Pull Request ausgelöster oder vom Lauf dispatchbarer Workflow den Befehl der Stufe aufruft (ihr `Taskfile.yml`-Target wie `task test` oder den Befehl, den das Quality Gate dafür ausführt).
-- **MUSS [MUST]** einen Workflow, der auf dem Pull Request läuft, als Abdeckung der Stufe für den Draft werten; ein Workflow, der nur über `workflow_dispatch` erreichbar ist, deckt sie per Dispatch ab.
+- **MUSS [MUST]** einen Workflow-Job nur dann als Abdeckung der Stufe für den Draft werten, wenn er auf einem Draft-Pull-Request läuft: ein `pull_request`-Trigger, dessen `types` (falls eingeschränkt) `opened` oder `synchronize` enthalten, und ein Job, dessen `if:` Drafts nicht überspringt; ein Befehl, der nur in einem Shell-Kommentar steht, deckt nichts ab. Ein Workflow, der nur über `workflow_dispatch` erreichbar ist oder dessen Job Drafts überspringt, aber dispatcht werden kann, deckt die Stufe per Dispatch ab.
 
 ### Nicht abgedeckte Stufe
 
