@@ -48,7 +48,7 @@ Nothing tells the skills today that a repository wants its heavy verification on
 ### Tier coverage
 
 - **MUST** decide, before the first push, whether each heavy tier the change needs runs remotely, by scanning `.github/workflows/`: a tier is covered when a workflow triggered by the pull request, or dispatchable by the run, invokes the tier's command (its `Taskfile.yml` target such as `task test`, or the command the quality gate runs for it).
-- **MUST** count a workflow that runs on the pull request as covering the tier for the draft; a workflow reachable only through `workflow_dispatch` covers it through a dispatch.
+- **MUST** count a workflow job as covering the tier for the draft only when it runs on a draft pull request: a `pull_request` or `pull_request_target` trigger whose `types` (if narrowed) include `opened` or `synchronize`, and a job whose `if:` doesn't skip drafts; a command that appears only in a shell comment covers nothing. A dispatchable workflow (`workflow_dispatch`) that doesn't cover the tier on the draft, because it has no pull-request trigger, its `types` exclude drafts, or its job skips drafts, covers the tier through a dispatch.
 
 ### Uncovered tier
 
@@ -59,7 +59,7 @@ Nothing tells the skills today that a repository wants its heavy verification on
 ### Relation to other specs
 
 - **MUST** be referenced from `spec/portfolio/portfolio-management/`, which defines the rest of `project/portfolio.yml`; this spec alone defines the `verification` key.
-- The pre-push and pre-pull-request verification requirements of `spec/project/pull-request-workflow/`, `spec/project/issue-orchestration/`, `spec/project/issue-batch-integration/`, `spec/project/quality-gate/`, and `spec/project/parallel-working-copies/` apply in full under `local` and in the form of §Delivery under `remote` under `remote`; each of those specs says so where it states the requirement.
+- The pre-push and pre-pull-request verification requirements of `spec/project/pull-request-workflow/`, `spec/project/issue-orchestration/`, `spec/project/issue-batch-integration/`, `spec/project/quality-gate/`, and `spec/project/parallel-working-copies/` apply in full under `local`, and under `remote` in the form that §Delivery under `remote` gives; each of those specs says so where it states the requirement.
 
 ## Acceptance Criteria
 
