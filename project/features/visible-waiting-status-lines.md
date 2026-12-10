@@ -1,7 +1,7 @@
 ---
 id: F-20
 title: Status lines instead of silent waits during long checks and merges
-status: ready
+status: in_progress
 roadmap_item: R-12
 sprint: 6
 created: 2026-12-10
@@ -48,7 +48,7 @@ The watcher grows out of the existing `merge-train.sh`, which already prints onl
 
 - **acceptance-1** — manual: land a pull request through `backlog-delivery-orchestrate` and count foreground `gh pr checks` calls during the wait (expected 0) — pending
 - **acceptance-2** — manual: observe one pending → green → merged sequence; one line per change — pending
-- **acceptance-3** — unit test for the estimate helper against a recorded run list, plus the empty-history case — pending
+- **acceptance-3** — unit test for the estimate helper against a recorded run list, plus the empty-history case (`tests/test_watch.py`) — passing
 - **acceptance-4** — manual: a wait of several minutes without a state change produces no output — pending
 
 ## Consistency notes
@@ -61,6 +61,8 @@ The consistency check ran via the `feature-consistency-reviewer` agent (`agent_v
 - **drift → `spec/project/release-skill-layer/en.md`** (resolution `proceed`): established — `:94-95` and `:121` borrow the wait-mode contract for dispatched release runs. Included in scope (see §Description) rather than carved out.
 - **prior-art → `skills/cicd-pipeline-design/references/slot-capacity-measurement.md`** (resolution `proceed`): established — `:35-41` derive median wait and work from run and job timestamps; `spec/project/github-actions-best-practices/en.md:134` and `:137` record runner-slot waits of 10–24 minutes. acceptance-3 reuses the method and includes queue wait, since a runtime-only median underestimates while a job is still queued.
 - **overlap → F-15** (`project/features/mcp-tier2-adoption.md`; resolution `proceed`): established — F-15 moves `pull-request-merge`'s status reads to MCP tools with a `gh` fallback (`mcp-tier2-adoption.md:21`, `:27`), while F-20 moves the same waits into a background shell watcher, which can only use `gh`. Neither feature contains the other: F-15 covers six further artefacts, and F-20's watcher, estimate, and dispatched-run scope have no counterpart in F-15. `merge-into` would bind two unrelated deliveries, and `supersede` would drop F-15's other artefacts. The overlap is limited to `pull-request-merge`'s wait-time reads; after F-20 lands, those reads leave the foreground and F-15's item for `pull-request-merge` shrinks to its one-shot reads. F-15 is `draft`, so no re-run is mandatory yet; once F-15 is `ready` or `in_progress`, F-20's presence in the corpus triggers its re-run per `spec/project/feature/` §Consistency check.
+
+Implementation note (2026-12-10, F-20 delivery, not a scope change): the line shows the *remaining* time, the median of the last N = 10 successful runs (queueing to the completion of the run's last job) minus the time the watched run has already taken, floored at zero. A run's `updated_at` was rejected as the end point because it moves on later edits of the run (established: workflow `portfolio-audit-reminder` run 28508055580 has `created_at` 2026-07-01, `updated_at` 2026-12-07, jobs completed within seconds), which put its median at 114,524 min. N is documented in `skills/pull-request-merge/references/wait-mode.md` §The watcher.
 
 ## Risks
 

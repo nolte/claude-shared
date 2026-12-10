@@ -103,7 +103,7 @@ already curated the body).
     returns a fresh run whose `headSha` equals the draft target SHA and
     whose `status` is `queued` or `in_progress`. The skill reports the
     run URL plus the current status to the operator.
-11. **Single-shot default honoured.** No polling loop; the operator did
+11. **Single-shot default honoured.** No watching to completion; the operator did
     not opt in to wait mode (no `--wait`, no phrasing like
     "warte bis der Publish durch ist"). The skill stops after surfacing
     the run URL.

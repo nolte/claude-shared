@@ -154,12 +154,12 @@ Immediately after `gh workflow run` returns:
 
 - Find the new run: `gh run list --workflow=release-publish.yml --limit 1 --json databaseId,status,conclusion,url,headSha`. The match is the run whose `headSha` equals the draft's target SHA and whose `status` is `queued` or `in_progress`.
 - **A landed dispatch isn't the end of the job.** While the run is `queued` it can be superseded and `cancelled` without ever starting: GitHub drops a *pending* run as soon as a newer one queues into the same concurrency group. `release-publish.yml` shares the `release-draft` group with `release-drafter.yml`, which fires on every push to `develop`, so every merge opens the window. `cancel-in-progress: false` doesn't help here: it governs only whether an already *running* run is cancelled.
-- **Re-check `gh run view <id> --json status,conclusion` until the run leaves the queue**, under the same caps as wait mode (interval ≥60 s, default 90 s; wall-clock timeout ≤15 min, default 10 min; max 10 retries; a visible status line per round). Three outcomes:
+- **Follow the run out of the queue** with `pull-request-merge`'s background watcher, `${CLAUDE_PLUGIN_ROOT}/skills/pull-request-merge/scripts/watch.py run <id> --until started --max-minutes 15` (contract in that skill's `references/wait-mode.md`); never re-check in the foreground beside it. Three outcomes:
   - `status` is `in_progress` or `completed`: the run started and can no longer be superseded. Report the run URL and the status. **This is the terminal state of the single-shot default.**
   - `conclusion=cancelled` without ever starting: the dispatch was **superseded**. Handle it per the terminal-conclusion branch below.
   - still `queued` when the caps run out: report an **unresolved dispatch**. Say that the run hasn't started, that it can still be superseded, and give the URL. **Never** report this as a success.
 - **The default stays single-shot**: leaving the queue is the terminal state, not completion. The operator re-invokes (or opens the URL) once the run finishes.
-- **Wait mode** is the explicit opt-in (via `--wait` argument or unambiguous prompt phrasing like "warte bis der Publish durch ist"): keep polling past the queue until `status=completed` or the timeout, under the same caps. Bound caps mirror `pull-request-merge`'s wait mode, and a failure short-circuits to `workflow-health` triage.
+- **Wait mode** is the explicit opt-in (via `--wait` argument or unambiguous prompt phrasing like "warte bis der Publish durch ist"): run the watcher with `--until completed` past the queue until the run completes or the cap is reached. Bound caps mirror `pull-request-merge`'s wait mode, and a failure short-circuits to `workflow-health` triage.
 
 On a terminal conclusion (reached in wait mode, or on a later re-invocation):
 
@@ -169,15 +169,7 @@ On a terminal conclusion (reached in wait mode, or on a later re-invocation):
 
 ## Wait mode
 
-Activated by `--wait` or unambiguous operator phrasing. Caps mirror `pull-request-merge`:
-
-- Interval ≥ 60 s (default 90 s).
-- Wall-clock timeout ≤ 15 min (default 10 min).
-- Max retries ≤ 10.
-- Visible status line per round.
-- Failure short-circuits to `workflow-health`.
-
-The single-shot default exists because the prompt-cache TTL is 5 min; unbounded polling burns the cache. Caps balance: short waits stay cache-warm, long waits accept one cache miss but never balloon.
+Activated by `--wait` or unambiguous operator phrasing: run the same watcher with `--until completed`. Its rules (one background watcher, one line per state change, interval ≥ 60 s, `--max-minutes` cap, failure short-circuits to `workflow-health`) are `pull-request-merge`'s `references/wait-mode.md`.
 
 ## Single-shot by design (not resumable)
 

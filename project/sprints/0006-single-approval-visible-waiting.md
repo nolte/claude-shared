@@ -1,7 +1,7 @@
 ---
 number: 0006
-status: planned
-started: null
+status: active
+started: 2026-12-10
 ended: null
 value_statement: "Operators approve a delivery run once, see what it is waiting for as it waits, and each repository decides whether its heavy tests run on GitHub or locally."
 artifact_ref: null
@@ -21,7 +21,7 @@ Order inside the sprint: F-20 before F-21, which waits on remote results through
 ## Features
 
 - [F-19](`../features/standing-authorisation-orchestrated-runs.md`) — status: ready
-- [F-20](`../features/visible-waiting-status-lines.md`) — status: ready
+- [F-20](`../features/visible-waiting-status-lines.md`) — status: in_progress
 - [F-21](`../features/per-repository-verification-policy.md`) — status: ready
 
 ## Out of scope

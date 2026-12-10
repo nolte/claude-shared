@@ -8,7 +8,9 @@
 #   standing authorisation covers; a PR that is not a verified dependency-bot PR is
 #   treated as the run's own.
 #
-# Emits one line per event on stdout. Exit codes:
+# Emits one line per event on stdout and nothing while the state holds: the head's progress lines
+# (checks green and running, the next expected event, an estimate) come from
+# skills/pull-request-merge/scripts/watch.py, printed only when the head's state changes. Exit codes:
 #   0  every PR in the queue merged ("train done")
 #   1  train stopped: a failed required check, a merge conflict (DIRTY), or a PR closed unmerged
 #   2  usage or environment error
@@ -25,7 +27,10 @@
 set -uo pipefail
 
 [ $# -ge 1 ] || { echo "usage: merge-train.sh <pr> [<pr> ...]" >&2; exit 2; }
-command -v gh >/dev/null && command -v jq >/dev/null || { echo "gh and jq are required" >&2; exit 2; }
+command -v gh >/dev/null && command -v jq >/dev/null && command -v python3 >/dev/null \
+  || { echo "gh, jq and python3 are required" >&2; exit 2; }
+watch="$(cd "$(dirname "$0")" && pwd)/../../pull-request-merge/scripts/watch.py"
+[ -f "$watch" ] || { echo "watch.py not found next to the pull-request-merge skill" >&2; exit 2; }
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "run from the repository's working copy" >&2; exit 2; }
 
 poll=${TRAIN_POLL_SECONDS:-60}
@@ -38,7 +43,7 @@ tmpdir=$(mktemp -d) && [ -d "$tmpdir" ] || exit 2
 trap 'rm -rf -- "${tmpdir:?}"' EXIT
 
 queue=("$@")
-declare -A branch isbot ticked lastms reported
+declare -A branch isbot ticked lastkey reported
 
 for p in "${queue[@]}"; do
   meta=$(gh pr view "$p" --json headRefName,author,isCrossRepository,baseRefName 2>/dev/null) \
@@ -84,11 +89,24 @@ for head in "${queue[@]}"; do
     j=$(gh pr view "$head" --json state,mergeStateStatus,mergeCommit,headRefOid 2>/dev/null) \
       || { sleep "$poll"; continue; }
     st=$(jq -r .state <<<"$j"); ms=$(jq -r .mergeStateStatus <<<"$j")
-    if [ "$ms" != "${lastms[$head]:-}" ]; then echo "#$head state $ms"; lastms[$head]=$ms; fi
 
     if [ "$st" = MERGED ]; then echo "#$head MERGED $(jq -r '.mergeCommit.oid // ""' <<<"$j" | cut -c1-9)"; break; fi
     if [ "$st" = CLOSED ]; then echo "#$head CLOSED without merge - train stops"; exit 1; fi
     if [ "$ms" = DIRTY ]; then echo "#$head DIRTY (merge conflict with develop) - train stops"; exit 1; fi
+
+    # Progress line on a state change only. Terminal states keep the train's own lines below, which
+    # the exit handling in references/merge-train.md reads, so the watcher's line is skipped there.
+    if w=$(python3 "$watch" line --pr "$head" --last-key "${lastkey[$head]:-}" 2>/dev/null); then
+      wline=$(sed -n 2p <<<"$w")
+      # The watcher reads a moment later than the train and can already see the merge or a red check;
+      # those are the train's own terminal lines, so its line is dropped then. A cancelled required
+      # check isn't a stop for the train (see below), so the watcher's stop line is dropped too.
+      case "$wline" in
+        ""|*"required check failed"*|*"required check cancelled"*|*"merged as"*|*"closed without merge"*) ;;
+        *) echo "$wline" ;;
+      esac
+      lastkey[$head]=$(head -n1 <<<"$w")
+    fi
 
     if [ "$ms" = CLEAN ] && [ "${isbot[$head]}" = 1 ]; then
       # Portfolio decision: dependency-bot PRs merge on all-green required checks. Squash only, never --admin.

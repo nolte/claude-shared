@@ -17,12 +17,15 @@ $ gh run list --workflow=release-publish.yml --limit 1 \
 ```
 
 `queued`, not `in_progress`. The run is holding for the `release-draft` lane, so the
-skill keeps checking rather than reporting.
+skill starts the background watcher (`watch.py run 17442119883 --until started`) rather
+than reporting. It prints a line only when the run's state changes:
 
 ```
-[round 1, +90s]  status=queued       still waiting for the release-draft lane
-[round 2, +180s] status=cancelled    conclusion=cancelled
+run 17442119883 (release-publish) queued; next: start, ~4 min to completion
+run 17442119883 (release-publish) cancelled before it started (superseded); next: re-dispatch decision
 ```
+
+The watcher exits `1`; the skill reports from there.
 
 ## What the skill reports
 
