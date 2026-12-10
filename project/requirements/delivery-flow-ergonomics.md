@@ -33,7 +33,8 @@ probability. A requirement is `confirmed` only after an explicit teach-back.
   budget chosen for three sub-topics)
 - `U_gate = min_d c_d` over required dimensions = **0.8**
 - Termination: `saturation` (8 questions used; teach-back of the full set confirmed on 2026-12-10, together
-  with the three assumptions A5, B3, C5)
+  with the three assumptions A5, B3, C5; the labels A1–A5, B1–B3, C1–C5 name the teach-back items, which
+  map onto R1–R12 in order)
 
 ### Gap matrix
 
@@ -117,3 +118,20 @@ probability. A requirement is `confirmed` only after an explicit teach-back.
   duration varies; the risk is a misleading estimate, not a wrong verdict.
 - **Name collision.** "verification policy" already appears in `spec/project/artifact-signing/en.md:22`
   and `:39` for signature verification; the key's documentation should say which verification it means.
+- **R2 vs. the classified rerun.** R2 escalates on a red check, while
+  `skills/backlog-delivery-orchestrate/references/state-and-authorisation.md:22` already authorises one
+  `gh run rerun --failed` of a check `workflow-health-triage` classified as flake or infrastructure, and
+  `spec/project/pull-request-workflow/en.md:65` excludes only a rerun _without_ classification. Not
+  elicited whether R2 withdraws that rerun; the feature for part A settles it with the operator, reading
+  R2 as "unclassified red" unless decided otherwise.
+- **R10 vs. pre-push verification and the serial flow.** `spec/project/pull-request-workflow/en.md:55`
+  requires the lane's verification in the worktree before its first push, and only the train head is
+  pushed. Under `remote`, a lane's heavy tiers can only run once it is the head (or through a dispatched
+  workflow on an unpushed ref, which GitHub can't run). The feature for part C resolves how `remote`
+  fits the serial pull-request flow.
+- **Watcher scope (R6 vs. R10).** R6 names one watcher per pull request; R10 also waits on a dispatched
+  workflow run that has no pull request. The feature for part B extends the watcher to such runs.
+- **Estimate window (R8).** The number of past runs whose median forms the estimate isn't elicited.
+- **Never-covered catalogue (R5).** R5 restates the spec's list; the longer "never covered" list in
+  `skills/backlog-delivery-orchestrate/references/state-and-authorisation.md` (`:27`: red `develop`, foreign
+  pull requests, issues outside the approved partition, pushes to `develop`) stays in force and the features keep it.
