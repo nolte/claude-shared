@@ -5,7 +5,7 @@ started: 2026-12-10
 ended: null
 value_statement: "Operators approve a delivery run once, see what it is waiting for as it waits, and each repository decides whether its heavy tests run on GitHub or locally."
 artifact_ref: null
-last_commit: null
+last_commit: e869472fe6409a457a0aa32a0225ded46ae87ffa
 roadmap_items: [R-12]
 features: [F-19, F-20, F-21]
 ---
@@ -21,7 +21,7 @@ Order inside the sprint: F-20 before F-21, which waits on remote results through
 ## Features
 
 - [F-19](`../features/standing-authorisation-orchestrated-runs.md`) — status: ready
-- [F-20](`../features/visible-waiting-status-lines.md`) — status: in_progress
+- [F-20](`../features/visible-waiting-status-lines.md`) — status: done
 - [F-21](`../features/per-repository-verification-policy.md`) — status: ready
 
 ## Out of scope

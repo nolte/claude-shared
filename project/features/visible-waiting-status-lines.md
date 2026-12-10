@@ -1,11 +1,11 @@
 ---
 id: F-20
 title: Status lines instead of silent waits during long checks and merges
-status: in_progress
+status: done
 roadmap_item: R-12
 sprint: 6
 created: 2026-12-10
-ended: null
+ended: 2026-12-10
 verifies_sprint_value: null
 consistency_check:
   performed_at: 2026-12-10
@@ -39,17 +39,17 @@ The watcher grows out of the existing `merge-train.sh`, which already prints onl
 
 ## Acceptance criteria
 
-- [ ] **acceptance-1** While a run waits on a pull request or a dispatched workflow run, exactly one background watcher observes it, and the run makes no foreground polling calls for its checks.
-- [ ] **acceptance-2** Each state change of the watched object produces exactly one status line that names the change and the next expected event.
-- [ ] **acceptance-3** The status line carries a remaining-time estimate equal to the median duration from queueing to completion of the last N successful runs of the same workflow, with N stated in the pattern's documentation; without such runs it states that no estimate is available.
-- [ ] **acceptance-4** No status line is printed while the watched state doesn't change.
+- [x] **acceptance-1** While a run waits on a pull request or a dispatched workflow run, exactly one background watcher observes it, and the run makes no foreground polling calls for its checks.
+- [x] **acceptance-2** Each state change of the watched object produces exactly one status line that names the change and the next expected event.
+- [x] **acceptance-3** The status line carries a remaining-time estimate equal to the median duration from queueing to completion of the last N successful runs of the same workflow, with N stated in the pattern's documentation; without such runs it states that no estimate is available.
+- [x] **acceptance-4** No status line is printed while the watched state doesn't change.
 
 ## Test hooks
 
-- **acceptance-1** — manual: land a pull request through `backlog-delivery-orchestrate` and count foreground `gh pr checks` calls during the wait (expected 0) — pending
-- **acceptance-2** — manual: observe one pending → green → merged sequence; one line per change — pending
+- **acceptance-1** — manual: land a pull request through `backlog-delivery-orchestrate` and count foreground `gh pr checks` calls during the wait (expected 0). Run 2026-12-10 on #869 through `pull-request-merge` wait mode instead: four watcher runs (`watch.py pr 869`), zero foreground `gh pr checks` calls during any wait, one `--required` confirmation after each exit as wait mode prescribes; the train path is covered by `tests/test_watch.py::test_merge_train_prints_one_progress_line_per_state_change` (fake `gh`) — passing
+- **acceptance-2** — manual: observe one pending → green → merged sequence; one line per change. Observed on #869 (head b1670f3a): `4/8 checks green, 4 running … ~8 min` → `7/8 … 1 running (test) … ~6 min` → `8/8 checks green; next: merge` → `merged as e869472fe; next: none` — passing
 - **acceptance-3** — unit test for the estimate helper against a recorded run list, plus the empty-history case (`tests/test_watch.py`) — passing
-- **acceptance-4** — manual: a wait of several minutes without a state change produces no output — pending
+- **acceptance-4** — manual: a wait of several minutes without a state change produces no output. Observed on #869: no line during the `test` job's run of several minutes between `7/8` and `8/8` (60 s reads); unit test `test_unchanged_state_prints_nothing_and_each_change_one_line` — passing
 
 ## Consistency notes
 
