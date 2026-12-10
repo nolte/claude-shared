@@ -134,7 +134,7 @@ Rules for the body:
 - **Load-bearing claims state their provenance** per `spec/claude/claim-provenance/`: a Summary, Changes, Testing, or Risk statement about a cause, state, existence, or absence in the working copy is either **established**, naming the command output or `file:line` behind it, or **unestablished**, naming the observation that would settle it and stating it wasn't made. Make a cheap observation instead of taking the unestablished exit.
 - Repository-specific sections **may** be appended *after* the five required sections, never interleaved.
 
-Derive section content from step 1's commit log, file list, and diff. Present the drafted title and body to the user and iterate until they approve.
+Derive section content from step 1's commit log, file list, and diff. Present the drafted title and body to the user and iterate until they approve. Invoked with `--authorised <checkpoint>` by an orchestrator whose standing authorisation carries `open-pr` (`open-head-pr` in a `backlog-delivery-orchestrate` checkpoint; `${CLAUDE_PLUGIN_ROOT}/skills/issue-orchestrate/references/standing-authorisation.md`), show the draft and proceed without waiting; an unresolvable reference asks as before.
 
 ### 5. Verify local lint before push
 
@@ -202,7 +202,7 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 - **Never** amend a commit that has already been pushed. When iterating on an open PR to fix a red required check, push a **new** commit (fix-forward); `git commit --amend` after the push is prohibited by pull-request-workflow §Fix-forward on red checks because it destroys review context and breaks comment anchoring.
 - **Never** mark a PR as ready for review while a required status check is red or pending on the head commit. Keep the PR as Draft (or return it to Draft) until every required check on the head commit is green.
 - **Never** trigger merge (applying the `automerge` label or running `gh pr merge` manually) based on a status that no longer reflects the current head commit. The green signal must originate from the most recent commit on the branch.
-- **Never** skip presenting the drafted title and body to the user before invoking `gh pr create`. `gh pr create` is an externally-visible action and requires confirmation.
+- **Never** skip presenting the drafted title and body to the user before invoking `gh pr create`. `gh pr create` is an externally-visible action and requires confirmation: the user's, or a resolved `--authorised` standing authorisation that carries `open-pr` or `open-head-pr`.
 - **Never** push to a remote branch whose attached open PR's title or body describes a different change than the local commit. The platform overwrites the PR's head SHA silently, producing a misleading PR whose description no longer matches its code. The collision check in step 6.2 is mandatory, not advisory.
 - **Never** continue a mutating step (`git push`, `git rebase`, `git merge`, force-with-lease) when `git rev-parse --abbrev-ref HEAD` no longer equals the `OPERATING_BRANCH` captured at the start. `HEAD` movement between tool turns is a real failure mode in long agent sessions and parallel-terminal workflows.
 - When `spec/project/pull-request-workflow/` disagrees with this skill's instructions, the spec wins. Propose updating this skill rather than silently diverging.

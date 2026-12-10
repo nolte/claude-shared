@@ -32,7 +32,7 @@ Repository state when the skill is invoked:
 2. **Acquire.** The skill reads the full issue surface and scans `project/goals.md`,
    `project/roadmap.md`, and `project/features/` for prior art. It finds the
    dashboard relates to an existing outcome but the notification integration has no
-   outcome yet. It confirms the acquired scope with the operator.
+   outcome yet. It records the acquired scope for the route question.
 3. **Classify `feature-request`.** Primary class `feature-request`, rationale "two new
    capabilities, one mapped to an existing outcome, one needing a new outcome".
 4. **Recognise this is not bounded.** During decomposition the skill determines the
@@ -53,7 +53,8 @@ Repository state when the skill is invoked:
    spec. The orchestrator does not draft the roadmap item or the feature body itself.
 8. **Stop after hand-off.** The orchestration ends here; `feature-decompose`,
    `sprint-plan`, and `sprint-execute` carry the work forward on their own cadence.
-   The skill posts the artifact summary to #277 (operator-confirmed) and reports the
+   The route question was the run's only question (a boundary, asked in place of the
+   single gate); its answer covered posting the artifact summary to #277. It reports the
    issue number, classification (`feature-request`), route (`pipeline`), the two
    hand-off targets, and the artifact path. No PR is opened by this orchestration.
 9. **No planning bypass.** The skill does not decompose the issue into directly

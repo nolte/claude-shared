@@ -41,7 +41,7 @@ triggers it and never re-derives its mechanics.
 
 ## Why this is a skill, not an agent
 
-Operator gates at the plan approval and the bundle PR plus one closure confirmation, a
+One operator gate, the plan approval, which is the run's standing authorisation, a
 persistent on-disk artifact as the deliverable,
 and state spanning phases across prompts. An agent's fire-and-forget contract would
 lose every gate.
@@ -92,9 +92,9 @@ trail is grep-able portfolio-wide; its prose body follows the issues' own langua
 
 ## Operations
 
-Seven operations form a forward pipeline. The operator gates sit at the plan approval
-(operation 3), the bundle PR (operation 6), and the closure (operation 7); checkpoint at
-every phase boundary per *Resumability*.
+Seven operations form a forward pipeline with one operator gate, the plan approval
+(operation 3), which is also the standing authorisation for the bundle PR (operation 6)
+and the closure (operation 7); checkpoint at every phase boundary per *Resumability*.
 
 ### 1. admit
 
@@ -173,9 +173,11 @@ Prefer running the Research of operations 1–2 in an isolated context that retu
 condensed summary, so the implementing context does not pay for the search.
 
 **Present the artifact for operator approval. This is the plan gate and the write gate;
-implementing against an unapproved group plan is forbidden.** It also fixes membership,
-mode, and member order, and authorises the dispatch of every listed member as
-`authorised_by: <group-id>/plan-approval`. For a class cluster, elicit one group-wide
+implementing against an unapproved group plan is forbidden.** It is the run's only gate:
+it fixes membership, mode, and member order, authorises the dispatch of every listed
+member as `authorised_by: <group-id>/plan-approval`, and, standalone, is the standing
+authorisation for the bundle PR, its merge path, and closing the open members, asked as
+one question per `${CLAUDE_PLUGIN_ROOT}/skills/issue-orchestrate/references/standing-authorisation.md`. For a class cluster, elicit one group-wide
 requirement artifact before this gate. Read `references/group-authorisation.md` for what
 the approval covers, what revokes it, and the requirement artifact.
 
@@ -250,16 +252,18 @@ with the branch, worktree, commit SHA, this run's id, the drafted title and body
 diff review record, and anything blocked. **Standalone**, `pull-request-create`'s
 precondition checks the slot: while another pull request against `develop` is open,
 report it and wait, or hand the branch to a running train; never open a second one
-without the operator's explicit override.
+without the operator's explicit override. Standalone, pass `--authorised <checkpoint>` to
+`pull-request-create` and then to `pull-request-merge`, which lands the bundle without
+asking what the plan gate authorised.
 
-The skill stops at an open, audit-trailed pull request (as a lane: at the unpushed
-integration branch); `pull-request-merge` owns the merge.
+`pull-request-merge` owns the merge (as a lane: the skill stops at the unpushed
+integration branch).
 
 ### 7. close
 
 As a lane, the orchestrating run closes the members under its standing authorisation.
-Standalone, after the bundle's squash-commit lands on `develop`, close every member issue with
-one explicit operator confirmation for the set of open members, naming each — the closing keyword does not fire on a `develop` merge.
+Standalone, after the bundle's squash-commit lands on `develop`, close every open member
+under the plan gate's standing authorisation, which names them — the closing keyword does not fire on a `develop` merge.
 Each closure comment names the bundle pull request, the merge-commit SHA, and the group
 id. Never close a member that was dropped. Retire the integration branch and every
 member worktree per `parallel-working-copies` §"Lifecycle: Retire".
@@ -282,7 +286,10 @@ at each named phase boundary (`admit`, `analyze`, `plan`, `branch`, `implement`,
 files whose `inputs:` snapshot (the group id and member issue numbers) matches; if one
 matches, prompt `Resume run <run_id> from phase <phase> (last checkpoint
 <last_checkpoint_at>)? [resume / start-new / discard]`. A resumed run never re-dispatches
-a member whose result is already recorded in the artifact.
+a member whose result is already recorded in the artifact. Standalone, the plan gate's
+answer goes under `state.authorisation` (the keys of
+`${CLAUDE_PLUGIN_ROOT}/skills/issue-orchestrate/references/standing-authorisation.md`)
+with the open members as `state.issues`; this file is the `--authorised` checkpoint.
 
 ## Hard rules
 
@@ -305,8 +312,8 @@ a member whose result is already recorded in the artifact.
   check, or an explicit `not applicable` with a reason.
 - **Never** let a group artifact reach the default branch; remove it fix-forward before
   the bundle merges, and never hide it in `.gitignore` or force-add it past an entry.
-- **Never** close a member issue without explicit operator confirmation, and never close
-  one that was dropped from the group.
+- **Never** close a member issue that the plan gate's standing authorisation doesn't
+  name, or one that was dropped from the group.
 - **Never** merge the bundle (`pull-request-merge` owns that), pass `--admin`, or mask a
   required check.
 - **Never** treat a process finding as resolved because the members were repaired; it

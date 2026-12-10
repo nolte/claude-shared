@@ -22,7 +22,7 @@ Leserschaft: Operatoren, die einen gruppierten Backlog-Durchlauf fahren, Skill- 
 - Die Gruppe wird **einmal** auf Gruppenebene verstanden und geplant, bevor irgendein Mitglied umgesetzt wird
 - Der Plan macht Vollständigkeit prüfbar: Jedes Mitglied ist auf jede Artefaktklasse zurückführbar, die es ändern muss, sodass eine fehlende Spec, ein fehlender Test, ein fehlendes Dokument oder ein fehlendes Index-Update sichtbar wird, bevor das Bündel aufgeht — nicht erst nach dem Merge
 - Die Gruppe erreicht `develop` als genau ein Pull Request, sodass das Cluster einen Review-Kontext, ein Gate und einen Merge kostet
-- Eine Gruppe kostet den Operator vor dem Merge zwei Bestätigungen, gleich wie viele Mitglieder sie hat: eine Freigabe des Plans, die zugleich die Mitglieds-Dispatches autorisiert, und eine für den Bündel-Pull-Request
+- Eine Gruppe kostet den Operator eine Freigabe, gleich wie viele Mitglieder sie hat: die des Plans, die zugleich die Mitglieds-Dispatches, den Bündel-Pull-Request, seinen Merge-Pfad und das Schließen der Mitglieder autorisiert
 - Die Wahl zwischen den beiden Strang-Modi ist deterministisch statt Ermessenssache
 - Jedes Mitglieds-Issue wird nach der Integration geschlossen, mit einer Spur zurück zum Bündel, das es erzeugt hat
 - Ein Cluster wird als Beleg über den Prozess gelesen, der es hervorgebracht hat, nicht nur als Arbeitsvorrat: Ein wiederkehrendes Muster stellt die Regel oder das Gate infrage, das seine Wiederkehr zugelassen hat
@@ -135,7 +135,7 @@ Leserschaft: Operatoren, die einen gruppierten Backlog-Durchlauf fahren, Skill- 
 
 ### H. Abschluss
 
-- **MUSS [MUST]** jedes Mitglieds-Issue schließen, nachdem der Squash-Commit des Bündels auf `develop` gelandet ist, mit ausdrücklicher Operator-Bestätigung, die einmal für die gesamte Menge offener Mitglieder erteilt wird (§I). `pull-request-workflow` §"Schließen verlinkter Issues beim develop-Merge" stellt fest, dass das Closing-Keyword bei einem `develop`-Merge nicht auslöst; die Schließung ist damit eine Handlung dieses Prozesses und kein Nebeneffekt der Plattform
+- **MUSS [MUST]** jedes Mitglieds-Issue schließen, nachdem der Squash-Commit des Bündels auf `develop` gelandet ist, unter der stehenden Autorisierung des Plan-Gates (§I), die die offenen Mitglieder benennt. `pull-request-workflow` §"Schließen verlinkter Issues beim develop-Merge" stellt fest, dass das Closing-Keyword bei einem `develop`-Merge nicht auslöst; die Schließung ist damit eine Handlung dieses Prozesses und kein Nebeneffekt der Plattform
 - **MUSS [MUST]** in jedem Schließungskommentar den Bündel-Pull-Request, den Merge-Commit-SHA auf `develop` und die Gruppen-Id nennen, sodass ein Mitglieds-Issue zurück zum Bündel führt, das es aufgelöst hat
 - **DARF NICHT [MUST NOT]** ein Mitglied schließen, das aus der Gruppe herausgelöst wurde
 - **MUSS [MUST]** den Integrationsbranch samt Worktree nach dem Merge zurückbauen, gemäß `parallel-working-copies` §"Lebenszyklus: Stilllegen"
@@ -143,8 +143,8 @@ Leserschaft: Operatoren, die einen gruppierten Backlog-Durchlauf fahren, Skill- 
 ### I. Wiederaufnahme und Operator-Gating
 
 - **MUSS [MUST]** gemäß `spec/claude/resumable-work/` wiederaufnehmbar sein, mit Checkpoints an jeder Phasengrenze — aufnehmen, analysieren, planen, Mitglied umsetzen, bündeln, schließen —, wie `spec/claude/research-plan-implement/` §"Bindung für Skill- und Agent-Autorenschaft" es mindestens verlangt
-- **MUSS [MUST]** die Gruppe vor dem Merge auf genau zwei Operator-Bestätigungen stützen: das **Plan-Gate**, die Freigabe des Gruppen-Artefakts (§D), die Mitgliedschaft, Modus und Mitgliedsreihenfolge festlegt und die Mitglieds-Dispatches nach §F autorisiert, und das **Bündel-Gate**, die Eröffnung des Bündel-Pull-Requests. Dazwischen fragt nichts erneut, es sei denn, eine strukturelle Regression führt die Gruppe zurück in den Plan
-- **MUSS [MUST]** die Issue-Schließung (§H) einmal für die Menge offener Mitglieder bestätigen lassen, jedes benennend, und nie je Issue
+- **MUSS [MUST]** die Gruppe auf genau eine Operator-Bestätigung stützen: das **Plan-Gate**, die Freigabe des Gruppen-Artefakts (§D), die Mitgliedschaft, Modus und Mitgliedsreihenfolge festlegt, die Mitglieds-Dispatches nach §F autorisiert und die stehende Autorisierung des Laufs ist (`spec/project/pull-request-workflow/` §"Serieller Pull-Request-Fluss") für das Öffnen des Bündel-Pull-Requests, seinen Merge-Pfad und das Schließen der offenen Mitglieder. Danach fragt nichts erneut, es sei denn, eine strukturelle Regression führt die Gruppe zurück in den Plan, die Klassifikation eines `security`-Mitglieds wird bestätigt oder einem roten Check fehlt eine Klassifikation
+- **MUSS [MUST]** in der Autorisierung des Plan-Gates die offenen Mitglieder benennen, deren Schließung (§H) sie deckt, und nie je Issue fragen
 
 ### J. Backlog-Zerlegung
 
@@ -194,7 +194,7 @@ Die Zerlegung ist der Schritt vor §A: Sie nimmt den gesamten offenen Backlog ei
 - [ ] `quality-gate` meldete Grün auf dem Kopf des Integrationsbranches, bevor der Bündel-Pull-Request aufging, und dieses Ergebnis wurde nicht von einem Mitglieds-Sub-Branch geerbt
 - [ ] Jedes Mitglieds-Issue wurde nach dem `develop`-Merge mit einem Kommentar geschlossen, der den Bündel-Pull-Request, den Merge-Commit-SHA und die Gruppen-Id nennt; keines wurde stillschweigend vom Autolink der Plattform geschlossen
 - [ ] Nach dem Merge erwähnen weder `git worktree list` noch `git branch --list` den Integrationsbranch oder einen Mitglieds-Sub-Branch
-- [ ] Der Checkpoint unter `.resume/` hält einen Entscheidungseintrag für jedes Gate fest: die Plan-Freigabe (mit den Mitgliedern, dem Modus und der Reihenfolge, die sie autorisiert), den Bündel-Pull-Request und die eine Bestätigung der Issue-Schließung; jeder Mitglieds-Dispatch wird als Ausführungs-Eintrag festgehalten, der auf die Plan-Freigabe verweist, nicht als eigene Entscheidung
+- [ ] Der Checkpoint unter `.resume/` hält einen Entscheidungseintrag für das Plan-Gate fest, mit den Mitgliedern, dem Modus, der Reihenfolge und den Aktionen, die seine stehende Autorisierung deckt (den Bündel-Pull-Request, seinen Merge-Pfad und die Mitglieds-Schließung); jeder Mitglieds-Dispatch wird als Ausführungs-Eintrag festgehalten, der auf die Plan-Freigabe verweist, nicht als eigene Entscheidung
 - [ ] Kein Mitglieds-Dispatch innerhalb eines Gruppenlaufs wartete auf eine eigene Bestätigung, der Checkpoint jedes delegierten Laufs trägt die `authorised_by`-Referenz seiner Gruppe, und ein `security`-Mitglied hat seine eigene Klassifikations-Bestätigung festgehalten
 - [ ] Auf jede im Gruppen-Artefakt festgehaltene strukturelle Regression folgt eine erneute Freigabe, bevor das nächste noch nicht dispatchte Mitglied startet
 - [ ] Jeder Befund, der während eines Gruppenlaufs gegen die Änderung eines Mitglieds erhoben wurde, ist im Gruppen-Artefakt mit Quelle und Ausgang festgehalten; jeder direkt behobene Befund trägt seine Reproduktionsausgabe, und jeder angelegte ist ein eigenes Issue mit Verweis auf die Gruppen-Id

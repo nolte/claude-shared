@@ -50,8 +50,9 @@ when another pull request against `develop` is open, report which one and wait, 
 hand the branch to a running train; open a second one only on the operator's explicit
 override.
 
-Via `pull-request-create`, so the operator confirms title and body under that skill's
-externally-visible-action gate. The pull request must carry:
+Via `pull-request-create --authorised <checkpoint>`: the single gate's standing
+authorisation answers that skill's title-and-body confirmation (`standing-authorisation.md`).
+The pull request must carry:
 
 - **the issue linked** — `Closes #<n>`, or the repository's configured linking
   keyword. (In this repository the keyword doesn't autoclose; close the issue by hand
@@ -73,7 +74,7 @@ transcript.
 
 ## 3. Post the summary back to the issue
 
-When the operator confirms: the classification, the package count, and the route
+Under the standing authorisation: the classification, the package count, and the route
 taken. This is the half of the durable trail that lives outside the repository, and
 it's what a later reader finds first.
 
@@ -85,9 +86,11 @@ drafted pull-request title and body, the classification, the dispatched speciali
 the diff review (reviewed head SHA, lanes, findings and their outcomes), and anything
 blocked. Nothing is pushed.
 
-**Standalone**, the orchestration stops at an open, audit-trailed pull request. **The merge belongs to
-`pull-request-merge`**, which re-validates the gate.
+**Standalone**, the orchestration hands the open, audit-trailed pull request to
+`pull-request-merge --authorised <checkpoint>`. **The merge belongs to
+`pull-request-merge`**, which re-validates the gate and, under the authorisation, flips
+ready, applies `automerge`, and closes the issue after the merge without asking.
 
 Report: the issue number, the classification, the route taken, the dispatched
-specialists, the artifact path, the pull request URL, and the one-line next action —
-`next action: invoke pull-request-merge after CI is green`.
+specialists, the pull request URL, the merge commit, and every question asked after the
+single gate with its reason (expected: none).
