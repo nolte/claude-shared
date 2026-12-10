@@ -346,6 +346,9 @@ verifiziert und gemergt ist.
   Direktumsetzung, die den Rest stillschweigend ungeplant lässt, ist verboten
 
 ### Verifikation und Nachvollziehbarkeit
+- Unter `verification: remote` (`spec/portfolio/verification-policy/`) ist der unten verlangte `quality-gate`-Lauf vor dem
+  Öffnen des Pull Requests sein `fast`-Umfang; die schweren Stufen laufen auf dem
+  Draft-Pull-Request, der Draft bleibt, bis sie grün sind.
 - **MUSS [MUST]** verlangen, dass `quality-gate` auf der erzeugten Änderung grün
   durchläuft, bevor der Pull Request geöffnet wird, und **MUSS [MUST]** für jedes
   Paket, das einen security-sensitiven Pfad berührt, den read-only

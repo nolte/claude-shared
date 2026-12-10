@@ -52,7 +52,7 @@ Every repository in the portfolio runs lint, type-check, and test commands in so
 - **SHOULD** surface the exit code of the underlying tool in the `Details` column so consumers can tell the difference between "lint found 3 errors" (exit 1) and "lint crashed" (exit > 1)
 
 ### Triggers
-- **MUST** be runnable at three distinct points, even if the invocation looks the same: (a) a contributor's local pre-commit / pre-PR step, (b) CI on every push to a PR branch, (c) release gating before a tag
+- **MUST** be runnable at three distinct points, even if the invocation looks the same: (a) a contributor's local pre-commit / pre-PR step, (b) CI on every push to a PR branch, (c) release gating before a tag; under `verification: remote` (`spec/portfolio/verification-policy/`) a delivery run invokes point (a) with the `fast` scope and leaves the heavy tiers to point (b)
 - **SHOULD** be invocable from a pre-commit hook when the repository uses pre-commit; repositories that don't use pre-commit rely on the contributor's explicit invocation
 - **MAY** expose a `fast` scope (lint + type-check, tests skipped) for pre-commit use; a `fast` run **MUST** report the tests row as `skipped` (per §Output shape) and the verdict **MUST** note the skip. Whether pre-commit invokes the full or the `fast` gate stays the repository's decision
 - **MUST NOT** gate the gate itself behind a CI-only runner (for example a self-hosted GPU runner needed for the tests); if a suite truly can't run locally, split it out of the gate and document the split in the repository's README

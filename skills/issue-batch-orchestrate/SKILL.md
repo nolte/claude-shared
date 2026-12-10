@@ -216,7 +216,9 @@ name the failed assumption, return to operation 3 for re-approval, which renews 
 members).
 
 Before the bundle opens, run `quality-gate` against the **integration branch tip**. A
-green gate on a member sub-branch is not evidence for the bundle.
+green gate on a member sub-branch is not evidence for the bundle. Under `verification: remote`
+that run is the `fast` scope and the heavy tiers run on the draft bundle PR, per
+`${CLAUDE_PLUGIN_ROOT}/skills/pull-request-create/references/verification-policy.md`.
 
 Then, before the bundle opens or a lane returns `committed-locally`, have a read-only
 agent that didn't produce the change review the tip's diff,

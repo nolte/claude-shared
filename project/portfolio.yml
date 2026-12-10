@@ -2,6 +2,10 @@
 # Schema: spec/portfolio/portfolio-management/ §Capability inventory per repository
 # Audience references resolve against AUDIENCES.md at the repo root.
 
+# Heavy tiers (the pytest suite, docs build) run in the pull request's CI;
+# delivery runs verify only the fast tiers locally (spec/portfolio/verification-policy/).
+verification: remote
+
 capabilities:
   - name: shared-claude-code-skills
     description: >-

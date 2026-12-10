@@ -41,6 +41,7 @@ Detect the user's language from their message and respond in it. The result tabl
 
 - **Repo root**: default is the current working directory.
 - **Scope override** (optional): caller may restrict the run to a named subset — "lint only," "tests only," "typecheck only," "fast" (lint + typecheck, skip tests).
+- **Verification policy**: when `project/portfolio.yml` sets `verification: remote` (`spec/portfolio/verification-policy/`) and a delivery run invokes the gate before a push or pull request, run the `fast` scope: the heavy tiers (builds, test suites, docs builds, VM runs) run in the pull request's CI. A heavy tier runs locally in that case only as the operator's one-time exception for a tier no workflow covers (§Uncovered tier).
 - **Subroot filter** (optional): in a monorepo, caller may name a subroot (`backend/`, `frontend/`, `packages/foo/`) to scope the run.
 
 ## Operations
