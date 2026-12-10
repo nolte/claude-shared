@@ -84,7 +84,7 @@ Read `references/label-derivation.md` when deriving the candidate set — it car
 Re-run `gh pr checks <number>` after the label edit. Require **every** required status check declared for `develop` in `.github/settings.yml` to report `SUCCESS`. Outcomes:
 
 - **All green** → proceed to step 5.
-- **At least one pending** → default behavior is to report the pending checks and stop; the user reruns the skill once checks complete. In **wait mode**, re-check the same `gh pr checks` call under the caps in `references/wait-mode.md` until every required check is green; on timeout, report the still-pending checks as in the default path.
+- **At least one pending** → default behavior is to report the pending checks and stop; the user reruns the skill once checks complete. In **wait mode**, start the background watcher from `references/wait-mode.md` (`watch.py pr <number> --until green`) and act on its exit; on the cap, report the still-pending checks as in the default path.
 - **At least one failed** → don't flip draft and don't merge, even in wait mode. Hand off to the `workflow-health-triage` skill (which implements `spec/project/workflow-health/<canonical_language>.md`): classify the failure (`defect` / `flake` / `infra` / `stale pin` / `secret drift` / `other`) and route the fix through a separate PR. Never retry the merge by re-running failed checks blindly—that's drift per the workflow-health spec.
 - **A red check on the head commit that isn't required** → before step 5, classify it via `workflow-health-triage`, or show the same check red on `develop` too, and report the result. "Not required" isn't a classification; a `defect` the PR introduces blocks like a failed required check.
 
@@ -129,7 +129,7 @@ git fetch origin develop
 git log --oneline -1 origin/develop
 ```
 
-If `state == MERGED` and `mergeCommit.oid` appears on `origin/develop`, report back and proceed to step 8. If `state == OPEN` and at least one required check is still running, by default report the outstanding checks and stop—the merge will complete automatically once `pascalgn/automerge-action` sees green required checks. In **wait mode**, re-check `gh pr view --json state,mergedAt,mergeCommit` under the caps in `references/wait-mode.md` until `state == MERGED`; on timeout, report the still-`OPEN` state plus the latest `gh pr checks` snapshot.
+If `state == MERGED` and `mergeCommit.oid` appears on `origin/develop`, report back and proceed to step 8. If `state == OPEN` and at least one required check is still running, by default report the outstanding checks and stop—the merge will complete automatically once `pascalgn/automerge-action` sees green required checks. In **wait mode**, start the background watcher from `references/wait-mode.md` (`watch.py pr <number> --until merged`) and act on its exit; on the cap, report the still-`OPEN` state plus the latest `gh pr checks` snapshot.
 
 **7b. Audit the automerge workflow.** Read `references/automerge-verification.md` when 7a leaves the PR `OPEN` with green required checks and the `automerge` label applied — it carries the runbook that pulls the workflow's internal `mergeResult` out of the run logs, the `merge_failed` classification (a `workflow-health` incident, **not** a retryable label-apply — never re-apply `automerge` or re-run the workflow blindly), and the common `stale pin` cause with its bump target.
 
@@ -158,13 +158,13 @@ Finally, surface what still holds the slot (`gh pr list --state open --base deve
 
 ## Wait mode
 
-The skill is single-shot by default: when step 4 finds pending checks or step 7a finds the PR still `OPEN`, the skill reports and stops; the user re-invokes once GitHub is in the next state. **Wait mode** is an opt-in to wait inside one invocation, bounded by hard caps and a visible status line per round. Read `references/wait-mode.md` when the user opts in via `--wait` or an unambiguous "wait until X" instruction in the prompt — it covers activation, every cap with its rationale, the step 4 vs. step 7a pattern, and the prompt-cache trade-off.
+The skill is single-shot by default: when step 4 finds pending checks or step 7a finds the PR still `OPEN`, the skill reports and stops; the user re-invokes once GitHub is in the next state. **Wait mode** is an opt-in to wait inside one invocation: exactly one background watcher per PR prints one status line per state change, naming the next expected event and a median-based estimate, and stays silent in between. Read `references/wait-mode.md` when the user opts in via `--wait` or an unambiguous "wait until X" instruction in the prompt — it covers activation, the watcher and its exit codes, the caps, and the step 4 vs. step 7a pattern.
 
 ## Examples
 
 - Read `examples/01-clean-merge-via-automerge-label.md` when promoting a ready PR through the automerge label on the first end-to-end run.
 - Read `examples/02-pending-checks-reports-and-stops.md` when required checks are still pending and the skill reports state instead of proceeding.
-- Read `examples/03-wait-mode-with-explicit-flag.md` when the user opts into wait mode via `--wait` and you need to see the polling loop behaviour.
+- Read `examples/03-wait-mode-with-explicit-flag.md` when the user opts into wait mode via `--wait` and you need to see the background watcher's lines and exits.
 
 ## Gotchas
 
@@ -186,7 +186,7 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 - **Never** continue past a red `develop` run (step 1) without a recorded operator override naming it.
 - **Never** rebase or merge `develop` into the feature branch silently to fix a lag. Branch-freshness gaps return control to the user, consistent with `pull-request-create`.
 - **Never** merge two PRs at once. Per the pull-request-workflow spec they merge one at a time; after each merge every remaining open PR lags `develop` and must be rebased onto the new tip (enforced by the Preconditions lag-check) before this skill proceeds, in dependency order where one PR builds on another.
-- **Never** poll, sleep, or loop waiting for checks to complete **unless the user has opted in to wait mode** (see "Wait mode" below). Outside wait mode, report the outstanding state and stop; the user re-invokes the skill when ready. Inside wait mode, polling is permitted but bounded by the documented retry / interval / timeout caps and **never** silently in the background — every wait round produces a visible status line.
+- **Never** poll, sleep, or loop waiting for checks to complete **unless the user has opted in to wait mode** (see "Wait mode" below). Outside wait mode, report the outstanding state and stop; the user re-invokes the skill when ready. Inside wait mode, exactly one background watcher (`scripts/watch.py`) observes the PR under the documented interval and cap; it prints a line on every state change and nothing in between, and the session never polls in the foreground alongside it.
 - **Never** treat the `automerge.yaml` workflow's `SUCCESS` conclusion as proof the merge happened. `pascalgn/automerge-action` exits 0 on `mergeResult: 'merge_failed'`. Always confirm `state == MERGED` on the PR itself (step 7a), and when the PR is still open with green checks, audit the action's logs for `merge_failed` (step 7b) before declaring the merge complete.
 - **Never** delete the remote feature branch as part of the automatic merge flow. Post-merge branch cleanup is the platform's job via `delete_branch_on_merge: true`; a manual `gh api -X DELETE` call is only a one-off catch-up and requires explicit user confirmation.
 - **Never** close a referenced tracking issue without explicit operator confirmation in the merging session. Issue closure is externally-visible and the operator may have closed the issue through another path; step 8 always lists the open candidates and waits for approval before invoking `gh issue close`.

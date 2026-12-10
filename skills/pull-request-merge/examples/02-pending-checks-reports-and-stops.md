@@ -86,9 +86,10 @@ Repository state assumed by the harness when this prompt fires:
      all required checks report SUCCESS" instruction.
    - A pointer to wait mode as an opt-in for next time
      (`--wait` flag or an unambiguous "wait until checks pass"
-     instruction in the prompt) with the hard caps cited
-     verbatim: interval ≥60s, wall-clock ≤15min, ≤10 retries,
-     visible status line per round.
+     instruction in the prompt), naming what it does: one
+     background watcher that prints a line per state change with
+     the next expected event and an estimate (interval ≥60s,
+     default cap 30 min).
    - No workflow-health classification is attached because
      nothing failed — only pending checks.
 
