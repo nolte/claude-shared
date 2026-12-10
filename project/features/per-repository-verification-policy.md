@@ -1,7 +1,7 @@
 ---
 id: F-21
 title: Per-repository verification policy for the delivery skills
-status: ready
+status: in_progress
 roadmap_item: R-12
 sprint: 6
 created: 2026-12-10
