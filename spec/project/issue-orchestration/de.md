@@ -506,7 +506,7 @@ verifiziert und gemergt ist.
   (acquire, analyze, decompose, route, orchestrate, verify) gecheckpointet, sodass
   ein Crash mitten in der Orchestrierung vom letzten Checkpoint fortsetzt statt
   dispatchte Spezialisten erneut auszuführen
-- **MUSS [MUST]** jede extern sichtbare Aktion (das Schreiben des
+- **MUSS [MUST]** jede extern sichtbare Aktion (das Committen des
   Voranalyse-Artefakts, jeden Spezialisten-Dispatch, den Issue-Kommentar, die
   PR-Erstellung, das Umschalten auf ready und den Automerge-Auslöser sowie das
   Schließen des Issues nach dem Merge) auf eine festgehaltene Entscheidung gaten: die
@@ -540,7 +540,8 @@ Diese Kriterien gelten für Läufe, die begonnen haben, nachdem die Transient-Re
   Abhängigkeiten benennt
 - [ ] Für jeden als `security` oder `spec-change` klassifizierten Orchestrierungslauf
   hält das Voranalyse-Artefakt einen expliziten Operator-Klassifikations-Bestätigungs-
-  Schritt fest, der vor dem Befüllen der Arbeitspaket-Tabelle erfolgte
+  Schritt fest, gefragt in einer eigenen Frage vor dem einzigen Gate und bevor ein
+  Arbeitspaket dispatcht wurde
 - [ ] Für jedes dekomponierte Issue existierte vor der Dekomposition ein
   Requirement-Artefakt, das `τ_high` erreicht, oder das Voranalyse-Artefakt hält einen
   expliziten Operator-Override des Requirements-Elicitation-Consumer-Gates fest
@@ -614,7 +615,7 @@ Diese Kriterien gelten für Läufe, die begonnen haben, nachdem die Transient-Re
   abgeschlossenes Arbeitspaket erneut zu dispatchen
 - [ ] Für jeden abgeschlossenen Orchestrierungslauf hält der Checkpoint-Zustand unter
   `.resume/issue-orchestrate/` die stehende Autorisierung des einzigen Gates fest, mit
-  jeder extern sichtbaren Aktion, die sie deckt — das Schreiben des Artefakts, die
+  jeder extern sichtbaren Aktion, die sie deckt — das Committen des Artefakts, die
   Spezialisten-Dispatches, den Issue-Kommentar, die PR-Erstellung, das Umschalten auf
   ready und den Automerge-Auslöser sowie die Issue-Schließung —, und einen
   Entscheidungs-Eintrag für jede danach gestellte Frage; ein unter einer Gruppen-Autorisierung gestarteter Lauf hält die `authorised_by`-Referenz anstelle jeder nicht eingeholten Bestätigung fest

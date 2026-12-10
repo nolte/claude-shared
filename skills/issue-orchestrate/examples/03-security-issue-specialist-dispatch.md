@@ -34,7 +34,7 @@ Repository state when the skill is invoked:
 
 1. **Preconditions pass.** Repo, auth, and spec presence confirmed.
 2. **Acquire.** The skill reads the full issue surface and the referenced bundled
-   script, and confirms the acquired scope with the operator.
+   script, and records the acquired scope for the single gate.
 3. **Re-classify `security`.** Although the reporter labelled it `bug`, the substance
    is a command-injection surface → primary class `security`. Per the spec, `security`
    is one of the two classes that **MUST** be operator-confirmed before decomposition;

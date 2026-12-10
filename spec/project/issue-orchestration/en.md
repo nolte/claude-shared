@@ -470,7 +470,7 @@ readership once the capability it describes is implemented, verified, and merged
   checkpoint after every operator-approval gate and every named phase boundary (acquire,
   analyze, decompose, route, orchestrate, verify), so a crash mid-orchestration
   resumes from the last checkpoint rather than re-running dispatched specialists
-- **MUST** gate every externally-visible action (the pre-analysis artifact write,
+- **MUST** gate every externally-visible action (the pre-analysis artifact commit,
   each specialist dispatch, the issue comment, the PR creation, the ready flip and
   automerge trigger, and closing the issue after the merge) on a recorded decision:
   the standing authorisation of the run's single gate, which names each of those
@@ -500,8 +500,9 @@ These criteria apply to runs started after the transient pre-analysis rule becam
   the observation that would settle it; no reproduced finding that meets
   conditions (a) to (c) of the finding-triage rule was filed instead of fixed
 - [ ] For every orchestration run classified `security` or `spec-change`, the
-  pre-analysis artifact records an explicit operator classification-confirmation step
-  taken before the work-package table was populated
+  pre-analysis artifact records an explicit operator classification-confirmation step,
+  asked in a question of its own before the single gate and before any work package
+  was dispatched
 - [ ] For every decomposed issue, a requirement artifact meeting `τ_high` existed
   before decomposition, or the pre-analysis artifact records an explicit operator
   override of the requirements-elicitation consumer gate
@@ -570,7 +571,7 @@ These criteria apply to runs started after the transient pre-analysis rule becam
   already-completed work package
 - [ ] For each completed orchestration run, the checkpoint state under
   `.resume/issue-orchestrate/` records the standing authorisation of the single gate,
-  naming every externally-visible action it covers—the artifact write, the specialist
+  naming every externally-visible action it covers—the artifact commit, the specialist
   dispatches, the issue comment, the PR creation, the ready flip and automerge
   trigger, and the issue closure—and a decision entry for every question asked after
   it; a run started under a group authorisation records the `authorised_by`

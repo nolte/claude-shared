@@ -141,7 +141,7 @@ GitHub's `Closes #<n>` / `Fixes #<n>` / `Resolves #<n>` autolinks fire only on d
 
 Run only when step 7a confirmed `state == MERGED`. If the PR body carries no closing-keyword references, skip this step.
 
-Under `--authorised <checkpoint>` (`${CLAUDE_PLUGIN_ROOT}/skills/issue-orchestrate/references/standing-authorisation.md`), step 3's confirmation is answered for the issues the checkpoint's `state.issues` lists; any other referenced issue still asks. Read `references/issue-closure.md` when the merged PR body carries closing-keyword references — it carries the closing-keyword regex (and the `Refs #<n>` exclusion), the per-issue already-`CLOSED` skip check, the operator-confirmation gate before any close, and the exact `gh issue close` cross-reference comment. **Never** close a referenced tracking issue without explicit operator confirmation in the merging session.
+Under `--authorised <checkpoint>` (`${CLAUDE_PLUGIN_ROOT}/skills/issue-orchestrate/references/standing-authorisation.md`), step 3's confirmation is answered for the issues the checkpoint's `state.issues` lists (a backlog checkpoint: `members` of the lane whose `pr` is this PR); any other referenced issue still asks. Read `references/issue-closure.md` when the merged PR body carries closing-keyword references — it carries the closing-keyword regex (and the `Refs #<n>` exclusion), the per-issue already-`CLOSED` skip check, the operator-confirmation gate before any close, and the exact `gh issue close` cross-reference comment. **Never** close a referenced tracking issue without explicit operator confirmation in the merging session.
 
 ### 9. Clean up local state
 

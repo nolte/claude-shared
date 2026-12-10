@@ -30,7 +30,7 @@ The answer "approve" records the standing authorisation; any other answer is han
 
 | Key | Action |
 | --- | --- |
-| `write-artifact` | write and commit the pre-analysis or group artifact, and its fix-forward removal |
+| `commit-artifact` | commit the pre-analysis or group artifact (written locally before the gate so it can be shown) and its fix-forward removal |
 | `dispatch` | dispatch every work package (or member) of the approved plan, in order |
 | `commit-push` | commit in the run's worktree and push the run's branch |
 | `open-pr` | open the pull request via `pull-request-create` with the drafted title and body |
@@ -43,7 +43,7 @@ The answer "approve" records the standing authorisation; any other answer is han
 ## Asked again, and only then
 
 - **Plan deviation**: a package outside the approved table, a member leaving its matrix row, a structural regression, or a blocking review finding the plan didn't foresee.
-- **Boundary**: a `security` or `spec-change` classification (asked in its own question before the gate, per `issue-orchestration` §Classification), or the route to the planning pipeline (asked instead of the gate; the run stops after the hand-off).
+- **Boundary**: for a single issue, a `security` or `spec-change` classification (asked in its own question before the gate, per `issue-orchestration` §Classification); for a group, a `security` member's classification (per `issue-batch-integration` §F); and the route to the planning pipeline (asked instead of the gate; the run stops after the hand-off).
 - **Unclassified red check**: a red check `workflow-health-triage` hasn't classified, or classified as anything but flake or infrastructure.
 - An uncovered heavy tier under `verification: remote` (the verification-policy question).
 

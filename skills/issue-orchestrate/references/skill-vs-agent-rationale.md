@@ -2,10 +2,10 @@
 
 Per `spec/claude/skill-vs-agent/` — the rationale for `issue-orchestrate`'s artifact type.
 
-- **Externally-visible mutations gate on operator confirmation.** Issue-scope
-  confirmation, the classification call, the pre-analysis approval, the route
-  decision, each specialist dispatch, and the PR title / body are mid-flow operator
-  dialogues; an agent's fire-and-forget shape would miss them.
+- **Externally-visible mutations gate on operator confirmation.** The single gate
+  after the analysis, and the questions that may follow it (a boundary class or route,
+  a plan deviation, an unclassified red check), are mid-flow operator dialogues; an
+  agent's fire-and-forget shape would miss them.
 - **Orchestrator pattern (per `skill-vs-agent`).** The work is *analyse, decompose,
   route, dispatch, verify*; the dispatched specialist does the editing. The
   orchestrator stays in the main thread and chains other skills (`feature-decompose`

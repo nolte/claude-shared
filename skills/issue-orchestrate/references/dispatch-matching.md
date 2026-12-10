@@ -57,7 +57,8 @@ gap closes, the generalist may handle the package and the PR records the explici
 "no matching specialised agent — generalist remediation" note.
 
 **Dispatch in dependency order.** Walk the packages in their DAG ordering. For each,
-gate on operator confirmation, then dispatch via `Agent(subagent_type="<plugin>:<agent>")`
+dispatch under the single gate's standing authorisation (ask only when the package
+deviates from the approved plan) via `Agent(subagent_type="<plugin>:<agent>")`
 or the matching skill invocation, passing the package's problem statement, acceptance
 criteria, touched files, and the issue reference. A package's problem statement is a
 hypothesis, so its dispatch brief **MUST** authorise refutation per

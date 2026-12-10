@@ -92,9 +92,9 @@ trail is grep-able portfolio-wide; its prose body follows the issues' own langua
 
 ## Operations
 
-Seven operations form a forward pipeline. The operator gates sit at the plan approval
-(operation 3), the bundle PR (operation 6), and the closure (operation 7); checkpoint at
-every phase boundary per *Resumability*.
+Seven operations form a forward pipeline with one operator gate, the plan approval
+(operation 3), which is also the standing authorisation for the bundle PR (operation 6)
+and the closure (operation 7); checkpoint at every phase boundary per *Resumability*.
 
 ### 1. admit
 
@@ -286,7 +286,10 @@ at each named phase boundary (`admit`, `analyze`, `plan`, `branch`, `implement`,
 files whose `inputs:` snapshot (the group id and member issue numbers) matches; if one
 matches, prompt `Resume run <run_id> from phase <phase> (last checkpoint
 <last_checkpoint_at>)? [resume / start-new / discard]`. A resumed run never re-dispatches
-a member whose result is already recorded in the artifact.
+a member whose result is already recorded in the artifact. Standalone, the plan gate's
+answer goes under `state.authorisation` (the keys of
+`${CLAUDE_PLUGIN_ROOT}/skills/issue-orchestrate/references/standing-authorisation.md`)
+with the open members as `state.issues`; this file is the `--authorised` checkpoint.
 
 ## Hard rules
 
