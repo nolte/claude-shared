@@ -1,12 +1,12 @@
 ---
 id: F-19
 title: One approval gate per orchestrated delivery run
-status: draft
+status: ready
 roadmap_item: R-12
-sprint: null
+sprint: 6
 created: 2026-12-10
 ended: null
-verifies_sprint_value: null
+verifies_sprint_value: acceptance-1
 consistency_check:
   performed_at: 2026-12-10
   agent_version: feature-consistency-reviewer@970390ea
@@ -67,7 +67,7 @@ The consistency check ran via the `feature-consistency-reviewer` agent (`agent_v
 ## Risks
 
 - **Gate placement vs. the requirements gate.** `issue-orchestrate` may dispatch `requirements-elicit` before decomposition (`skills/issue-orchestrate/SKILL.md`, §Preconditions); how that interview relates to the single approval isn't elicited (`project/requirements/delivery-flow-ergonomics.md`, open risks). Settle it in the implementation plan.
-- **"Unclassified red" isn't operator-confirmed.** acceptance-2 keeps the classified flake/infrastructure rerun authorised, following the default reading in `project/requirements/delivery-flow-ergonomics.md` (open risks); confirm it before the feature goes `ready`.
+- **"Unclassified red" confirmed.** The operator confirmed on 2026-12-10 (sprint 6 planning) that a check classified flake or infrastructure keeps its one rerun without a question; only an unclassified red or a second red is asked about, as acceptance-2 states.
 - **Shared file with F-20.** Both features edit `skills/pull-request-merge/`: F-19 its gates, F-20 its wait mode. Sequence the two or bundle them.
 
 ## References
