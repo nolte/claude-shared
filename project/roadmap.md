@@ -197,11 +197,19 @@ The R-9 follow-on: the two strands deferred out of sprint 0005 (which delivered 
 ```yaml
 id: R-12
 title: "Delivery skills: standing authorisation, visible waiting, per-repository verification policy"
-detail: coarse
+detail: fine
 outcomes: [O-1]
-target_sprint: null
+target_sprint: 6
 mvp: false
 status: proposed
 ```
 
 The delivery skills (`backlog-delivery-orchestrate`, `issue-orchestrate`, the pull-request skills, `quality-gate`) cost the operator round-trips and give no feedback during long waits: three changes from issue #777 (retrospective on nolte/kamerplanter-appliance, 2026-11-12…17). (1) A standing authorisation and default path that cover the routine gates, including member-issue closure, which `spec/project/pull-request-workflow/` §"Serial pull-request flow" (en.md:65) doesn't name yet (`backlog-delivery-orchestrate` SKILL.md:3 and `references/merge-train.md:19` already carry the train's authorisation). (2) A visible waiting/status pattern for long-running checks and merges (the merge train already runs in the background). (3) A per-repository verification policy, a new configuration key that doesn't exist yet in `skills/`, `spec/` or `project/portfolio.yml` (measured 2026-11-17). Split into one feature per change via `feature-decompose`. Requirements elicited 2026-12-10 in `project/requirements/delivery-flow-ergonomics.md` (`U_gate` 0.8, R1–R12); decomposed into F-19 (single approval gate), F-20 (status lines, lands first), and F-21 (verification policy, after F-20).
+
+Operators who run the delivery skills approve a run once, after its analysis, and are asked again only for a plan deviation, a boundary, or an unclassified red check; while the run waits, one background watcher reports each state change with an estimate; and each repository declares in `project/portfolio.yml` whether its heavy tests run locally or on the draft pull request's CI. Promoted to `fine` and targeted at sprint 6 on 2026-12-10.
+
+Features (sprint 6):
+
+- [ ] F-19 — One approval gate per orchestrated delivery run (sprint value-verifier)
+- [ ] F-20 — Status lines instead of silent waits during long checks and merges
+- [ ] F-21 — Per-repository verification policy for the delivery skills

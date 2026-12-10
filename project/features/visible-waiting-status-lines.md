@@ -1,9 +1,9 @@
 ---
 id: F-20
 title: Status lines instead of silent waits during long checks and merges
-status: draft
+status: ready
 roadmap_item: R-12
-sprint: null
+sprint: 6
 created: 2026-12-10
 ended: null
 verifies_sprint_value: null
