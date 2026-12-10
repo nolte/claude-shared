@@ -114,8 +114,8 @@ Repository state assumed by the harness when this prompt fires:
    origin/develop` confirms the merge commit SHA on
    `origin/develop`.
 9. **Step 7b precedence over wait mode.** If the watcher in
-   step 7a had reported `next: merge` and the PR had stayed `OPEN`
-   with all required checks green, the skill would have run the
+   step 7a had ended with exit `3` and the PR still `OPEN` with all
+   required checks green, the skill would have run the
    `automerge.yaml`-log audit (the `RUN_ID` / `JOB_ID` /
    `gh api .../logs | grep -E "mergeResult: 'merge_failed'|
    Failed to merge PR"` sequence). On a `merge_failed` hit, the

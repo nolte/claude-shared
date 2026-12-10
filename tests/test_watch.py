@@ -24,6 +24,17 @@ def iso(minutes: float) -> str:
     return f"2026-12-10T{10 + int(minutes // 60):02d}:{int(minutes % 60):02d}:{int(round((minutes % 1) * 60)):02d}Z"
 
 
+class Exit:
+    """A gh process outcome: the fake applies the caller's accepted exit codes like run_gh does."""
+
+    def __init__(self, code: int, stdout: str = "", stderr: str = ""):
+        self.code, self.stdout, self.stderr = code, stdout, stderr
+
+
+# What gh 2.96 prints for a PR without registered checks (exit 1, empty stdout).
+NO_CHECKS_EXIT = Exit(1, "", "no checks reported on the 'feat/x' branch")
+
+
 class FakeGh:
     """Answers gh calls from a routing table of exact argument tuples; records every call."""
 
@@ -39,6 +50,10 @@ class FakeGh:
         value = self.routes[key]
         if isinstance(value, Exception):
             raise value
+        if isinstance(value, Exit):
+            if value.code not in ok_codes:
+                raise w.GhError(value.stderr or f"exit {value.code}")
+            return value.stdout
         return value if isinstance(value, str) else json.dumps(value)
 
 
@@ -149,6 +164,51 @@ def test_pr_terminal_and_ready_states(kwargs, line, code_merged, code_green):
     assert w.decide_pr(snap, "green") == code_green
 
 
+def test_no_checks_reported_yet_is_waiting_not_green():
+    routes = pr_routes(5, merge_state="BLOCKED")
+    routes[("pr", "checks", "5", "--json", "name,bucket,link")] = NO_CHECKS_EXIT
+    routes[("pr", "checks", "5", "--required", "--json", "name,bucket")] = NO_CHECKS_EXIT
+    gh = FakeGh(routes)
+    snap = w.read_pr(gh, 5)
+    assert w.describe_pr(snap, w.Estimator(gh), 0) == "#5 no checks reported yet; next: checks register"
+    assert w.decide_pr(snap, "green") is None
+
+
+def test_other_checks_failure_is_a_read_error_not_an_empty_list():
+    routes = pr_routes(5)
+    routes[("pr", "checks", "5", "--json", "name,bucket,link")] = Exit(1, "", "HTTP 502: Bad Gateway")
+    with pytest.raises(w.GhError):
+        w.read_pr(FakeGh(routes), 5)
+
+
+def test_cancelled_required_check_is_not_green():
+    gh = FakeGh(pr_routes(5, checks=[check("test", "cancel")], required=[{"name": "test", "bucket": "cancel"}]))
+    snap = w.read_pr(gh, 5)
+    assert w.describe_pr(snap, w.Estimator(gh), 0) == "#5 required check cancelled: test; next: rerun it"
+    assert w.decide_pr(snap, "green") == 1
+
+
+def test_merge_state_move_the_line_does_not_show_is_no_change():
+    keys = {w.read_pr(FakeGh(pr_routes(5, merge_state=ms, checks=[check("test", "pending")])), 5).key()
+            for ms in ("BLOCKED", "UNKNOWN", "UNSTABLE")}
+    assert len(keys) == 1
+    behind = w.read_pr(FakeGh(pr_routes(5, merge_state="BEHIND", checks=[check("test", "pending")])), 5).key()
+    assert behind not in keys
+
+
+def test_estimator_read_failure_gives_no_estimate_and_is_retried():
+    routes = pr_routes(5, checks=[check("test", "pending", 900)])
+    routes[("api", "repos/{owner}/{repo}/actions/runs/900")] = w.GhError("HTTP 502")
+    gh = FakeGh(routes)
+    est = w.Estimator(gh)
+    line = w.describe_pr(w.read_pr(gh, 5), est, 0)
+    assert line.endswith("next: the running checks finish, no estimate available")
+    gh.routes[("api", "repos/{owner}/{repo}/actions/workflows/7/runs?status=success&per_page=11")] = w.GhError("502")
+    assert est.median(7) is None
+    gh.routes.update(history(7, [(1, 4)]))
+    assert est.median(7) == pytest.approx(4 * 60)  # the failure wasn't cached
+
+
 # --- the loop: one line per change, none while the state holds ------------------------------------
 
 class Clock:
@@ -204,6 +264,28 @@ def test_cap_reached_returns_3_with_one_line():
     assert len(lines) == 2
 
 
+def test_persistent_read_failure_exits_2_after_error_limit():
+    code, lines = run_loop([w.GhError("unable to expand placeholder in path")] * 10, decide=lambda s: None)
+    assert code == 2
+    assert len(lines) == 1 and lines[0].startswith(f"cannot read the watched state ({w.ERROR_LIMIT} reads in a row failed")
+
+
+def test_describe_failure_prints_nothing_and_retries_next_read():
+    calls = []
+
+    def describe(s):
+        calls.append(s.key())
+        if len(calls) == 1:
+            raise w.GhError("502")
+        return f"line {s.key()}"
+
+    states = iter(["a", "a", "done"])
+    clock, lines = Clock(), []
+    code = w.watch(lambda: Snap(next(states)), describe, lambda s: 0 if s.key() == "done" else None,
+                   interval=60, max_minutes=60, out=lines.append, sleep=clock.sleep, clock=clock)
+    assert (code, lines) == (0, ["line a", "line done"])
+
+
 def test_pr_loop_against_fake_gh_reports_each_transition_once():
     pending = pr_routes(5, checks=[check("test", "pending", 900)])
     pending[("api", "repos/{owner}/{repo}/actions/runs/900")] = {"name": "ci", "workflow_id": 7, "created_at": T0}
@@ -250,20 +332,31 @@ def test_run_queued_then_started_until_started():
     assert w.decide_run(w.read_run(gh, 42), "completed") is None
 
 
-def test_run_cancelled_in_queue_is_superseded():
-    gh = FakeGh(run_route(42, "completed", "cancelled"))
+def jobs_route(run_id: int, jobs: list[dict]):
+    return {("api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}/jobs?per_page=100"): {"jobs": jobs}}
+
+
+# GitHub keeps run_started_at equal to created_at for every run (measured on 200 runs), so the
+# fixtures below keep them equal too; only the jobs tell whether the run ran.
+@pytest.mark.parametrize("jobs", [[], [{"name": "publish", "steps": []}]])
+def test_run_cancelled_in_queue_is_superseded(jobs):
+    gh = FakeGh({**run_route(42, "completed", "cancelled"), **jobs_route(42, jobs)})
     snap = w.read_run(gh, 42)
     assert not snap.started
     assert w.describe_run(snap, w.Estimator(gh), 0) == \
         "run 42 (release-publish) cancelled before it started (superseded); next: re-dispatch decision"
     assert w.decide_run(snap, "started") == 1
+    assert w.decide_run(snap, "completed") == 1
 
 
 def test_run_cancelled_after_start_is_not_superseded():
-    gh = FakeGh(run_route(42, "completed", "cancelled", started=iso(2)))
+    gh = FakeGh({**run_route(42, "completed", "cancelled"),
+                 **jobs_route(42, [{"name": "publish", "steps": [{"name": "Set up job"}]}])})
     snap = w.read_run(gh, 42)
     assert snap.started
     assert w.describe_run(snap, w.Estimator(gh), 0).endswith("completed: cancelled; next: classify with workflow-health-triage")
+    assert w.decide_run(snap, "started") == 0  # it left the queue; the line carries the conclusion
+    assert w.decide_run(snap, "completed") == 1
 
 
 def test_run_completed_success_and_failure():
@@ -285,6 +378,16 @@ def test_line_mode_prints_key_and_line_only_on_change(capsys):
 def test_interval_below_floor_is_refused(capsys):
     assert w.main(["pr", "5", "--interval", "10"], gh=FakeGh({})) == 2
     assert "at least 60" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("minutes", ["0", "-5", "121"])
+def test_max_minutes_outside_range_is_refused(minutes, capsys):
+    assert w.main(["pr", "5", "--max-minutes", minutes], gh=FakeGh({})) == 2
+    assert "at most 120" in capsys.readouterr().err
+
+
+def test_default_cap_fits_a_30_minute_background_monitor():
+    assert w.DEFAULT_MAX_MINUTES == 30
 
 
 # --- merge-train.sh: the train is the one watcher and prints one line per change ---------------

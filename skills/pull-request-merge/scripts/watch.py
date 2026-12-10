@@ -19,8 +19,9 @@ Exit codes:
   0  the target state was reached (pr: merged, or all checks green with --until green;
      run: started, or completed with success)
   1  stopped: a required check failed, a merge conflict, the PR closed unmerged, or the run ended
-     without success (a run cancelled before it started was superseded)
-  2  usage or environment error
+     without success; with --until started, a run cancelled before it started (superseded)
+  2  usage or environment error, or ERROR_LIMIT consecutive failed reads (gh unreachable, not
+     authenticated, run outside a git checkout)
   3  wait cap reached with the target state not reached
 """
 
@@ -41,7 +42,10 @@ from typing import Callable
 
 ESTIMATE_WINDOW = 10
 MIN_INTERVAL = 60
-DEFAULT_MAX_MINUTES = 120
+DEFAULT_MAX_MINUTES = 30
+MAX_MAX_MINUTES = 120
+ERROR_LIMIT = 3
+NO_CHECKS = "no checks reported"
 RUN_ID = re.compile(r"/actions/runs/(\d+)")
 
 
@@ -91,6 +95,16 @@ class Estimator:
     _runs: dict[int, dict] = field(default_factory=dict)
 
     def median(self, workflow_id: int, exclude_run: int | None = None) -> float | None:
+        """Median for the workflow, or None without history or when the history can't be read now.
+
+        A failed read is not cached, so the next line tries again; it never stops the watcher.
+        """
+        try:
+            return self._median(workflow_id, exclude_run)
+        except (GhError, ValueError, KeyError):
+            return None
+
+    def _median(self, workflow_id: int, exclude_run: int | None) -> float | None:
         if workflow_id not in self._medians:
             raw = self.gh(
                 ["api", f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow_id}/runs"
@@ -128,7 +142,10 @@ class Estimator:
         """
         longest, slowest = 0.0, None
         for run_id in run_ids:
-            info = self.run(run_id)
+            try:
+                info = self.run(run_id)
+            except (GhError, ValueError, KeyError):
+                return None, None
             name = info.get("name") or str(run_id)
             median = self.median(int(info["workflow_id"]), exclude_run=run_id)
             if median is None:
@@ -150,22 +167,43 @@ class PrSnapshot:
     pending: tuple[str, ...]
     failed: tuple[str, ...]
     required_failed: tuple[str, ...]
+    required_cancelled: tuple[str, ...]
     pending_runs: tuple[int, ...]
 
     def key(self) -> str:
+        """The fields the status line shows; a merge-state move the line doesn't show is no change."""
         return "|".join([
-            self.state, self.merge_state, "draft" if self.is_draft else "ready",
+            self.state, self.merge_state if self.merge_state in ("BEHIND", "DIRTY") else "",
+            "draft" if self.is_draft else "ready",
             ",".join(self.green), ",".join(self.pending), ",".join(self.failed),
+            ",".join(self.required_failed), ",".join(self.required_cancelled),
         ])
+
+    @property
+    def no_checks(self) -> bool:
+        return not (self.green or self.pending or self.failed or self.required_cancelled)
+
+
+def read_checks(gh: Gh, args: list[str]) -> list[dict]:
+    """Checks of a PR; none registered yet is an empty list, any other gh failure raises.
+
+    gh pr checks exits 8 while a check is pending and 1 both for "no checks reported" and for a
+    real failure (network, auth), so exit 1 is accepted only with that message.
+    """
+    try:
+        raw = gh(args, (0, 8))
+    except GhError as exc:
+        if NO_CHECKS in str(exc):
+            return []
+        raise
+    return json.loads(raw or "[]")
 
 
 def read_pr(gh: Gh, number: int) -> PrSnapshot:
     view = json.loads(gh(["pr", "view", str(number), "--json",
                           "state,mergeStateStatus,mergeCommit,isDraft"], (0,)))
-    # gh pr checks exits 8 while checks are pending; its JSON is still complete.
-    checks = json.loads(gh(["pr", "checks", str(number), "--json", "name,bucket,link"], (0, 1, 8)) or "[]")
-    required = json.loads(gh(["pr", "checks", str(number), "--required", "--json", "name,bucket"],
-                             (0, 1, 8)) or "[]")
+    checks = read_checks(gh, ["pr", "checks", str(number), "--json", "name,bucket,link"])
+    required = read_checks(gh, ["pr", "checks", str(number), "--required", "--json", "name,bucket"])
     green, pending, failed, runs = [], [], [], []
     for check in checks:
         bucket, name = check.get("bucket"), check.get("name", "")
@@ -188,6 +226,7 @@ def read_pr(gh: Gh, number: int) -> PrSnapshot:
         pending=tuple(sorted(pending)),
         failed=tuple(sorted(failed)),
         required_failed=tuple(sorted(c.get("name", "") for c in required if c.get("bucket") == "fail")),
+        required_cancelled=tuple(sorted(c.get("name", "") for c in required if c.get("bucket") == "cancel")),
         pending_runs=tuple(runs),
     )
 
@@ -202,6 +241,10 @@ def describe_pr(snap: PrSnapshot, estimator: Estimator, now: float) -> str:
         return f"{head} required check failed: {', '.join(snap.required_failed)}; next: classify with workflow-health-triage"
     if snap.merge_state == "DIRTY":
         return f"{head} merge conflict with develop; next: the operator resolves it"
+    if snap.required_cancelled:
+        return f"{head} required check cancelled: {', '.join(snap.required_cancelled)}; next: rerun it"
+    if snap.no_checks:
+        return f"{head} no checks reported yet; next: checks register"
     total = len(snap.green) + len(snap.pending) + len(snap.failed)
     progress = f"{len(snap.green)}/{total} checks green"
     red = f", non-required red: {', '.join(snap.failed)}" if snap.failed else ""
@@ -222,9 +265,9 @@ def describe_pr(snap: PrSnapshot, estimator: Estimator, now: float) -> str:
 def decide_pr(snap: PrSnapshot, until: str) -> int | None:
     if snap.state == "MERGED":
         return 0
-    if snap.state == "CLOSED" or snap.required_failed or snap.merge_state == "DIRTY":
+    if snap.state == "CLOSED" or snap.required_failed or snap.merge_state == "DIRTY" or snap.required_cancelled:
         return 1
-    if until == "green" and not snap.pending:
+    if until == "green" and not snap.pending and not snap.no_checks:
         return 0
     return None
 
@@ -244,29 +287,37 @@ class RunSnapshot:
         return f"{self.status}|{self.conclusion}"
 
 
-def run_started(status: str, conclusion: str, created_at: str, run_started_at: str) -> bool:
+def run_started(status: str, conclusion: str, jobs: list[dict] | None) -> bool:
     """Whether the run left the queue.
 
-    A run superseded while queued completes as `cancelled` with run_started_at still equal to
-    created_at; any other in_progress or completed run has started.
+    A run cancelled while queued has no job that executed a step (measured: 26 of 40 cancelled
+    runs had no job at all, 8 had jobs without steps, 6 had run steps); run_started_at doesn't
+    tell, since GitHub keeps it equal to created_at even for runs that ran. `jobs` is read only for
+    a cancelled run.
     """
     if status == "in_progress":
         return True
     if status != "completed":
         return False
-    return conclusion != "cancelled" or (bool(run_started_at) and run_started_at != created_at)
+    if conclusion != "cancelled":
+        return True
+    return any(job.get("steps") for job in jobs or [])
 
 
 def read_run(gh: Gh, run_id: int) -> RunSnapshot:
     info = json.loads(gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}"], (0,)))
-    created, started = info.get("created_at", ""), info.get("run_started_at") or ""
-    status = info.get("status", "")
+    created = info.get("created_at", "")
+    status, conclusion = info.get("status", ""), info.get("conclusion") or ""
+    jobs = None
+    if status == "completed" and conclusion == "cancelled":
+        raw = gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}/jobs?per_page=100"], (0,))
+        jobs = json.loads(raw).get("jobs", [])
     return RunSnapshot(
         run_id=run_id,
         name=info.get("name") or str(run_id),
         status=status,
-        conclusion=info.get("conclusion") or "",
-        started=run_started(status, info.get("conclusion") or "", created, started),
+        conclusion=conclusion,
+        started=run_started(status, conclusion, jobs),
         workflow_id=int(info.get("workflow_id") or 0),
         created_at=parse_time(created) if created else 0.0,
         url=info.get("html_url", ""),
@@ -287,10 +338,10 @@ def describe_run(snap: RunSnapshot, estimator: Estimator, now: float) -> str:
 
 
 def decide_run(snap: RunSnapshot, until: str) -> int | None:
+    if until == "started" and snap.started:
+        return 0
     if snap.status == "completed":
         return 0 if snap.conclusion == "success" else 1
-    if until == "started" and snap.status == "in_progress":
-        return 0
     return None
 
 
@@ -299,17 +350,27 @@ def watch(read: Callable[[], object], describe: Callable[[object], str], decide:
           sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.time) -> int:
     """Poll quietly; print one line per state change; return the exit code of the first decision."""
     deadline = clock() + max_minutes * 60
-    last_key = None
+    last_key, errors = None, 0
     while True:
         try:
             snap = read()
-        except (GhError, ValueError, KeyError):
-            snap = None
+            errors = 0
+        except (GhError, ValueError, KeyError) as exc:
+            snap, errors = None, errors + 1
+            if errors >= ERROR_LIMIT:
+                first = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+                out(f"cannot read the watched state ({errors} reads in a row failed: {first}); next: fix gh and re-invoke")
+                return 2
         if snap is not None:
             key = snap.key()
             if key != last_key:
-                out(describe(snap))
-                last_key = key
+                try:
+                    line = describe(snap)
+                except (GhError, ValueError, KeyError):
+                    line = None  # retried on the next read, since last_key stays
+                if line is not None:
+                    out(line)
+                    last_key = key
             code = decide(snap)
             if code is not None:
                 return code
@@ -354,6 +415,9 @@ def main(argv: list[str] | None = None, gh: Gh = run_gh) -> int:
 
     if args.interval < MIN_INTERVAL:
         print(f"--interval must be at least {MIN_INTERVAL} seconds", file=sys.stderr)
+        return 2
+    if not 0 < args.max_minutes <= MAX_MAX_MINUTES:
+        print(f"--max-minutes must be above 0 and at most {MAX_MAX_MINUTES}", file=sys.stderr)
         return 2
     if args.mode == "pr":
         return watch(lambda: read_pr(gh, args.target), lambda s: describe_pr(s, estimator, time.time()),

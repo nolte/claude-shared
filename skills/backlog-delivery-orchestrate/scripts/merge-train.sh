@@ -99,8 +99,12 @@ for head in "${queue[@]}"; do
     if w=$(python3 "$watch" line --pr "$head" --last-key "${lastkey[$head]:-}" 2>/dev/null); then
       wline=$(sed -n 2p <<<"$w")
       # The watcher reads a moment later than the train and can already see the merge or a red check;
-      # those are the train's own terminal lines, so its line is dropped then.
-      case "$wline" in ""|*"required check failed"*|*"merged as"*|*"closed without merge"*) ;; *) echo "$wline" ;; esac
+      # those are the train's own terminal lines, so its line is dropped then. A cancelled required
+      # check isn't a stop for the train (see below), so the watcher's stop line is dropped too.
+      case "$wline" in
+        ""|*"required check failed"*|*"required check cancelled"*|*"merged as"*|*"closed without merge"*) ;;
+        *) echo "$wline" ;;
+      esac
       lastkey[$head]=$(head -n1 <<<"$w")
     fi
 

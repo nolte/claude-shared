@@ -70,10 +70,18 @@ turn. Its contract:
   current run has already taken. For several running checks it is the
   longest of their estimates. A workflow without a successful run in
   its history gets `no estimate available`, never a guess.
-- **Exit codes**: `0` the target state was reached; `1` stopped (a
-  required check failed, a merge conflict, the PR closed unmerged, the
-  run ended without success); `2` usage or environment error; `3` the
-  cap was reached with the target state not reached.
+- **Exit codes**: `0` the target state was reached (`--until green`:
+  checks are registered and none is pending; `--until started`: the run
+  left the queue, whatever its conclusion); `1` stopped (a required
+  check failed or was cancelled, a merge conflict, the PR closed
+  unmerged, the run ended without success, or was superseded in the
+  queue); `2` usage error, or three reads in a row failed (`gh`
+  unreachable, not authenticated, or run outside a git checkout, where
+  `{owner}/{repo}` can't resolve); `3` the cap was reached with the
+  target state not reached.
+- **A PR without registered checks is waiting, not green.** Right after
+  a push, before GitHub registers the new head's checks, the line reads
+  `no checks reported yet; next: checks register`.
 
 Act on the exit when the watcher's completion arrives; don't re-check
 in the foreground while it runs. A second observer of the same PR (a
@@ -84,8 +92,9 @@ contract violation: it duplicates every line and doubles the API reads.
 
 - **Interval ≥ 60 s** between the watcher's reads (`--interval`,
   default and floor 60 s; the script refuses less).
-- **Wall-clock cap** via `--max-minutes`, default 30 min for wait mode,
-  never more than 120 min. A background watcher costs no conversation
+- **Wall-clock cap** via `--max-minutes`, default 30 min (it fits a
+  30-minute background monitor), at most 120 min; the script refuses a
+  value outside that range. A background watcher costs no conversation
   turns while it is silent, so the cap bounds API use and a forgotten
   watcher, not the prompt cache.
 - **Failure short-circuits**: a required check that fails ends the
@@ -99,15 +108,16 @@ contract violation: it duplicates every line and doubles the API reads.
 ## Implementation notes
 
 - **Step 4 (Verify required checks)**: `watch.py pr <number> --until
-  green`. Exit `0` means no check is pending; re-read
+  green`. Exit `0` means checks are registered and none is pending; re-read
   `gh pr checks <number> --required` once to confirm every required
   check is `SUCCESS` before step 5.
 - **Step 7a (Verify the merge landed)**: `watch.py pr <number> --until
   merged`. Exit `0` means `state == MERGED`; confirm the merge commit on
   `origin/develop` as step 7a prescribes.
-- **Step 7b precedence**: when the watcher reports all checks green and
-  `next: merge` but the PR stays `OPEN`, the `merge_failed` audit takes
-  precedence: stop the watcher and run step 7b.
+- **Step 7b precedence**: after the line `next: merge` the watcher stays
+  silent until the merge lands. When it ends with exit `3` and the PR is
+  still `OPEN` with green required checks, run the `merge_failed` audit
+  of step 7b before reporting the pending state.
 - **Inside the merge train** (`backlog-delivery-orchestrate`),
   `merge-train.sh` already is the head PR's watcher and prints the same
   lines; the skill runs without wait mode there and starts no watcher of
