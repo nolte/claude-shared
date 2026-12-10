@@ -14,7 +14,7 @@ Run only when step 7a confirmed `state == MERGED`. If the PR body carries no clo
 
    Skip when `state == CLOSED` — the autolink may have fired on the merge itself, a release fast-forward of `main` may have triggered it between the merge and this step, or another path closed the issue already.
 
-3. Present the remaining `OPEN` list to the operator, one line per issue (`#<n> <title>`), and require explicit confirmation before any close call. The operator **MAY** select all, a subset, or none.
+3. Present the remaining `OPEN` list to the operator, one line per issue (`#<n> <title>`), and require explicit confirmation before any close call. The operator **MAY** select all, a subset, or none. Invoked with `--authorised <checkpoint>` whose `state.authorisation` carries `close-issues`, issues listed in the checkpoint's `state.issues` are confirmed by that standing authorisation and are only listed, not asked; every other issue is asked as above.
 
 4. For each confirmed issue, close with a cross-reference comment that names the merging PR and the merge-commit SHA on `develop`:
 

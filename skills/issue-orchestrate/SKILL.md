@@ -90,8 +90,12 @@ Before any operation:
 
 ## Operations
 
-The six operations are a forward pipeline: each gates on the previous one's
-operator approval. State checkpoints at every gate per *Resumability*. When
+The six operations are a forward pipeline with **one** operator gate: operations 1–4
+draft the analysis, then a single question shows scope, classification, plan, route, and
+action list, and its answer is the run's standing authorisation for everything after it.
+Read `references/standing-authorisation.md` before asking it; it names the actions
+covered, the few cases that ask again, and how the PR skills inherit it. State
+checkpoints at every gate per *Resumability*. When
 `issue-batch-orchestrate` delegates the run with `authorised_by` or
 `requirement_artifact`, read `references/group-delegation.md` first.
 
@@ -112,8 +116,8 @@ Then ground the issue in the repository: scan the `spec/`, `skills/`, `agents/`,
 source, and `docs/` paths the issue plausibly touches, and check for prior art —
 existing `project/features/` entries, `project/roadmap.md` items, and open PRs that
 already address it in whole or in part. If a merged fix already closes the issue,
-report it as self-resolved and stop. Confirm the acquired issue and its resolved
-scope with the operator before proceeding. A record handed over by
+report it as self-resolved and stop. Record the acquired issue and its resolved
+scope for the single gate; nothing is dispatched before it. A record handed over by
 `issue-backlog-partition` is re-checked against the live issue, never re-derived.
 
 A claim found in prior art is **input, not evidence**, and an asserted cause is verified
@@ -139,8 +143,9 @@ primary class drives routing. Two classes short-circuit the pipeline:
 - `question` → produce an answer, no work packages; stop after recording it.
 - `infra` about CI → hand to `workflow-health-triage` rather than decompose here.
 
-Confirm the classification with the operator before decomposition for at least the
-`security` and `spec-change` classes, where misclassification has the highest cost.
+Confirm the classification with the operator in a question of its own, before the
+single gate, for the `security` and `spec-change` classes, where misclassification has
+the highest cost; every other class is confirmed by the single gate.
 
 ### 3. decompose (the pre-analysis core)
 
@@ -160,13 +165,14 @@ table, the dependency ordering, risks, and open questions. Per
 `spec/claude/claim-provenance/`, every load-bearing claim in it is **established**,
 naming the command output or `file:line` behind it, or **unestablished**, naming the
 observation that would settle it and stating it wasn't made; make a cheap
-observation instead of taking the unestablished exit. Present the artifact for
-operator approval; **dispatch on an unapproved decomposition is forbidden.**
+observation instead of taking the unestablished exit. The single gate presents the
+artifact for operator approval; **dispatch on an unapproved decomposition is forbidden.**
 
 ### 4. route
 
-Decide, as an explicit operator-confirmed gate recorded in the artifact, whether the
-issue is implemented directly or routed to the formal pipeline:
+Decide, recorded in the artifact, whether the issue is implemented directly (confirmed
+by the single gate) or routed to the formal pipeline (a boundary: asked on its own, in
+place of the single gate):
 
 - **Route to the pipeline** when the issue spans more than one goal outcome, needs
   more than a single coherent PR strand, or would create or retarget a roadmap item.
@@ -205,8 +211,8 @@ body.
 3. **No match is a portfolio gap**: record it and apply `continuous-improvement`
    §Portfolio gap closure; the generalist may handle the package meanwhile, with the
    explicit "no matching specialised agent — generalist remediation" note.
-4. **Dispatch in dependency order**, gating each package on operator confirmation,
-   with a brief authorising refutation per `spec/claude/dispatch-brief/` and
+4. **Dispatch in dependency order** under the standing authorisation, asking only when
+   a package deviates from the approved plan, with a brief authorising refutation per `spec/claude/dispatch-brief/` and
    fixing small related findings; record each result before a dependent package
    starts. Read `references/dispatch-matching.md` §"Gap closure and the dispatch
    brief" and `references/finding-triage.md` before the first dispatch.
@@ -241,13 +247,16 @@ contract:
 1. `git rm .audits/issue-orchestrate/<n>/analysis.md` on the feature branch as a
    fix-forward. Never `.gitignore` it instead, and never remove
    `project/requirements/`, which stays durable.
-2. Open the PR via `pull-request-create`, linking the issue and carrying the
-   **Risk / rollout notes** section that reference specifies; as a lane, return
-   `committed-locally` instead.
-3. On operator confirmation, post the artifact's summary back to the issue.
+2. Open the PR via `pull-request-create --authorised <checkpoint>`, linking the issue
+   and carrying the **Risk / rollout notes** section that reference specifies; as a
+   lane, return `committed-locally` instead.
+3. Post the artifact's summary back to the issue (authorised).
+4. Land it with `pull-request-merge --authorised <checkpoint>`, which closes the issue
+   after the merge without asking; a red check without a classification, or a blocking
+   review finding, still stops and asks.
 
-It stops at an open, audit-trailed PR (as a lane: unpushed); `pull-request-merge`
-owns the merge. Report back per that reference.
+`pull-request-merge` owns the merge (as a lane: the run stops unpushed). Report back
+per that reference.
 
 ## Examples
 
@@ -270,8 +279,10 @@ already recorded.
 
 ## Hard rules
 
-- **Never** begin decomposition before the operator confirms the acquired issue and
-  its resolved scope; a misread issue reference must be caught before work starts.
+- **Never** dispatch before the single gate confirms the acquired issue, its scope,
+  and the plan; a misread issue reference must be caught before work starts. Never ask
+  again under the standing authorisation except for a plan deviation, a boundary, or an
+  unclassified red check.
 - **Never** decompose against unstated or weakly-understood requirements: when no
   requirement artefact meets `τ_high`, dispatch `requirements-elicit` first or record
   an explicit operator override, per the requirements gate above.

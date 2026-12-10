@@ -4,23 +4,21 @@ Loaded by operation 3 (when the plan gate is prepared) and operation 5 (when a m
 dispatched). It carries what the plan approval authorises, what it doesn't, what revokes
 it, and how a class cluster is elicited once instead of once per member.
 
-## The two gates
+## The one gate
 
-A group asks the operator for two confirmations before the merge, however many members it
-has, plus one confirmation to close the member issues afterwards:
+A group asks the operator once, however many members it has: the **plan gate**, the
+approval of the group artifact (membership, mode, member order, completeness matrix). It
+authorises the dispatch of every member the artifact lists, in the recorded order, and,
+standalone, is the run's standing authorisation for the bundle pull request, its merge
+path through `pull-request-merge`, and closing the named open members
+(`${CLAUDE_PLUGIN_ROOT}/skills/issue-orchestrate/references/standing-authorisation.md`).
 
-| Gate | What the operator approves | What it authorises |
-|---|---|---|
-| **Plan gate** | the group artifact: membership, mode, member order, completeness matrix | the dispatch of every member the artifact lists, in the recorded order |
-| **Bundle gate** | the bundle pull request, opened from the integration branch tip | the pull request only; the merge stays with `pull-request-merge` |
-| **Closure** | the set of open member issues, named | closing exactly those issues |
+As a lane of an orchestrated run (`lane: true`), the group stops at `committed-locally`,
+and the orchestrating run's standing authorisation (`spec/project/pull-request-workflow/`
+§"Serial pull-request flow") covers opening the bundle at the head of its train and
+closing the members after the merge.
 
-As a lane of an orchestrated run (`lane: true`), the bundle gate and the closure are not
-asked here: the group stops at `committed-locally`, and the orchestrating run's standing
-authorisation (`spec/project/pull-request-workflow/` §"Serial pull-request flow") covers
-opening the bundle at the head of its train and closing the members after the merge.
-
-Before this rule a group asked `4 + 2n` times. A member dispatch, the package dispatches
+Before the first rule a group asked `4 + 2n` times, before this one three times. A member dispatch, the package dispatches
 inside it, and the mode decision no longer ask on their own; the artifact records the mode
 and the approval covers it.
 

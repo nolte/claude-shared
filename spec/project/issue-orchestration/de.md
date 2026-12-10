@@ -5,11 +5,15 @@ Status: draft
 ## Context
 
 Readers: Skill- und Agent-Autoren, die den Orchestrator implementieren, und
-Operatoren, die ihn aufrufen, um ein Issue end-to-end zu führen. Der Operator gibt
-sieben Gates frei — Issue-Scope, den Requirements-Verständnis-Check (elicit oder
-Override), Klassifikation (für `security` / `spec-change`), die
-Voranalyse-Dekomposition, die Routing-Entscheidung, jeden Spezialisten-Dispatch und
-den PR — bevor ein Merge erreicht wird. Die gesamte On-Disk-Arbeit der Orchestrierung
+Operatoren, die ihn aufrufen, um ein Issue end-to-end zu führen. Ein Lauf fragt den
+Operator einmal, nach seiner Analyse: Eine Frage zeigt den Issue-Scope, die
+Klassifikation, die Voranalyse-Dekomposition, die Route und die Aktionen, die der
+Lauf ausführen wird, und die Antwort ist die stehende Autorisierung des Laufs
+(`spec/project/pull-request-workflow/` §"Serieller Pull-Request-Fluss"). Er fragt nur bei einer
+Abweichung vom freigegebenen Plan erneut, an einer Grenze (eine `security`- oder
+`spec-change`-Klassifikation, die Route in die Planungs-Pipeline) oder bei einem
+roten Check ohne Klassifikation; der Requirements-Verständnis-Check bleibt ein
+eigenes Interview, wenn kein Artefakt die Schwelle erreicht. Die gesamte On-Disk-Arbeit der Orchestrierung
 findet in einem dedizierten Worktree off `develop` statt, nie im Primary-Checkout.
 
 Das Portfolio regelt bereits eine vollständige Planungs-Pipeline — `roadmap-plan`
@@ -139,9 +143,10 @@ Spezialisten-Remediation nie selbst aus, wenn ein passender Spezialist existiert
   keine Arbeitspakete liefert) und ein bereits durch einen gemergten Fix
   selbst-aufgelöstes Issue sind ausgenommen, da beide die Dekomposition nicht erreichen
 - **MUSS [MUST]**, wenn ein Gruppenprozess nach `spec/project/issue-batch-integration/` §F ein `requirement_artifact` liefert, das Anforderungs-Gate für das Issue erst als erfüllt behandeln, nachdem er nachgeprüft hat, dass das Artefakt die Abnahmebedingungen des Issues deckt und sein `U_gate` `τ_high` erreicht. Der Lauf **DARF NICHT [MUST NOT]** für ein gedecktes Issue erneut erheben und **MUSS [MUST]** `requirements-elicit` für ein Issue dispatchen, das das Artefakt nicht deckt
-- **DARF NICHT [MUST NOT]** mit der Dekomposition beginnen, bevor der Operator das
-  akquirierte Issue und seinen aufgelösten Scope bestätigt hat, sodass eine
-  fehlgelesene Issue-Referenz vor Arbeitsbeginn abgefangen wird
+- **DARF NICHT [MUST NOT]** ein Arbeitspaket dispatchen, bevor der Operator das
+  akquirierte Issue und seinen aufgelösten Scope bestätigt hat, was das einzige Gate
+  (§"Wiederaufnehmbarkeit und Operator-Gating") zusammen mit der Dekomposition abfragt,
+  sodass eine fehlgelesene Issue-Referenz vor Arbeitsbeginn abgefangen wird
 
 ### Klassifikation
 - **MUSS [MUST]** das Issue in genau eine primäre Klasse aus dem geschlossenen Set
@@ -153,9 +158,9 @@ Spezialisten-Remediation nie selbst aus, wenn ein passender Spezialist existiert
 - **KANN [MAY]** Sekundärklassen festhalten, wenn ein Issue echt mehr als eine
   umspannt (ein `feature-request` mit `security`-Dimension), aber die Primärklasse
   treibt die Routing-Entscheidung
-- **MUSS [MUST]** die Klassifikation mit dem Operator vor der Dekomposition
-  mindestens für die Klassen `security` und `spec-change` bestätigen, wo eine
-  Fehlklassifikation die höchsten Folgekosten hat
+- **MUSS [MUST]** die Klassifikation mit dem Operator in einer eigenen Frage vor dem
+  einzigen Gate mindestens für die Klassen `security` und `spec-change` bestätigen,
+  wo eine Fehlklassifikation die höchsten Folgekosten hat
 
 ### Working-Copy-Isolation
 - **MUSS [MUST]** jeden versionierten Datei-Write, den die Orchestrierung produziert
@@ -319,8 +324,9 @@ verifiziert und gemergt ist.
   wenn die Regel (oder eine festgehaltene High-Impact-Begründung) erfüllt ist; bis
   dahin darf der Generalist das Paket bearbeiten, und der PR hält die explizite
   Notiz „no matching specialised agent" fest
-- **MUSS [MUST]** Arbeitspakete in ihrer Abhängigkeitsordnung dispatchen, an jeder
-  Paketgrenze auf Operator-Bestätigung gaten und **MUSS [MUST]** das Ergebnis jedes
+- **MUSS [MUST]** Arbeitspakete in ihrer Abhängigkeitsordnung dispatchen, unter der
+  stehenden Autorisierung und ohne Bestätigung je Paket, sofern das Paket nicht vom
+  freigegebenen Plan abweicht, und **MUSS [MUST]** das Ergebnis jedes
   Spezialisten einsammeln und festhalten, bevor ein abhängiges Paket dispatcht wird
 
 ### Routing in die formale Pipeline (kein Planungs-Bypass)
@@ -329,7 +335,8 @@ verifiziert und gemergt ist.
   Goal-Outcome umspannt, mehr als einen kohärenten PR-Strang erfordert oder ein
   Roadmap-Item anlegen oder umtargeten würde; die Routing-Entscheidung **MUSS [MUST]**
   ein explizites, operator-bestätigtes Gate sein, das im Voranalyse-Artefakt
-  festgehalten wird
+  festgehalten wird: Das einzige Gate bestätigt eine direkte Route, und eine Route in
+  die Pipeline ist eine Grenze, die eigens fragt
 - **MUSS [MUST]** beim Routing in die Pipeline das Issue an `feature-decompose` (für
   ein bestehendes Roadmap-Item) oder an `roadmap-plan` (wenn ein neues Outcome oder
   Item nötig ist) übergeben, statt Features oder Roadmap-Items inline zu entwerfen,
@@ -475,9 +482,10 @@ verifiziert und gemergt ist.
   das Gate oben grün ist, und bevor der Pull Request an `pull-request-merge` übergeben
   wird, damit der Merge es nicht auf den Default-Branch tragen kann; was den Merge
   überdauert, sind die **Risk / rollout notes**-Sektion und der Issue-Kommentar
-- **DARF NICHT [MUST NOT]** den Pull Request mergen; die Orchestrierung stoppt bei
-  einem offenen, audit-getrailten PR und übergibt den Merge an `pull-request-merge`,
-  das das Gate neu validiert
+- **DARF NICHT [MUST NOT]** den Pull Request mergen; die Orchestrierung übergibt den
+  Merge an `pull-request-merge`, das das Gate neu validiert. Unter seiner stehenden
+  Autorisierung ruft der Lauf `pull-request-merge` selbst auf, das dann nach nichts
+  fragt, was die Autorisierung benennt
 - **MUSS [MUST]**, wenn die Orchestrierung als Lane eines orchestrierten Laufs läuft
   (`issue-batch-integration` §J), nach dem Verifikations-Gate mit committeter, nicht
   gepushter Branch (`committed-locally`) enden, statt den Pull Request zu öffnen; der
@@ -488,8 +496,8 @@ verifiziert und gemergt ist.
   `continue-on-error`-Maskieren eines Required-Checks, kein Entfernen eines
   Required-Checks
 - **SOLLTE [SHOULD]** die Zusammenfassung des Voranalyse-Artefakts (Klassifikation,
-  Paketanzahl, gewählte Route) als Kommentar zurück ins Issue posten, wenn der
-  Operator bestätigt, sodass der Issue-Thread festhält, wie die Arbeit strukturiert
+  Paketanzahl, gewählte Route) als Kommentar zurück ins Issue posten, unter der
+  stehenden Autorisierung, sodass der Issue-Thread festhält, wie die Arbeit strukturiert
   wurde
 
 ### Wiederaufnehmbarkeit und Operator-Gating
@@ -500,8 +508,9 @@ verifiziert und gemergt ist.
   dispatchte Spezialisten erneut auszuführen
 - **MUSS [MUST]** jede extern sichtbare Aktion (das Schreiben des
   Voranalyse-Artefakts, jeden Spezialisten-Dispatch, den Issue-Kommentar, die
-  PR-Erstellung) auf Operator-Bestätigung gaten; der Orchestrator feuert nie einen
-  mutierenden Schritt ohne ein festgehaltenes „Ja" oder eine festgehaltene Gruppen-Autorisierung nach dem nächsten Punkt
+  PR-Erstellung, das Umschalten auf ready und den Automerge-Auslöser sowie das
+  Schließen des Issues nach dem Merge) auf eine festgehaltene Entscheidung gaten: die
+  stehende Autorisierung des einzigen Gates, die jede dieser Aktionen benennt, oder eine festgehaltene Gruppen-Autorisierung nach dem nächsten Punkt; der Orchestrator feuert nie einen mutierenden Schritt ohne eine davon
 - **MUSS [MUST]**, wenn ein Gruppenprozess nach `spec/project/issue-batch-integration/` §F den Lauf delegiert und eine `authorised_by`-Referenz übergibt, diese Referenz als Entscheidung für jede Bestätigung festhalten, die er sonst einholen würde: den Mitglieds-Dispatch, jeden Paketgrenzen-Dispatch, die Freigabe der Zerlegung, solange sie innerhalb der Zeile des Mitglieds in der Vollständigkeitsmatrix der Gruppe bleibt, und die Klassifikations-Bestätigung, außer die Klasse ist `security`. Der Lauf **DARF NICHT [MUST NOT]** dafür erneut fragen. Die Referenz deckt nie eine Änderung außerhalb dieser Zeile, einen Pull Request oder einen Merge, und ein gruppen-delegierter Lauf postet keinen Issue-Kommentar, weil die Schließungskommentare aus `spec/project/issue-batch-integration/` §H diese Spur tragen; eine Zerlegung, die die Zeile verlässt, ist eine strukturelle Regression, die der Lauf an die Gruppe zurückmeldet, statt zu dispatchen
 - **DARF NICHT [MUST NOT]** eine `authorised_by`-Referenz, die er nicht zu einem freigegebenen Gruppen-Artefakt auflösen kann, als Autorisierung behandeln; er fragt dann wie ohne sie
 
@@ -604,9 +613,11 @@ Diese Kriterien gelten für Läufe, die begonnen haben, nachdem die Transient-Re
   Issue erneut aufgerufen wurde, setzte vom letzten Checkpoint fort, statt ein bereits
   abgeschlossenes Arbeitspaket erneut zu dispatchen
 - [ ] Für jeden abgeschlossenen Orchestrierungslauf hält der Checkpoint-Zustand unter
-  `.resume/issue-orchestrate/` einen Entscheidungs-Eintrag für jedes extern sichtbare
-  Gate fest — das Schreiben des Artefakts, jeden Spezialisten-Dispatch, den
-  Issue-Kommentar und die PR-Erstellung; ein unter einer Gruppen-Autorisierung gestarteter Lauf hält die `authorised_by`-Referenz anstelle jeder nicht eingeholten Bestätigung fest
+  `.resume/issue-orchestrate/` die stehende Autorisierung des einzigen Gates fest, mit
+  jeder extern sichtbaren Aktion, die sie deckt — das Schreiben des Artefakts, die
+  Spezialisten-Dispatches, den Issue-Kommentar, die PR-Erstellung, das Umschalten auf
+  ready und den Automerge-Auslöser sowie die Issue-Schließung —, und einen
+  Entscheidungs-Eintrag für jede danach gestellte Frage; ein unter einer Gruppen-Autorisierung gestarteter Lauf hält die `authorised_by`-Referenz anstelle jeder nicht eingeholten Bestätigung fest
 - [ ] Für jedes Issue, das ein Gruppenprozess mit einem `requirement_artifact` lieferte, hält das Voranalyse-Artefakt die Deckungsprüfung gegen dieses Artefakt fest, und `requirements-elicit` lief nur für ein Issue, das das Artefakt nicht deckte
 - [ ] Für jeden unter einer Gruppen-Autorisierung gestarteten Lauf trägt der Checkpoint die `authorised_by`-Referenz, und kein Lauf fragte nach einer Bestätigung, die diese Referenz deckt
 - [ ] Für jedes orchestrierte Issue, das eine Ursache behauptet, hält das Voranalyse-Artefakt vor der ersten getrackten Änderung die Beobachtung fest, die sie verifiziert oder widerlegt hat, und eine widerlegte Ursache wird mit der Messung festgehalten, die sie widerlegte. Auf die fünf Fälle in `nolte/claude-shared#641` angewandt (ein Fixture-Größen-Flake, ein Login-Gate, ein Favoriten-Resolver, eine Favoriten-Fehlerklausel, ein Abhängigkeits-Sweep), greift die Regel bei jedem; ein Regelwerk, das sie als konform bewertet, ist falsch

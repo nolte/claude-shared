@@ -5,10 +5,14 @@ Status: draft
 ## Context
 
 Readers: skill and agent authors implementing the orchestrator, and operators who
-invoke it to take an issue end-to-end. The operator approves seven gates—issue scope,
-the requirements-understanding check (whether to elicit or override), classification
-(for `security` / `spec-change`), the pre-analysis decomposition, the route decision,
-each specialist dispatch, and the PR—before a merge is reached. All of the
+invoke it to take an issue end-to-end. A run asks the operator once, after its
+analysis: one question shows the issue scope, the classification, the pre-analysis
+decomposition, the route, and the actions the run will take, and the answer is the
+run's standing authorisation (`spec/project/pull-request-workflow/` §"Serial pull-request flow"). It asks
+again only on a deviation from the approved plan, at a boundary (a `security` or
+`spec-change` classification, the route to the planning pipeline), or for a red check
+without a classification; the requirements-understanding check stays an interview of
+its own when no artifact meets the threshold. All of the
 orchestration's on-disk work happens in a dedicated worktree off `develop`, never in
 the primary checkout.
 
@@ -138,8 +142,10 @@ specialist exists.
   `question`-class issue (which yields no work packages) and an issue already
   self-resolved by a merged fix are exempt, since neither reaches decomposition
 - **MUST**, when a group process per `spec/project/issue-batch-integration/` §F supplies a `requirement_artifact`, treat the requirements gate as met for the issue only after re-checking that the artifact covers the issue's acceptance conditions and that its `U_gate` meets `τ_high`. The run **MUST NOT** elicit again for a covered issue and **MUST** dispatch `requirements-elicit` for an issue the artifact doesn't cover
-- **MUST NOT** begin decomposition until the operator confirms the acquired issue
-  and its resolved scope, so a misread issue reference is caught before work starts
+- **MUST NOT** dispatch any work package until the operator confirms the acquired
+  issue and its resolved scope, which the single gate (§"Resumption and operator
+  gating") asks together with the decomposition, so a misread issue reference is
+  caught before work starts
 
 ### Classification
 - **MUST** classify the issue into exactly one primary class from the closed set
@@ -150,9 +156,9 @@ specialist exists.
 - **MAY** record secondary classes when an issue genuinely spans more than one (a
   `feature-request` with a `security` dimension), but the primary class drives the
   routing decision
-- **MUST** confirm the classification with the operator before decomposition for at
-  least the `security` and `spec-change` classes, where a misclassification has the
-  highest downstream cost
+- **MUST** confirm the classification with the operator in a question of its own,
+  before the single gate, for at least the `security` and `spec-change` classes, where
+  a misclassification has the highest downstream cost
 
 ### Working-copy isolation
 - **MUST** perform every tracked-file write the orchestration produces—the
@@ -300,8 +306,9 @@ readership once the capability it describes is implemented, verified, and merged
   `claude-plugin-developer` to author a new specialist when the rule (or a recorded
   high-impact justification) is satisfied; until then the generalist may handle the
   package, and the PR records the explicit "no matching specialised agent" note
-- **MUST** dispatch work packages in their dependency order, gating on operator
-  confirmation at each package boundary, and **MUST** collect and record each
+- **MUST** dispatch work packages in their dependency order, under the standing
+  authorisation and without a confirmation per package unless the package deviates
+  from the approved plan, and **MUST** collect and record each
   specialist's result before dispatching a dependent package
 
 ### Routing to the formal pipeline (no planning bypass)
@@ -309,7 +316,9 @@ readership once the capability it describes is implemented, verified, and merged
   rather than decomposing it for direct implementation, when it spans more than one
   goal outcome, requires more than a single coherent PR strand, or would create or
   retarget a roadmap item; the routing decision **MUST** be an explicit,
-  operator-confirmed gate recorded in the pre-analysis artifact
+  operator-confirmed gate recorded in the pre-analysis artifact: the single gate
+  confirms a direct route, and a route to the pipeline is a boundary that asks on
+  its own
 - **MUST**, when routing to the pipeline, hand the issue to `feature-decompose`
   (for an existing roadmap item) or to `roadmap-plan` (when a new outcome or item is
   needed) rather than drafting features or roadmap items inline, so the planning
@@ -439,9 +448,10 @@ readership once the capability it describes is implemented, verified, and merged
   above is green, and before the pull request is handed to `pull-request-merge`, so
   the merge can't carry it onto the default branch; the **Risk / rollout notes**
   section and the issue comment are what survive the merge
-- **MUST NOT** merge the pull request; the orchestration stops at an open,
-  audit-trailed PR and hands the merge to `pull-request-merge`, which re-validates the
-  gate
+- **MUST NOT** merge the pull request; the orchestration hands the merge to
+  `pull-request-merge`, which re-validates the gate. Under its standing authorisation
+  the run invokes `pull-request-merge` itself, which then asks nothing the
+  authorisation names
 - **MUST**, when the orchestration runs as a lane of an orchestrated run
   (`issue-batch-integration` §J), stop after the verification gate with the branch
   committed and not pushed (`committed-locally`) instead of opening the pull request;
@@ -451,7 +461,8 @@ readership once the capability it describes is implemented, verified, and merged
   `--admin` override, no `continue-on-error` masking of a required check, no
   required-check removal
 - **SHOULD** post the pre-analysis artifact's summary (classification, package
-  count, route taken) back to the issue as a comment when the operator confirms, so
+  count, route taken) back to the issue as a comment under the standing
+  authorisation, so
   the issue thread records how the work was structured
 
 ### Resumption and operator gating
@@ -460,8 +471,10 @@ readership once the capability it describes is implemented, verified, and merged
   analyze, decompose, route, orchestrate, verify), so a crash mid-orchestration
   resumes from the last checkpoint rather than re-running dispatched specialists
 - **MUST** gate every externally-visible action (the pre-analysis artifact write,
-  each specialist dispatch, the issue comment, the PR creation) on operator
-  confirmation; the orchestrator never fires a mutating step without a recorded "yes" or a recorded group authorisation per the next bullet
+  each specialist dispatch, the issue comment, the PR creation, the ready flip and
+  automerge trigger, and closing the issue after the merge) on a recorded decision:
+  the standing authorisation of the run's single gate, which names each of those
+  actions, or a recorded group authorisation per the next bullet; the orchestrator never fires a mutating step without one
 - **MUST**, when a group process per `spec/project/issue-batch-integration/` §F delegates the run and passes an `authorised_by` reference, record that reference as the decision for each confirmation it would otherwise ask: the member dispatch, each package-boundary dispatch, the decomposition approval while the decomposition stays inside the member's row of the group's completeness matrix, and the classification confirmation unless the class is `security`. The run **MUST NOT** ask again for those. The reference never covers a change outside that row, a pull request, or a merge, and a group-delegated run posts no issue comment, since the closure comments of `spec/project/issue-batch-integration/` §H carry that trail; a decomposition that leaves the row is a structural regression the run reports back to the group instead of dispatching
 - **MUST NOT** treat an `authorised_by` reference it can't resolve to an approved group artifact as authorisation; it asks as it would without one
 
@@ -556,9 +569,11 @@ These criteria apply to runs started after the transient pre-analysis rule becam
   same issue resumed from its last checkpoint rather than re-dispatching an
   already-completed work package
 - [ ] For each completed orchestration run, the checkpoint state under
-  `.resume/issue-orchestrate/` records a decision entry for every externally-visible
-  gate—the artifact write, each specialist dispatch, the issue comment, and the PR
-  creation; a run started under a group authorisation records the `authorised_by`
+  `.resume/issue-orchestrate/` records the standing authorisation of the single gate,
+  naming every externally-visible action it covers—the artifact write, the specialist
+  dispatches, the issue comment, the PR creation, the ready flip and automerge
+  trigger, and the issue closure—and a decision entry for every question asked after
+  it; a run started under a group authorisation records the `authorised_by`
   reference in place of each confirmation it didn't ask
 - [ ] For every issue a group process supplied with a `requirement_artifact`, the pre-analysis artifact records the coverage check against that artifact, and `requirements-elicit` ran only for an issue the artifact didn't cover
 - [ ] For every run started under a group authorisation, the checkpoint carries the `authorised_by` reference, and no run asked for a confirmation that reference covers
