@@ -81,7 +81,7 @@ Read `references/label-derivation.md` when deriving the candidate set — it car
 
 ### 4. Verify required checks
 
-Re-run `gh pr checks <number>` after the label edit. Require **every** required status check declared for `develop` in `.github/settings.yml` to report `SUCCESS`. Outcomes:
+Under `verification: remote` the heavy tiers run here, on the draft, and never locally (`${CLAUDE_PLUGIN_ROOT}/skills/pull-request-create/references/verification-policy.md`). Re-run `gh pr checks <number>` after the label edit. Require **every** required status check declared for `develop` in `.github/settings.yml` to report `SUCCESS`. Outcomes:
 
 - **All green** → proceed to step 5.
 - **At least one pending** → default behavior is to report the pending checks and stop; the user reruns the skill once checks complete. In **wait mode**, start the background watcher from `references/wait-mode.md` (`watch.py pr <number> --until green`) and act on its exit; on the cap, report the still-pending checks as in the default path.

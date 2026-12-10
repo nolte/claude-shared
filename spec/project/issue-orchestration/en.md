@@ -325,6 +325,9 @@ readership once the capability it describes is implemented, verified, and merged
   leaves the rest unplanned is forbidden
 
 ### Verification and traceability
+- Under `verification: remote` (`spec/portfolio/verification-policy/`), the `quality-gate` run required below before the pull
+  request opens is its `fast` scope; the heavy tiers run on the draft pull request, which
+  stays a draft until they're green.
 - **MUST** require `quality-gate` to pass green on the produced change before the
   pull request opens, and **MUST**, for any package touching a security-sensitive
   path, run the read-only `code-security-reviewer` agent to scope the surface and verify

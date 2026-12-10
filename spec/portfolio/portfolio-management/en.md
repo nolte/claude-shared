@@ -57,6 +57,10 @@ Readers: maintainers of `nolte/*` repositories, the Claude Code skill / agent th
 
 - **MUST** treat `project/portfolio.yml`'s top-level `tech_stack:` key as defined entirely by `spec/portfolio/tech-stack/`; this spec neither redefines the field shape nor constrains its sub-blocks. Whether the key is mandatory or optional for a given Portfolio-Member is decided by the adoption rules in the referenced spec, not here. Capability entries and the `tech_stack:` block are orthogonal: capabilities answer *what* the repository delivers, `tech_stack:` answers *how* it's technically built.
 
+### Verification key
+
+- **MUST** treat `project/portfolio.yml`'s top-level `verification:` key as defined entirely by `spec/portfolio/verification-policy/`, which says where a repository's heavy verification tiers run during a delivery run; this spec doesn't redefine it, and an absent key means `local`.
+
 ### Cross-repository duplicate detection
 
 - **MUST**, during every audit run, compare every capability across every Portfolio-Member repository's manifest and flag any pair of capabilities whose `description` statements semantically overlap (not just keyword-overlap) as a **duplicate candidate**. Overlap is detected by an LLM-based semantic comparison pass executed by the `portfolio-audit` skill; every flagged pair is surfaced to the operator for confirmation before it becomes a finding (keyword-intersection alone is insufficient).

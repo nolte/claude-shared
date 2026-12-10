@@ -57,6 +57,10 @@ Leser: Maintainer von `nolte/*`-Repositories, der Claude-Code-Skill / -Agent, de
 
 - **MUSS [MUST]** den Top-Level-Key `tech_stack:` in `project/portfolio.yml` vollständig von `spec/portfolio/tech-stack/` definiert ansehen; diese Spec definiert das Feldschema weder neu noch beschränkt sie dessen Sub-Blöcke. Ob der Key für ein gegebenes Portfolio-Mitglied verpflichtend oder weglassbar ist, entscheiden die Adoptionsregeln in der referenzierten Spec, nicht hier. Capability-Einträge und der `tech_stack:`-Block sind orthogonal: Capabilities beantworten *was* das Repository liefert, `tech_stack:` beantwortet *wie* es technisch gebaut ist.
 
+### Verifikations-Key
+
+- **MUSS [MUST]** den Top-Level-Key `verification:` in `project/portfolio.yml` vollständig von `spec/portfolio/verification-policy/` definiert ansehen, die festlegt, wo die schweren Verifikationsstufen eines Repositories während eines Delivery-Laufs laufen; diese Spec definiert ihn nicht neu, und ein fehlender Key bedeutet `local`.
+
 ### Cross-Repository-Duplikat-Erkennung
 
 - **MUSS [MUST]** während jedes Audit-Laufs jede Capability über jedes Manifest jedes Portfolio-Mitglied-Repositorys hinweg vergleichen und jedes Paar von Capabilities, deren `description`-Statements semantisch überlappen (nicht nur Keyword-Überlappung), als **Duplikat-Kandidat** flaggen. Die Überlappung wird durch einen LLM-basierten semantischen Vergleichs-Pass erkannt, der vom `portfolio-audit`-Skill ausgeführt wird; jedes geflaggte Paar wird dem Operator zur Bestätigung vorgelegt, bevor es ein Finding wird (Keyword-Schnitt allein genügt nicht).

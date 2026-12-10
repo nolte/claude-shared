@@ -213,7 +213,7 @@ body.
 
 ### 6. verify
 
-Before any PR opens, require `quality-gate` (when nolte-engineering is installed; otherwise the repo's declared `task lint`/`task test` gate) to pass green on the produced change; for a package touching a security-sensitive path, the read-only `code-security-reviewer` agent scopes the surface.
+Before any PR opens, require `quality-gate` (when nolte-engineering is installed; otherwise the repo's declared `task lint`/`task test` gate) to pass green on the produced change; under `verification: remote` that is the `fast` scope, the heavy tiers run on the draft PR, and an uncovered heavy tier halts with the operator question (as a lane: returned blocked with it) per `${CLAUDE_PLUGIN_ROOT}/skills/pull-request-create/references/verification-policy.md`; for a package touching a security-sensitive path, the read-only `code-security-reviewer` agent scopes the surface.
 
 **Review the produced diff before the PR opens; as a lane, before returning
 `committed-locally`.** A read-only agent that didn't produce the change reviews

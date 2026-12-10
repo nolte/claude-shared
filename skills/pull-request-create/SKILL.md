@@ -146,6 +146,8 @@ task lint
 
 If neither tool is present, fall back to whatever equivalent linting the repository provides. Don't intentionally push a commit that's known to fail locally and rely on CI to report it.
 
+Under `verification: remote` in `project/portfolio.yml` (`spec/portfolio/verification-policy/`), the local run before the push is the fast tiers only, the heavy tiers must be covered by a workflow (an uncovered one halts the run with a question), and the PR opens as a draft that stays a draft until CI ran them green. Read `references/verification-policy.md` before the first push of any run; it carries the mode and coverage commands.
+
 ### 6. Push and create the PR
 
 Once the title and body are approved, and only then:

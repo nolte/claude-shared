@@ -44,11 +44,11 @@ A repository without the file or the key behaves as today. When `remote` is set 
 
 ## Test hooks
 
-- **acceptance-1** — `scripts/validate_schemas.py` fixtures for both values and one invalid value — pending
+- **acceptance-1** — `scripts/validate_schemas.py` fixtures for both values and one invalid value: the schema's `examples`, `tests/test_verification_policy.py::test_manifest_schema_accepts_only_local_and_remote`, and a probe of `verification: remotely` in `project/portfolio.yml` rejected by `validate_schemas.py` — passing
 - **acceptance-2** — manual: run `issue-orchestrate` in a repository set to `remote`; confirm no local test command in the transcript and the draft state until CI is green — pending
-- **acceptance-3** — `scripts/validate_schemas.py` on the current `project/portfolio.yml` plus a manual run without the key — pending
+- **acceptance-3** — `scripts/validate_schemas.py` on the current `project/portfolio.yml` plus a manual run without the key: `test_mode_defaults_to_local_and_reads_the_key` (no file, no key, empty file → `local`) — passing
 - **acceptance-4** — manual: a `remote` repository with a tier that has no workflow; confirm the halt question — pending
-- **acceptance-5** — `tests/test_spec_translation_parity.py` plus a read of the amended sections in both languages — pending
+- **acceptance-5** — `tests/test_spec_translation_parity.py` plus a read of the amended sections in both languages — passing
 
 ## Consistency notes
 
