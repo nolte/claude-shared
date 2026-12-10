@@ -53,7 +53,7 @@ Repository state when the skill is invoked:
    strand, no new roadmap item → bounded → direct, recorded in the artifact.
 6a. **The single gate.** One question, in German: issue #312 and its scope, class
    `bug`, the two packages with their specialists, route `direct`, verification mode,
-   and the action list (artifact write, dispatch, commit and push, open the PR, labels,
+   and the action list (artifact commit, dispatch, commit and push, open the PR, labels,
    ready and automerge, issue comment, closing #312 after the merge, worktree cleanup).
    The operator approves; the checkpoint records `state.authorisation` and
    `state.issues: [312]`. Nothing after this asks unless a package leaves the plan, a
