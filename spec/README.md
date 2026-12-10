@@ -58,7 +58,7 @@ Canonical language: `en` · Translations: `de`
 | project | continuous-improvement | Continuous Improvement | Kontinuierliche Weiterentwicklung | draft | local | 2026-04-23 |
 | project | continuous-integration | Continuous Integration Pipeline Design | Continuous-Integration-Pipeline-Design | draft | portfolio | unversioned |
 | project | cookiecutter-template-authoring | Cookiecutter Template Authoring | Cookiecutter-Template-Autorenschaft | draft | local | unversioned |
-| project | core-function-identification | Core Function Identification | Identifikation der Kernfunktionen | draft | local | unversioned |
+| project | core-function-identification | Core Function Identification | Identifikation der Kernfunktionen | draft | portfolio | unversioned |
 | project | dependency-audit | Dependency Audit | Dependency-Audit | draft | local | unversioned |
 | project | defect-class-guards | Defect-Class Guards | Defektklassen-Guards | draft | portfolio | 2026-09-19 |
 | project | dockerfile-best-practices | Dockerfile Best Practices | Dockerfile-Best-Practices | draft | local | unversioned |

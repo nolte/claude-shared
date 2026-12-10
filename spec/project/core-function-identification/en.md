@@ -1,6 +1,7 @@
 # Core Function Identification
 
 Status: draft
+Portfolio-Scope: portfolio
 
 ## Context
 
@@ -88,9 +89,14 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 - G1. A criticality assessment **MUST** take its set of functions from this artifact instead of deriving its own, and **MUST** treat `proposed` entries as unsettled
 - G2. Other capabilities, such as risk-based test selection per `spec/project/test-cycle-case-determination/` [R5], **MAY** consume the classification as an input. This spec changes none of them
 
+### H. Portfolio scope and inheritance
+
+- H1. This spec carries `Portfolio-Scope: portfolio` and **MUST** remain inheritable by reference per `spec/project/portfolio-inherited-spec-layer/` [R9]: a consumer repository declares `inherits:` at a pinned hub `ref` and identifies its own application's core functions against this contract, never copying the spec text
+- H2. The normative content **MUST** stay application-agnostic: it prescribes the tests, the classes, and the artifact contract, never a fixed list of capabilities or audiences
+
 ## Acceptance Criteria
 
-- [ ] `spec/project/core-function-identification/` exists with `en.md` (canonical) and `de.md` (translation) and is listed in `spec/README.md`
+- [ ] `spec/project/core-function-identification/` exists with `en.md` (canonical) and `de.md` (translation), carries `Portfolio-Scope: portfolio`, and is listed in `spec/README.md`
 - [ ] The unit is the business-facing capability of [R1]; code artifacts are barred; an existing inventory and its identifiers are reused (A1, A2)
 - [ ] The three tests (purpose, removal, audience) are stated, each answer is recorded with a reason, and usage frequency, code size, and effort are barred as criteria (A5, B1)
 - [ ] The three classes `core`, `enabling`, `supporting` are defined with a decision rule, `enabling` entries list what they gate, and `supporting` entries stay listed with the failed test (C1, C2, C5)
@@ -99,6 +105,7 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 - [ ] The artifact path, header, and per-entry fields are specified, and unresolved audience or trace references count as defects (E1–E5)
 - [ ] A re-run reports additions, removals, and reclassifications with reasons, and identifiers stay stable (F1–F3)
 - [ ] Criticality grading, prioritisation, maturity grading, and gating are stated as out of scope
+- [ ] The spec is application-agnostic and inheritable by reference per [R9] (H1, H2)
 - [ ] EN and DE versions are structurally identical (same headings, requirement count, and acceptance-criteria count)
 
 ## References
@@ -109,6 +116,7 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 - [R3] `spec/project/requirements-elicitation/`: produces `project/requirements/<slug>.md` and the `confirmed` / `assumed` tagging
 - [R4] `spec/project/mission/`: owns `project/mission.md`; `project/goals.md` is defined by its sibling `spec/project/roadmap/`
 - [R5] `spec/project/test-cycle-case-determination/`: requires risk-based case selection by likelihood × impact
+- [R9] `spec/project/portfolio-inherited-spec-layer/`: defines how a consumer repository inherits this spec by reference
 - [R6] ITIL, vital business function. The official ITIL text wasn't reachable; the entry rests on a mirrored copy of the ITIL V3 glossary and one secondary article
   - ITIL V3 Glossary, mirrored by the University of Utah; its business-impact-analysis entry describes the analysis as identifying vital business functions and their dependencies (S): <https://it.utah.edu/_resources/documents/itil/ITILV3_Glossary.pdf>
   - Advisera, "Vital Business Function according to ITIL principles," quoting the definition and noting that it leaves "critical" undefined (S): <https://advisera.com/20000academy/?p=4476>
@@ -121,7 +129,6 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 
 ## Open Questions
 
-- **Portfolio scope.** The spec carries no `Portfolio-Scope:` line and is therefore `local`. Its siblings [R1] and the KPI spec are `portfolio`; promoting this one is a maintainer decision that hasn't been made
 - **Tooling shape and home.** A likely shape is an interactive skill (working name `core-function-identify`) that owns the tests, the operator confirmation, and the write. Whether it needs a read-only scanner for the application's user-facing surface, and whether it lives in `nolte-engineering` (next to its consumers) or `nolte-shared` (its inputs are planning artifacts, not code), is open until the skill is authored
 - **Shared inventory.** A2 lets this method and the maturity assessment each create the capability inventory. Whether the inventory should become an artifact of its own that both consume is open; [R1] lists the same question
 - **Granularity.** How coarse a capability is ("order management" versus "cancel an order") changes what passes the removal test. [R1] leaves granularity to the project, and this spec inherits that gap

@@ -1,6 +1,7 @@
 # Identifikation der Kernfunktionen
 
 Status: draft
+Portfolio-Scope: portfolio
 
 ## Kontext
 
@@ -88,9 +89,14 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
 - G1. Eine Kritikalitätsbewertung **MUSS [MUST]** ihren Funktionssatz aus diesem Artefakt beziehen, statt einen eigenen abzuleiten, und **MUSS [MUST]** `proposed`-Einträge als unentschieden behandeln
 - G2. Andere Fähigkeiten, etwa die risikobasierte Testauswahl gemäß `spec/project/test-cycle-case-determination/` [R5], **KÖNNEN [MAY]** die Klassifikation als Eingabe konsumieren. Diese Spec ändert keine von ihnen
 
+### H. Portfolio-Scope und Vererbung
+
+- H1. Diese Spec trägt `Portfolio-Scope: portfolio` und **MUSS [MUST]** gemäß `spec/project/portfolio-inherited-spec-layer/` [R9] by-reference vererbbar bleiben: Ein Consumer-Repository deklariert `inherits:` auf einem gepinnten Hub-`ref` und identifiziert die Kernfunktionen seiner eigenen Anwendung gegen diesen Vertrag, ohne den Spec-Text zu kopieren
+- H2. Der normative Inhalt **MUSS [MUST]** anwendungsunabhängig bleiben: Er schreibt die Tests, die Klassen und den Artefakt-Vertrag vor, nie eine feste Liste von Capabilities oder Zielgruppen
+
 ## Akzeptanzkriterien
 
-- [ ] `spec/project/core-function-identification/` existiert mit `en.md` (kanonisch) und `de.md` (Übersetzung) und ist in `spec/README.md` aufgeführt
+- [ ] `spec/project/core-function-identification/` existiert mit `en.md` (kanonisch) und `de.md` (Übersetzung), trägt `Portfolio-Scope: portfolio` und ist in `spec/README.md` aufgeführt
 - [ ] Die Einheit ist die fachliche Capability aus [R1]; Code-Artefakte sind ausgeschlossen; ein bestehendes Inventar und seine Identifier werden wiederverwendet (A1, A2)
 - [ ] Die drei Tests (Zweck, Wegfall, Zielgruppe) sind benannt, jede Antwort wird mit Begründung festgehalten, und Nutzungshäufigkeit, Codeumfang und Aufwand sind als Kriterien ausgeschlossen (A5, B1)
 - [ ] Die drei Klassen `core`, `enabling`, `supporting` sind mit einer Entscheidungsregel definiert, `enabling`-Einträge listen auf, was von ihnen abhängt, und `supporting`-Einträge bleiben mit dem nicht bestandenen Test aufgeführt (C1, C2, C5)
@@ -99,6 +105,7 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
 - [ ] Artefaktpfad, Kopf und die Felder je Eintrag sind spezifiziert, und nicht auflösbare Zielgruppen- oder Trace-Verweise gelten als Fehler (E1–E5)
 - [ ] Ein erneuter Lauf berichtet Zugänge, Wegfälle und Umklassifikationen mit Gründen, und Identifier bleiben stabil (F1–F3)
 - [ ] Kritikalitätseinstufung, Priorisierung, Reifegrad-Benotung und Gating sind als außerhalb des Scopes benannt
+- [ ] Die Spec ist anwendungsunabhängig und gemäß [R9] by-reference vererbbar (H1, H2)
 - [ ] EN- und DE-Version sind strukturell identisch (gleiche Überschriften, gleiche Anzahl an Anforderungen und Akzeptanzkriterien)
 
 ## Quellen
@@ -109,6 +116,7 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
 - [R3] `spec/project/requirements-elicitation/`: erzeugt `project/requirements/<slug>.md` und die Kennzeichnung `confirmed` / `assumed`
 - [R4] `spec/project/mission/`: verantwortet `project/mission.md`; `project/goals.md` definiert die Schwester-Spec `spec/project/roadmap/`
 - [R5] `spec/project/test-cycle-case-determination/`: verlangt risikobasierte Fallauswahl nach Wahrscheinlichkeit × Auswirkung
+- [R9] `spec/project/portfolio-inherited-spec-layer/`: definiert, wie ein Consumer-Repository diese Spec by-reference erbt
 - [R6] ITIL, Vital Business Function. Der offizielle ITIL-Text war nicht erreichbar; der Eintrag stützt sich auf eine gespiegelte Kopie des ITIL-V3-Glossars und einen Sekundärartikel
   - ITIL V3 Glossary, gespiegelt von der University of Utah; der Eintrag zur Business-Impact-Analyse beschreibt die Analyse als Identifikation der Vital Business Functions und ihrer Abhängigkeiten (S): <https://it.utah.edu/_resources/documents/itil/ITILV3_Glossary.pdf>
   - Advisera, „Vital Business Function according to ITIL principles", zitiert die Definition und merkt an, dass sie „critical" undefiniert lässt (S): <https://advisera.com/20000academy/?p=4476>
@@ -121,7 +129,6 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
 
 ## Offene Fragen
 
-- **Portfolio-Scope.** Die Spec trägt keine `Portfolio-Scope:`-Zeile und ist damit `local`. Ihre Schwestern [R1] und die KPI-Spec sind `portfolio`; die Hochstufung dieser Spec ist eine Maintainer-Entscheidung, die noch nicht getroffen ist
 - **Werkzeugform und Ort.** Naheliegend ist ein interaktives Skill (Arbeitsname `core-function-identify`), das die Tests, die Operator-Bestätigung und das Schreiben verantwortet. Ob es einen read-only Scanner für die nutzerseitige Oberfläche der Anwendung braucht und ob es in `nolte-engineering` (bei seinen Konsumenten) oder in `nolte-shared` (seine Eingaben sind Planungsartefakte, kein Code) liegt, ist offen, bis das Skill verfasst wird
 - **Gemeinsames Inventar.** A2 erlaubt, dass sowohl diese Methode als auch die Reifegrad-Bewertung das Capability-Inventar anlegen. Ob das Inventar ein eigenes Artefakt werden soll, das beide konsumieren, ist offen; [R1] führt dieselbe Frage
 - **Granularität.** Wie grob eine Capability geschnitten ist („Auftragsverwaltung" gegenüber „einen Auftrag stornieren"), verändert, was den Wegfalltest besteht. [R1] überlässt die Granularität dem Projekt, und diese Spec erbt diese Lücke
