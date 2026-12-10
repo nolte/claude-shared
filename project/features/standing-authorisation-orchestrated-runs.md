@@ -62,11 +62,12 @@ The consistency check ran via the `feature-consistency-reviewer` agent (`agent_v
 - **drift → `spec/project/issue-batch-integration/en.md`** (resolution `proceed`): established — `:146` requires exactly two confirmations (plan and bundle gate) and `:138`/`:147` a closure confirmation. The contradiction is the intended change (requirements R1–R4, operator-confirmed); acceptance-4 now names this spec.
 - **drift → `spec/project/issue-orchestration/en.md`** (resolution `proceed`): established — `:459-461` gates every externally visible action and `:303-304` each package boundary. acceptance-4 names this spec. The boundary re-ask of acceptance-2 matches the existing classification confirmation at `:153`.
 - **drift → `spec/project/pull-request-workflow/en.md`** (resolution `proceed`): established — `:65` lacks member-issue closure, `:154` forbids closing a referenced issue without confirmation in the merging session, and `:51` defines an orchestrated run as one producing more than one change, which excludes a single-issue run. acceptance-4 covers all three lines.
-- **drift → `skills/pull-request-merge/SKILL.md`** (resolution `proceed`): established — the hard rules at `SKILL.md:144` and `:192`, `references/issue-closure.md:17`, and `skills/pull-request-create/SKILL.md:203` are the rules acceptance-3 relaxes conditionally; the implementation edits the hard rules, not only the body text.
+- **drift → `skills/pull-request-merge/SKILL.md`** (resolution `proceed`): established — step 8 at `SKILL.md:144` and the hard rule at `:192`, `references/issue-closure.md:17`, and the hard rule at `skills/pull-request-create/SKILL.md:203` are the rules acceptance-3 relaxes conditionally; the implementation edits the hard rules, not only the body text.
 
 ## Risks
 
 - **Gate placement vs. the requirements gate.** `issue-orchestrate` may dispatch `requirements-elicit` before decomposition (`skills/issue-orchestrate/SKILL.md`, §Preconditions); how that interview relates to the single approval isn't elicited (`project/requirements/delivery-flow-ergonomics.md`, open risks). Settle it in the implementation plan.
+- **"Unclassified red" isn't operator-confirmed.** acceptance-2 keeps the classified flake/infrastructure rerun authorised, following the default reading in `project/requirements/delivery-flow-ergonomics.md` (open risks); confirm it before the feature goes `ready`.
 - **Shared file with F-20.** Both features edit `skills/pull-request-merge/`: F-19 its gates, F-20 its wait mode. Sequence the two or bundle them.
 
 ## References
