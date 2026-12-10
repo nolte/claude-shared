@@ -1,0 +1,128 @@
+# Identifikation der Kernfunktionen
+
+Status: draft
+
+## Kontext
+
+Jede Aussage darüber, wie *kritisch* ein Teil einer Anwendung ist, ruht auf einer unausgesprochenen Voraussetzung: dass jemand entschieden hat, für welche Funktionen die Anwendung existiert. Ohne diese Entscheidung wird Kritikalität zu dem, was am lautesten vertreten wird, oder zu einer Ersatzgröße wie Nutzungshäufigkeit oder Codeumfang. Eine selten genutzte Funktion („aus dem Backup wiederherstellen", „die Jahresmeldung abgeben") kann der Grund sein, warum es die Anwendung gibt, und eine viel genutzte („das Farbschema ändern") kann verzichtbar sein. Es fehlt eine **wiederholbare Top-down-Methode**, die die **Kernfunktionen** der Anwendung benennt, jede einzeln begründet und das Ergebnis festhält, damit spätere Bewertungen eine gemeinsame Antwort konsumieren, statt sie neu zu entscheiden.
+
+Diese Spec definiert diese Methode. Sie regelt, wie die fachlichen Capabilities der Anwendung gegen einen kleinen, festen Satz von Fragen **geprüft**, als `core`, `enabling` oder `supporting` **klassifiziert** und mit Begründung in `project/core-functions/<slug>.md` **festgehalten** werden. Sie fixiert die *Tests und den Vertrag*, nicht eine Funktionsliste: Jede Anwendung erzeugt ihren eigenen Satz.
+
+Die Methode ist nicht frei erfunden. Drei etablierte Praktiken stellen dieselbe Frage aus verschiedenen Blickwinkeln: Das IT-Service-Management hebt die **Vital Business Function** hervor, den Teil eines Geschäftsprozesses, der für den Erfolg des Geschäfts kritisch ist [R6]; Site Reliability Engineering richtet seine Ziele an **Critical User Journeys** aus, den Interaktionen, die ein Nutzer ausführt, um ein Ergebnis zu erreichen [R7]; das Business-Continuity-Management führt eine **Business-Impact-Analyse** durch, um die priorisierten Aktivitäten zu bestimmen [R8]. Alle drei trennen das *Benennen der Funktionen, auf die es ankommt*, vom *Messen, wie sehr es auf sie ankommt*. Die externen Quellen wurden am 2026-12-10 abgerufen; §Quellen hält fest, was erreichbar war und was nicht.
+
+Abgrenzung: Diese Spec identifiziert Kernfunktionen und endet dort. Die Einstufung, *wie* kritisch jede einzelne ist (Stufen, Auswirkung, Eintrittswahrscheinlichkeit), gehört in eine Spec zur Kritikalitätsbewertung, die es noch nicht gibt: `ls spec/project/` zeigt am 2026-12-10 keinen Ordner `criticality` oder `business-criticality`. Die Capability-Einheit und ihre Inventarregeln verantwortet `spec/project/capability-maturity-assessment/` [R1]; Zielgruppen `spec/project/audience-identification/` [R2]; Anforderungen `spec/project/requirements-elicitation/` [R3]; die Mission `spec/project/mission/` [R4] und die Ziele `spec/project/roadmap/`.
+
+Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anwendung da?" brauchen; die Autoren des künftigen Identifikations-Skills und der Kritikalitätsbewertung, die dessen Ergebnis konsumiert; Reviewer, die ein Kernfunktions-Artefakt prüfen.
+
+## Ziele
+
+- Die Kernfunktionen der Anwendung sind **ausdrücklich benannt** und festgehalten, sodass Kritikalität, Testauswahl und Regressionsumfang auf einer gemeinsamen Voraussetzung aufbauen statt auf privaten Annahmen
+- Kernfunktionen werden **top-down** aus Mission, Zielen, Anforderungen und Zielgruppen identifiziert, nie bottom-up aus Codestruktur oder Nutzungszahlen
+- Jede Klassifikation ist **durch festgehaltene Antworten** auf einen festen Satz von Tests begründet, sodass ein Leser sie nachvollziehen und anfechten kann
+- Funktionen, die keine Zielgruppe für sich genommen schätzt, ohne die Kernfunktionen aber nicht laufen (Anmeldung, Persistenz), werden als **enabling** erfasst, damit sie nicht verloren gehen und nicht mit dem Zweck der Anwendung verwechselt werden
+- Der Kernsatz bleibt **klein genug, um zu unterscheiden**: Ein Ergebnis, in dem fast alles Kern ist, trägt keine Information
+- Die Klassifikation ist eine **menschliche Entscheidung**: Werkzeuge schlagen vor, der Operator bestätigt
+- Das Ergebnis ist **wiederholbar**: Ein späterer Durchlauf zeigt, was hinzugekommen, entfallen oder umklassifiziert ist
+
+## Nicht-Ziele
+
+- **Kritikalität einstufen.** Einer Kernfunktion Stufen, Auswirkungsklassen oder Wahrscheinlichkeiten zuzuweisen, ist der nächste Schritt und gehört in die in §Kontext genannte Spec zur Kritikalitätsbewertung; diese Spec liefert eine Dreier-Klassifikation, keine Skala
+- **Priorisierung und Planung.** Die Entscheidung, was als Nächstes gebaut oder behoben wird, bleibt bei `spec/project/roadmap/` und `spec/project/sprint/`
+- **Bau-Reifegrad benoten.** Wie vollständig, gut und überprüfbar eine Funktion gebaut ist, verantwortet `spec/project/capability-maturity-assessment/` [R1]
+- **Anforderungen erheben oder Zielgruppen definieren.** Diese Spec konsumiert diese Artefakte [R2], [R3]; sie erzeugt sie nicht
+- **Eine universelle Liste von Kernfunktionen.** Die Methode ist anwendungsunabhängig; die Funktionen stammen immer aus *dieser* Anwendung
+- **Gating.** Das Artefakt ist beratende Eingabe; diese Spec blockiert keinen Merge und kein Release
+
+## Anforderungen
+
+### A. Einheit und Quellen
+
+- A1. Die Methode **MUSS [MUST]** **fachliche Capabilities** klassifizieren, wie [R1] §„Das Capability-Inventar" sie definiert: nutzer-bedeutsame Funktionen, die eine benannte Zielgruppe erkennt, jede auf eine Anforderung rückverfolgbar. Sie **DARF NICHT [MUST NOT]** Code-Artefakte (Module, Klassen, Endpunkte) klassifizieren
+- A2. Wenn bereits ein Capability-Inventar existiert (`project/maturity/<slug>.md`), **MUSS [MUST]** die Methode dessen Capabilities und Identifier wiederverwenden. Wenn keines existiert, **MUSS [MUST]** die Methode die Capabilities top-down nach den Regeln von [R1] inventarisieren und Identifier im selben `C<n>`-Schema vergeben, sodass eine spätere Reifegrad-Bewertung sie unverändert übernimmt
+- A3. Die Methode **MUSS [MUST]**, soweit vorhanden, Mission und Ziele [R4], die Anforderungs-Artefakte unter `project/requirements/` [R3] und das Zielgruppen-Artefakt [R2] lesen und **MUSS [MUST]** im Ergebnis benennen, welche davon sie konsumiert hat
+- A4. Fehlt eine Quelle, **MUSS [MUST]** die Methode warnen, **SOLLTE [SHOULD]** die Fähigkeit empfehlen, die sie erzeugt, und **MUSS [MUST]** festhalten, welche Ersatzgrundlage die Klassifikation stattdessen verwendet hat. Eine fehlende Quelle ist ein **Soft Gate**: Sie blockiert den Lauf nie
+- A5. Nutzungshäufigkeit, Codeumfang und Implementierungsaufwand **DÜRFEN NICHT [MUST NOT]** als Identifikationskriterien verwendet werden. Sie **KÖNNEN [MAY]** als Kontext festgehalten werden
+
+### B. Die Identifikationstests
+
+- B1. Jede Capability **MUSS [MUST]** diesen drei Tests unterzogen werden, und jede Antwort **MUSS [MUST]** mit einer Ein-Satz-Begründung festgehalten werden:
+  - **Zwecktest**: Führt die Capability direkt auf eine Aussage in der Mission, einem Ziel oder einer Anforderung zurück, die beschreibt, wofür die Anwendung da ist?
+  - **Wegfalltest**: Wäre die Capability nicht verfügbar, könnte dann mindestens eine primäre Zielgruppe das Ergebnis nicht mehr erreichen, für das sie die Anwendung nutzt?
+  - **Zielgruppentest**: Dient die Capability mindestens einer Zielgruppe, die im Zielgruppen-Artefakt [R2] als `primary` eingestuft ist?
+- B2. Der Wegfalltest **MUSS [MUST]** für das *Ergebnis* der Capability beantwortet werden, nicht für ihre aktuelle Implementierung: Ein verfügbarer Workaround außerhalb der Anwendung macht aus einem „Ja" kein „Nein"; er wird als Kontext für die spätere Kritikalitätsbewertung festgehalten
+- B3. Fehlt das Zielgruppen-Artefakt oder trägt es keine Einstufung, **MUSS [MUST]** der Zielgruppentest als `not answerable` zusammen mit der verwendeten Ersatzgrundlage (A4) festgehalten werden, und die Klassifikation **MUSS [MUST]** als `proposed` markiert bleiben, bis ein Operator sie entscheidet
+
+### C. Klassifikation
+
+- C1. Jede Capability **MUSS [MUST]** genau eine Klasse erhalten:
+  - `core`: Alle drei Tests sind mit „Ja" beantwortet
+  - `enabling`: Die Capability besteht den Zwecktest nicht, aber mindestens eine `core`-Capability lässt sich ohne sie nicht nutzen
+  - `supporting`: alles Übrige
+- C2. Jede `enabling`-Capability **MUSS [MUST]** die `core`-Capabilities auflisten, die von ihr abhängen. Eine `enabling`-Capability, von der keine abhängt, ist ein Klassifikationsfehler
+- C3. Die Methode **MUSS [MUST]** für jede `core`-Capability prüfen, ohne welche Capabilities sie nicht laufen kann, und diese als `enabling` klassifizieren, sofern sie nicht selbst `core` sind, sodass die Abhängigkeitshülle des Kernsatzes vollständig ist
+- C4. Wenn mehr als die Hälfte der inventarisierten Capabilities als `core` endet, **SOLLTE [SHOULD]** die Methode den Wegfalltest für jede von ihnen gemeinsam mit dem Operator erneut anwenden, bevor das Ergebnis geschrieben wird. Der Anteil ist ein Anlass für einen zweiten Blick, keine Grenze
+- C5. Jede `supporting`-Capability **MUSS [MUST]** mit dem nicht bestandenen Test aufgeführt bleiben, sodass ein Ausschluss ebenso auditierbar ist wie eine Aufnahme
+
+### D. Menschliche Entscheidung
+
+- D1. Klassifikation ist ein Urteil. Werkzeuge **KÖNNEN [MAY]** Antworten und Klassen vorschlagen; eine Klasse **DARF NICHT [MUST NOT]** ohne ausdrückliche Operator-Entscheidung als `confirmed` festgehalten werden
+- D2. Jede Capability **MUSS [MUST]** den Status `confirmed` oder `proposed` tragen, analog zur Unterscheidung `confirmed` / `assumed` in [R3]
+- D3. Ein Konsument des Artefakts **MUSS [MUST]** `proposed`-Einträge von `confirmed`-Einträgen unterscheiden können, ohne die Begründung zu lesen
+
+### E. Das Ergebnis-Artefakt
+
+- E1. Das Ergebnis **MUSS [MUST]** nach `project/core-functions/<slug>.md` geschrieben werden, pluralisiert wie `project/requirements/`, sodass mehrere Scopes nebeneinander bestehen
+- E2. Der Kopf **MUSS [MUST]** den Scope, das Datum, die konsumierten Quellen (A3) und jede Ersatzgrundlage (A4) benennen
+- E3. Jeder Capability-Eintrag **MUSS [MUST]** tragen: `id`, `name`, eine Ein-Satz-`description`, die bedienten `audiences`, die `class`, die drei Testantworten mit ihren Begründungen, die `traces` auf die Aussagen aus Mission, Ziel oder Anforderung, die den Zwecktest stützen, den `status` und bei `enabling`-Einträgen die `gates`-Liste
+- E4. Das Artefakt **MUSS [MUST]** menschenlesbares Markdown sein, das zuerst die `core`-Capabilities aufführt, dann `enabling`, dann `supporting`
+- E5. Jede in einem Eintrag genannte Zielgruppe **MUSS [MUST]** auf eine Zielgruppe im konsumierten Zielgruppen-Artefakt auflösen, und jeder Trace **MUSS [MUST]** auf eine existierende Aussage auflösen; ein Verweis, der ins Leere führt, ist ein Fehler
+
+### F. Erneute Identifikation
+
+- F1. Die Methode **MUSS [MUST]** gegen ein bestehendes Artefakt wiederholbar sein, und ein erneuter Lauf **MUSS [MUST]** berichten, welche Capabilities hinzugekommen, entfallen oder umklassifiziert sind, statt das vorherige Ergebnis still zu ersetzen
+- F2. Eine Umklassifikation **MUSS [MUST]** den Grund festhalten: eine geänderte Quellaussage, eine geänderte Zielgruppen-Einstufung oder eine Operator-Entscheidung
+- F3. Identifier **MÜSSEN [MUST]** über Läufe hinweg stabil bleiben; der Identifier einer entfallenen Capability **DARF NICHT [MUST NOT]** wiederverwendet werden
+
+### G. Konsumenten
+
+- G1. Eine Kritikalitätsbewertung **MUSS [MUST]** ihren Funktionssatz aus diesem Artefakt beziehen, statt einen eigenen abzuleiten, und **MUSS [MUST]** `proposed`-Einträge als unentschieden behandeln
+- G2. Andere Fähigkeiten, etwa die risikobasierte Testauswahl gemäß `spec/project/test-cycle-case-determination/` [R5], **KÖNNEN [MAY]** die Klassifikation als Eingabe konsumieren. Diese Spec ändert keine von ihnen
+
+## Akzeptanzkriterien
+
+- [ ] `spec/project/core-function-identification/` existiert mit `en.md` (kanonisch) und `de.md` (Übersetzung) und ist in `spec/README.md` aufgeführt
+- [ ] Die Einheit ist die fachliche Capability aus [R1]; Code-Artefakte sind ausgeschlossen; ein bestehendes Inventar und seine Identifier werden wiederverwendet (A1, A2)
+- [ ] Die drei Tests (Zweck, Wegfall, Zielgruppe) sind benannt, jede Antwort wird mit Begründung festgehalten, und Nutzungshäufigkeit, Codeumfang und Aufwand sind als Kriterien ausgeschlossen (A5, B1)
+- [ ] Die drei Klassen `core`, `enabling`, `supporting` sind mit einer Entscheidungsregel definiert, `enabling`-Einträge listen auf, was von ihnen abhängt, und `supporting`-Einträge bleiben mit dem nicht bestandenen Test aufgeführt (C1, C2, C5)
+- [ ] Eine fehlende Quelle warnt und hält eine Ersatzgrundlage fest, ohne zu blockieren; ein nicht beantwortbarer Zielgruppentest belässt den Eintrag bei `proposed` (A4, B3)
+- [ ] Keine Klasse ist ohne Operator-Entscheidung `confirmed`, und `proposed` ist von `confirmed` unterscheidbar (D1–D3)
+- [ ] Artefaktpfad, Kopf und die Felder je Eintrag sind spezifiziert, und nicht auflösbare Zielgruppen- oder Trace-Verweise gelten als Fehler (E1–E5)
+- [ ] Ein erneuter Lauf berichtet Zugänge, Wegfälle und Umklassifikationen mit Gründen, und Identifier bleiben stabil (F1–F3)
+- [ ] Kritikalitätseinstufung, Priorisierung, Reifegrad-Benotung und Gating sind als außerhalb des Scopes benannt
+- [ ] EN- und DE-Version sind strukturell identisch (gleiche Überschriften, gleiche Anzahl an Anforderungen und Akzeptanzkriterien)
+
+## Quellen
+
+- Quellen abgerufen am 2026-12-10.
+- [R1] `spec/project/capability-maturity-assessment/`: verantwortet die Capability-Einheit und die Top-down-Inventarregeln
+- [R2] `spec/project/audience-identification/`: erzeugt die Zielgruppenliste und ihre Einstufung primary / secondary / peripheral
+- [R3] `spec/project/requirements-elicitation/`: erzeugt `project/requirements/<slug>.md` und die Kennzeichnung `confirmed` / `assumed`
+- [R4] `spec/project/mission/`: verantwortet `project/mission.md`; `project/goals.md` definiert die Schwester-Spec `spec/project/roadmap/`
+- [R5] `spec/project/test-cycle-case-determination/`: verlangt risikobasierte Fallauswahl nach Wahrscheinlichkeit × Auswirkung
+- [R6] ITIL, Vital Business Function. Der offizielle ITIL-Text war nicht erreichbar; der Eintrag stützt sich auf eine gespiegelte Kopie des ITIL-V3-Glossars und einen Sekundärartikel
+  - ITIL V3 Glossary, gespiegelt von der University of Utah; der Eintrag zur Business-Impact-Analyse beschreibt die Analyse als Identifikation der Vital Business Functions und ihrer Abhängigkeiten (S): <https://it.utah.edu/_resources/documents/itil/ITILV3_Glossary.pdf>
+  - Advisera, „Vital Business Function according to ITIL principles", zitiert die Definition und merkt an, dass sie „critical" undefiniert lässt (S): <https://advisera.com/20000academy/?p=4476>
+- [R7] Google SRE, Critical User Journey
+  - Google SRE, „Product-Focused Reliability for SRE", modelliert eine Journey als Nutzerziel mit einer Menge von Aufgaben oder Schritten (P): <https://sre.google/resources/practices-and-processes/product-focused-reliability-for-sre/>
+  - Google Cloud Blog, „A practical guide to setting SLOs", beschreibt eine Critical User Journey als Menge von Interaktionen eines Nutzers mit einem Dienst, um ein Ergebnis zu erreichen (P): <https://cloud.google.com/blog/products/management-tools/practical-guide-to-setting-slos>
+- [R8] ISO/TS 22317:2021, Leitlinien für die Business-Impact-Analyse. Der normative Text liegt hinter einer Bezahlschranke; der Eintrag stützt sich auf die Katalogseite der ISO und das veröffentlichte Inhaltsverzeichnis, dessen Abschnitt 5.5 „Determine the prioritized activities" lautet
+  - ISO-Katalogeintrag (P): <https://www.iso.org/standard/79000.html>
+  - ANSI-Vorschau auf ISO/TS 22317:2021 mit Inhaltsverzeichnis (P): <https://webstore.ansi.org/preview-pages/ISO/preview_ISO+TS+22317-2021.pdf>
+
+## Offene Fragen
+
+- **Portfolio-Scope.** Die Spec trägt keine `Portfolio-Scope:`-Zeile und ist damit `local`. Ihre Schwestern [R1] und die KPI-Spec sind `portfolio`; die Hochstufung dieser Spec ist eine Maintainer-Entscheidung, die noch nicht getroffen ist
+- **Werkzeugform und Ort.** Naheliegend ist ein interaktives Skill (Arbeitsname `core-function-identify`), das die Tests, die Operator-Bestätigung und das Schreiben verantwortet. Ob es einen read-only Scanner für die nutzerseitige Oberfläche der Anwendung braucht und ob es in `nolte-engineering` (bei seinen Konsumenten) oder in `nolte-shared` (seine Eingaben sind Planungsartefakte, kein Code) liegt, ist offen, bis das Skill verfasst wird
+- **Gemeinsames Inventar.** A2 erlaubt, dass sowohl diese Methode als auch die Reifegrad-Bewertung das Capability-Inventar anlegen. Ob das Inventar ein eigenes Artefakt werden soll, das beide konsumieren, ist offen; [R1] führt dieselbe Frage
+- **Granularität.** Wie grob eine Capability geschnitten ist („Auftragsverwaltung" gegenüber „einen Auftrag stornieren"), verändert, was den Wegfalltest besteht. [R1] überlässt die Granularität dem Projekt, und diese Spec erbt diese Lücke
+- **Kernanteil-Anlass.** Der Anteil von einer Hälfte in C4 ist eine Ingenieursentscheidung ohne Literaturgrundlage; ob er projektkonfigurierbar sein soll, ist offen, bis die Methode auf reale Anwendungen angewendet wurde
