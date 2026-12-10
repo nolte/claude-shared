@@ -174,6 +174,24 @@ def test_no_checks_reported_yet_is_waiting_not_green():
     assert w.decide_pr(snap, "green") is None
 
 
+def test_repo_without_required_checks_is_not_a_read_error():
+    # gh 2.96 wording for --required when the branch has no required check.
+    routes = pr_routes(5, merge_state="CLEAN", checks=[check("lint", "pass")])
+    routes[("pr", "checks", "5", "--required", "--json", "name,bucket")] = \
+        Exit(1, "", "no required checks reported on the 'feat/x' branch")
+    gh = FakeGh(routes)
+    snap = w.read_pr(gh, 5)
+    assert w.describe_pr(snap, w.Estimator(gh), 0) == "#5 1/1 checks green; next: merge"
+    assert w.decide_pr(snap, "green") == 0
+
+
+def test_only_skipped_checks_count_as_registered():
+    gh = FakeGh(pr_routes(5, merge_state="CLEAN", checks=[check("docs", "skipping")]))
+    snap = w.read_pr(gh, 5)
+    assert not snap.no_checks
+    assert w.decide_pr(snap, "green") == 0
+
+
 def test_other_checks_failure_is_a_read_error_not_an_empty_list():
     routes = pr_routes(5)
     routes[("pr", "checks", "5", "--json", "name,bucket,link")] = Exit(1, "", "HTTP 502: Bad Gateway")
@@ -207,6 +225,13 @@ def test_estimator_read_failure_gives_no_estimate_and_is_retried():
     assert est.median(7) is None
     gh.routes.update(history(7, [(1, 4)]))
     assert est.median(7) == pytest.approx(4 * 60)  # the failure wasn't cached
+
+
+def test_wrong_json_shape_is_a_read_error():
+    routes = pr_routes(5)
+    routes[("pr", "view", "5", "--json", "state,mergeStateStatus,mergeCommit,isDraft")] = "[]"
+    with pytest.raises(ValueError, match="expected dict"):
+        w.read_pr(FakeGh(routes), 5)
 
 
 # --- the loop: one line per change, none while the state holds ------------------------------------

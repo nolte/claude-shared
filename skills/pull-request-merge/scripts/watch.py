@@ -45,7 +45,8 @@ MIN_INTERVAL = 60
 DEFAULT_MAX_MINUTES = 30
 MAX_MAX_MINUTES = 120
 ERROR_LIMIT = 3
-NO_CHECKS = "no checks reported"
+# gh 2.96: "no checks reported on the '<branch>' branch", with --required "no required checks reported …".
+NO_CHECKS = re.compile(r"no (required )?checks reported")
 RUN_ID = re.compile(r"/actions/runs/(\d+)")
 
 
@@ -64,6 +65,17 @@ def run_gh(args: list[str], ok_codes: tuple[int, ...] = (0,)) -> str:
 
 
 Gh = Callable[[list[str], tuple[int, ...]], str]
+
+
+def load_json(raw: str, kind: type) -> dict | list:
+    """Parse gh's JSON output and check its top-level shape.
+
+    A wrong shape raises ValueError, which the watcher treats like any failed read.
+    """
+    value = json.loads(raw)
+    if not isinstance(value, kind):
+        raise ValueError(f"gh returned {type(value).__name__}, expected {kind.__name__}")
+    return value
 
 
 def parse_time(value: str) -> float:
@@ -111,7 +123,7 @@ class Estimator:
                         f"?status=success&per_page={self.window + 1}"],
                 (0,),
             )
-            runs = [r for r in json.loads(raw).get("workflow_runs", []) if r.get("id") != exclude_run]
+            runs = [r for r in load_json(raw, dict).get("workflow_runs", []) if r.get("id") != exclude_run]
             durations = []
             for r in runs[: self.window]:
                 finished = self.finished_at(int(r["id"]))
@@ -127,12 +139,12 @@ class Estimator:
         doesn't measure completion; the jobs' completed_at does.
         """
         raw = self.gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}/jobs?per_page=100"], (0,))
-        done = [parse_time(j["completed_at"]) for j in json.loads(raw).get("jobs", []) if j.get("completed_at")]
+        done = [parse_time(j["completed_at"]) for j in load_json(raw, dict).get("jobs", []) if j.get("completed_at")]
         return max(done) if done else None
 
     def run(self, run_id: int) -> dict:
         if run_id not in self._runs:
-            self._runs[run_id] = json.loads(self.gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}"], (0,)))
+            self._runs[run_id] = load_json(self.gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}"], (0,)), dict)
         return self._runs[run_id]
 
     def remaining_for_runs(self, run_ids: list[int], now: float) -> tuple[float | None, str | None]:
@@ -169,6 +181,7 @@ class PrSnapshot:
     required_failed: tuple[str, ...]
     required_cancelled: tuple[str, ...]
     pending_runs: tuple[int, ...]
+    registered: bool = True  # any check at all, skipped and cancelled ones included
 
     def key(self) -> str:
         """The fields the status line shows; a merge-state move the line doesn't show is no change."""
@@ -181,7 +194,7 @@ class PrSnapshot:
 
     @property
     def no_checks(self) -> bool:
-        return not (self.green or self.pending or self.failed or self.required_cancelled)
+        return not self.registered
 
 
 def read_checks(gh: Gh, args: list[str]) -> list[dict]:
@@ -193,15 +206,15 @@ def read_checks(gh: Gh, args: list[str]) -> list[dict]:
     try:
         raw = gh(args, (0, 8))
     except GhError as exc:
-        if NO_CHECKS in str(exc):
+        if NO_CHECKS.search(str(exc)):
             return []
         raise
-    return json.loads(raw or "[]")
+    return load_json(raw or "[]", list)
 
 
 def read_pr(gh: Gh, number: int) -> PrSnapshot:
-    view = json.loads(gh(["pr", "view", str(number), "--json",
-                          "state,mergeStateStatus,mergeCommit,isDraft"], (0,)))
+    view = load_json(gh(["pr", "view", str(number), "--json",
+                         "state,mergeStateStatus,mergeCommit,isDraft"], (0,)), dict)
     checks = read_checks(gh, ["pr", "checks", str(number), "--json", "name,bucket,link"])
     required = read_checks(gh, ["pr", "checks", str(number), "--required", "--json", "name,bucket"])
     green, pending, failed, runs = [], [], [], []
@@ -228,6 +241,7 @@ def read_pr(gh: Gh, number: int) -> PrSnapshot:
         required_failed=tuple(sorted(c.get("name", "") for c in required if c.get("bucket") == "fail")),
         required_cancelled=tuple(sorted(c.get("name", "") for c in required if c.get("bucket") == "cancel")),
         pending_runs=tuple(runs),
+        registered=bool(checks),
     )
 
 
@@ -305,13 +319,13 @@ def run_started(status: str, conclusion: str, jobs: list[dict] | None) -> bool:
 
 
 def read_run(gh: Gh, run_id: int) -> RunSnapshot:
-    info = json.loads(gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}"], (0,)))
+    info = load_json(gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}"], (0,)), dict)
     created = info.get("created_at", "")
     status, conclusion = info.get("status", ""), info.get("conclusion") or ""
     jobs = None
     if status == "completed" and conclusion == "cancelled":
         raw = gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}/jobs?per_page=100"], (0,))
-        jobs = json.loads(raw).get("jobs", [])
+        jobs = load_json(raw, dict).get("jobs", [])
     return RunSnapshot(
         run_id=run_id,
         name=info.get("name") or str(run_id),
