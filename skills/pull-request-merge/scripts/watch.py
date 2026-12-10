@@ -190,6 +190,7 @@ class PrSnapshot:
             "draft" if self.is_draft else "ready",
             ",".join(self.green), ",".join(self.pending), ",".join(self.failed),
             ",".join(self.required_failed), ",".join(self.required_cancelled),
+            "registered" if self.registered else "none",
         ])
 
     @property

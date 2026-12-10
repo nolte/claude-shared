@@ -190,6 +190,10 @@ def test_only_skipped_checks_count_as_registered():
     snap = w.read_pr(gh, 5)
     assert not snap.no_checks
     assert w.decide_pr(snap, "green") == 0
+    routes = pr_routes(5, merge_state="CLEAN")
+    routes[("pr", "checks", "5", "--json", "name,bucket,link")] = NO_CHECKS_EXIT
+    routes[("pr", "checks", "5", "--required", "--json", "name,bucket")] = NO_CHECKS_EXIT
+    assert w.read_pr(FakeGh(routes), 5).key() != snap.key()  # the line changes, so the key must
 
 
 def test_other_checks_failure_is_a_read_error_not_an_empty_list():
