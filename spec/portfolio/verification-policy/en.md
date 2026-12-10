@@ -48,7 +48,7 @@ Nothing tells the skills today that a repository wants its heavy verification on
 ### Tier coverage
 
 - **MUST** decide, before the first push, whether each heavy tier the change needs runs remotely, by scanning `.github/workflows/`: a tier is covered when a workflow triggered by the pull request, or dispatchable by the run, invokes the tier's command (its `Taskfile.yml` target such as `task test`, or the command the quality gate runs for it).
-- **MUST** count a workflow job as covering the tier for the draft only when it runs on a draft pull request: a `pull_request` trigger whose `types` (if narrowed) include `opened` or `synchronize`, and a job whose `if:` doesn't skip drafts; a command that appears only in a shell comment covers nothing. A workflow reachable only through `workflow_dispatch`, or whose job skips drafts but can be dispatched, covers the tier through a dispatch.
+- **MUST** count a workflow job as covering the tier for the draft only when it runs on a draft pull request: a `pull_request` or `pull_request_target` trigger whose `types` (if narrowed) include `opened` or `synchronize`, and a job whose `if:` doesn't skip drafts; a command that appears only in a shell comment covers nothing. A dispatchable workflow (`workflow_dispatch`) that doesn't cover the tier on the draft, because it has no pull-request trigger, its `types` exclude drafts, or its job skips drafts, covers the tier through a dispatch.
 
 ### Uncovered tier
 
