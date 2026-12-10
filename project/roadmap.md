@@ -201,7 +201,7 @@ detail: fine
 outcomes: [O-1]
 target_sprint: 6
 mvp: false
-status: proposed
+status: active
 ```
 
 Operators who run the delivery skills (`backlog-delivery-orchestrate`, `issue-orchestrate`, `issue-batch-orchestrate`, the pull-request skills, `quality-gate`) approve a run once, after its analysis, and are asked again only for a plan deviation, a boundary, or an unclassified red check; while the run waits, one background watcher reports each state change with an estimate; and each repository declares in `project/portfolio.yml` whether its heavy tests run locally or on the draft pull request's CI. Grounded in issue #777 (retrospective on nolte/kamerplanter-appliance, 2026-11-12…17); requirements in `project/requirements/delivery-flow-ergonomics.md` (R1–R12, `U_gate` 0.8). Promoted to `fine` and targeted at sprint 6 on 2026-12-10; F-20 lands before F-21.
