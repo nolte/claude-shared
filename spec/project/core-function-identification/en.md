@@ -13,7 +13,7 @@ The method isn't invented from nothing. Three established practices ask the same
 
 Boundaries: this spec identifies core functions and stops. Grading *how* critical each one is (levels, impact, likelihood) belongs to a criticality-assessment spec that doesn't exist yet: `ls spec/project/` on 2026-12-10 shows no `criticality` or `business-criticality` folder. The capability unit and its inventory rules are owned by `spec/project/capability-maturity-assessment/` [R1]; audiences by `spec/project/audience-identification/` [R2]; requirements by `spec/project/requirements-elicitation/` [R3]; the mission by `spec/project/mission/` [R4], and the goals by `spec/project/roadmap/`.
 
-Readers: teams that need an agreed answer to "what is this application for"; the authors of the future identification skill and of the criticality assessment that consumes its output; reviewers checking a core-function artifact.
+Readers: teams that need an agreed answer to "what is this application for"; the authors of the `core-function-identify` skill and of the criticality assessment that consumes its output; reviewers checking a core-function artifact.
 
 ## Goals
 
@@ -59,13 +59,13 @@ Readers: teams that need an agreed answer to "what is this application for"; the
   - **Removal test**: if the capability were unavailable, would at least one primary audience be unable to reach the outcome it uses the application for?
   - **Audience test**: does the capability serve at least one audience ranked `primary` in the audience artifact [R2]?
 - B2. The removal test **MUST** be answered for the capability's *outcome*, not its current implementation: an available workaround outside the application doesn't turn a "yes" into a "no"; it's recorded as context for the later criticality assessment
-- B3. When the audience artifact is missing or carries no ranking, the audience test **MUST** be recorded as `not answerable` together with the baseline used (A4), and the classification **MUST** be marked `proposed` until an operator settles it
+- B3. When the audience artifact is missing or carries no ranking, the audience test **MUST** be recorded as `not answerable` together with the baseline used (A4), the removal test **MUST** be answered against that same baseline, and the classification **MUST** be marked `proposed` until an operator settles it
 
 ### C. Classification
 
 - C1. Every capability **MUST** receive exactly one class:
   - `core`: all three tests are answered "yes"
-  - `enabling`: the capability fails the purpose test, but at least one `core` capability can't be used without it
+  - `enabling`: the capability isn't `core`, but at least one `core` capability can't be used without it
   - `supporting`: everything else
 - C2. Every `enabling` capability **MUST** list the `core` capabilities it gates. An `enabling` capability that gates none is a classification defect
 - C3. The method **MUST** check each `core` capability for capabilities it can't run without and classify those as `enabling` when they aren't `core` themselves, so the dependency closure of the core set is complete
@@ -84,7 +84,8 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 - E2. The header **MUST** name the scope, the date, the result of the precondition check (P4), the sources consumed (A3), and every baseline substitution (A4)
 - E3. Each capability entry **MUST** carry: `id`, `name`, a one-sentence `description`, the `audiences` served, the `class`, the three test answers with their reasons, the `traces` to the mission, goal, or requirement statements that support the purpose test, the `status`, and for `enabling` entries the `gates` list
 - E4. The artifact **MUST** be human-readable Markdown that lists the `core` capabilities first, then `enabling`, then `supporting`
-- E5. Every audience named in an entry **MUST** resolve to an audience in the consumed audience artifact, and every trace **MUST** resolve to an existing statement; a reference that resolves to nothing is a defect
+- E5. Every audience named in an entry **MUST** resolve to an audience in the consumed audience artifact, and every trace **MUST** resolve to an existing statement; a reference that resolves to nothing is a defect. When no audience artifact was consumed, the entry names the baseline audiences and marks them as not resolvable instead
+- E6. An artifact produced by a re-run (§F) **MUST** also carry the list of changes with their reasons and the list of retired identifiers
 
 ### F. Re-identification
 
@@ -112,7 +113,7 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 - [ ] An unmet soft precondition lets the run continue, leaves the dependent entries `proposed`, and the check result is recorded per precondition (P3, P4)
 - [ ] Beyond P1, a missing source warns and records a baseline without blocking; an unanswerable audience test leaves the entry `proposed` (A4, B3)
 - [ ] No class is `confirmed` without an operator decision, and `proposed` is distinguishable from `confirmed` (D1–D3)
-- [ ] The artifact path, header, and per-entry fields are specified, and unresolved audience or trace references count as defects (E1–E5)
+- [ ] The artifact path, header, and per-entry fields are specified, and unresolved audience or trace references count as defects, and a re-run's artifact carries its changes and retired identifiers (E1–E6)
 - [ ] A re-run reports additions, removals, and reclassifications with reasons, and identifiers stay stable (F1–F3)
 - [ ] Criticality grading, prioritisation, maturity grading, and gating are stated as out of scope
 - [ ] The spec is application-agnostic and inheritable by reference per [R9] (H1, H2)
@@ -139,7 +140,7 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 
 ## Open Questions
 
-- **Tooling shape and home.** A likely shape is an interactive skill (working name `core-function-identify`) that owns the tests, the operator confirmation, and the write. Whether it needs a read-only scanner for the application's user-facing surface, and whether it lives in `nolte-engineering` (next to its consumers) or `nolte-shared` (its inputs are planning artifacts, not code), is open until the skill is authored
+- **Scanner.** The interactive part is decided: the `core-function-identify` skill in `nolte-engineering` (next to its consumers) owns the tests, the operator confirmation, and the write, and reads the planning artifacts itself. Whether it needs a read-only scanner for the application's user-facing surface stays open until the skill has been applied to real applications
 - **Shared inventory.** A2 lets this method and the maturity assessment each create the capability inventory. Whether the inventory should become an artifact of its own that both consume is open; [R1] lists the same question
 - **Granularity.** How coarse a capability is ("order management" versus "cancel an order") changes what passes the removal test. [R1] leaves granularity to the project, and this spec inherits that gap
 - **Core-share prompt.** The one-half share in C4 is an engineering choice without a literature basis; whether it should be project-configurable is open until the method has been applied to real applications

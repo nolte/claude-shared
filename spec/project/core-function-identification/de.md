@@ -13,7 +13,7 @@ Die Methode ist nicht frei erfunden. Drei etablierte Praktiken stellen dieselbe 
 
 Abgrenzung: Diese Spec identifiziert Kernfunktionen und endet dort. Die Einstufung, *wie* kritisch jede einzelne ist (Stufen, Auswirkung, Eintrittswahrscheinlichkeit), gehört in eine Spec zur Kritikalitätsbewertung, die es noch nicht gibt: `ls spec/project/` zeigt am 2026-12-10 keinen Ordner `criticality` oder `business-criticality`. Die Capability-Einheit und ihre Inventarregeln verantwortet `spec/project/capability-maturity-assessment/` [R1]; Zielgruppen `spec/project/audience-identification/` [R2]; Anforderungen `spec/project/requirements-elicitation/` [R3]; die Mission `spec/project/mission/` [R4] und die Ziele `spec/project/roadmap/`.
 
-Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anwendung da?" brauchen; die Autoren des künftigen Identifikations-Skills und der Kritikalitätsbewertung, die dessen Ergebnis konsumiert; Reviewer, die ein Kernfunktions-Artefakt prüfen.
+Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anwendung da?" brauchen; die Autoren des Skills `core-function-identify` und der Kritikalitätsbewertung, die dessen Ergebnis konsumiert; Reviewer, die ein Kernfunktions-Artefakt prüfen.
 
 ## Ziele
 
@@ -59,13 +59,13 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
   - **Wegfalltest**: Wäre die Capability nicht verfügbar, könnte dann mindestens eine primäre Zielgruppe das Ergebnis nicht mehr erreichen, für das sie die Anwendung nutzt?
   - **Zielgruppentest**: Dient die Capability mindestens einer Zielgruppe, die im Zielgruppen-Artefakt [R2] als `primary` eingestuft ist?
 - B2. Der Wegfalltest **MUSS [MUST]** für das *Ergebnis* der Capability beantwortet werden, nicht für ihre aktuelle Implementierung: Ein verfügbarer Workaround außerhalb der Anwendung macht aus einem „Ja" kein „Nein"; er wird als Kontext für die spätere Kritikalitätsbewertung festgehalten
-- B3. Fehlt das Zielgruppen-Artefakt oder trägt es keine Einstufung, **MUSS [MUST]** der Zielgruppentest als `not answerable` zusammen mit der verwendeten Ersatzgrundlage (A4) festgehalten werden, und die Klassifikation **MUSS [MUST]** als `proposed` markiert bleiben, bis ein Operator sie entscheidet
+- B3. Fehlt das Zielgruppen-Artefakt oder trägt es keine Einstufung, **MUSS [MUST]** der Zielgruppentest als `not answerable` zusammen mit der verwendeten Ersatzgrundlage (A4) festgehalten werden, der Wegfalltest **MUSS [MUST]** gegen dieselbe Ersatzgrundlage beantwortet werden, und die Klassifikation **MUSS [MUST]** als `proposed` markiert bleiben, bis ein Operator sie entscheidet
 
 ### C. Klassifikation
 
 - C1. Jede Capability **MUSS [MUST]** genau eine Klasse erhalten:
   - `core`: Alle drei Tests sind mit „Ja" beantwortet
-  - `enabling`: Die Capability besteht den Zwecktest nicht, aber mindestens eine `core`-Capability lässt sich ohne sie nicht nutzen
+  - `enabling`: Die Capability ist nicht `core`, aber mindestens eine `core`-Capability lässt sich ohne sie nicht nutzen
   - `supporting`: alles Übrige
 - C2. Jede `enabling`-Capability **MUSS [MUST]** die `core`-Capabilities auflisten, die von ihr abhängen. Eine `enabling`-Capability, von der keine abhängt, ist ein Klassifikationsfehler
 - C3. Die Methode **MUSS [MUST]** für jede `core`-Capability prüfen, ohne welche Capabilities sie nicht laufen kann, und diese als `enabling` klassifizieren, sofern sie nicht selbst `core` sind, sodass die Abhängigkeitshülle des Kernsatzes vollständig ist
@@ -84,7 +84,8 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
 - E2. Der Kopf **MUSS [MUST]** den Scope, das Datum, das Ergebnis der Vorbedingungsprüfung (P4), die konsumierten Quellen (A3) und jede Ersatzgrundlage (A4) benennen
 - E3. Jeder Capability-Eintrag **MUSS [MUST]** tragen: `id`, `name`, eine Ein-Satz-`description`, die bedienten `audiences`, die `class`, die drei Testantworten mit ihren Begründungen, die `traces` auf die Aussagen aus Mission, Ziel oder Anforderung, die den Zwecktest stützen, den `status` und bei `enabling`-Einträgen die `gates`-Liste
 - E4. Das Artefakt **MUSS [MUST]** menschenlesbares Markdown sein, das zuerst die `core`-Capabilities aufführt, dann `enabling`, dann `supporting`
-- E5. Jede in einem Eintrag genannte Zielgruppe **MUSS [MUST]** auf eine Zielgruppe im konsumierten Zielgruppen-Artefakt auflösen, und jeder Trace **MUSS [MUST]** auf eine existierende Aussage auflösen; ein Verweis, der ins Leere führt, ist ein Fehler
+- E5. Jede in einem Eintrag genannte Zielgruppe **MUSS [MUST]** auf eine Zielgruppe im konsumierten Zielgruppen-Artefakt auflösen, und jeder Trace **MUSS [MUST]** auf eine existierende Aussage auflösen; ein Verweis, der ins Leere führt, ist ein Fehler. Wurde kein Zielgruppen-Artefakt konsumiert, nennt der Eintrag stattdessen die Zielgruppen der Ersatzgrundlage und markiert sie als nicht auflösbar
+- E6. Ein Artefakt aus einem erneuten Lauf (§F) **MUSS [MUST]** zusätzlich die Liste der Änderungen mit ihren Gründen und die Liste der stillgelegten Identifier tragen
 
 ### F. Erneute Identifikation
 
@@ -112,7 +113,7 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
 - [ ] Eine nicht erfüllte weiche Vorbedingung lässt den Lauf weiterlaufen, belässt die abhängigen Einträge bei `proposed`, und das Prüfergebnis wird je Vorbedingung festgehalten (P3, P4)
 - [ ] Über P1 hinaus warnt eine fehlende Quelle und hält eine Ersatzgrundlage fest, ohne zu blockieren; ein nicht beantwortbarer Zielgruppentest belässt den Eintrag bei `proposed` (A4, B3)
 - [ ] Keine Klasse ist ohne Operator-Entscheidung `confirmed`, und `proposed` ist von `confirmed` unterscheidbar (D1–D3)
-- [ ] Artefaktpfad, Kopf und die Felder je Eintrag sind spezifiziert, und nicht auflösbare Zielgruppen- oder Trace-Verweise gelten als Fehler (E1–E5)
+- [ ] Artefaktpfad, Kopf und die Felder je Eintrag sind spezifiziert, und nicht auflösbare Zielgruppen- oder Trace-Verweise gelten als Fehler, und das Artefakt eines erneuten Laufs trägt seine Änderungen und stillgelegten Identifier (E1–E6)
 - [ ] Ein erneuter Lauf berichtet Zugänge, Wegfälle und Umklassifikationen mit Gründen, und Identifier bleiben stabil (F1–F3)
 - [ ] Kritikalitätseinstufung, Priorisierung, Reifegrad-Benotung und Gating sind als außerhalb des Scopes benannt
 - [ ] Die Spec ist anwendungsunabhängig und gemäß [R9] by-reference vererbbar (H1, H2)
@@ -139,7 +140,7 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
 
 ## Offene Fragen
 
-- **Werkzeugform und Ort.** Naheliegend ist ein interaktives Skill (Arbeitsname `core-function-identify`), das die Tests, die Operator-Bestätigung und das Schreiben verantwortet. Ob es einen read-only Scanner für die nutzerseitige Oberfläche der Anwendung braucht und ob es in `nolte-engineering` (bei seinen Konsumenten) oder in `nolte-shared` (seine Eingaben sind Planungsartefakte, kein Code) liegt, ist offen, bis das Skill verfasst wird
+- **Scanner.** Der interaktive Teil ist entschieden: Das Skill `core-function-identify` in `nolte-engineering` (bei seinen Konsumenten) verantwortet die Tests, die Operator-Bestätigung und das Schreiben und liest die Planungsartefakte selbst. Ob es einen read-only Scanner für die nutzerseitige Oberfläche der Anwendung braucht, bleibt offen, bis das Skill auf reale Anwendungen angewendet wurde
 - **Gemeinsames Inventar.** A2 erlaubt, dass sowohl diese Methode als auch die Reifegrad-Bewertung das Capability-Inventar anlegen. Ob das Inventar ein eigenes Artefakt werden soll, das beide konsumieren, ist offen; [R1] führt dieselbe Frage
 - **Granularität.** Wie grob eine Capability geschnitten ist („Auftragsverwaltung" gegenüber „einen Auftrag stornieren"), verändert, was den Wegfalltest besteht. [R1] überlässt die Granularität dem Projekt, und diese Spec erbt diese Lücke
 - **Kernanteil-Anlass.** Der Anteil von einer Hälfte in C4 ist eine Ingenieursentscheidung ohne Literaturgrundlage; ob er projektkonfigurierbar sein soll, ist offen, bis die Methode auf reale Anwendungen angewendet wurde

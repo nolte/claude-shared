@@ -18,7 +18,10 @@ dont_use_when:
     alternative: audience-identify
   - situation: "You want to define the application's business KPIs"
     alternative: kpi-derive
+  - situation: "You want to decide which functions the application exists for, not how well they are built"
+    alternative: core-function-identify
 see_also:
+  - core-function-identify
   - capability-maturity-scanner
   - quality-gate
   - test-pyramid-check
