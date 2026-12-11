@@ -143,7 +143,7 @@ Design ist die Phase, in der Konventionen, Scaffolds und Spezifikationen geschri
 
 ### 4 Build
 
-Ein geplanter Sprint wird aktiv, sobald das erste Feature startet. `sprint-execute` ist der zentrale Alltags-Skill: Er steuert den Feature-Status und hält die Frontmatter der Sprint-Datei mit der Realität synchron.
+Ein geplanter Sprint wird aktiv, sobald das erste Feature startet, oder auf einen ausdrücklichen Start, wenn er nur Features listet, die aus einem früheren Sprint in Arbeit übertragen wurden. `sprint-execute` ist der zentrale Alltags-Skill: Er steuert den Feature-Status und hält die Frontmatter der Sprint-Datei mit der Realität synchron.
 
 | Artefakt | Typ | Wann einsetzen |
 |---|---|---|

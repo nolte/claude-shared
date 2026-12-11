@@ -143,7 +143,7 @@ Design is where conventions, scaffolds, and specifications are written. Specs ar
 
 ### 4 Build
 
-A planned sprint becomes active when the first feature starts. Sprint-execute is the daily driver: it transitions feature state and keeps the sprint file's frontmatter in sync with reality.
+A planned sprint becomes active when the first feature starts, or on an explicit start when it lists only features carried over in progress from an earlier sprint. Sprint-execute is the daily driver: it transitions feature state and keeps the sprint file's frontmatter in sync with reality.
 
 | Artefact | Type | When to invoke |
 |---|---|---|
