@@ -42,16 +42,16 @@ The run asks again only where the decision is genuinely the operator's: when it 
 - [ ] **acceptance-1** A standalone run of `issue-orchestrate` or `issue-batch-orchestrate`, like a run of `backlog-delivery-orchestrate`, asks exactly one approval question after its analysis, showing plan, classification, and action list, and records the answer as the run's standing authorisation.
 - [ ] **acceptance-2** Under that authorisation the run asks again only on a plan deviation, a boundary (security, spec-change, pipeline route), or an unclassified red check; a check classified flake or infrastructure gets its one rerun without a question.
 - [ ] **acceptance-3** `pull-request-create` and `pull-request-merge` called from an authorised run ask no question for title and body, ready, automerge, or member-issue closure; called directly by the operator, they ask exactly as before.
-- [ ] **acceptance-4** A reader of `spec/project/pull-request-workflow/` (§"Serial pull-request flow" and the linked-issue closure rule), `spec/project/issue-orchestration/` (the per-package and per-action confirmations), and `spec/project/issue-batch-integration/` (the plan, bundle, and closure confirmations), in English and German, finds the single standing-authorisation gate and member-issue closure under it, with no remaining MUST that contradicts acceptance-1 to acceptance-3.
-- [ ] **acceptance-5** `--admin`, a non-squash merge, waiving or re-running a red required check without classification, deleting a remote branch, and every other action on the never-covered list stay refused under the authorisation.
+- [x] **acceptance-4** A reader of `spec/project/pull-request-workflow/` (§"Serial pull-request flow" and the linked-issue closure rule), `spec/project/issue-orchestration/` (the per-package and per-action confirmations), and `spec/project/issue-batch-integration/` (the plan, bundle, and closure confirmations), in English and German, finds the single standing-authorisation gate and member-issue closure under it, with no remaining MUST that contradicts acceptance-1 to acceptance-3.
+- [x] **acceptance-5** `--admin`, a non-squash merge, waiving or re-running a red required check without classification, deleting a remote branch, and every other action on the never-covered list stay refused under the authorisation.
 
 ## Test hooks
 
 - **acceptance-1** — manual: run `issue-orchestrate` on a bounded issue and count the operator questions before the pull request exists (expected 1) — pending
 - **acceptance-2** — manual: the same run with a planted plan deviation and a red check; confirm one question each, and none for a classified flake rerun — pending
 - **acceptance-3** — manual: invoke `pull-request-merge` directly and from an authorised run; compare the questions asked — pending
-- **acceptance-4** — `tests/test_spec_translation_parity.py` plus a read of the amended sections in both languages — pending
-- **acceptance-5** — manual: read each skill's hard rules and `skills/backlog-delivery-orchestrate/references/state-and-authorisation.md` §"Never covered" against the authorisation — pending
+- **acceptance-4** — `tests/test_spec_translation_parity.py` plus a read of the amended sections in both languages: 164 passed on `develop` e690ff37; the read is the two independent reviews of #873 (EN/DE parity and glosses confirmed, the standalone closure gap fixed in 420e4b90) — passing
+- **acceptance-5** — manual: read each skill's hard rules and `skills/backlog-delivery-orchestrate/references/state-and-authorisation.md` §"Never covered" against the authorisation: the #873 review confirmed `--admin`, non-squash, unclassified rerun and remote-branch deletion are authorised nowhere and closure is limited to the run's own issues — passing
 
 ## Consistency notes
 
