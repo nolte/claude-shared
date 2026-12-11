@@ -56,7 +56,7 @@ The sibling `roadmap` spec defines the queue of work and ties every item back to
   - `## Goal`: a paragraph elaborating the `value_statement` from the operator's perspective; what success looks like at sprint close.
   - `## Features`: bullet list of the features in scope, each linking to `project/features/<slug>.md` and showing the feature's current status; the feature list **MUST** mirror the `features` frontmatter field exactly.
   - `## Out of scope`: explicit list of items that were considered but excluded from this sprint, each pointing at the roadmap item it came from when applicable; prevents creep mid-sprint.
-  - `## Review notes`: populated by `sprint-review` at closure; before that, the section exists but may be empty or carry a placeholder.
+  - `## Review notes`: populated by `sprint-review` at closure; before that, the section exists and carries a placeholder or only the entries made mid-sprint (an out-of-band release reference, a carry-over per §"Roadmap and feature linkage").
 - **MAY** carry an additional `## Risks` section listing known unknowns and workarounds; recommended for sprints whose features cross unfamiliar boundaries.
 
 ### Lifecycle
@@ -64,6 +64,7 @@ The sibling `roadmap` spec defines the queue of work and ties every item back to
 - **MUST** transition `status` only along these paths: `planned → active`, `active → review`, `review → closed`, `review → cancelled`, `planned → cancelled`, `active → cancelled`. Direct transitions outside these paths are forbidden; in particular, `active → closed` without passing `review` is forbidden because the value-coverage check (see §Value-delivery contract) lives in `review`. The `review → cancelled` path exists for the case where artefact validation per the sibling `release-artifact` spec fails at closure and the sprint can't recover (for example the underlying release pipeline is broken and re-cutting the artefact isn't feasible at this time).
 - **MUST** ensure that at most one sprint per project is in `active` status at any moment; multiple parallel active sprints break the linear cadence assumption that consuming skills rely on.
 - **MUST** automatically promote the lowest-numbered `planned` sprint to `active` no later than the moment one of its features moves from `ready` to `in_progress` per the sibling `feature` spec; `sprint-execute` is the canonical enforcement point. The promotion fails (and the feature transition is rejected) when another sprint is already `active`.
+- **MUST** promote the lowest-numbered `planned` sprint to `active` on an explicit `sprint-execute` start when it lists at least one carry-over feature (see §"Roadmap and feature linkage"), because a carry-over is already `in_progress` and gives the sprint no `ready → in_progress` transition to trigger the promotion; the start sets `started` and needs no deviation note. The at-most-one-active rule and the lowest-numbered rule apply unchanged: a sprint with a carry-over never starts ahead of a lower-numbered `planned` sprint.
 - **MAY** keep multiple sprints in `planned` status at once; the next sprint is always the lowest-numbered `planned` sprint.
 - **SHOULD** move a sprint into `review` as soon as every feature it contains is `done` per the `feature` spec; **MUST** populate `## Review notes` and verify the value-delivery contract before transitioning to `closed`.
 - **MUST** reject any `active → review` transition while the sprint's `features` frontmatter list is empty, because an empty list can't satisfy the §Value-delivery contract (no feature can declare `verifies_sprint_value`); `sprint-execute` and `sprint-review` enforce this gate. The schema-level "required, may be empty" allowance for `features` (see §Frontmatter schema) applies during `planned`; the empty-list state is no longer permitted at the moment the `active → review` transition is attempted.
@@ -96,6 +97,8 @@ The sibling `roadmap` spec defines the queue of work and ties every item back to
 - **MUST** ensure that every entry in `features` resolves to a feature file under `project/features/`; the feature file's frontmatter **MUST** carry `sprint: <NNNN>` matching the sprint number, otherwise the back-reference is broken (the back-reference itself is governed by the sibling `feature` spec).
 - **MUST** keep the body's `## Features` bullet list in sync with the `features` frontmatter list; `sprint-execute` is the canonical enforcement point and **MUST** refuse to update one without updating the other in the same operation.
 - **MAY** add or remove features mid-sprint while `status: active`, but **MUST NOT** alter the `value_statement` after activation; if the value statement no longer matches reality, the sprint **MUST** be cancelled and rescheduled.
+- **MUST**, when an `in_progress` feature is removed from a sprint before it reaches `done`, name it as a carry-over in that sprint's `## Review notes`, with its id and its open acceptance criteria; the feature keeps `status: in_progress`, and its `sprint` field is null until a later sprint adopts it.
+- **MAY** list a carry-over feature (an `in_progress` feature named as carried over in an earlier sprint's `## Review notes`) while `planned`; `sprint-plan` adopts it without changing its status, and `sprint-readiness-reviewer` reports it as `Info`. A `planned` sprint **MUST NOT** list any other `in_progress` feature; the reviewer reports one as a `Warning`.
 
 ### Hobby-scale variability
 
@@ -118,6 +121,7 @@ The sibling `roadmap` spec defines the queue of work and ties every item back to
 - [ ] Every operator decision on the `release-skill-layer` chain at sprint closure (chained or skipped) is recorded in `## Review notes`; sprint files closed without a recorded decision fail validation.
 - [ ] Every cancelled sprint's `## Review notes` carries a one-paragraph rationale that names the lifecycle stage at which cancellation occurred (`planned`, `active`, or `review`); a missing rationale or stage citation fails validation.
 - [ ] No sprint transitions `active → review` while its `features` frontmatter list is empty; an empty list would make the value-delivery contract at §Value-delivery contract unsatisfiable, so `sprint-execute` and `sprint-review` reject the transition with a verbatim error pointing at the empty list.
+- [ ] Every `in_progress` feature removed from a sprint before `done` is named as a carry-over in that sprint's `## Review notes`; a `planned` sprint lists no `in_progress` feature that isn't such a carry-over, and a sprint listing one starts by an explicit `sprint-execute` start, in numeric order and without a deviation note.
 
 ## Open Questions
 
