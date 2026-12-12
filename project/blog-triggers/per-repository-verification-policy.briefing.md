@@ -15,7 +15,7 @@ Pre-staged by `/nolte-shared:blog-author-trigger` (Choice 1, new post) for featu
 - **Grounded artefact:** `nolte/claude-shared` at `6c4ff7477f09e15d2492ceeff6b3b3aef964b206`
 - **Primary audience:** unset; choose at intake.
 - **Sources:**
-  - https://github.com/nolte/claude-shared/commit/6c4ff7477f09e15d2492ceeff6b3b3aef964b206
+  - <https://github.com/nolte/claude-shared/commit/6c4ff7477f09e15d2492ceeff6b3b3aef964b206>
 - **Slug:** `per-repository-verification-policy`
 - **translationKey:** `per-repository-verification-policy`
 - **portfolioProject:** `claude-shared`
