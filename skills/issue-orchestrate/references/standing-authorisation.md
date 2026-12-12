@@ -33,7 +33,7 @@ The answer "approve" records the standing authorisation; any other answer is han
 | `commit-artifact` | commit the pre-analysis or group artifact (written locally before the gate so it can be shown) and its fix-forward removal |
 | `dispatch` | dispatch every work package (or member) of the approved plan, in order |
 | `commit-push` | commit in the run's worktree and push the run's branch |
-| `open-pr` | open the pull request via `pull-request-create` with the drafted title and body |
+| `open-pr` | open the pull request via `pull-request-create` with the drafted title and body, and repair them once when the pull-request lint fails naming the run's own title, body, or labels (`gh pr edit`, no commit) |
 | `label-ready-automerge` | apply derived labels, flip draft to ready once required checks are green, apply `automerge` |
 | `rerun-classified` | one `gh run rerun --failed` of a red check `workflow-health-triage` classified as flake or infrastructure |
 | `issue-comment` | post the artifact summary to the issue (`issue-orchestrate`) |
@@ -44,7 +44,7 @@ The answer "approve" records the standing authorisation; any other answer is han
 
 - **Plan deviation**: a package outside the approved table, a member leaving its matrix row, a structural regression, or a blocking review finding the plan didn't foresee.
 - **Boundary**: for a single issue, a `security` or `spec-change` classification (asked in its own question before the gate, per `issue-orchestration` §Classification); for a group, a `security` member's classification (per `issue-batch-integration` §F); and the route to the planning pipeline (asked instead of the gate; the run stops after the hand-off).
-- **Unclassified red check**: a red check `workflow-health-triage` hasn't classified, or classified as anything but flake or infrastructure.
+- **Unclassified red check**: a red check `workflow-health-triage` hasn't classified, or classified as anything but flake or infrastructure. A pull-request lint whose failure line names the run's own title, body, or labels is classified by that line and repaired once under `open-pr`; a second red of it asks.
 - An uncovered heavy tier under `verification: remote` (the verification-policy question).
 
 ## Never covered
