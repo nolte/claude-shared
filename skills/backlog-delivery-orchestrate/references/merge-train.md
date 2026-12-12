@@ -26,7 +26,7 @@ Read at operation 4. Rule owner: `spec/project/pull-request-workflow/` §"Serial
 | Exit | Last line | Action |
 |---|---|---|
 | 0 | `train done` | every queued PR merged; continue with step 8 for own PRs, then the next turn |
-| 1 | `#N FAIL <checks>` | classify once with `workflow-health-triage`. A real defect: fix it with a follow-up commit on the same branch in the lane worktree (no amend, no force-push), lint, push, restart the script. Flake or infrastructure: one `gh run rerun --failed`, then restart the script. A pull-request lint naming the PR's title, body, or labels: one `gh pr edit` repair, no commit. A second red stops this PR |
+| 1 | `#N FAIL <checks>` | classify once with `workflow-health-triage`. A real defect: fix it with a follow-up commit on the same branch in the lane worktree (no amend, no force-push), lint, push, restart the script. Flake or infrastructure: one `gh run rerun --failed`, then restart the script. A pull-request lint naming the title, body, or labels of the run's own PR: one `gh pr edit` repair, no commit. A second red stops this PR |
 | 1 | `#N DIRTY …` | stop the train, set the lane `blocked`, report the conflict; the slot stays occupied until the operator resolves it |
 | 1 | `#N CLOSED …` | record it; a closed own PR sets its lane `blocked` |
 | 2 | usage or environment error | fix the invocation (a cross-repository PR in the queue is refused by design); never work around the refusal |
