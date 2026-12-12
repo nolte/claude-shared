@@ -27,7 +27,14 @@ a sentence such as "the value is derived" followed by a spaced em-dash and a
 clause isn't a marker and isn't flagged. Measured against the tree at the
 pre-analysis commit for #882 (c3b7a3d5), the predicate hits exactly the 13
 lines listed in the issue; the unanchored form hits the same 13 there, so the
-anchor loses no known member.
+anchor loses no known member. The anchor also accepts ``|`` plus optional
+whitespace, the alternation shape ``user-described | derived<dash><pointer>``
+that skills/mermaid-diagrams-apply/SKILL.md uses in prose.
+
+Not covered: files other than ``*.md``/``*.py`` (no marker lives in one
+today); an en-dash or ``--`` used as the separator; a spaced marker quoted in
+other quotation marks without a ``diagram-source:``, backtick, or ``|`` anchor;
+``.audits/`` by design.
 """
 
 from __future__ import annotations
@@ -46,7 +53,7 @@ EM_DASH = "\u2014"
 # Anchored on the marker context, never on the bare word: see the module
 # docstring (Predicate) for why the unanchored form is too wide for prose.
 MARKER_SPACED = re.compile(
-    r"(?:diagram-source:\s*|`)"
+    r"(?:diagram-source:\s*|`|\|\s*)"
     r"(?:derived|user-described)"
     r"(?:\s+" + EM_DASH + r"\s*|" + EM_DASH + r"\s+)"
 )
@@ -130,6 +137,7 @@ def test_no_tracked_file_spaces_the_diagram_source_em_dash() -> None:
         f"the literal `derived {EM_DASH}` separator",
         f"for example `derived {EM_DASH} spec/project/branching-model/en.md`",
         f"`user-described{EM_DASH} y`",
+        f"`<!-- diagram-source: user-described | derived {EM_DASH} <pointer> -->`",
     ],
 )
 def test_predicate_flags_spaced_marker(line: str) -> None:

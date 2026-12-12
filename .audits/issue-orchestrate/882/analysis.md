@@ -68,7 +68,7 @@ created: 2026-12-12
 ### P4 — class guard
 
 - **Problem statement**: nothing refuses a spaced separator, so the drift recurs (it already did across three artefacts).
-- **Acceptance criteria**: a test over tracked `*.md`/`*.py` (excluding `.audits/`) fails on `(derived|user-described)` followed by a spaced em-dash and passes on the canonical form; positive control on `origin/develop` reproduces the 12 hits.
+- **Acceptance criteria**: a test over tracked `*.md`/`*.py` (excluding `.audits/`) fails on `(derived|user-described)` followed by a spaced em-dash and passes on the canonical form; positive control on the pre-fix tree c3b7a3d5 reproduces the 13 hits.
 - **Touched files / artifacts**: `tests/test_diagram_source_marker_guard.py`
 - **Specialist**: `nolte-engineering:unit-test-generator`
 - **Depends on**: P1–P3
@@ -101,6 +101,10 @@ none
 
 | Finding | Source | Outcome | Reproduction | Issue |
 |---|---|---|---|---|
+| P4 AC still said 12 hits on `origin/develop` | diff review @426c0f34 (Warning) | fixed: 13 on c3b7a3d5 | guard positive control | — |
+| Guard anchor misses the `\| derived —` prose form | diff review @426c0f34 (Suggestion) | fixed: anchor accepts `\|`, positive control added | `skills/mermaid-diagrams-apply/SKILL.md:179` shape | — |
+| Guard lacks a "Not covered" note | diff review @426c0f34 (Suggestion) | fixed | `tests/test_lock_file_header_guard.py` convention | — |
+| S1 record's first sentence still states the refuted form | diff review @426c0f34 (Info) | fixed: struck through | `.audits/docs-freshness/2026-Q4.md:37` | — |
 
 ## Dispatch log
 
