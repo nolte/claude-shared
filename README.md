@@ -94,7 +94,7 @@ A separate plugin for repositories that build Linux images or appliances, split 
 
 ## Usage
 
-This repository packages six [Claude Code plugins](https://code.claude.com/docs/en/plugins), each with its own `.claude-plugin/plugin.json` and `skills/` + `agents/`: `nolte-shared` (repo root), `nolte-media` (`plugins/nolte-media/`), `nolte-engineering` (`plugins/nolte-engineering/`), `nolte-claude-dev` (`plugins/nolte-claude-dev/`), `nolte-planning` (`plugins/nolte-planning/`), and `nolte-linux` (`plugins/nolte-linux/`). All six are listed in `.claude-plugin/marketplace.json`.
+This repository packages six [Claude Code plugins](https://code.claude.com/docs/en/plugins/overview), each with its own `.claude-plugin/plugin.json` and `skills/` + `agents/`: `nolte-shared` (repo root), `nolte-media` (`plugins/nolte-media/`), `nolte-engineering` (`plugins/nolte-engineering/`), `nolte-claude-dev` (`plugins/nolte-claude-dev/`), `nolte-planning` (`plugins/nolte-planning/`), and `nolte-linux` (`plugins/nolte-linux/`). All six are listed in `.claude-plugin/marketplace.json`.
 
 ### Consume in a downstream project
 
