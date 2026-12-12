@@ -12,7 +12,7 @@ last_updated: generated
 
 Aggregated capability inventory across the active `nolte/*` portfolio, generated from each member repository's `project/portfolio.yml` manifest. This page is auto-generated — edit `portfolio/aggregate.yml` (or re-run the `portfolio-audit` skill's Render operation), not this file.
 
-**14** repositories · **23** capabilities
+**14** repositories · **24** capabilities
 
 ## Capability map
 
@@ -41,6 +41,7 @@ flowchart LR
         R4C3["planning-suite-reference-adopter<br/>🧪 experimental"]
         R4C4["auto-generated-skill-agent-catalog"]
         R4C5["shared-vale-vocabulary-extension"]
+        R4C6["linux-image-appliance-plugin<br/>🧪 experimental"]
     end
     subgraph R5["nolte/cookiecutter-gh-project"]
         R5C0["github-project-cookiecutter-template"]
@@ -331,6 +332,7 @@ _No `tech_stack:` block declared yet; this repository's effective stack is the g
 | `planning-suite-reference-adopter` | 🧪 experimental | Applies the planning-suite specs (mission, goals, roadmap, features, sprints) to claude-shared itself under project/, so other Portfolio-Member repos see the planning suite in action before adopting it. | Plugin author dogfooding inside this repo<br>Downstream Claude Code users in portfolio projects |
 | `auto-generated-skill-agent-catalog` | ✅ active | Generates a navigable MkDocs catalog of every skill and agent in the nolte-shared plugin (and optionally external plugin source roots) so downstream readers discover what the plugin ships without reading the source tree directly. | Downstream Claude Code users in portfolio projects<br>Plugin author dogfooding inside this repo<br>External contributors via pull request |
 | `shared-vale-vocabulary-extension` | ✅ active | Extends the nolte/vale-style baseline vocabulary with portfolio-specific terms (autoload, autolink, Probot, Renovate, vtracer, retarget, and similar) so prose under README.md, docs/en/, and spec/**/en.md passes Vale across the portfolio. | Plugin author dogfooding inside this repo<br>Other Nolte portfolio repos as passive consumers of the conventions |
+| `linux-image-appliance-plugin` | 🧪 experimental | Ships the nolte-linux plugin: a toolchain-neutral audit of Linux image definitions (mkosi, Yocto/Buildroot, Debian builders, NixOS/OSTree, bootc), an image-definition developer agent, and VM boot verification with an update-and-rollback scenario, governed by spec/project/linux-image-best-practices/ and spec/project/image-boot-verification/. | Linux image and appliance builders adopting `nolte-linux` |
 
 ### Tech stack
 

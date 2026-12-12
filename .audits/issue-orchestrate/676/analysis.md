@@ -88,9 +88,12 @@ none
 | Archived repo in active snapshot graded `Suggestion` instead of `Critical` | diff review @ b86df759 | fixed directly (C1 + P2) | `grep -c '^- repo:' portfolio/aggregate.yml` → 15 before | — |
 | W2 disposition ignored the historical appendix | diff review @ b86df759 | fixed directly | portfolio-management en.md:40, :96 | — |
 | W3 omitted `task` and `markdownlint` | diff review @ b86df759 | fixed directly | reachy-mini-app tree | — |
+| Snapshot lacks `claude-shared:linux-image-appliance-plugin` (C2) | diff review @ 86ba3aa4 | fixed directly (within P2 Render) | `grep -n linux-image-appliance-plugin project/portfolio.yml portfolio/aggregate.yml` | — |
+| W5 claimed only claude-shared runs markdownlint | diff review @ 86ba3aa4 | fixed directly | blog `.pre-commit-config.yaml` id markdownlint | — |
 | W1 cited §Portfolio scope instead of §Capability inventory | diff review @ b86df759 | fixed directly | en.md:45 | — |
 | S1 "(I5)" ambiguous; 4→3 `other` entries unexplained | diff review @ b86df759 | fixed directly | 2026-07-24.md:135 | — |
 
 ## Dispatch log
 2026-12-12 P1 dispatched to nolte-shared:portfolio-audit (Audit; collector nolte-shared:portfolio-manifest-collector) — report `.audits/portfolio/2026-12-12.md`: 0 Critical, 3 Warning, 2 Suggestion, 5 Info; two collector claims corrected by direct checks (esphome-configs marker on line 7; three-field override records).
 2026-12-12 P2 (Render) — snapshot 14 members, historical appendix with reachy-mini-mcp-server, pages regenerated, idempotent, mkdocs --strict rc 0.
+2026-12-12 P2 follow-up — C2 fixed within the same Render: missing capability added, 24 capabilities rendered.
