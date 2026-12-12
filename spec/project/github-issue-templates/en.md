@@ -32,9 +32,9 @@ Readers: authors of the downstream skill that generates project-type-specific is
 
 - **MUST** place every issue template under `.github/ISSUE_TEMPLATE/` in the repo root.
 <!-- vale Microsoft.Contractions = NO -->
-- **MUST** use GitHub Issue Forms (`.yml`, top-level keys `name`, `description`, `body`, optional `title`, `labels`, `assignees`, `projects`, `type`) for any template that asks for structured information. Free-form Markdown templates (`.md`) are reserved for purely informational stubs and **SHOULD NOT** be used otherwise.
+- **MUST** use GitHub Issue Forms (`.yml`, top-level keys `name`, `description`, `body`, optional `title`, `labels`, `assignees`, `projects`, `type`) for any template that asks for structured information [R1], [R4], [R5]. Free-form Markdown templates (`.md`) are reserved for purely informational stubs and **SHOULD NOT** be used otherwise.
 <!-- vale Microsoft.Contractions = YES -->
-- **MUST** include a `.github/ISSUE_TEMPLATE/config.yml` with at minimum `blank_issues_enabled: false` unless the project type explicitly opts in to blank issues.
+- **MUST** include a `.github/ISSUE_TEMPLATE/config.yml` with at minimum `blank_issues_enabled: false` unless the project type explicitly opts in to blank issues [R3], [R4].
 - **MUST** keep all template content in English regardless of the repo's documentation language, because the GitHub issue UI doesn't translate.
 
 ### Baseline templates
@@ -68,14 +68,14 @@ A template-generation skill **MUST** follow this derivation procedure, in order:
    - Python application bug: OS, Python version, install method, command / transcript, `traceback`.
    - Library API bug: library version, minimal reproducer snippet, runtime version.
    - Application feature: which user goal it serves, which audience segment, alternatives considered.
-4. **Encode questions as Issue Forms components.** Use the minimum component complexity that fits:
+4. **Encode questions as Issue Forms components.** Use the minimum component complexity that fits [R2], [R4], [R5]:
    - Single short string → `input`.
    - Long free text → `textarea` (with `render: shell` for logs and `traceback` output).
    - One-of choice → `dropdown` with the actual valid values, not "Other / please specify."
    - Multiple-of choice → `checkboxes`.
    - Acknowledgement gates (code of conduct, search check) → `checkboxes` with `required: true`.
 5. **Set labels and assignees.** Pre-fill `labels:` from the project's label taxonomy (often a `.github/labels.yml` or Probot `settings.yml`). Only pre-fill `assignees:` when the repo has a stable triage owner.
-   A template whose issues are counted by a portfolio rule **MUST** pre-fill the label that rule reads, rather than leaving it to the filing author. A label a person has to remember reintroduces the human step the counting rule exists to remove.
+   A template whose issues are counted by a portfolio rule **MUST** pre-fill the label that rule reads, rather than leaving it to the filing author. A label a person has to remember reintroduces the human step the counting rule exists to remove. The label has to exist in the repository, because GitHub silently drops a pre-filled label that doesn't [R1].
 6. **Wire the chooser.** Update `.github/ISSUE_TEMPLATE/config.yml` with `contact_links` for any external destinations (Discussions, support forum, security policy) so the chooser surfaces them alongside the templates. A security `contact_link` is **REQUIRED**: until `project-structure` specifies a `SECURITY.md` location, point it at GitHub private vulnerability reporting; once that location is specified, point it at the repo's `SECURITY.md` instead.
 7. **Record the applied derivation.** The applied derivation **MUST** be recorded as a YAML comment block at the top of `config.yml` (project type, audience artefact path + date, generated-template list, audience-set identifier), so a re-run can re-read it inline.
 
@@ -135,6 +135,21 @@ A downstream skill that applies this spec **MUST**:
 - [ ] Re-running the generator on a repo that already conforms produces no diff.
 - [ ] In a repository that holds portfolio-wide specs, a template exists for a finding measured in another repository, and it pre-fills the label the counting rule in `spec/project/continuous-improvement/` reads
 
+## References
+
+Source classes are labelled per `spec/claude/research-triangulate/`. Retrieval date for every source: 2026-12-12.
+
+- [R1] *Syntax for issue forms* (GitHub Docs, **Primary**): required top-level keys `name`, `description`, `body`; optional `assignees`, `labels`, `title`, `type`, `projects`; a pre-filled label that doesn't exist in the repository isn't added: <https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms>
+- [R2] *Syntax for GitHub's form schema* (GitHub Docs, **Primary**, same origin as R1): element types `markdown`, `textarea`, `input`, `dropdown`, `checkboxes`, `upload`; `render` formats a `textarea` as a code block; `required` "Only for public repositories": <https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema>
+- [R3] *Configuring issue templates for your repository* (GitHub Docs, **Primary**, same origin as R1): `config.yml` in `.github/ISSUE_TEMPLATE`, `blank_issues_enabled`, `contact_links`, and the maintainers-only blank option that remains for write access: <https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository>
+- [R4] *github-issue-forms.json* and *github-issue-config.json* (`schemastore.org`, **Secondary**, independent community-maintained schema): the same key set with `additionalProperties: false`, the element-type enum, and the `contact_links` item shape: <https://www.schemastore.org/github-issue-forms.json>, <https://www.schemastore.org/github-issue-config.json>
+- [R5] *Issues forms beta for public repositories* (GitHub Changelog, **Primary**, dated 2021-06-23): YAML-configured issue forms with required fields: <https://github.blog/changelog/2021-06-23-issues-forms-beta-for-public-repositories/>
+- [R6] *GitHub Issues & Projects – February 18th update* (GitHub Changelog, **Primary**, dated 2025-02-18): required fields on issue forms in private repositories; conflicts with R2's public-only note (§Open Questions): <https://github.blog/changelog/2025-02-18-github-issues-projects-february-18th-update/>
+
+The top-level key set and the element types rest on three independent origins (R1–R3 as one, R4, R5). *Unverified per `spec/claude/research-triangulate/`: `type`, `projects`, and the `config.yml` behaviour rest on two independent origins (R1/R3, R4); a search for a third on 2026-12-12 found none.*
+
 ## Open Questions
 
 _All previously deferred open questions were settled on 2026-06-06: each provisional default is now the standing rule. The per-item decisions and rationale are preserved in git history (decision log, 2026-06-06)._
+
+- Is `required: true` enforced on issue forms in private and internal repositories? GitHub's form-schema documentation (R2, read 2026-12-12) says "Only for public repositories," while the 2025-02-18 changelog (R6) announces required fields for private repositories. Until this is settled, the acknowledgement gate is reliable only on public repositories.

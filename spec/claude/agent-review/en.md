@@ -137,7 +137,7 @@ In these criteria, `agents/` means every agent root the repository ships: the ro
 - [ ] Every agent in `agents/` has been reviewed against the current `agent-management` revision at least once since this spec was adopted, verifiable by either an open plan under `.audits/agent-review/` or a closing commit in `git log` matching the `review-plan` deletion pattern
 - [ ] No agent in `agents/` lacks a rationale section; running the rationale-section check across all agents produces zero `Critical`s
 - [ ] No agent in `agents/` invokes the Skill tool on behalf of the user; a grep for `Skill(` across all agent body files returns zero matches
-- [ ] No read-only agent in `agents/` declares `Edit`, `Write`, `Bash`, or `NotebookEdit` in its `tools` list
+- [ ] No read-only agent in `agents/` declares `Edit`, `Write`, or `NotebookEdit` in its `tools` list, nor `Bash` unless its body carries a `## Read-only Bash justification` section
 - [ ] No two agents in `agents/` share an equivalent capability statement, verified by a spot-check of every plan's duplicate-prevention finding
 - [ ] Every declared tool in every agent's `tools` list is used at least once in the agent's body; every tool used in the body is declared—both directions pass spot-check
 - [ ] Every agent in `agents/` whose frontmatter pins a `model` has a rationale for that choice stated in the system prompt or in an adjacent comment

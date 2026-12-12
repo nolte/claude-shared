@@ -108,7 +108,7 @@ Mirrors `skill-management` §"Progressive disclosure & file references"; cite th
 Mirrors `skill-management` §"Runtime & lifecycle awareness"; cite the originating rule when a finding pins one.
 
 - **MUST** verify the skill body holds up as **standing instructions for the rest of the session**; one-time-step phrasing ("now do X," "as a first step …") that would lose its meaning after compaction is a `Warning`. Citation: skill content stays in context across turns and isn't re-read ([R4](#references))
-- **SHOULD** estimate the token-count of `SKILL.md` (rough: 4 chars per token) and flag a `Suggestion` if the skill body exceeds 5,000 tokens since automatic compaction will silently truncate everything beyond that mark on re-attach ([R4](#references))
+- **SHOULD** estimate the token-count of `SKILL.md` (rough: 4 chars per token) and treat a skill body over 5,000 tokens as the `Critical` of the 5,000-token MUST above, since automatic compaction will silently truncate everything beyond that mark on re-attach ([R4](#references))
 - **SHOULD** verify `allowed-tools`, when present, expresses a deliberate pre-approval contract documented in the body (so a future maintainer understands what the skill granted itself); silent `allowed-tools` declarations are a `Suggestion`
 - **SHOULD** verify `disable-model-invocation: true` skills aren't also referenced by any subagent's `skills:` preload list (they would be silently skipped at runtime with only a debug-log warning) ([R4](#references))
 

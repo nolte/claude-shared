@@ -202,7 +202,7 @@ A post conforms to this spec when **all** of the per-post criteria below hold. T
 - [ ] **a-1** The body opens with an inverted-pyramid lead paragraph (≤ 80 words) that names the post's claim, scope, or question.
 - [ ] **a-2** Average sentence length in the body falls within 14–20 words; no two consecutive sentences exceed 30 words.
 - [ ] **a-3** No body paragraph exceeds 4 sentences (excluding bullet lists, which aren't paragraphs for this rule).
-- [ ] **a-4** Flesch–Kincaid Grade Level on the EN body (code blocks excluded) falls within 7–10. **Provisional**: until a `textstat`-or-equivalent lint hook ships (see §Open questions), the check is reviewer judgement, and the 7–10 threshold itself is subject to recalibration after the first 10 EN posts in a given consumer repository. Flesch–Kincaid is a supplementary EN signal; the cross-language readability target is LIX (a-4a).
+- [ ] **a-4** Flesch–Kincaid Grade Level on the EN body (code blocks excluded) falls within 7–10. **Provisional**: until a `textstat`-or-equivalent lint hook ships, the check is reviewer judgement, and the 7–10 threshold itself is subject to recalibration after the first 10 EN posts in a given consumer repository. Flesch–Kincaid is a supplementary EN signal; the cross-language readability target is LIX (a-4a).
 - [ ] **a-4a** LIX on **both** language bodies (code blocks excluded) sits within the blog-post corridor of [`spec/project/readability-lix/`](../readability-lix/en.md) §Target corridors (EN aim ≤ 45 / warn 50; DE aim ≤ 50 / warn 55). This replaces the former DE readability exemption — the DE body now carries the primary cross-language readability target. **Provisional**: the corridor and the offset Δ = 5 are subject to recalibration per `readability-lix` §Open Questions.
 - [ ] **a-5** Every fenced code block declares a supported language identifier.
 - [ ] **a-6** Every link's text describes its destination on its own (passes WCAG 2.4.4).
@@ -230,14 +230,14 @@ Verified against `git log -- spec/project/post-writing-style/`, not against indi
 
 ## Reference example annex
 
-The reference consumer is the `nolte/blog` repository (a bilingual Astro static blog). It maps the §Consumer contract concepts as follows:
+The reference consumer is the `nolte/blog` repository (a bilingual Astro static blog). It maps the §Consumer contract concepts as follows (each path and field verified against `nolte/blog` at commit `78cb51ad` on 2026-12-12; these are first-party repository facts, read directly rather than triangulated from external sources):
 
 - Post-pair location: `src/content/posts/en/<slug>.md` and `src/content/posts/de/<slug>.md`.
 - Cross-language binding key: frontmatter field `translationKey`.
 - AI-disclosure flag: frontmatter field `aiGenerated: true`.
-- AI-disclosure badge: amber "AI" span in the post-meta line, rendered by `src/layouts/PostLayout.astro` when `aiGenerated` is true; unlinked as of 2026-05.
+- AI-disclosure badge: amber "AI" span in the post-meta line, rendered by `src/layouts/PostLayout.astro` when `aiGenerated` is true; unlinked as of 2026-12.
 - Frontmatter schema source: Astro Zod schema at `src/content.config.ts`.
-- Audience artefact: `AUDIENCES.md` at the repository root, with identifiers `A` (technical readers), `B` (portfolio reviewers), `C` (author as future-self), `L` (named third parties), `M` (search engines).
+- Audience artefact: `AUDIENCES.md` at the repository root, with identifiers `A` (technical readers), `B` (portfolio reviewers), `C` (author as knowledge-base user), `L` (named third parties), `M` (search engines).
 - Author-facing contract document: `CLAUDE.md` at the repository root.
 - Build command: `task build` (full) / `task check` (faster variant).
 

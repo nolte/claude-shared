@@ -102,7 +102,7 @@ Die Geschwister-Spec `roadmap` definiert die Arbeits-Warteschlange und verknüpf
 
 ### Hobby-Skala-Varianz
 
-- **DARF NICHT [MUST NOT]** ein Dauer-Ziel, eine Kalender-Frist oder eine Kadenz-Annahme erzwingen; `started` und `closed` werden nachträglich erfasst, nicht im Voraus prognostiziert.
+- **DARF NICHT [MUST NOT]** ein Dauer-Ziel, eine Kalender-Frist oder eine Kadenz-Annahme erzwingen; `started` und `ended` werden nachträglich erfasst, nicht im Voraus prognostiziert.
 - **SOLLTE [SHOULD]** pausierte Sprints tolerieren: ein Sprint kann längere Zeit in `active` liegen; die Mehrwert- und Artefakt-Verträge gelten beim Abschluss unabhängig von der verstrichenen Zeit.
 - **KANN [MAY]** einen Sprint `cancelled` markieren, wenn sich die Realität schneller ändert als der Sprint sich anpassen kann, und **KANN [MAY]** `cancelled` aus `planned`, `active` oder `review` erreichen; Abbruch ist ein erstklassiges Ergebnis, kein Fehlerzustand, und **MUSS [MUST]** in `## Review notes` mit einer einabsätzigen Begründung dokumentiert werden, bevor `cancelled` final wird. Die Begründung **MUSS [MUST]** den Lifecycle-Status nennen, in dem der Sprint zum Zeitpunkt des Abbruchs war, und warum Erholung aktuell nicht machbar war. Der Sprint **KANN [MAY]** zusätzlich den optionalen `cancelled_reason`-Enum (siehe §Frontmatter-Schema) setzen, um konsumierenden Skills ein maschinen-parsbares Abbruch-Signal zu geben; der Enum ersetzt nie die Begründungs-Prosa, er ergänzt sie.
 

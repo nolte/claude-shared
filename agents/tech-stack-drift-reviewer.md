@@ -149,7 +149,7 @@ For each Portfolio-Member repository (`project/portfolio.yml` present, `tech_sta
 
 Resolve the signal files with `Glob`, then `Grep` each one for the in-file markers the signal map names (for example `[tool.uv]` in `pyproject.toml`, a `plugins:` entry in `mkdocs.yml`, a `uses:` pin in a workflow); read a file in full only when the marker needs surrounding context.
 
-For each declared entry in the effective stack (inherited active/experimental ∪ additions − overrides):
+For each declared entry in the effective stack (inherited active/experimental/deprecated ∪ additions − overrides):
 
 - A declared entry **MUST** have a matching on-disk signal per the discovery spec's signal map (for example: `kind: package-manager`, `name: uv` requires `uv.lock` or `[tool.uv]` in `pyproject.toml`; `kind: ci`, `name: github-actions` requires at least one workflow under `.github/workflows/`; `kind: docs`, `name: mkdocs` requires `mkdocs.yml`). Missing signal is a `signal-missing` finding (`severity: Warning`); the discovery spec downgrades to `Suggestion` when the entry's `rationale` field explicitly acknowledges the gap.
 
@@ -179,7 +179,7 @@ For each inherited global entry:
 - **Never** invoke shell commands or live API calls. The tools list omits `Bash` deliberately — version-currency / CVE checks belong to `dependency-audit` and Renovate, not this agent. Manifest-vs-signal comparison is fully on-disk.
 - **Never** choose the operator's resolution; you propose, the operator (via `tech-stack-capture` or direct edits) records. When two resolutions are plausible, list the alternative explicitly in **Discussion** and name the proposed one in **Findings**.
 - **Never** invent finding kinds beyond `schema-violation`, `inheritance-drift`, `signal-missing`, `signal-orphan`, `lifecycle-stale`, and `clean`; never invent resolutions beyond `dispatch-skill`, `fix-entry`, `add-override`, `declare-addition`, and `proceed`. The vocabulary is fixed by this agent's contract.
-- **Never** infer a Portfolio-Member's effective stack by silently merging additions without checking overrides; the union formula `(global active/experimental − overrides) ∪ additions` is the spec's contract per §"Inheritance semantics" and **MUST** be applied exactly.
+- **Never** infer a Portfolio-Member's effective stack by silently merging additions without checking overrides; the union formula `(global active/experimental/deprecated − overrides) ∪ additions` is the spec's contract per §"Inheritance semantics" and **MUST** be applied exactly.
 - **Never** widen the scan beyond the resolved repo root. Don't walk `node_modules/`, `.venv/`, `dist/`, `build/`, `coverage/`, `.git/`, or anything in `.gitignore`. The audit lives under `project/portfolio.yml`, `portfolio/tech-stack.yml` (when present), and the named signal sources; nothing else is in scope.
 - **Never** call the `Skill` tool or dispatch sibling agents — subagents can't spawn further subagents (per `spec/claude/agent-management/` §"Subagent boundaries (Claude Code runtime)").
 - **Never** propose a version bump or a CVE remediation. Version currency belongs to `dependency-audit`; this agent only checks declared-vs-discovered presence, not version drift.

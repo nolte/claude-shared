@@ -33,7 +33,7 @@ Nothing tells the skills today that a repository wants its heavy verification on
 
 - **MUST** classify the repository's verification tiers into two groups:
   - **fast tiers**: lint, format, type-check, and schema validation, which is the quality gate's `fast` scope (`spec/project/quality-gate/` §Triggers);
-  - **heavy tiers**: builds, every test suite of any tier (`spec/project/test-pyramid/`), documentation builds, and VM or boot runs (`spec/project/image-boot-verification/`).
+  - **heavy tiers**: builds, every test suite of any tier (`spec/project/test-pyramid-foundation/`), documentation builds, and VM or boot runs (`spec/project/image-boot-verification/`).
 - **MUST**, under `local`, keep today's order: every tier runs locally before the push, as the specs listed in §Context require.
 
 ### Delivery under `remote`

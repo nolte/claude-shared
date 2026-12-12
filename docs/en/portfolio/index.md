@@ -86,7 +86,7 @@ Status: ✅ active · 🧪 experimental · ⚠️ deprecated · 🗓️ planned
 
 ## Global tech stack
 
-The portfolio-wide technical baseline, hand-curated in `portfolio/tech-stack.yml`. Every Portfolio-Member repository implicitly inherits each entry below whose status is `active` or `experimental`; a member opts out by declaring an override with a rationale. Sections follow the `group` order defined by the tech-stack spec, and entries are ordered by `kind` inside each group.
+The portfolio-wide technical baseline, hand-curated in `portfolio/tech-stack.yml`. Every Portfolio-Member repository implicitly inherits each entry below whose status is `active`, `experimental`, or `deprecated` (a deprecated entry until the member overrides it); a member opts out by declaring an override with a rationale. Sections follow the `group` order defined by the tech-stack spec, and entries are ordered by `kind` inside each group.
 
 ### Why this inventory exists
 

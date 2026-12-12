@@ -223,7 +223,7 @@ Der Referenzkonsument ist das `nolte/blog`-Repository (ein zweisprachiger Astro-
 - AI-Disclosure-Flag: Frontmatter-Feld `aiGenerated: true`.
 - Slug-Regel: ASCII-Kebab-Case, abgeleitet aus dem EN-Titel, ≤ 60 Zeichen, nach Veröffentlichung stabil.
 - Frontmatter-Schema-Quelle: Astro-Zod-Schema unter `src/content.config.ts`.
-- Audience-Artefakt: `AUDIENCES.md` im Repository-Root, mit Identifikatoren `A` (technische Leser), `B` (Portfolio-Reviewer), `C` (Autor als Future-Self), `L` (benannte Drittparteien), `M` (Suchmaschinen), `D` (Autor als Site-Maintainer, außerhalb des Geltungsbereichs für Post-Body), `E` (Claude Code als KI-Co-Operator, außerhalb des Geltungsbereichs für Post-Body).
+- Audience-Artefakt: `AUDIENCES.md` im Repository-Root, mit Identifikatoren `A` (technische Leser), `B` (Portfolio-Reviewer), `C` (Autor als Wissensbasis-Nutzer), `L` (benannte Drittparteien), `M` (Suchmaschinen), `D` (Autor als Site-Maintainer, außerhalb des Geltungsbereichs für Post-Body), `E` (Claude Code als KI-Co-Operator, außerhalb des Geltungsbereichs für Post-Body).
 - Autorenseitiges Vertragsdokument: `CLAUDE.md` im Repository-Root.
 - Build-Kommando: `task build` (voll) / `task check` (schnellere Variante).
 - Portfolio-Eintrags-Route (für den `B`-Rubrik-Cross-Link): `/projects/<slug>`.

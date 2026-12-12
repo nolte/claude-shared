@@ -97,7 +97,7 @@ Readers: spec authors writing the sibling phase specs; skill and agent authors b
 - [ ] Isolation + randomised order is required, and bare sleeps are forbidden in favour of readiness-condition waits (incl. ephemeral deps), with no shared mutable environment
 - [ ] Parallelisation/sharding is required (SHOULD); test selection is permitted (MAY) only if the full suite still runs on a schedule; reproducible-build caching is referenced
 - [ ] Staged CI execution gates the fast tiers on the PR and runs slow/broad tiers in a dedicated stage/nightly, with a fast-PR-stage + fail-fast guideline
-- [ ] Retry-until-green is forbidden; the bounded flip-signal re-run is detection-only at a fixed N = 2 additional independent runs, emitting the per-run outcome vector plus a `flip-observed` signal and never a `flaky`/`real` label; known flakes are quarantined-and-tracked
+- [ ] Retry-until-green is forbidden; the bounded flip-signal re-run is detection-only at a fixed N = 2 additional independent runs in the same execution under the same pinned command and environment, emitting the per-run outcome vector plus a `flip-observed` signal and never a `flaky`/`real` label; known flakes are quarantined-and-tracked
 - [ ] Reproducibility via pinning + recorded command/environment is required
 - [ ] Each result is keyed to a TC-ID for traceability
 - [ ] The boundary against `quality-gate` (single-invocation gate), `workflow-health` (red-CI triage = phase 3), and phases 1/3/4 is explicit

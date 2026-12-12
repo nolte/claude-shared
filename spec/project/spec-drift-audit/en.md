@@ -59,11 +59,11 @@ Readers: auditors running the recurring spec-versus-implementation reconciliatio
 - **MUST** defer cross-repository, portfolio-wide aggregation to `spec/portfolio/portfolio-management` (the centralized, quarterly + on-demand portfolio audit that runs from `claude-shared`, never via cron); this spec stays repo-local and the two **MUST NOT** be conflated
 
 ## Acceptance Criteria
-- [ ] The repository contains a traceable audit history (commits, issues, or audit files) with at least one entry per calendar quarter since this spec was introduced—or a documented exception stating why a given quarter was skipped
+- [ ] The repository contains a traceable audit history of git-tracked `.audits/spec-drift/<YYYY>-Q<n>.md` files with at least one full-scope audit per calendar quarter since this spec was introduced—or a documented exception stating why a given quarter was skipped
 - [ ] The most recent audit entry covers every spec under `spec/<topic>/<slug>/` whose `## Requirements` or `## Acceptance Criteria` section is non-empty, or explicitly lists which specs were omitted and why
 - [ ] No `fail` finding from the most recent audit sits in the repository without a documented decision (adjust implementation / adjust spec / open question)
 - [ ] Every significant spec change (new MUST rule or modified acceptance criterion) has a thematically matching partial audit recorded in its follow-up merge or a follow-up PR
-- [ ] Audit entries reference the Git revision of the audited repository state and the version of the audit skills used, so the audit can be reproduced
+- [ ] Audit entries name the exact Git revision of the audited repository state and the tools used, so the audit can be reproduced
 
 ## Open Questions
 _None at this time._

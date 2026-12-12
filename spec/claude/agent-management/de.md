@@ -86,7 +86,7 @@ Ein Agent wird für genau eine von zwei Auslieferungsformen angelegt. Die Wahl w
 
 Jeder Agent deklariert diese Absicht, damit Autoren, Reviewer und Konsumenten aus der Datei selbst erkennen, ob er zu einem Plugin-Bundle gehört oder für die eigenständige Projektnutzung gedacht ist.
 
-Agents führen keine Per-Datei-Versions-Metadaten mit; die Versionierung wird auf Plugin-Ebene (`.claude-plugin/plugin.json`) und über die Git-Historie gehandhabt. Ein Per-Agent-`version`-Frontmatter-Feld wird zurückgestellt, bis der Verteilungsmechanismus unabhängiges Per-Agent-Pinning unterstützt (siehe `plugin-scoping`).
+Agents führen keine Per-Datei-Versions-Metadaten mit; die Versionierung wird auf Plugin-Ebene (`.claude-plugin/plugin.json`) und über die Git-Historie gehandhabt. Ein Per-Agent-`version`-Frontmatter-Feld wird zurückgestellt, bis der Verteilungsmechanismus unabhängiges Per-Agent-Pinning unterstützt (siehe `spec/project/release-automation/`, das den Plugin-Versions-Bump verantwortet).
 
 ### Tool-Zugriff
 - **MUSS [MUST]** ein `tools`-Feld im Frontmatter deklarieren, wenn der Agent eingeschränkt werden soll; das Feld nur dann weglassen, wenn der Agent tatsächlich die volle Tool-Oberfläche benötigt — **`tools` wegzulassen erteilt implizit jedes vom Aufrufer geerbte Tool**, das ist eine Permission-Sprawl-Falle, kein sicherer Default ([R1](#referenzen), [R3](#referenzen))
@@ -185,7 +185,7 @@ In beiden Fällen gilt: Der Agent **DARF NICHT [MUST NOT]** einen bestimmten abs
 - [ ] Bei `distribution: plugin` ist der Agent in einem Projekt, in dem das enthaltende Plugin installiert ist, über `subagent_type: <name>` dispatchbar, ohne dass die Datei manuell kopiert werden muss
 - [ ] Bei `distribution: project` ist der Agent nach Ausbringung nach `.claude/agents/<name>.md` oder `~/.claude/agents/<name>.md` über `subagent_type: <name>` dispatchbar, ohne dass ein Plugin erforderlich ist
 - [ ] Ist `tools` gesetzt, sind die gelisteten Tools ausreichend für die angegebene Verantwortlichkeit und enthalten keine ungenutzten Einträge
-- [ ] Rein lesende Agents haben keine Schreib-/Edit-/Ausführungs-Tools in ihrer `tools`-Liste
+- [ ] Rein lesende Agents haben keine Schreib-/Edit-/Ausführungs-Tools in ihrer `tools`-Liste, ausgenommen `Bash` unter der engen Ausnahme (der Body enthält einen Abschnitt `## Read-only Bash justification`)
 - [ ] Agent funktioniert, wenn er in einem nachgelagerten Projekt aufgerufen wird, das keinen claude-shared-spezifischen Kontext enthält
 - [ ] Keine hartkodierten absoluten Pfade; alle internen Referenzen sind relativ zur Agent-Datei oder zum Projekt, auf dem sie operiert
 - [ ] Schreibt der Agent Dateien oder verursacht Seiteneffekte, sind Ziele und Vorbedingungen im System-Prompt dokumentiert

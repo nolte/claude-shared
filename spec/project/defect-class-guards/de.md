@@ -11,7 +11,7 @@ Die Evidenz ist eine Auswertung von 325 geschlossenen Issues in `nolte/kamerplan
 
 Dasselbe Repository besitzt auch die Heilung, undokumentiert. Es betreibt eine Reihe von `scripts/check_*.py`-Guards und Pre-Commit-Hooks, jeder benannt nach dem Issue, dessen Klasse er festzurrt: `boundary-validation` (`#970`), `utc-calendar-day` (`#858`), `tenant-body-field` (`#1000`), `workflow-gate-integrity` (`#1313`). Die Praxis funktioniert und existiert nirgends als Regel, also erbt sie kein anderes Repository, und das Repository, das sie erfunden hat, wendet sie ungleichmäßig an. `nolte/pre-commit-hooks` liefert zwei generische Hooks aus und kennt die Methode nicht.
 
-Jede der folgenden Regeln ist aus einem konkreten Versagen in diesem Korpus verdient, nicht aus einem Prinzip abgeleitet. Diese Spec deklariert den Bezeichnerraum G1–G6, nach dem Vorbild von D1–D10 und T1–Tn in `spec/project/source-code-review/` und `spec/project/test-falsifiability/`.
+Jede der folgenden Regeln ist aus einem konkreten Versagen in diesem Korpus verdient, nicht aus einem Prinzip abgeleitet. Diese Spec deklariert den Bezeichnerraum G1–G8, nach dem Vorbild von D1–D11 und T1–Tn in `spec/project/source-code-review/` und `spec/project/test-falsifiability/`.
 
 Leser: wer einen Defekt schließt und dessen Pull Request verfasst, sowie Reviewer, die `source-code-review` D11 auf die Guards anwenden, die ein Fix hinterlässt.
 

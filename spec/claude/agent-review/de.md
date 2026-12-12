@@ -137,7 +137,7 @@ In diesen Kriterien meint `agents/` jede Agent-Wurzel, die das Repository auslie
 - [ ] Jeder Agent in `agents/` wurde seit Adoption dieser Spec mindestens einmal gegen die aktuelle `agent-management`-Revision reviewt, verifizierbar entweder durch einen offenen Plan unter `.audits/agent-review/` oder durch einen schließenden Commit in `git log`, der dem `review-plan`-Löschmuster entspricht
 - [ ] Kein Agent in `agents/` fehlt ein Rationale-Abschnitt; der Rationale-Abschnitts-Check über alle Agents erzeugt null `Critical`
 - [ ] Kein Agent in `agents/` ruft das Skill-Tool im Namen des Nutzers; ein Grep nach `Skill(` über alle Agent-Body-Dateien liefert null Treffer
-- [ ] Kein Read-only-Agent in `agents/` deklariert `Edit`, `Write`, `Bash` oder `NotebookEdit` in seiner `tools`-Liste
+- [ ] Kein Read-only-Agent in `agents/` deklariert `Edit`, `Write` oder `NotebookEdit` in seiner `tools`-Liste, und `Bash` nur, wenn sein Body einen Abschnitt `## Read-only Bash justification` enthält
 - [ ] Keine zwei Agents in `agents/` teilen eine äquivalente Capability-Aussage, verifiziert durch Stichprobe jedes Plan-Duplikat-Präventions-Findings
 - [ ] Jedes deklarierte Tool in der `tools`-Liste jedes Agents wird mindestens einmal im Body genutzt; jedes im Body genutzte Tool ist deklariert — beide Richtungen bestehen die Stichprobe
 - [ ] Jeder Agent in `agents/` mit im Frontmatter fixiertem `model` hat eine Begründung dieser Wahl im System-Prompt oder in einem benachbarten Kommentar

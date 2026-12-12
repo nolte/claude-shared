@@ -158,7 +158,9 @@ specialist exists.
   routing decision
 - **MUST** confirm the classification with the operator in a question of its own,
   before the single gate, for at least the `security` and `spec-change` classes, where
-  a misclassification has the highest downstream cost
+  a misclassification has the highest downstream cost; in a group-delegated run the
+  `authorised_by` reference records the `spec-change` confirmation per §Resumption and
+  operator gating, while a `security` confirmation is always asked
 
 ### Working-copy isolation
 - **MUST** perform every tracked-file write the orchestration produces—the
@@ -502,7 +504,8 @@ These criteria apply to runs started after the transient pre-analysis rule becam
 - [ ] For every orchestration run classified `security` or `spec-change`, the
   pre-analysis artifact records an explicit operator classification-confirmation step,
   asked in a question of its own before the single gate and before any work package
-  was dispatched
+  was dispatched; a group-delegated `spec-change` run instead records its
+  `authorised_by` reference as that decision
 - [ ] For every decomposed issue, a requirement artifact meeting `τ_high` existed
   before decomposition, or the pre-analysis artifact records an explicit operator
   override of the requirements-elicitation consumer gate

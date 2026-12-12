@@ -227,7 +227,7 @@ The reference consumer is the `nolte/blog` repository (a bilingual Astro static 
 - AI-disclosure flag: frontmatter field `aiGenerated: true`.
 - Slug rule: ASCII kebab case, derived from the EN title, ≤ 60 characters, stable post-publish.
 - Frontmatter schema source: Astro Zod schema at `src/content.config.ts`.
-- Audience artefact: `AUDIENCES.md` at the repository root, with identifiers `A` (technical readers), `B` (portfolio reviewers), `C` (author as future-self), `L` (named third parties), `M` (search engines), `D` (author as site maintainer, out of scope for post body), `E` (Claude Code as AI co-operator, out of scope for post body).
+- Audience artefact: `AUDIENCES.md` at the repository root, with identifiers `A` (technical readers), `B` (portfolio reviewers), `C` (author as knowledge-base user), `L` (named third parties), `M` (search engines), `D` (author as site maintainer, out of scope for post body), `E` (Claude Code as AI co-operator, out of scope for post body).
 - Author-facing contract document: `CLAUDE.md` at the repository root.
 - Build command: `task build` (full) / `task check` (faster variant).
 - Portfolio-entry route (for the `B`-rubric cross-link): `/projects/<slug>`.
