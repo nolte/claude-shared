@@ -9,6 +9,7 @@ use_when:
   - "you want to merge the open draft PR on this branch"
   - "you want to ship the current PR to develop"
   - "you want to apply automerge and let the squash-merge workflow land the PR"
+  - "you want to merge an open dependency-bot (Renovate) PR by number"
 dont_use_when:
   - situation: "You want to create or open the PR in the first place"
     alternative: pull-request-create
@@ -43,7 +44,7 @@ Before running any `git` or `gh` command, confirm:
 - A pull request is associated with the current branch (`gh pr view --json number,state,isDraft,baseRefName`). The PR is **open**, **draft**, and targets **`develop`**. If it's already non-draft, already merged, closed, or targets a different base, stop and report—a different operation is needed.
 - Working tree is clean (`git status --porcelain` returns no lines). Uncommitted changes block the skill; commit, stash, or hand back to the user.
 - The feature branch contains `origin/develop`'s tip (`git fetch origin develop && git merge-base --is-ancestor origin/develop HEAD`). If the branch lags, report the lag and hand back to the user; the skill doesn't silently rebase or merge `develop` into the feature branch.
-- **Dependency-bot exception:** a PR given by number whose author is on the dependency-bot allowlist and whose `isCrossRepository` is `false` is admitted non-draft from any checkout; the current-branch, draft, clean-tree, and lag bullets above give way to `references/dependency-bot-pr.md`. Any other non-draft PR is refused as above.
+- **Dependency-bot exception:** a PR given by number whose author is on the dependency-bot allowlist and whose `isCrossRepository` is `false` is admitted, draft or not, from any checkout; the first, third, fourth, and fifth bullets give way to `references/dependency-bot-pr.md`. Any other non-draft PR is refused as above.
 
 ## One open PR at a time
 
@@ -62,7 +63,7 @@ Run in parallel:
 
 **Tooling (optional GitHub MCP):** prefer `github:pull_request_read` for the PR-state reads and `github:list_pull_requests` / `github:list_branches` for the sibling-PR and branch-existence checks, falling back to the `gh` commands shown, per `spec/claude/mcp-tool-preference/`. `gh pr checks` (check rollup) and `gh label list` have no MCP tool and stay `gh` (OQ-D); every merge/label/ready/delete write stays `gh`/git. `gh` stays authoritative; output identical.
 
-Confirm the PR is open, draft (a dependency-bot PR: non-draft), targets `develop`, and reports `mergeable: MERGEABLE`. If `mergeable: CONFLICTING`, stop and hand back to the user—conflicts are resolved in the working tree, not by this skill.
+Confirm the PR is open, draft (a dependency-bot PR: either), targets `develop`, and reports `mergeable: MERGEABLE`. If `mergeable: CONFLICTING`, stop and hand back to the user—conflicts are resolved in the working tree, not by this skill.
 
 Then check `develop`'s health per `references/develop-health.md` (latest `develop` run of every workflow, required or not): a red one stops here and goes to `workflow-health-triage` unless the checkpoint records an operator override with the run id and reason.
 
@@ -91,7 +92,7 @@ Under `verification: remote` the heavy tiers run here, on the draft, and never l
 
 ### 5. Flip draft → ready
 
-Once every required check is green (a dependency-bot PR is already ready: skip to step 6):
+Once every required check is green (a non-draft dependency-bot PR: skip to step 6):
 
 ```
 gh pr ready <number>
