@@ -110,7 +110,7 @@ jobs:
               "5. Dispatch `spec-readiness-reviewer` over the new or changed specs and",
               "   persist `.audits/spec-readiness/<YYYY>-Q<n>.md` with per-spec counts.",
               "6. Dispatch the read-only `code-security-reviewer` agent and persist",
-              "   its report as `.audits/code-security-audit/<repo>.md`.",
+              "   its report as `.audits/code-security-audit/<target-slug>.md`.",
               "",
               "## Close criteria",
               "",
