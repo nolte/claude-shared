@@ -12,7 +12,7 @@ last_updated: generated
 
 Aggregated capability inventory across the active `nolte/*` portfolio, generated from each member repository's `project/portfolio.yml` manifest. This page is auto-generated — edit `portfolio/aggregate.yml` (or re-run the `portfolio-audit` skill's Render operation), not this file.
 
-**15** repositories · **24** capabilities
+**14** repositories · **24** capabilities
 
 ## Capability map
 
@@ -41,6 +41,7 @@ flowchart LR
         R4C3["planning-suite-reference-adopter<br/>🧪 experimental"]
         R4C4["auto-generated-skill-agent-catalog"]
         R4C5["shared-vale-vocabulary-extension"]
+        R4C6["linux-image-appliance-plugin<br/>🧪 experimental"]
     end
     subgraph R5["nolte/cookiecutter-gh-project"]
         R5C0["github-project-cookiecutter-template"]
@@ -59,32 +60,26 @@ flowchart LR
     subgraph R9["nolte/reachy-mini-app"]
         R9C0["reachy-mini-behavior-app<br/>🧪 experimental"]
     end
-    subgraph R10["nolte/reachy-mini-mcp"]
-        R10C0["reachy-mini-mcp-server"]
+    subgraph R10["nolte/taskfiles"]
+        R10C0["reusable-taskfile-collection"]
     end
-    subgraph R11["nolte/taskfiles"]
-        R11C0["reusable-taskfile-collection"]
+    subgraph R11["nolte/terraform-github-bootstrap"]
+        R11C0["github-config-as-code"]
     end
-    subgraph R12["nolte/terraform-github-bootstrap"]
-        R12C0["github-config-as-code"]
+    subgraph R12["nolte/vale-style"]
+        R12C0["vale-style-package"]
+        R12C1["vocabulary-curation-spec<br/>🧪 experimental"]
     end
-    subgraph R13["nolte/vale-style"]
-        R13C0["vale-style-package"]
-        R13C1["vocabulary-curation-spec<br/>🧪 experimental"]
-    end
-    subgraph R14["nolte/workstation"]
-        R14C0["developer-workstation-provisioning"]
+    subgraph R13["nolte/workstation"]
+        R13C0["developer-workstation-provisioning"]
     end
     R0 -.peer.-> R9
     R1 -.peer.-> R4
     R3 -.peer.-> R9
-    R3 -.peer.-> R10
-    R4 -.peer.-> R13
+    R4 -.peer.-> R12
     R5 -.peer.-> R6
     R8 -.peer.-> R7
-    R9 -.peer.-> R10
-    R10 -.peer.-> R9
-    R12 -.peer.-> R6
+    R11 -.peer.-> R6
 ```
 
 Status: ✅ active · 🧪 experimental · ⚠️ deprecated · 🗓️ planned
@@ -181,24 +176,17 @@ flowchart LR
         K5N1["framework × 1"]
         K5N2["language × 1"]
     end
-    subgraph K6["nolte/reachy-mini-mcp"]
-        K6N0["deploy-target × 1"]
-        K6N1["framework × 1"]
-        K6N2["language × 1"]
-        K6N3["lint × 1"]
-        K6N4["test × 1"]
+    subgraph K6["nolte/terraform-github-bootstrap"]
+        K6N0["framework × 1"]
+        K6N1["language × 2"]
+        K6N2["lint × 1"]
     end
-    subgraph K7["nolte/terraform-github-bootstrap"]
-        K7N0["framework × 1"]
-        K7N1["language × 2"]
-        K7N2["lint × 1"]
+    subgraph K7["nolte/vale-style"]
+        K7N0["deploy-target × 1"]
     end
-    subgraph K8["nolte/vale-style"]
-        K8N0["deploy-target × 1"]
-    end
-    subgraph K9["nolte/workstation"]
-        K9N0["framework × 1"]
-        K9N1["language × 1"]
+    subgraph K8["nolte/workstation"]
+        K8N0["framework × 1"]
+        K8N1["language × 1"]
     end
 ```
 
@@ -329,7 +317,6 @@ _No `tech_stack:` block declared yet; this repository's effective stack is the g
 ### Peer references
 
 - `nolte/reachy-mini-app`
-- `nolte/reachy-mini-mcp`
 
 ## nolte/claude-shared
 
@@ -345,6 +332,7 @@ _No `tech_stack:` block declared yet; this repository's effective stack is the g
 | `planning-suite-reference-adopter` | 🧪 experimental | Applies the planning-suite specs (mission, goals, roadmap, features, sprints) to claude-shared itself under project/, so other Portfolio-Member repos see the planning suite in action before adopting it. | Plugin author dogfooding inside this repo<br>Downstream Claude Code users in portfolio projects |
 | `auto-generated-skill-agent-catalog` | ✅ active | Generates a navigable MkDocs catalog of every skill and agent in the nolte-shared plugin (and optionally external plugin source roots) so downstream readers discover what the plugin ships without reading the source tree directly. | Downstream Claude Code users in portfolio projects<br>Plugin author dogfooding inside this repo<br>External contributors via pull request |
 | `shared-vale-vocabulary-extension` | ✅ active | Extends the nolte/vale-style baseline vocabulary with portfolio-specific terms (autoload, autolink, Probot, Renovate, vtracer, retarget, and similar) so prose under README.md, docs/en/, and spec/**/en.md passes Vale across the portfolio. | Plugin author dogfooding inside this repo<br>Other Nolte portfolio repos as passive consumers of the conventions |
+| `linux-image-appliance-plugin` | 🧪 experimental | Ships the nolte-linux plugin: a toolchain-neutral audit of Linux image definitions (mkosi, Yocto/Buildroot, Debian builders, NixOS/OSTree, bootc), an image-definition developer agent, and VM boot verification with an update-and-rollback scenario, governed by spec/project/linux-image-best-practices/ and spec/project/image-boot-verification/. | Linux image and appliance builders adopting `nolte-linux` |
 
 ### Tech stack
 
@@ -683,74 +671,7 @@ _None declared._
 
 ### Peer references
 
-- `nolte/reachy-mini-mcp`
-
-## nolte/reachy-mini-mcp
-
-> reachy-mini-mcp gives MCP clients and Reachy Mini owners one MCP server that exposes the Pollen Reachy Mini daemon over a stable tool interface, so any MCP-capable LLM frontend can read robot state and trigger motion without generating ad-hoc Python.
-
-### Capabilities
-
-| Capability | Status | Description | Audiences |
-|---|---|---|---|
-| `reachy-mini-mcp-server` | ✅ active | A Model Context Protocol server that wraps the Pollen Reachy Mini daemon behind a REST interface, exposing the robot's behaviours to MCP clients and LLM end users. | MCP clients<br>Reachy Mini owners / developers |
-
-### Tech stack
-
-#### `documentation`
-
-| Entry | Kind | Status | Origin | Notes |
-|---|---|---|---|---|
-| `mkdocs` | `docs` | ✅ active | 🔗 inherited | — |
-| `markdownlint` | `lint` | ✅ active | 🔗 inherited | — |
-| `vale` | `lint` | ✅ active | 🔗 inherited | — |
-
-#### `quality`
-
-| Entry | Kind | Status | Origin | Notes |
-|---|---|---|---|---|
-| `pre-commit` | `lint` | ✅ active | 🔗 inherited | — |
-| `ruff` | `lint` | ✅ active | ➕ repo-specific | — |
-| `pytest` | `test` | ✅ active | ➕ repo-specific | — |
-
-#### `automation`
-
-| Entry | Kind | Status | Origin | Notes |
-|---|---|---|---|---|
-| `gh-plumbing` | `ci` | ✅ active | 🔗 inherited | — |
-| `github-actions` | `ci` | ✅ active | 🔗 inherited | — |
-| `renovate` | `dep-bot` | ✅ active | 🔗 inherited | — |
-| `docker-image` | `deploy-target` | ✅ active | ➕ repo-specific | — |
-| `boring-cyborg` | `other` | ✅ active | 🔗 inherited | — |
-| `probot-settings` | `other` | ✅ active | 🔗 inherited | — |
-| `release-drafter` | `other` | ✅ active | 🔗 inherited | — |
-
-#### `build-tooling`
-
-| Entry | Kind | Status | Origin | Notes |
-|---|---|---|---|---|
-| `task` | `build` | ✅ active | 🔗 inherited | — |
-| `mcp` | `framework` | ✅ active | ➕ repo-specific | — |
-| `python` | `language` | ✅ active | ➕ repo-specific | — |
-
-#### `plugin-platform`
-
-| Entry | Kind | Status | Origin | Notes |
-|---|---|---|---|---|
-| `claude-code-plugin` | `framework` | ✅ active | 🔗 inherited | — |
-| `claude-code` | `runtime` | ✅ active | 🔗 inherited | — |
-
-#### Delta against the global stack
-
-- ➕ repo-specific `python` — `language` / `build-tooling`
-- ➕ repo-specific `mcp` — `framework` / `build-tooling`
-- ➕ repo-specific `ruff` — `lint` / `quality`
-- ➕ repo-specific `pytest` — `test` / `quality`
-- ➕ repo-specific `docker-image` — `deploy-target` / `automation`
-
-### Peer references
-
-- `nolte/reachy-mini-app`
+_None declared._
 
 ## nolte/taskfiles
 
@@ -962,4 +883,4 @@ _None declared._
 
 ## Historical capabilities
 
-_No archived repositories with registered capabilities._
+- `reachy-mini-mcp-server` (nolte/reachy-mini-mcp) — archived 2026-09-14
