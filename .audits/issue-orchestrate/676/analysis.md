@@ -57,9 +57,19 @@ No artifact under `project/requirements/` exists for #676. Operator override pro
 
 P1: not applicable — touches no persisted state, consumer configuration key, invocation name or artifact path (adds an audit report only).
 
+### P2 — Fix C1: move the archived `reachy-mini-mcp` to the historical appendix
+
+Added 2026-12-12 as an operator-approved plan deviation (C1 of the P1 report).
+
+- **Problem statement**: `portfolio/aggregate.yml` lists the archived repository as an active member (portfolio-management en.md:40) and leaves `historical:` empty (en.md:96).
+- **Acceptance criteria**: 14 `- repo:` entries; `historical:` carries `reachy-mini-mcp-server` with its archival date; regenerated pages render the appendix; generator idempotent; `mkdocs build --strict` exits 0.
+- **Touched files / artifacts**: `portfolio/aggregate.yml`, `docs/{en,de}/portfolio/index.md`
+- **Specialist**: `nolte-shared:portfolio-audit` (Render)
+- **Depends on**: P1
+
 ## Dependency ordering
 
-P1 (single package).
+P1 → P2.
 
 ## Risks
 
@@ -74,6 +84,13 @@ none
 
 | Finding | Source | Outcome | Reproduction | Issue |
 |---|---|---|---|---|
+| Tech-stack signal probe covered only `reachy-mini-app`; W4/W5 missing | diff review @ b86df759 | fixed directly (report revised) | per-member tree + pre-commit + workflow probe | — |
+| Archived repo in active snapshot graded `Suggestion` instead of `Critical` | diff review @ b86df759 | fixed directly (C1 + P2) | `grep -c '^- repo:' portfolio/aggregate.yml` → 15 before | — |
+| W2 disposition ignored the historical appendix | diff review @ b86df759 | fixed directly | portfolio-management en.md:40, :96 | — |
+| W3 omitted `task` and `markdownlint` | diff review @ b86df759 | fixed directly | reachy-mini-app tree | — |
+| W1 cited §Portfolio scope instead of §Capability inventory | diff review @ b86df759 | fixed directly | en.md:45 | — |
+| S1 "(I5)" ambiguous; 4→3 `other` entries unexplained | diff review @ b86df759 | fixed directly | 2026-07-24.md:135 | — |
 
 ## Dispatch log
 2026-12-12 P1 dispatched to nolte-shared:portfolio-audit (Audit; collector nolte-shared:portfolio-manifest-collector) — report `.audits/portfolio/2026-12-12.md`: 0 Critical, 3 Warning, 2 Suggestion, 5 Info; two collector claims corrected by direct checks (esphome-configs marker on line 7; three-field override records).
+2026-12-12 P2 (Render) — snapshot 14 members, historical appendix with reachy-mini-mcp-server, pages regenerated, idempotent, mkdocs --strict rc 0.
