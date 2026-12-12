@@ -85,8 +85,8 @@ No open PR exists for this branch yet.
    before any push. It exits clean.
 8. **Push and create.** Branch has no upstream, so the skill runs
    `git push -u origin HEAD`, then `gh pr create --base develop --draft
-   --title "<title>" --body "$(cat <<'EOF' … EOF)"` with the body passed
-   via HEREDOC so formatting is preserved. Draft mode is the default
+   --title '<title>' --body "$(cat <<'PR_BODY_EOF' … PR_BODY_EOF)"` with
+   the title single-quoted and the body passed via a quoted HEREDOC. Draft mode is the default
    because CI hasn't yet run on the branch.
 9. **PR URL reported back** in the operator's language; the skill
    reminds them they can flip draft → ready once the first CI pass is

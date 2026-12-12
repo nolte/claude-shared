@@ -159,12 +159,12 @@ Once the title and body are approved, and only then:
 
    **Tooling (optional GitHub MCP) — go/no-go: GO (narrow).** Prefer `github:list_pull_requests` (head + state filter) for the open-PR collision lookup above when a GitHub MCP server is connected, falling back to the `gh pr list` shown, per `spec/claude/mcp-tool-preference/`. The `git ls-remote` ref check, `git push`, the rebase / branch-freshness plumbing, and the `gh pr create` write all stay on `gh`/git per P3 §Reads-versus-writes. `gh`/git stays authoritative; output is identical.
 3. If the branch has no upstream and the collision check passed, push with `git push -u origin HEAD`. If force-push is required after a rebase, use `git push --force-with-lease` and confirm first.
-4. Create the PR with `gh pr create`, passing the title and body via a HEREDOC so formatting is preserved:
+4. Create the PR with `gh pr create`. The title goes in single quotes (write each `'` in it as `'\''`), never double quotes: a title derived from an issue can carry backticks or `$(…)`, which double quotes hand to the shell. The body goes in a quoted HEREDOC whose unindented terminator line doesn't occur in it:
 
    ```
-   gh pr create --base develop --title "<title>" --body "$(cat <<'EOF'
+   gh pr create --base develop --title '<title>' --body "$(cat <<'PR_BODY_EOF'
    <body>
-   EOF
+   PR_BODY_EOF
    )"
    ```
 

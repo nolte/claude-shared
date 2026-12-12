@@ -3,11 +3,11 @@
 version: '3'
 
 vars:
-  # Pinned to an immutable release tag per spec/project/taskfile/ §Shared
-  # Taskfiles. `task --yes` in .github/workflows/ci.yml suppresses Task's trust
-  # prompt, so a moving branch ref would let an unreviewed upstream push execute
-  # in this repository's next CI run.
-  TASK_COLLECTION_BASE: https://raw.githubusercontent.com/nolte/taskfiles/v0.1.4/src
+  # Pinned to the commit SHA of release v0.1.4 per spec/project/taskfile/
+  # §Shared Taskfiles. `task --yes` in .github/workflows/ci.yml suppresses Task's
+  # trust prompt, and nolte/taskfiles has no ruleset protecting its tags, so a
+  # tag could be moved; only the commit SHA pins content.
+  TASK_COLLECTION_BASE: https://raw.githubusercontent.com/nolte/taskfiles/30ddb3e2383e3024909dfa29f9bf7610e2422293/src  # v0.1.4
 
 includes:
   mkdocs: "{{.TASK_COLLECTION_BASE}}/taskfile-include-mkdocs.yaml"
