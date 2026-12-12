@@ -13,6 +13,8 @@ git -C <worktree> diff --stat origin/develop...HEAD
 
 `<worktree>` is the working copy that holds the branch, which is often a linked worktree rather than the session's working directory. Naming the gate by the diff keeps it valid when built-in skill names drift (a `review` skill no longer exists; the built-in is `code-review`) and when the session runs somewhere other than the branch.
 
+A pull request with no local branch (a dependency-bot PR, per `references/dependency-bot-pr.md`) has no `<worktree>`: fetch its head with `git fetch origin pull/<n>/head`, check the fetched SHA (`git rev-parse FETCH_HEAD`) against the PR's `headRefOid`, and review `git diff origin/develop...<head-sha>` and its `--stat` from any checkout of the repository. Lane (a) still runs from that checkout; lane (b) gets the checkout's path, that range, and the head SHA.
+
 ## Lanes
 
 | Lane | When | Target |
