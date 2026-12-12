@@ -5,7 +5,7 @@ started: 2026-12-10
 ended: null
 value_statement: "Operators approve a delivery run once, see what it is waiting for as it waits, and each repository decides whether its heavy tests run on GitHub or locally."
 artifact_ref: null
-last_commit: 533c2d9de14e3ef3f42c0dfcef9f65345f8c5256
+last_commit: 980b01c09bcbc4406623ef2701bc6c377005b94d
 roadmap_items: [R-12]
 features: [F-19, F-20, F-21]
 ---
