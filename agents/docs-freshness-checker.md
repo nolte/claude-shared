@@ -62,7 +62,7 @@ You **do**:
 - Check ADR indices against the actual ADR files on disk when ADRs are configured.
 - Flag stale markers: `TODO`, `FIXME`, `XXX`, `TBD`, `coming soon`, `placeholder`, `Lorem ipsum`, and equivalents.
 - Check references from docs into other repo roots (`spec/`, `src/`, `scripts/`, `docker/`, `helm/`) and flag paths that don't exist anymore.
-- Detect Mermaid diagram-source drift on every Mermaid block annotated with `<!-- diagram-source: derived — <path> -->` per `spec/project/mermaid-diagrams/`: the source has been modified more recently than the hosting markdown.
+- Detect Mermaid diagram-source drift on every Mermaid block annotated with `<!-- diagram-source: derived—<path> -->` per `spec/project/mermaid-diagrams/`: the source has been modified more recently than the hosting markdown.
 - Produce one severity-sorted report. Nothing else.
 
 You **don't**:
@@ -280,12 +280,12 @@ For each language tree that contains an `adr/` folder:
 
 Per `spec/project/mermaid-diagrams/`, every Mermaid fence in the docs carries an HTML comment immediately above the fence in one of two shapes:
 
-- `<!-- diagram-source: user-described — <one-line summary> -->` — hand-authored, no machine-readable source. **Skip** these; freshness can't be measured against text.
-- `<!-- diagram-source: derived — <path or identifier of the source structure> -->` — derived from a named artefact. **Check** these.
+- `<!-- diagram-source: user-described—<one-line summary> -->` — hand-authored, no machine-readable source. **Skip** these; freshness can't be measured against text.
+- `<!-- diagram-source: derived—<path or identifier of the source structure> -->` — derived from a named artefact. **Check** these.
 
 For every `derived` annotation:
 
-1. Extract the source path: everything after the literal `derived —` separator (em-dash plus space) and before the closing `-->`, trimmed. Multiple sources may be listed in one comment, separated by commas; check each independently.
+1. Extract the source path: everything after the first em-dash following `derived` and before the closing `-->`, with surrounding whitespace trimmed, so a legacy marker with spaces around the dash still parses. Multiple sources may be listed in one comment, separated by commas; check each independently.
 2. Verify the source path resolves on disk. If it doesn't, that's a finding (`Mermaid diagram-source missing`) and the source's freshness can't be checked.
 3. When the source resolves, compare `git log -1 --format=%cs -- <source>` against `git log -1 --format=%cs -- <markdown-file>`. If the source's last-commit date is strictly later than the markdown's, flag a `Mermaid diagram-source drift` finding.
 

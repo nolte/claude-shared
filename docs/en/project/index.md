@@ -18,7 +18,7 @@ The planning cadence itself ships as its own plugin, `nolte-planning`, installed
 
 In what order are the planning-suite skills invoked, and which artefact does each one write?
 
-<!-- diagram-source: user-described — Planning suite skills mapped to their lifecycle stage plus the artefact each writes -->
+<!-- diagram-source: user-described—Planning suite skills mapped to their lifecycle stage plus the artefact each writes -->
 ```mermaid
 flowchart TB
     subgraph foundation["Foundation (one-time)"]

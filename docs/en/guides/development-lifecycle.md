@@ -18,7 +18,7 @@ Every skill and agent declares its phase in its frontmatter (`phase:`). The cata
 
 Which skill or agent belongs to which lifecycle phase, and how does the loop return at sprint close and at MVP?
 
-<!-- diagram-source: user-described — eight-phase lifecycle with skills and agents grouped per phase; agents are marked with a parenthetical (A) suffix; return edges from Close to Plan (next sprint) and from Close to Vision (MVP achieved) -->
+<!-- diagram-source: user-described—eight-phase lifecycle with skills and agents grouped per phase; agents are marked with a parenthetical (A) suffix; return edges from Close to Plan (next sprint) and from Close to Vision (MVP achieved) -->
 ```mermaid
 flowchart TD
   subgraph V["1 Vision"]

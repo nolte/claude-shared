@@ -61,8 +61,8 @@ Die folgenden Mermaid-Diagrammtypen sind der unterstützte Werkzeugkasten für d
 Jedes Mermaid-Diagramm stammt aus einer von zwei Origins, und diese Origin wird neben dem Diagramm festgehalten, damit zukünftige Updates wissen, was neu zu lesen ist.
 
 - **MUSS [MUST]** die Quelle jedes Mermaid-Blocks per HTML-Kommentar unmittelbar oberhalb des Fences markieren, in einer dieser Formen:
-  - `<!-- diagram-source: user-described — <ein-Zeilen-Zusammenfassung der Struktur> -->` für handgeschriebene Diagramme aus einer User-Beschreibung
-  - `<!-- diagram-source: derived — <Pfad oder Identifier der Quellstruktur> -->` für Diagramme, die aus einem existierenden Artefakt abgeleitet sind (zum Beispiel `derived — .claude-plugin/plugin.json` oder `derived — spec/project/branching-model/en.md`)
+  - `<!-- diagram-source: user-described—<ein-Zeilen-Zusammenfassung der Struktur> -->` für handgeschriebene Diagramme aus einer User-Beschreibung
+  - `<!-- diagram-source: derived—<Pfad oder Identifier der Quellstruktur> -->` für Diagramme, die aus einem existierenden Artefakt abgeleitet sind (zum Beispiel `derived—.claude-plugin/plugin.json` oder `derived—spec/project/branching-model/en.md`)
 - **MUSS [MUST]** ein abgeleitetes Diagramm neu zeichnen, wenn sich seine Quellstruktur ändert; eine Divergenz zwischen Quelle und Diagramm gilt als Doku-Drift
 - **SOLLTE [SHOULD]** Ableitung gegenüber Handarbeit bevorzugen, sobald die Quellstruktur existiert und stabil genug zum Lesen ist; Handarbeit ist konzeptionellen Übersichten vorbehalten, für die noch keine maschinenlesbare Quelle existiert
 - **KANN [MAY]** mehrere Quellen in einem Diagramm kombinieren (zum Beispiel ein `flowchart`, das das Plugin-Manifest plus seinen Skill-Ordner zeigt); jede Quelle wird im Kommentar gelistet

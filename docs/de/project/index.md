@@ -18,7 +18,7 @@ Die Planungskadenz selbst wird als eigenes Plugin `nolte-planning` ausgeliefert,
 
 In welcher Reihenfolge werden die Planning-Suite-Skills aufgerufen, und welches Artefakt schreibt jeder davon?
 
-<!-- diagram-source: user-described — Planning suite skills mapped to their lifecycle stage plus the artefact each writes -->
+<!-- diagram-source: user-described—Planning suite skills mapped to their lifecycle stage plus the artefact each writes -->
 ```mermaid
 flowchart TB
     subgraph foundation["Foundation (one-time)"]
