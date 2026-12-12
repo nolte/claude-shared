@@ -226,14 +226,14 @@ Verifiziert gegen `git log -- spec/project/post-writing-style/`, nicht gegen ein
 
 ## Referenz-Beispiel-Annex
 
-Der Referenzkonsument ist das `nolte/blog`-Repository (ein zweisprachiger Astro-Static-Blog). Es bildet die §Konsumenten-Vertrag-Konzepte wie folgt ab:
+Der Referenzkonsument ist das `nolte/blog`-Repository (ein zweisprachiger Astro-Static-Blog). Es bildet die §Konsumenten-Vertrag-Konzepte wie folgt ab (jeder Pfad und jedes Feld am 2026-12-12 gegen `nolte/blog` im Commit `78cb51ad` verifiziert; das sind Fakten eines eigenen Repositorys, direkt gelesen statt aus externen Quellen trianguliert):
 
 - Post-Paar-Lokation: `src/content/posts/en/<slug>.md` und `src/content/posts/de/<slug>.md`.
 - Sprachübergreifender Bindungs-Key: Frontmatter-Feld `translationKey`.
 - AI-Disclosure-Flag: Frontmatter-Feld `aiGenerated: true`.
-- AI-Disclosure-Badge: bernsteinfarbener „AI"-Span in der Post-Meta-Zeile, gerendert von `src/layouts/PostLayout.astro`, wenn `aiGenerated` wahr ist; unverlinkt mit Stand 2026-05.
+- AI-Disclosure-Badge: bernsteinfarbener „AI"-Span in der Post-Meta-Zeile, gerendert von `src/layouts/PostLayout.astro`, wenn `aiGenerated` wahr ist; unverlinkt mit Stand 2026-12.
 - Frontmatter-Schema-Quelle: Astro-Zod-Schema unter `src/content.config.ts`.
-- Audience-Artefakt: `AUDIENCES.md` im Repository-Root, mit Identifikatoren `A` (technische Leser), `B` (Portfolio-Reviewer), `C` (Autor als Future-Self), `L` (benannte Drittparteien), `M` (Suchmaschinen).
+- Audience-Artefakt: `AUDIENCES.md` im Repository-Root, mit Identifikatoren `A` (technische Leser), `B` (Portfolio-Reviewer), `C` (Autor als Wissensbasis-Nutzer), `L` (benannte Drittparteien), `M` (Suchmaschinen).
 - Autorenseitiges Vertragsdokument: `CLAUDE.md` im Repository-Root.
 - Build-Kommando: `task build` (voll) / `task check` (schnellere Variante).
 

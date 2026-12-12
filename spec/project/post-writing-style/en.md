@@ -230,14 +230,14 @@ Verified against `git log -- spec/project/post-writing-style/`, not against indi
 
 ## Reference example annex
 
-The reference consumer is the `nolte/blog` repository (a bilingual Astro static blog). It maps the §Consumer contract concepts as follows:
+The reference consumer is the `nolte/blog` repository (a bilingual Astro static blog). It maps the §Consumer contract concepts as follows (each path and field verified against `nolte/blog` at commit `78cb51ad` on 2026-12-12; these are first-party repository facts, read directly rather than triangulated from external sources):
 
 - Post-pair location: `src/content/posts/en/<slug>.md` and `src/content/posts/de/<slug>.md`.
 - Cross-language binding key: frontmatter field `translationKey`.
 - AI-disclosure flag: frontmatter field `aiGenerated: true`.
-- AI-disclosure badge: amber "AI" span in the post-meta line, rendered by `src/layouts/PostLayout.astro` when `aiGenerated` is true; unlinked as of 2026-05.
+- AI-disclosure badge: amber "AI" span in the post-meta line, rendered by `src/layouts/PostLayout.astro` when `aiGenerated` is true; unlinked as of 2026-12.
 - Frontmatter schema source: Astro Zod schema at `src/content.config.ts`.
-- Audience artefact: `AUDIENCES.md` at the repository root, with identifiers `A` (technical readers), `B` (portfolio reviewers), `C` (author as future-self), `L` (named third parties), `M` (search engines).
+- Audience artefact: `AUDIENCES.md` at the repository root, with identifiers `A` (technical readers), `B` (portfolio reviewers), `C` (author as knowledge-base user), `L` (named third parties), `M` (search engines).
 - Author-facing contract document: `CLAUDE.md` at the repository root.
 - Build command: `task build` (full) / `task check` (faster variant).
 
