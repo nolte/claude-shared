@@ -49,8 +49,9 @@ STATUS_BADGE = {
 GROUP_ORDER = ["documentation", "quality", "automation", "build-tooling", "plugin-platform"]
 
 # Per spec/portfolio/tech-stack/ §Inheritance semantics, a Portfolio-Member
-# implicitly inherits every global entry whose status is active or experimental.
-INHERITABLE_STATUS = ("active", "experimental")
+# implicitly inherits every global entry whose status is active, experimental, or
+# deprecated; a deprecated entry stays inherited until the member overrides it.
+INHERITABLE_STATUS = ("active", "experimental", "deprecated")
 
 # Backlink target for the §Benefits paraphrase required by
 # spec/portfolio/tech-stack-discovery/ §Acceptance Criteria. The docs site
@@ -91,7 +92,8 @@ L = {
         "tech_global_intro": (
             "The portfolio-wide technical baseline, hand-curated in "
             "`portfolio/tech-stack.yml`. Every Portfolio-Member repository implicitly "
-            "inherits each entry below whose status is `active` or `experimental`; a "
+            "inherits each entry below whose status is `active`, `experimental`, or "
+            "`deprecated` (a deprecated entry until the member overrides it); a "
             "member opts out by declaring an override with a rationale. Sections follow "
             "the `group` order defined by the tech-stack spec, and entries are ordered "
             "by `kind` inside each group."
@@ -175,7 +177,8 @@ L = {
         "tech_global_intro": (
             "Die portfolioweite technische Grundlinie, handkuratiert in "
             "`portfolio/tech-stack.yml`. Jedes Portfolio-Member-Repository erbt implizit "
-            "jeden Eintrag unten, dessen Status `active` oder `experimental` ist; ein Member "
+            "jeden Eintrag unten, dessen Status `active`, `experimental` oder `deprecated` "
+            "ist (einen `deprecated`-Eintrag, bis das Member ihn überschreibt); ein Member "
             "steigt über einen Override mit Begründung aus. Die Abschnitte folgen der "
             "`group`-Reihenfolge aus der Tech-Stack-Spec, innerhalb einer Gruppe wird nach "
             "`kind` sortiert."

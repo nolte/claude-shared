@@ -72,10 +72,39 @@ def _by_name(rows):
 
 # --- inheritance semantics -------------------------------------------------
 
-def test_only_active_and_experimental_global_entries_are_inherited(member):
+def test_active_experimental_and_deprecated_global_entries_are_inherited(member):
     rows = _by_name(gp.effective_stack(member, GLOBAL_ENTRIES))
-    assert "renovate" in rows, "an experimental global entry is inheritable"
-    assert "retired-bot" not in rows, "a deprecated global entry isn't inherited"
+    assert rows["vale"]["origin"] == "inherited", "an active global entry is inheritable"
+    assert rows["renovate"]["origin"] == "inherited", "an experimental global entry is inheritable"
+    assert rows["retired-bot"]["origin"] == "inherited", (
+        "a deprecated global entry stays inherited until the member overrides it"
+    )
+    assert rows["retired-bot"]["status"] == "deprecated"
+
+
+def test_a_planned_or_unknown_status_global_entry_is_not_inherited():
+    entries = GLOBAL_ENTRIES + [
+        {"name": "future-tool", "kind": "other", "group": "automation", "status": "planned"},
+    ]
+    assert "future-tool" not in _by_name(gp.effective_stack({"repo": "nolte/plain"}, entries))
+
+
+def test_an_override_suppresses_an_inherited_deprecated_entry(member):
+    member["tech_stack"]["overrides"].append(
+        {"name": "retired-bot", "inherit": False, "rationale": "migrated to renovate"},
+    )
+    row = _by_name(gp.effective_stack(member, GLOBAL_ENTRIES))["retired-bot"]
+    assert row["origin"] == "suppressed"
+    assert row["note"] == "migrated to renovate"
+
+
+def test_an_inherited_deprecated_entry_renders_the_deprecated_badge():
+    lines = gp.render_member_tech_stack(
+        {"repo": "nolte/plain", "tech_stack": {"additions": []}}, GLOBAL_ENTRIES, gp.L["en"],
+    )
+    row = next(line for line in lines if line.startswith("| `retired-bot` |"))
+    assert gp.STATUS_BADGE["deprecated"] in row
+    assert gp.L["en"]["origin_badge"]["inherited"] in row
 
 
 def test_override_marks_the_entry_suppressed_and_keeps_its_rationale(member):
@@ -101,7 +130,7 @@ def test_additions_are_marked_repo_specific(member):
 def test_a_member_without_a_snapshot_yields_the_bare_inheritable_baseline():
     rows = gp.effective_stack({"repo": "nolte/plain"}, GLOBAL_ENTRIES)
     assert {r["origin"] for r in rows} == {"inherited"}
-    assert len(rows) == 4
+    assert len(rows) == 5
 
 
 # --- ordering --------------------------------------------------------------

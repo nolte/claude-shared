@@ -84,7 +84,7 @@ This spec also writes against a structure the portfolio already has. `spec/proje
 ### F. Concurrency
 
 - **MUST** declare a concurrency group for any workflow where two runs on the same branch would interfere, so a superseded run can't race the run that replaced it
-- **MUST** derive the concurrency group from the workflow identity and the branch or pull-request identity, so runs on different branches don't cancel each other [R7]
+- **MUST** derive the concurrency group from the workflow identity and the branch or pull-request identity, so runs on different branches don't cancel each other [R7]. Where the contended resource is repository-global (a release draft, a Pages deployment target, a single tracking issue), the group **MUST** instead name that resource with a literal that every workflow contending for it shares, and such a group **MUST NOT** cancel runs in progress
 - **MUST NOT** apply cancel-on-new-run behaviour to a delivery or release workflow, where cancelling a run in flight can leave a partially-published artifact; the pattern belongs to pre-merge feedback, where superseding a stale run is the desired outcome
 - **SHOULD** enable cancel-on-new-run for pre-merge workflows, so pushing a follow-up commit doesn't leave a stale run consuming capacity and reporting an obsolete verdict [R7]. This recommendation presupposes that the job's runtime fits the cadence of its triggering event: a lane whose runtime exceeds the push cadence ends mostly `cancelled` under cancel-in-progress and never delivers a verdict—observation and remediation (trigger re-placement, not `cancel-in-progress: false`) are owned by `spec/project/workflow-health/` §Cancellation rates
 
@@ -154,7 +154,7 @@ GitHub-hosted runners run jobs from one concurrent-job allotment per GitHub plan
 - [ ] No secret holds a structured blob whose parts are consumed separately, and every secret that has appeared in a log has been rotated rather than only having the log deleted
 - [ ] No called reusable workflow receives secrets beyond the ones it needs
 - [ ] Logic identical across repositories is consumed from `nolte/gh-plumbing` by pinned reference, with no consumer-local copy present and any interim workaround recorded as such
-- [ ] Every workflow whose concurrent runs would interfere declares a concurrency group derived from workflow and branch identity, or naming the contended resource where that resource is repository-global, per the §Open Questions entry on resource-scoped groups
+- [ ] Every workflow whose concurrent runs would interfere declares a concurrency group derived from workflow and branch identity, or naming the contended resource where that resource is repository-global, without cancelling runs in progress, per §F
 - [ ] No delivery or release workflow cancels in-flight runs
 - [ ] Every cache key includes the content that determines the cached data, and no cache stores secret material
 - [ ] Artifact provenance is produced by the platform's attestation mechanism, with its permissions scoped to the producing job
@@ -193,4 +193,3 @@ Source classes are labelled per `spec/claude/research-triangulate/`. The load-be
 - §D's short-lived-credential rule is conditioned on provider support. Which credentials this portfolio holds as long-lived secrets today, and which of them could migrate, hasn't been surveyed.
 - The acceptance criteria are written to be checkable by inspection, but no linter enforces them. Whether to adopt an existing workflow-scanning tool or to rely on the `cicd-pipeline-reviewer` agent alone is unresolved.
 - Upstream platform limits (nesting depth, cache retention, cache size) are referenced rather than quoted, deliberately, so this spec doesn't carry numbers that go stale. A reviewer who needs the current value reads the cited source.
-- §F's second rule derives the group from the workflow identity plus a branch or pull-request identity, which no correct configuration can satisfy where the contended resource is repository-global. A release draft, a Pages deployment target, and a quarterly tracking issue each exist once per repository, so a key carrying either identity splits the very lane that protects them, and two workflows contending for one resource can only share a lane through an equal literal. Whether §F should admit a resource-scoped form, in which the group names the contended resource and `cancel-in-progress` stays false, or whether the rule should stand and such groups be recorded as deviations against it, isn't settled.

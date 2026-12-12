@@ -33,7 +33,7 @@ Heute sagt nichts den Skills, dass ein Repository seine schwere Verifikation auf
 
 - **MUSS [MUST]** die Verifikationsstufen des Repositories in zwei Gruppen einteilen:
   - **schnelle Stufen**: Lint, Formatierung, Typprüfung und Schema-Validierung, also der `fast`-Umfang des Quality Gates (`spec/project/quality-gate/` §Auslöser);
-  - **schwere Stufen**: Builds, jede Testsuite jeder Stufe (`spec/project/test-pyramid/`), Dokumentations-Builds sowie VM- oder Boot-Läufe (`spec/project/image-boot-verification/`).
+  - **schwere Stufen**: Builds, jede Testsuite jeder Stufe (`spec/project/test-pyramid-foundation/`), Dokumentations-Builds sowie VM- oder Boot-Läufe (`spec/project/image-boot-verification/`).
 - **MUSS [MUST]** unter `local` die heutige Reihenfolge beibehalten: Jede Stufe läuft lokal vor dem Push, wie es die in §Context genannten Specs verlangen.
 
 ### Auslieferung unter `remote`

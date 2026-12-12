@@ -86,7 +86,7 @@ Status: ✅ active · 🧪 experimental · ⚠️ deprecated · 🗓️ planned
 
 ## Globaler Tech-Stack
 
-Die portfolioweite technische Grundlinie, handkuratiert in `portfolio/tech-stack.yml`. Jedes Portfolio-Member-Repository erbt implizit jeden Eintrag unten, dessen Status `active` oder `experimental` ist; ein Member steigt über einen Override mit Begründung aus. Die Abschnitte folgen der `group`-Reihenfolge aus der Tech-Stack-Spec, innerhalb einer Gruppe wird nach `kind` sortiert.
+Die portfolioweite technische Grundlinie, handkuratiert in `portfolio/tech-stack.yml`. Jedes Portfolio-Member-Repository erbt implizit jeden Eintrag unten, dessen Status `active`, `experimental` oder `deprecated` ist (einen `deprecated`-Eintrag, bis das Member ihn überschreibt); ein Member steigt über einen Override mit Begründung aus. Die Abschnitte folgen der `group`-Reihenfolge aus der Tech-Stack-Spec, innerhalb einer Gruppe wird nach `kind` sortiert.
 
 ### Warum es dieses Inventar gibt
 
