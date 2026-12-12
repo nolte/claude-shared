@@ -114,3 +114,13 @@ none
 |---|---|---|---|---|
 
 ## Dispatch log
+
+| Package | Specialist | Result |
+|---|---|---|
+| P1 | `nolte-engineering:dependency-audit` (skill) → `dependency-audit-scanner` | 0 findings over 10 manifests; record `.audits/dependency-audit/dependencies-2026-Q4.md` |
+| P2 | `nolte-engineering:license-check` (skill) → `license-check-scanner` | pass: 77 allow, 5 review with responses, 0 deny; baseline refreshed, gate rc 0 |
+| P3 | `nolte-shared:docs-freshness-checker` | 0 Critical, 0 Warning; S1 → #882 |
+| P4 | `nolte-shared:link-rot-scanner` | README redirect fixed; 96 catalog `blob/main` 404s accepted until the next release |
+| P5 | `nolte-shared:spec-readiness-reviewer` ×4 (tranches A–D) | 57 specs: 19 C, 108 W, 33 S, 78 I; deferred to #881, C-C1–C-C4 wait on #728 |
+| P6 | `nolte-engineering:code-security-reviewer` | 0 C, 3 W fixed first via #880 (operator decision), 6 S → #883 |
+| P7 | generalist (one-line workflow text; no specialist owns it) | reminder names the `code-security-reviewer` agent and the docs build before the link scan |

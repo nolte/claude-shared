@@ -23,7 +23,7 @@ status: open
 |---|---|---|
 | Critical | 0 | — |
 | Warning | 3 | fixed before this record was published |
-| Suggestion | 6 | deferred to the follow-up issue |
+| Suggestion | 6 | deferred to #883 |
 | Info | 8 | recorded |
 
 ## Findings
