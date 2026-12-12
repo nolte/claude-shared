@@ -59,7 +59,7 @@ Leser: Auditoren, die den wiederkehrenden Abgleich von Spec und Implementierung 
 - **MUSS [MUST]** die repo-übergreifende, portfolio-weite Aggregation an `spec/portfolio/portfolio-management` delegieren (der zentralisierte, quartalsweise + on-demand laufende Portfolio-Audit, der aus `claude-shared` läuft, nie per Cron); diese Spec bleibt repo-lokal, und beide **DÜRFEN NICHT [MUST NOT]** vermischt werden
 
 ## Akzeptanzkriterien
-- [ ] Im Repository existiert eine nachvollziehbare Audit-Historie aus in git getrackten Dateien `.audits/spec-drift/<YYYY>-Q<n>.md` mit mindestens einem Voll-Audit pro Kalenderquartal seit Einführung dieser Spec
+- [ ] Im Repository existiert eine nachvollziehbare Audit-Historie aus in git getrackten Dateien `.audits/spec-drift/<YYYY>-Q<n>.md` mit mindestens einem Voll-Audit pro Kalenderquartal seit Einführung dieser Spec — oder eine dokumentierte Ausnahme, warum ein Quartal ausgesetzt wurde
 - [ ] Der letzte Audit-Eintrag deckt jede Spec unter `spec/<topic>/<slug>/` mit nicht-leerem `## Requirements` oder `## Acceptance Criteria` ab, oder dokumentiert explizit, welche Specs ausgelassen wurden und warum
 - [ ] Kein `fail`-Befund aus dem letzten Audit liegt ohne dokumentierte Entscheidung (Implementierung anpassen, Spec anpassen, Open Question) im Repository
 - [ ] Nach jeder signifikanten Spec-Änderung (neue MUSS-Regel oder geändertes Akzeptanzkriterium) findet sich im darauf folgenden Merge oder einem Folge-PR ein thematisch passender Teil-Audit-Nachweis
