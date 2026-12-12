@@ -97,7 +97,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 - [ ] Isolation + randomisierte Reihenfolge ist gefordert, und nackte Sleeps sind zugunsten von Readiness-Bedingungs-Waits verboten (inkl. ephemerer Deps), ohne geteilte veränderliche Umgebung
 - [ ] Parallelisierung/Sharding ist gefordert (SOLLTE); Testauswahl ist erlaubt (DARF) nur, wenn die volle Suite weiterhin nach Zeitplan läuft; reproduzierbar-Build-Caching ist referenziert
 - [ ] Die gestufte CI-Ausführung gatet die schnellen Stufen am PR und führt langsame/breite Stufen in einer dedizierten Stufe/Nightly aus, mit einer Schnelle-PR-Stufe + Fail-fast-Leitlinie
-- [ ] Retry-bis-Grün ist verboten; das gebundene Flip-Signal-Retry ist nur Erkennung bei festem N = 2 zusätzlichen unabhängigen Läufen, gibt den Ergebnisvektor je Lauf plus ein `flip-observed`-Signal aus und nie ein `flaky`/`real`-Etikett; bekannte Flakes werden unter Quarantäne gestellt und verfolgt
+- [ ] Retry-bis-Grün ist verboten; das gebundene Flip-Signal-Retry ist nur Erkennung bei festem N = 2 zusätzlichen unabhängigen Läufen in derselben Ausführung unter demselben gepinnten Kommando und derselben Umgebung, gibt den Ergebnisvektor je Lauf plus ein `flip-observed`-Signal aus und nie ein `flaky`/`real`-Etikett; bekannte Flakes werden unter Quarantäne gestellt und verfolgt
 - [ ] Reproduzierbarkeit via Pinning + festgehaltenem Befehl/Umgebung ist gefordert
 - [ ] Jedes Ergebnis ist für Traceability an eine TC-ID geknüpft
 - [ ] Die Grenze gegen `quality-gate` (Single-Invocation-Gate), `workflow-health` (Rote-CI-Triage = Phase 3) und die Phasen 1/3/4 ist explizit

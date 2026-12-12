@@ -11,7 +11,7 @@ The evidence is a review of 325 closed issues in `nolte/kamerplanter`. Twenty-th
 
 That repository also has the cure, undocumented. It runs a set of `scripts/check_*.py` guards and pre-commit hooks, each named after the issue whose class it locks in: `boundary-validation` (`#970`), `utc-calendar-day` (`#858`), `tenant-body-field` (`#1000`), `workflow-gate-integrity` (`#1313`). The practice works and exists nowhere as a rule, so no other repository inherits it and the repository that invented it applies it unevenly. `nolte/pre-commit-hooks` ships two generic hooks and doesn't know the method.
 
-The rules below are each earned from a specific failure in that corpus rather than derived from principle. This spec declares the identifier space G1–G6, following the D1–D10 and T1–Tn precedent in `spec/project/source-code-review/` and `spec/project/test-falsifiability/`.
+The rules below are each earned from a specific failure in that corpus rather than derived from principle. This spec declares the identifier space G1–G8, following the D1–D11 and T1–Tn precedent in `spec/project/source-code-review/` and `spec/project/test-falsifiability/`.
 
 Readers: whoever closes a defect and authors its pull request, and reviewers applying `source-code-review` D11 to the guards a fix leaves behind.
 

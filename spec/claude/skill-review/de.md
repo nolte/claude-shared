@@ -108,7 +108,7 @@ Spiegelt `skill-management` §„Progressive Disclosure und Datei-Referenzen"; d
 Spiegelt `skill-management` §„Laufzeit- und Lifecycle-Bewusstsein"; die ursprüngliche Regel zitieren, wenn ein Finding sie pinnt.
 
 - **MUSS [MUST]** verifizieren, dass der Skill-Body als **Standing Instructions für die restliche Session** trägt; Einmal-Schritt-Formulierungen („now do X", „as a first step …"), die nach Compaction ihre Bedeutung verlieren, sind ein `Warning`. Zitat: Skill-Inhalt bleibt über Turns im Kontext und wird nicht erneut gelesen ([R4](#referenzen))
-- **SOLLTE [SHOULD]** die Token-Anzahl von `SKILL.md` schätzen (grob: 4 Zeichen pro Token) und ein `Suggestion` flaggen, wenn der Skill-Body 5.000 Tokens überschreitet, da Auto-Compaction beim Re-Attach alles jenseits dieser Marke stillschweigend kürzt ([R4](#referenzen))
+- **SOLLTE [SHOULD]** die Token-Anzahl von `SKILL.md` schätzen (grob: 4 Zeichen pro Token) und einen Skill-Body über 5.000 Tokens als das `Critical` der obigen 5.000-Token-MUSS-Regel behandeln, da Auto-Compaction beim Re-Attach alles jenseits dieser Marke stillschweigend kürzt ([R4](#referenzen))
 - **SOLLTE [SHOULD]** verifizieren, dass `allowed-tools`, sofern vorhanden, einen bewussten, im Body dokumentierten Pre-Approval-Vertrag ausdrückt (damit ein späterer Maintainer versteht, was sich der Skill selbst gewährt hat); stille `allowed-tools`-Deklarationen sind ein `Suggestion`
 - **SOLLTE [SHOULD]** verifizieren, dass Skills mit `disable-model-invocation: true` nicht zugleich von der `skills:`-Preload-Liste eines Subagents referenziert werden (sie würden zur Laufzeit stillschweigend übersprungen, mit nur einer Debug-Log-Warnung) ([R4](#referenzen))
 

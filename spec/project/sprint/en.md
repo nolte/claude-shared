@@ -102,7 +102,7 @@ The sibling `roadmap` spec defines the queue of work and ties every item back to
 
 ### Hobby-scale variability
 
-- **MUST NOT** require a duration target, a calendar deadline, or a cadence assumption; `started` and `closed` are recorded after the fact, not predicted up-front.
+- **MUST NOT** require a duration target, a calendar deadline, or a cadence assumption; `started` and `ended` are recorded after the fact, not predicted up-front.
 - **SHOULD** tolerate paused sprints: a sprint may sit in `active` for an extended period; the value-delivery and artefact contracts still apply at closure regardless of elapsed time.
 - **MAY** mark a sprint `cancelled` when reality changes faster than the sprint can adapt, and **MAY** reach `cancelled` from `planned`, `active`, or `review`; cancellation is a first-class outcome, not a failure state, and **MUST** be reflected in `## Review notes` with a one-paragraph rationale before `cancelled` is final. The rationale **MUST** state which lifecycle stage the sprint was in when cancelled and why recovery wasn't feasible at this time. The sprint **MAY** additionally set the optional `cancelled_reason` enum (see §Frontmatter schema) to give consuming skills a machine-parseable cancellation signal; the enum never substitutes for the prose rationale, it complements it.
 

@@ -160,7 +160,10 @@ Spezialisten-Remediation nie selbst aus, wenn ein passender Spezialist existiert
   treibt die Routing-Entscheidung
 - **MUSS [MUST]** die Klassifikation mit dem Operator in einer eigenen Frage vor dem
   einzigen Gate mindestens für die Klassen `security` und `spec-change` bestätigen,
-  wo eine Fehlklassifikation die höchsten Folgekosten hat
+  wo eine Fehlklassifikation die höchsten Folgekosten hat; in einem gruppendelegierten
+  Lauf hält die `authorised_by`-Referenz die `spec-change`-Bestätigung gemäß
+  §Wiederaufnehmbarkeit und Operator-Gating fest, während eine `security`-Bestätigung
+  immer gefragt wird
 
 ### Working-Copy-Isolation
 - **MUSS [MUST]** jeden versionierten Datei-Write, den die Orchestrierung produziert
@@ -541,7 +544,8 @@ Diese Kriterien gelten für Läufe, die begonnen haben, nachdem die Transient-Re
 - [ ] Für jeden als `security` oder `spec-change` klassifizierten Orchestrierungslauf
   hält das Voranalyse-Artefakt einen expliziten Operator-Klassifikations-Bestätigungs-
   Schritt fest, gefragt in einer eigenen Frage vor dem einzigen Gate und bevor ein
-  Arbeitspaket dispatcht wurde
+  Arbeitspaket dispatcht wurde; ein gruppendelegierter `spec-change`-Lauf hält
+  stattdessen seine `authorised_by`-Referenz als diese Entscheidung fest
 - [ ] Für jedes dekomponierte Issue existierte vor der Dekomposition ein
   Requirement-Artefakt, das `τ_high` erreicht, oder das Voranalyse-Artefakt hält einen
   expliziten Operator-Override des Requirements-Elicitation-Consumer-Gates fest

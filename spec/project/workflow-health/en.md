@@ -71,7 +71,7 @@ The same family carries a second, independent constraint, on the push side rathe
   - moving a failing job out of the required-checks set in `.github/settings.yml` without opening an Issue that tracks its re-inclusion and names an owner
   - repointing a `nolte/gh-plumbing` reusable-workflow reference from a release tag to a branch (for example `@main`) to pick up an unreleased fix
   - commenting out assertion steps or swallowing non-zero exit codes inside a workflow step
-- **MUST** keep every `uses: nolte/gh-plumbing/.github/workflows/...` reference pinned to a release tag (per the `project-structure` and `branching-model` specs) even while remediating; if the currently-pinned tag is broken, the fix is to bump to a newer tag
+- **MUST** keep every `uses: nolte/gh-plumbing/.github/workflows/...` reference pinned to a release (a release tag, or a commit digest whose trailing comment names that tag, the stricter pin `github-actions-best-practices` asks for; per the `project-structure` and `branching-model` specs) even while remediating, never to a branch; if the currently-pinned tag is broken, the fix is to bump to a newer tag
 - **MAY** temporarily disable a broken **non-required** workflow by restricting its `on:` triggers or by disabling it in the Actions UI, provided a tracking Issue is opened the same day naming an owner and a target re-enablement criterion; temporarily disabling a **required** workflow isn't permitted—the required-checks set is the source of truth
 
 ### Specialized-agent dispatch for remediation
