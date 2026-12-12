@@ -118,3 +118,10 @@ none
 |---|---|---|---|---|
 
 ## Dispatch log
+| W: manifest-only index sentence contradicts dockerfile-audit-scanner hard fail | diff review @ 28a402d3 | fixed directly (sentence removed); scanner exemption for manifest-only GHCR builds filed as comment on #892 | spec dockerfile-best-practices :41 vs scanner :123 | #892 |
+| W: portfolio-audit operations.md misses A-W9 Warnings | diff review @ 28a402d3 | fixed directly | operations.md:29 | — |
+| W: blog-author annex still "future-self" | diff review @ 28a402d3 | fixed directly | blog-author en:230/de:226 | — |
+| W: release-automation sources diverged from workflow-health | diff review @ 28a402d3 | fixed directly (same three-origin set, date 2026-12-12) | release-automation :178-180 | — |
+| S: GHA exceptions sentence said "two or more" | diff review @ 28a402d3 | fixed directly | GHA :169 | — |
+| S: spec-drift-audit AC lost documented-exception escape | diff review @ 28a402d3 | fixed directly (restored) | spec-drift-audit :62 | — |
+| Corrected claims restated in shipped artefacts (GHCR, tech-stack inheritance) | verification pass | fixed directly (dockerfile-audit SKILL.md, gen_portfolio.py, tech-stack-capture, tech-stack-drift-reviewer) | corpus grep | — |
