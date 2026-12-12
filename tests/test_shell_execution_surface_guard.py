@@ -48,8 +48,9 @@ SAFE_PREFIX_COMMANDS = frozenset(
     }
 )
 
-# Text options whose value is operator-, issue- or PR-derived prose.
-GH_TEXT_OPTIONS = ("--title", "--body", "--notes")
+# Text options whose value is operator-, issue- or PR-derived prose, in the
+# long, short, and `=` forms (`gh` -t/-b/-n, `git commit -m`).
+TEXT_OPTION_DOUBLE_QUOTED = re.compile(r'(?<![\w-])(?:--title|--body|--notes|-t|-b|-n|-m)(?:=|\s+)"<')
 
 SHA_PIN = re.compile(r"https://raw\.githubusercontent\.com/nolte/taskfiles/[0-9a-f]{40}/src(\s|$)")
 
@@ -100,7 +101,7 @@ def double_quoted_gh_text(markdown: str) -> list[str]:
     joined = re.sub(r"(--(?:title|body|notes))\s*\n\s*", r"\1 ", joined)
     hits = []
     for line in joined.splitlines():
-        if any(f'{opt} "<' in line for opt in GH_TEXT_OPTIONS):
+        if TEXT_OPTION_DOUBLE_QUOTED.search(line):
             hits.append(line.strip())
     return hits
 
@@ -173,6 +174,9 @@ def test_predicate_flags_tag_pin() -> None:
         'gh release edit v1 --notes "<full-body>"\n',
         'gh pr create --base develop \\\n   --body "<body>"\n',
         'gh pr create --title\n   "<title>"\n',
+        'gh pr create --title="<title>"\n',
+        'gh pr create -t "<title>" -b x\n',
+        'git commit -m "<message>"\n',
     ],
 )
 def test_predicate_flags_double_quoted_text(bad: str) -> None:
