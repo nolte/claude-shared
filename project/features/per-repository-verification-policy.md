@@ -1,11 +1,11 @@
 ---
 id: F-21
 title: Per-repository verification policy for the delivery skills
-status: in_progress
+status: done
 roadmap_item: R-12
 sprint: 6
 created: 2026-12-10
-ended: null
+ended: 2026-12-12
 verifies_sprint_value: null
 consistency_check:
   performed_at: 2026-12-10
