@@ -27,7 +27,7 @@ created: 2026-12-12
 - **Primary class**: bug
 - **Secondary class(es)**: docs
 - **Rationale**: the docs-freshness checker extracts a derived-diagram source with a separator no producer emits, so its drift check can't read the canonical marker; the S1 finding is that defect's output.
-- **Asserted cause verified**: refuted. The issue says the generator writes the wrong form; the canonical spec writes `derived—<path>` with no spaces (`spec/project/mermaid-diagrams/en.md:65`, `spec/project/docs-freshness/en.md:39`, since #45/#112 per `git log -S`), and the generator (`scripts/docs/gen_portfolio.py:302,442`), `skills/mermaid-diagrams-apply/SKILL.md:127,143`, and `agents/mermaid-diagram-reviewer.md:95,96,136,138` follow it. The divergent copies are `agents/docs-freshness-checker.md:65,283,284,288` (parser literal `derived —`, "em-dash plus space"), the DE translations `spec/project/mermaid-diagrams/de.md:64,65` and `spec/project/docs-freshness/de.md:39`, and six hand-written markers in `docs/{en,de}/{index,guides/development-lifecycle,project/index}.md` (measured: `git ls-files '*.md' '*.py' | xargs grep -nE "(derived|user-described) +— *|(derived|user-described)— +"` → 12 hits outside `.audits/`).
+- **Asserted cause verified**: refuted. The issue says the generator writes the wrong form; the canonical spec writes `derived—<path>` with no spaces (`spec/project/mermaid-diagrams/en.md:65`, `spec/project/docs-freshness/en.md:39`, since #45/#112 per `git log -S`), and the generator (`scripts/docs/gen_portfolio.py:302,442`), `skills/mermaid-diagrams-apply/SKILL.md:127,143`, and `agents/mermaid-diagram-reviewer.md:95,96,136,138` follow it. The divergent copies are `agents/docs-freshness-checker.md:65,283,284,288` (parser literal `derived —`, "em-dash plus space"), the DE translations `spec/project/mermaid-diagrams/de.md:64,65` and `spec/project/docs-freshness/de.md:39`, and six hand-written markers in `docs/{en,de}/{index,guides/development-lifecycle,project/index}.md` (measured: `git ls-files '*.md' '*.py' | xargs grep -nE "(derived|user-described) +— *|(derived|user-described)— +"` → 13 hits outside `.audits/`; the first count of 12 at the gate was a miscount, corrected by the guard's positive control).
 
 ## Scope
 
@@ -103,3 +103,11 @@ none
 |---|---|---|---|---|
 
 ## Dispatch log
+
+| Package | Specialist | Result |
+|---|---|---|
+| P1 | `nolte-claude-dev:claude-plugin-developer` (draft-and-return) | 4 replacements applied; premise confirmed (no authoritative spaced form); its line-288 wording reworded so it doesn't quote the spaced marker |
+| P2 | `nolte-shared:spec` (update) | `mermaid-diagrams/de.md:64,65` (incl. both examples), `docs-freshness/de.md:39`; parity + gloss tests 346 passed |
+| P3 | `nolte-shared:mermaid-diagrams-apply` (fix-marker) | six markers, EN and DE symmetric |
+| P4 | `nolte-engineering:unit-test-generator` (draft-and-return) | `tests/test_diagram_source_marker_guard.py`: 19 passed; pre-fix tree c3b7a3d5 → 1 failed listing the 13 lines |
+| P5 | generalist | S1 record corrected; issue comment at closeout |
