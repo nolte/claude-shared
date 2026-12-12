@@ -15,7 +15,7 @@ created: 2026-12-12
 
 - **Repository**: nolte/claude-shared
 - **Issue**: #676 — Quarterly portfolio audit — 2026 Q4
-- **URL**: https://github.com/nolte/claude-shared/issues/676
+- **URL**: <https://github.com/nolte/claude-shared/issues/676>
 - **Labels**: chore, audit
 - **Linked items**: none (`gh issue view 676 --json closedByPullRequestsReferences` → `[]`; `gh pr list --state all --search "676 in:body"` → `[]`)
 - **Prior art checked**: `.audits/portfolio/2026-07-24.md` (latest report on develop, 0 Critical per its line 42); Q3 run landed as #357 (96d0209c, one file `.audits/portfolio/2026-07-03.md`); no feature or roadmap item covers the cadence; no open PR.
@@ -76,3 +76,4 @@ none
 |---|---|---|---|---|
 
 ## Dispatch log
+2026-12-12 P1 dispatched to nolte-shared:portfolio-audit (Audit; collector nolte-shared:portfolio-manifest-collector) — report `.audits/portfolio/2026-12-12.md`: 0 Critical, 3 Warning, 2 Suggestion, 5 Info; two collector claims corrected by direct checks (esphome-configs marker on line 7; three-field override records).
