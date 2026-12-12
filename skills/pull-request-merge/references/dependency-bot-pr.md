@@ -16,7 +16,7 @@ The PR qualifies only when all three hold:
 
 - `author.login` is on the dependency-bot allowlist. The allowlist of `spec/project/pull-request-workflow/<canonical_language>.md` §PR preconditions lives in the linter (Renovate's entry is `renovate[bot]`); `gh` can report the same account as `app/renovate`, which is why the merge train's defaults (`TRAIN_BOT_LOGINS` in `${CLAUDE_PLUGIN_ROOT}/skills/backlog-delivery-orchestrate/scripts/merge-train.sh`) list `app/renovate`, `renovate[bot]`, and `renovate`. Matching is exact, never on the account type.
 - `isCrossRepository` is `false`: the head branch lives in this repository, not in a fork.
-- every commit's author login (`commits[].authors[].login`) is on the same allowlist. Renovate commits as `renovate[bot]` while `gh` reports the PR author as `app/renovate`. A head someone else pushed to no longer carries only bot commits, and the bot stops maintaining it (§"Serial pull-request flow").
+- every commit's author login (`commits[].authors[].login`) is on the same allowlist. Renovate commits as `renovate[bot]` while `gh` reports the PR author as `app/renovate`. A head someone else pushed to normally no longer carries only bot commits (the login resolves from the commit's author email, so step 2's review stays the real gate), and the bot stops maintaining it (§"Serial pull-request flow").
 
 A branch name alone (`renovate/...`) never qualifies. An unlisted bot, a fork PR, or a head with a foreign commit gets no exemption: it falls under the normal preconditions, and a non-draft PR that isn't on the current branch is refused as before.
 

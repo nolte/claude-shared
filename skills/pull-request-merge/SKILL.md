@@ -44,7 +44,7 @@ Before running any `git` or `gh` command, confirm:
 - A pull request is associated with the current branch (`gh pr view --json number,state,isDraft,baseRefName`). The PR is **open**, **draft**, and targets **`develop`**. If it's already non-draft, already merged, closed, or targets a different base, stop and report—a different operation is needed.
 - Working tree is clean (`git status --porcelain` returns no lines). Uncommitted changes block the skill; commit, stash, or hand back to the user.
 - The feature branch contains `origin/develop`'s tip (`git fetch origin develop && git merge-base --is-ancestor origin/develop HEAD`). If the branch lags, report the lag and hand back to the user; the skill doesn't silently rebase or merge `develop` into the feature branch.
-- **Dependency-bot exception:** a PR given by number whose author is on the dependency-bot allowlist and whose `isCrossRepository` is `false` is admitted, draft or not, from any checkout; the first, third, fourth, and fifth bullets give way to `references/dependency-bot-pr.md`. Any other non-draft PR is refused as above.
+- **Dependency-bot exception:** a PR given by number whose author is on the dependency-bot allowlist and whose `isCrossRepository` is `false`, with every commit bot-authored, is admitted, draft or not, from any checkout; the first, third, and fifth bullets give way to `references/dependency-bot-pr.md`, and the fourth applies to the checkout lane (a) runs from. Any other non-draft PR is refused as above.
 
 ## One open PR at a time
 
@@ -141,7 +141,7 @@ Report back: PR URL, merged-at timestamp, merge commit SHA on `origin/develop`, 
 
 GitHub's `Closes #<n>` / `Fixes #<n>` / `Resolves #<n>` autolinks fire only on default-branch merges. Per `spec/project/pull-request-workflow/<canonical_language>.md` §"Linked-issue closure on develop merge", a squash-merge into `develop` leaves referenced tracking issues `OPEN`; this step closes them with operator confirmation rather than waiting for the next `release-cd-refresh-master.yml` fast-forward of `main`.
 
-Run only when step 7a confirmed `state == MERGED`. If the PR body carries no closing-keyword references, skip this step.
+Run only when step 7a confirmed `state == MERGED`. If the PR body carries no closing-keyword references, or the PR is a dependency-bot PR (`references/dependency-bot-pr.md`), skip this step.
 
 Under `--authorised <checkpoint>` (`${CLAUDE_PLUGIN_ROOT}/skills/issue-orchestrate/references/standing-authorisation.md`), step 3's confirmation is answered for the issues the checkpoint's `state.issues` lists (a backlog checkpoint: `members` of the lane whose `pr` is this PR); any other referenced issue still asks. Read `references/issue-closure.md` when the merged PR body carries closing-keyword references — it carries the closing-keyword regex (and the `Refs #<n>` exclusion), the per-issue already-`CLOSED` skip check, the operator-confirmation gate before any close, and the exact `gh issue close` cross-reference comment. **Never** close a referenced tracking issue without explicit operator confirmation in the merging session.
 
