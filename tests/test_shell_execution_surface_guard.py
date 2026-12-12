@@ -14,14 +14,16 @@ code-security review found three ways for unreviewed input to reach a shell:
    double quotes hand backticks and ``$(…)`` in an issue-derived title to the
    shell.
 
-Each predicate below is a fixed vocabulary, not a free-text regex over prose
-(the guard must refuse the class, not every sentence that mentions it).
+Predicate 1 fails closed: every wildcard entry must name a command on a short,
+reviewed list of commands without such an option, so a new wildcard is refused
+until someone adds it there. Predicates 2 and 3 are fixed shapes, not free-text
+regexes over prose.
 
 Selectors (G6): predicate 1 reads ``permissions.allow`` of the tracked
 ``.claude/settings.json``; predicate 2 reads every ``TASK_COLLECTION_BASE:``
 line of the tracked root ``Taskfile.yml``; predicate 3 reads every Markdown
-file under ``skills/``, ``agents/`` and ``plugins/`` listed by
-``git ls-files``, so a new skill joins by being committed.
+file under ``skills/``, ``agents/``, ``plugins/`` and ``spec/`` listed by
+``git ls-files``, so a new skill or template joins by being committed.
 """
 
 from __future__ import annotations
@@ -35,34 +37,41 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Commands that take an option which runs a program, sets configuration, or
-# writes a named file. A prefix-form allowlist entry for any of them is a class
-# member. Extend the list when another such command is allowlisted.
-EXEC_OPTION_COMMANDS = (
-    "git fetch",
-    "git ls-remote",
-    "git clone",
-    "git pull",
-    "git archive",
-    "git submodule",
-    "git -c",
-    "git",
+# Commands reviewed to take no option that runs a program, sets configuration,
+# or writes a named file (spec/claude/permission-allowlist/). Only these may
+# carry a wildcard; add a command here only after reading its option list.
+SAFE_PREFIX_COMMANDS = frozenset(
+    {
+        "git merge-base",
+        "git check-ignore",
+        "gh label list",
+    }
 )
 
-# `gh` subcommands whose --title/--body take operator- or issue-derived text.
-GH_TEXT_COMMANDS = ("gh pr create", "gh pr edit", "gh issue create", "gh issue edit", "gh issue comment", "gh pr comment")
+# Text options whose value is operator-, issue- or PR-derived prose.
+GH_TEXT_OPTIONS = ("--title", "--body", "--notes")
 
 SHA_PIN = re.compile(r"https://raw\.githubusercontent\.com/nolte/taskfiles/[0-9a-f]{40}/src(\s|$)")
 
 
 def prefix_form_exec_entries(allow: list[str]) -> list[str]:
-    """Return allowlist entries that use the prefix form for an exec-option command."""
+    """Return Bash wildcard entries whose command isn't on the reviewed safe list."""
     hits = []
     for entry in allow:
-        if not (entry.startswith("Bash(") and entry.endswith(" *)")):
+        if entry == "Bash":
+            hits.append(entry)
             continue
-        command = entry[len("Bash(") : -len(" *)")]
-        if command in EXEC_OPTION_COMMANDS:
+        if not (entry.startswith("Bash(") and entry.endswith(")")):
+            continue
+        pattern = " ".join(entry[len("Bash(") : -1].split())
+        if "*" not in pattern:
+            continue
+        command = pattern
+        for suffix in (" *", ":*"):
+            if command.endswith(suffix):
+                command = command[: -len(suffix)]
+                break
+        if "*" in command or command not in SAFE_PREFIX_COMMANDS:
             hits.append(entry)
     return hits
 
@@ -81,19 +90,24 @@ def unpinned_collection_bases(taskfile_text: str) -> list[str]:
 
 
 def double_quoted_gh_text(markdown: str) -> list[str]:
-    """Return lines that pass a placeholder title or body to a gh text command in double quotes."""
+    """Return statements that pass a placeholder text option in double quotes.
+
+    Lines are joined across shell continuations (a trailing backslash) and
+    across a line break between an option and its value, so a template split
+    over several lines is read as one statement.
+    """
+    joined = re.sub(r"\\\n\s*", " ", markdown)
+    joined = re.sub(r"(--(?:title|body|notes))\s*\n\s*", r"\1 ", joined)
     hits = []
-    for line in markdown.splitlines():
-        if not any(cmd in line for cmd in GH_TEXT_COMMANDS) and "--title" not in line:
-            continue
-        if '--title "<' in line or '--body "<' in line:
+    for line in joined.splitlines():
+        if any(f'{opt} "<' in line for opt in GH_TEXT_OPTIONS):
             hits.append(line.strip())
     return hits
 
 
 def _tracked_markdown() -> list[Path]:
     out = subprocess.run(
-        ["git", "-C", str(ROOT), "ls-files", "-z", "--", "skills/*.md", "agents/*.md", "plugins/*.md"],
+        ["git", "-C", str(ROOT), "ls-files", "-z", "--", "skills/*.md", "agents/*.md", "plugins/*.md", "spec/*.md"],
         capture_output=True,
         check=True,
     ).stdout
@@ -125,9 +139,24 @@ def test_no_gh_text_template_double_quotes_a_placeholder() -> None:
 # Positive controls: each predicate fires on the shape it guards against.
 
 
-@pytest.mark.parametrize("entry", ["Bash(git fetch *)", "Bash(git ls-remote *)", "Bash(git *)"])
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "Bash(git fetch *)",
+        "Bash(git ls-remote *)",
+        "Bash(git *)",
+        "Bash(git fetch:*)",
+        "Bash(git  fetch *)",
+        "Bash(git fetch * develop)",
+        "Bash(git log *)",
+        "Bash(vale *)",
+        "Bash(*)",
+        "Bash",
+    ],
+)
 def test_predicate_flags_prefix_form(entry: str) -> None:
-    assert prefix_form_exec_entries([entry, "Bash(git fetch origin develop)", "Bash(git log *)"]) == [entry]
+    safe = ["Bash(git fetch origin develop)", "Bash(git merge-base *)", "Bash(gh label list:*)", "Read"]
+    assert prefix_form_exec_entries([entry, *safe]) == [entry]
 
 
 def test_predicate_flags_tag_pin() -> None:
@@ -137,8 +166,22 @@ def test_predicate_flags_tag_pin() -> None:
     assert unpinned_collection_bases(sha) == []
 
 
-def test_predicate_flags_double_quoted_title() -> None:
-    bad = 'gh pr create --base develop --title "<title>" --body "$(cat <<\'EOF\'\n'
-    good = "gh pr create --base develop --title '<title>' --body \"$(cat <<'PR_BODY_EOF'\n"
-    assert double_quoted_gh_text(bad) == [bad.strip()]
+@pytest.mark.parametrize(
+    "bad",
+    [
+        'gh pr create --base develop --title "<title>" --body x\n',
+        'gh release edit v1 --notes "<full-body>"\n',
+        'gh pr create --base develop \\\n   --body "<body>"\n',
+        'gh pr create --title\n   "<title>"\n',
+    ],
+)
+def test_predicate_flags_double_quoted_text(bad: str) -> None:
+    assert len(double_quoted_gh_text(bad)) == 1
+
+
+def test_predicate_passes_safe_text_forms() -> None:
+    good = (
+        "gh pr create --base develop --title '<title>' --body \"$(cat <<'PR_BODY_EOF'\n"
+        "gh release edit v1 --notes-file <tempfile>\n"
+    )
     assert double_quoted_gh_text(good) == []

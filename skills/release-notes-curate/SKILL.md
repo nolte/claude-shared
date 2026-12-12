@@ -156,7 +156,7 @@ Block the write until the operator confirms.
 
 On confirmation:
 
-- Write the augmented body back via `gh release edit <tag> --notes "<full-body>"` (use `--notes-file <path>` with a temp file when the body crosses the shell quoting threshold).
+- Write the augmented body to a temp file with the file-write tool, never through the shell, and pass it as `gh release edit <tag> --notes-file <path>`. The body carries every contributor's PR title; a backtick or `$(…)` in one runs as a command inside a double-quoted `--notes` argument.
 - **Never** call `gh release edit --draft=false` from this skill — that path belongs to `release-publish-trigger` and `release-publish.yml`.
 - Re-read the draft body via `gh release view <tag> --json body` and verify exactly one `<!-- release-skill-layer:project-context-start -->` and one `<!-- release-skill-layer:project-context-end -->` marker remain. Refuse to declare success otherwise.
 
@@ -175,7 +175,7 @@ A clean re-run on an already-curated draft with no new commits MUST produce no d
 
 - The release UI is English-only in practice. Even when the repo's docs are German, release notes stay English.
 - `release-drafter` re-runs after Skill A may overwrite the body. The marker pair should survive because `release-drafter` only generates Conventional-Commits sections above the divider, but the spec's open question on this stays open until verified against `nolte/gh-plumbing`'s `reusable-release-drafter.yml`. If a re-run is detected to have stripped the markers, the skill simply re-applies the augmentation and reports the loss as an open `workflow-health` item.
-- `gh release edit --notes` accepts the body as a single argument — long bodies need `--notes-file <path>` to avoid shell-quoting issues. The skill uses a tempfile when the body exceeds 4 KiB.
+- `gh release edit --notes` takes the body as one shell argument, so contributor PR titles in it would be shell-expanded. The skill always uses `--notes-file`, whatever the body's size.
 - `gh release edit --draft=false` is a separate flag from `--notes` and is the publish operation. This skill never sets it, even by accident: refuse the operation if any code path would compose `--draft=false`.
 - The marker comment text is the **contract** with re-runs and any other tooling that may inspect the body. Never change the marker strings; never wrap them in additional whitespace; never duplicate them.
 
