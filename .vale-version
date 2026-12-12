@@ -9,4 +9,4 @@
 # the file name in that line names another version, and both installers fail
 # closed on a checksum mismatch.
 VALE_VERSION=3.31.0
-VALE_SHA256=7405d6da97dc2484650a96fefad003f844ff968def2d7a816e6953f001ab4819  vale_3.30.0_Linux_64-bit.tar.gz
+VALE_SHA256=78a1eb4c3ba135e90867cad31d4c3833aa14fb996a1ac1c8c15b1bdadf95c407  vale_3.31.0_Linux_64-bit.tar.gz
