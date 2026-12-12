@@ -112,6 +112,11 @@ none
 
 | Finding | Source | Outcome | Reproduction | Issue |
 |---|---|---|---|---|
+| Code-security record claims fixed before #880 merged | diff review @22b2cee1 (Critical) | ordering: audit PR opens only after #880 (`db7777c6`) | `gh pr view 880` state | #880 |
+| License allow count 77 vs 6+70 | diff review @22b2cee1 (Warning) | fixed: 76 | count of listed components | — |
+| Code-security record not in review-plan form | diff review @22b2cee1 (Warning) | fixed: frontmatter, Summary go/no-go, checkbox findings, Processing log, OWASP table | `spec/claude/review-plan/en.md` §Plan body structure | — |
+| Spec-readiness dispositions contradict for C-C1–C-C4 | diff review @22b2cee1 (Warning) | fixed | `.audits/spec-readiness/2026-Q4.md:43-44` | #881 |
+| Link record lacks repo root and mkdocs path; reminder `<repo>` slug | diff review @22b2cee1 (Suggestion) | fixed | `spec/project/link-validation/en.md:127`, `code-security-audit/en.md:35` | — |
 
 ## Dispatch log
 
