@@ -39,7 +39,7 @@ A repository without the file or the key behaves as today. When `remote` is set 
 - [x] **acceptance-1** `project/portfolio.yml` accepts `verification: local` and `verification: remote`, defined by the key's own spec and referenced from `spec/portfolio/portfolio-management/`, and schema validation rejects any other value.
 - [x] **acceptance-2** In a repository with `verification: remote`, a delivery run driven by any of `issue-orchestrate`, `issue-batch-orchestrate`, `backlog-delivery-orchestrate`, `quality-gate`, `pull-request-create`, or `pull-request-merge` executes no build, test suite, or VM run locally; it runs them in the pull request's CI, or through a dispatched workflow for a tier the pull request doesn't trigger, and the pull request stays a draft until they are green.
 - [x] **acceptance-3** In a repository without `project/portfolio.yml` or without the key, the delivery skills behave exactly as before the change.
-- [ ] **acceptance-4** Under `remote`, when no workflow runs a tier the run needs, the run halts with a question offering a local exception or a `not-run` report, and never runs the tier locally on its own.
+- [x] **acceptance-4** Under `remote`, when no workflow runs a tier the run needs, the run halts with a question offering a local exception or a `not-run` report, and never runs the tier locally on its own.
 - [x] **acceptance-5** A reader of `spec/project/pull-request-workflow/` (pre-push verification and the push rule of the serial flow), `spec/project/issue-orchestration/` and `spec/project/issue-batch-integration/` (quality gate before the pull request), and `spec/project/quality-gate/`, in English and German, finds the `remote` model (fast tiers before the push, heavy tiers on the draft pull request) with no remaining MUST that contradicts acceptance-2.
 
 ## Test hooks
@@ -47,7 +47,7 @@ A repository without the file or the key behaves as today. When `remote` is set 
 - **acceptance-1** — `scripts/validate_schemas.py` fixtures for both values and one invalid value: the schema's `examples`, `tests/test_verification_policy.py::test_manifest_schema_accepts_only_local_and_remote`, and a probe of `verification: remotely` in `project/portfolio.yml` rejected by `validate_schemas.py` — passing
 - **acceptance-2** — manual: run `issue-orchestrate` in a repository set to `remote`; confirm no local test command in the transcript and the draft state until CI is green: the #865 run (PR #875, 2026-12-11) ran only the commit hooks, markdownlint, `validate_skills.py` and targeted guard tests locally, no full suite, and kept #875 draft until all eight checks were green — passing
 - **acceptance-3** — `scripts/validate_schemas.py` on the current `project/portfolio.yml` plus a manual run without the key: `test_mode_defaults_to_local_and_reads_the_key` (no file, no key, empty file → `local`) — passing
-- **acceptance-4** — manual: a `remote` repository with a tier that has no workflow; confirm the halt question — pending
+- **acceptance-4** — manual: a `remote` repository with a tier that has no workflow; confirm the halt question. Observed on #728 (2026-12-12): the boot tier has no covering workflow (`.github/workflows/` grep for boot/qemu → 0), so the run halted before any local boot and asked for a local exception or a `not-run` report; the operator chose `not-run`, recorded on #728 — passing
 - **acceptance-5** — `tests/test_spec_translation_parity.py` plus a read of the amended sections in both languages — passing
 
 ## Consistency notes
