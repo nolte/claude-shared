@@ -35,7 +35,7 @@ consistency_check:
 
 An operator who starts `issue-orchestrate` or `issue-batch-orchestrate` on its own gets the same single gate that `backlog-delivery-orchestrate` already has: the run analyses first, then asks once, in one question that shows the plan, the classification, and the list of actions it will take. From then on it works under that standing authorisation: it pushes, opens and labels the pull request, flips it ready, triggers automerge, and closes the member issues without asking again. The pull-request skills it calls inherit the authorisation; invoked directly by the operator, they keep today's gates.
 
-The run asks again only where the decision is genuinely the operator's: when it would deviate from the approved plan, when it reaches a boundary (a `security` or `spec-change` classification, or the route to the planning pipeline), or when a check is red without a classification. A check that `workflow-health-triage` classified as flake or infrastructure keeps its one rerun without a question, and every action on the never-covered list stays refused. The specs that today require a confirmation per action are amended so they and the skills agree.
+The run asks again only where the decision is genuinely the operator's: when it would deviate from the approved plan, when it reaches a boundary (a `security` or `spec-change` classification, or the route to the planning pipeline), or when a check is red without a classification. A check that `workflow-health-triage` classified as flake or infrastructure keeps its one rerun without a question, a red pull-request lint on the run's own title, body, or labels gets one metadata repair without a question (operator decision 2026-12-12), and every action on the never-covered list stays refused. The specs that today require a confirmation per action are amended so they and the skills agree.
 
 ## Acceptance criteria
 
@@ -47,8 +47,8 @@ The run asks again only where the decision is genuinely the operator's: when it 
 
 ## Test hooks
 
-- **acceptance-1** — manual: run `issue-orchestrate` on a bounded issue and count the operator questions before the pull request exists (expected 1) — pending
-- **acceptance-2** — manual: the same run with a planted plan deviation and a red check; confirm one question each, and none for a classified flake rerun — pending
+- **acceptance-1** — manual: run `issue-orchestrate` on a bounded issue and count the operator questions before the pull request exists (expected 1). Observed on #676 (PR #878): one gate after the analysis with plan, classification, and action list; the run's only other question was the acceptance-2 plan deviation. Still to observe: a run without a deviation — pending
+- **acceptance-2** — manual: the same run with a planted plan deviation and a red check; confirm one question each, and none for a classified flake rerun. Observed on #676: one question for the plan deviation (an unforeseen Critical finding); a red pull-request lint on the run's own body was repaired without a question under the 2026-12-12 rule. Still to observe: an unclassified red and a flake rerun — pending
 - **acceptance-3** — manual: invoke `pull-request-merge` directly and from an authorised run; compare the questions asked — pending
 - **acceptance-4** — `tests/test_spec_translation_parity.py` plus a read of the amended sections in both languages: 164 passed on `develop` e690ff37; the read is the two independent reviews of #873 (EN/DE parity and glosses confirmed, the standalone closure gap fixed in 420e4b90) — passing
 - **acceptance-5** — manual: read each skill's hard rules and `skills/backlog-delivery-orchestrate/references/state-and-authorisation.md` §"Never covered" against the authorisation: the #873 review confirmed `--admin`, non-squash, unclassified rerun and remote-branch deletion are authorised nowhere and closure is limited to the run's own issues — passing
@@ -67,7 +67,7 @@ The consistency check ran via the `feature-consistency-reviewer` agent (`agent_v
 ## Risks
 
 - **Gate placement vs. the requirements gate.** `issue-orchestrate` may dispatch `requirements-elicit` before decomposition (`skills/issue-orchestrate/SKILL.md`, §Preconditions); how that interview relates to the single approval isn't elicited (`project/requirements/delivery-flow-ergonomics.md`, open risks). Settle it in the implementation plan.
-- **"Unclassified red" confirmed.** The operator confirmed on 2026-12-10 (sprint 6 planning) that a check classified flake or infrastructure keeps its one rerun without a question; only an unclassified red or a second red is asked about, as acceptance-2 states.
+- **"Unclassified red" confirmed.** The operator confirmed on 2026-12-10 (sprint 6 planning) that a check classified flake or infrastructure keeps its one rerun without a question; only an unclassified red or a second red is asked about, as acceptance-2 states. On 2026-12-12, after the #676 run (PR #878) repaired a red pull-request lint on its own body without asking, the operator decided that such a lint counts as classified by its failure line and gets one metadata repair (`gh pr edit`, no commit) under the authorisation (`spec/project/pull-request-workflow/` §"Serial pull-request flow").
 - **Shared file with F-20.** Both features edit `skills/pull-request-merge/`: F-19 its gates, F-20 its wait mode. Sequence the two or bundle them.
 
 ## References

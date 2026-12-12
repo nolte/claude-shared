@@ -20,6 +20,7 @@ The single gate asks the operator to approve, in one answer:
 - cancel queued and in-progress `pull_request` / `pull_request_target` runs of waiting train branches and of dependency-bot branches, without a per-run confirmation
 - squash-merge a dependency-bot PR whose required checks are all green (`CLEAN`); squash-merge the run's own PRs via the automerge path
 - one `gh run rerun --failed` of a red check that `workflow-health-triage` classified as flake or infrastructure
+- one repair of the run's own head pull request's title, body, or labels (`gh pr edit`, no commit) when its pull-request lint fails naming them, covered by `open-head-pr`
 - close the member issues of a merged PR; remove a lane worktree that is clean and merged
 
 ## Never covered
