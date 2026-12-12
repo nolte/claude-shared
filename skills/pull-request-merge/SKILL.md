@@ -9,6 +9,7 @@ use_when:
   - "you want to merge the open draft PR on this branch"
   - "you want to ship the current PR to develop"
   - "you want to apply automerge and let the squash-merge workflow land the PR"
+  - "you want to merge an open dependency-bot (Renovate) PR by number"
 dont_use_when:
   - situation: "You want to create or open the PR in the first place"
     alternative: pull-request-create
@@ -43,6 +44,7 @@ Before running any `git` or `gh` command, confirm:
 - A pull request is associated with the current branch (`gh pr view --json number,state,isDraft,baseRefName`). The PR is **open**, **draft**, and targets **`develop`**. If it's already non-draft, already merged, closed, or targets a different base, stop and report—a different operation is needed.
 - Working tree is clean (`git status --porcelain` returns no lines). Uncommitted changes block the skill; commit, stash, or hand back to the user.
 - The feature branch contains `origin/develop`'s tip (`git fetch origin develop && git merge-base --is-ancestor origin/develop HEAD`). If the branch lags, report the lag and hand back to the user; the skill doesn't silently rebase or merge `develop` into the feature branch.
+- **Dependency-bot exception:** a PR given by number whose author is on the dependency-bot allowlist and whose `isCrossRepository` is `false`, with every commit bot-authored, is admitted, draft or not, from any checkout; the first, third, and fifth bullets give way to `references/dependency-bot-pr.md`, and the fourth applies to the checkout lane (a) runs from. Any other non-draft PR is refused as above.
 
 ## One open PR at a time
 
@@ -61,7 +63,7 @@ Run in parallel:
 
 **Tooling (optional GitHub MCP):** prefer `github:pull_request_read` for the PR-state reads and `github:list_pull_requests` / `github:list_branches` for the sibling-PR and branch-existence checks, falling back to the `gh` commands shown, per `spec/claude/mcp-tool-preference/`. `gh pr checks` (check rollup) and `gh label list` have no MCP tool and stay `gh` (OQ-D); every merge/label/ready/delete write stays `gh`/git. `gh` stays authoritative; output identical.
 
-Confirm the PR is open, draft, targets `develop`, and reports `mergeable: MERGEABLE`. If `mergeable: CONFLICTING`, stop and hand back to the user—conflicts are resolved in the working tree, not by this skill.
+Confirm the PR is open, draft (a dependency-bot PR: either), targets `develop`, and reports `mergeable: MERGEABLE`. If `mergeable: CONFLICTING`, stop and hand back to the user—conflicts are resolved in the working tree, not by this skill.
 
 Then check `develop`'s health per `references/develop-health.md` (latest `develop` run of every workflow, required or not): a red one stops here and goes to `workflow-health-triage` unless the checkpoint records an operator override with the run id and reason.
 
@@ -71,7 +73,7 @@ The gate is the branch's diff, `git -C <worktree> diff origin/develop...HEAD`, w
 
 When the PR notes record a review with this head SHA (an orchestrate skill's review before the PR opens or a lane returns `committed-locally`), this step confirms it over the same diff instead of starting from zero; a later commit beyond an `.audits/` removal, or a different file list, means a fresh review.
 
-Surface any blocking finding verbatim and stop until the user resolves or overrides it. A clean result over an empty diff, or over a file list that doesn't match `git -C <worktree> diff --stat origin/develop...HEAD`, is a failed gate rather than a pass, per `spec/project/issue-orchestration/` §Verification and traceability. Read `references/pre-merge-review.md` when choosing lanes, briefing the agent, or confirming a prior review.
+Surface any blocking finding verbatim and stop until the user resolves or overrides it. A clean result over an empty diff, or over a file list that doesn't match `git -C <worktree> diff --stat origin/develop...HEAD`, is a failed gate rather than a pass, per `spec/project/issue-orchestration/` §Verification and traceability. Read `references/pre-merge-review.md` when choosing lanes, briefing the agent, or confirming a prior review; a dependency-bot PR has no worktree, so review its fetched head per `references/dependency-bot-pr.md`.
 
 ### 3. Derive and apply labels
 
@@ -90,7 +92,7 @@ Under `verification: remote` the heavy tiers run here, on the draft, and never l
 
 ### 5. Flip draft → ready
 
-Once every required check is green:
+Once every required check is green (a non-draft dependency-bot PR: skip to step 6):
 
 ```
 gh pr ready <number>
@@ -139,7 +141,7 @@ Report back: PR URL, merged-at timestamp, merge commit SHA on `origin/develop`, 
 
 GitHub's `Closes #<n>` / `Fixes #<n>` / `Resolves #<n>` autolinks fire only on default-branch merges. Per `spec/project/pull-request-workflow/<canonical_language>.md` §"Linked-issue closure on develop merge", a squash-merge into `develop` leaves referenced tracking issues `OPEN`; this step closes them with operator confirmation rather than waiting for the next `release-cd-refresh-master.yml` fast-forward of `main`.
 
-Run only when step 7a confirmed `state == MERGED`. If the PR body carries no closing-keyword references, skip this step.
+Run only when step 7a confirmed `state == MERGED`. If the PR body carries no closing-keyword references, or the PR is a dependency-bot PR (`references/dependency-bot-pr.md`), skip this step.
 
 Under `--authorised <checkpoint>` (`${CLAUDE_PLUGIN_ROOT}/skills/issue-orchestrate/references/standing-authorisation.md`), step 3's confirmation is answered for the issues the checkpoint's `state.issues` lists (a backlog checkpoint: `members` of the lane whose `pr` is this PR); any other referenced issue still asks. Read `references/issue-closure.md` when the merged PR body carries closing-keyword references — it carries the closing-keyword regex (and the `Refs #<n>` exclusion), the per-issue already-`CLOSED` skip check, the operator-confirmation gate before any close, and the exact `gh issue close` cross-reference comment. **Never** close a referenced tracking issue without explicit operator confirmation in the merging session.
 
@@ -148,7 +150,7 @@ Under `--authorised <checkpoint>` (`${CLAUDE_PLUGIN_ROOT}/skills/issue-orchestra
 Once the PR is merged, offer (don't automatically execute) the following cleanup to the user:
 
 - `git checkout develop && git pull --ff-only`: update the local integration branch
-- `git branch -d <feature-branch>`: delete the local feature branch (safe delete; refuses to remove a branch whose commits aren't on `develop`)
+- `git branch -d <feature-branch>`: delete the local feature branch (safe delete; refuses to remove a branch whose commits aren't on `develop`); a dependency-bot PR has none
 
 The **remote** branch is the platform's job, not this skill's: `delete_branch_on_merge: true` removes it after the squash-merge, and step 7 confirms it by expecting a `404` from the ref. Never delete it manually without explicit user confirmation, and never fold that into the automatic flow.
 
