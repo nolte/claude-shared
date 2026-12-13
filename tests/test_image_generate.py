@@ -27,6 +27,7 @@ import image_generate as ig  # noqa: E402
 
 SCRIPT_PATH = SCRIPTS / "image_generate.py"
 JPEG = b"\xff\xd8\xff-fake-jpeg"
+CF_ACCOUNT = "0123456789abcdef0123456789abcdef"  # a well-formed 32-hex Cloudflare account ID
 PNG = b"\x89PNG-fake"
 
 
@@ -105,7 +106,7 @@ def state(tmp_path, monkeypatch):
 @pytest.fixture
 def cf_env(monkeypatch):
     monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "cf-token-xyz")
-    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "acct-123")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", CF_ACCOUNT)
 
 
 @pytest.fixture
@@ -1569,3 +1570,114 @@ def test_consent_ack_that_is_not_utf8_counts_as_no_acknowledgement(state):
                    "--accept-data-policy"], pollinations_bytes())
     assert code == 0
     assert re.fullmatch(r"[0-9a-f]{64}", ig.ack_path("pollinations").read_text(encoding="utf-8").strip())
+
+
+# --------------------------------------------------------------------------- #
+# Request timeout and account-ID validation (#883, SEC-004 / SEC-005)
+# --------------------------------------------------------------------------- #
+def test_request_timeout_is_the_decided_constant():
+    assert ig.REQUEST_TIMEOUT_SECONDS == 120
+
+
+def test_every_provider_request_carries_the_timeout(state, cf_env):
+    code, m = run(["--prompt", "a cat", "--out", str(state / "a.jpg")], cloudflare_json())
+    assert code == 0
+    assert m.call_count == 1
+    assert m.call_args.kwargs.get("timeout") == ig.REQUEST_TIMEOUT_SECONDS
+
+
+def test_url_error_reason_is_sanitized(state, cf_env, capsys):
+    reason = f"{ESC}[31mforged\nline\u202eevil"
+    with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError(reason)):
+        code = ig.main(["--prompt", "a cat", "--out", str(state / "a.jpg")])
+    err = capsys.readouterr().err
+    assert code == ig.EXIT_ERROR
+    assert "Network error reaching the provider" in err
+    assert "forged" in err and "evil" in err
+    assert ESC not in err and "\u202e" not in err and "forged\nline" not in err
+
+
+def test_connect_timeout_wrapped_in_url_error_is_a_generation_error(state, cf_env, capsys):
+    exc = urllib.error.URLError(TimeoutError("timed out"))
+    with mock.patch("urllib.request.urlopen", side_effect=exc):
+        code = ig.main(["--prompt", "a cat", "--out", str(state / "a.jpg")])
+    err = capsys.readouterr().err
+    assert code == ig.EXIT_ERROR
+    assert f"within {ig.REQUEST_TIMEOUT_SECONDS} seconds" in err
+    assert "api.cloudflare.com" in err
+    assert "Traceback" not in err
+    assert not (state / "a.jpg").exists()
+
+
+class _StallingResp(_FakeResp):
+    """A response whose body read times out, as a stalled socket does."""
+
+    def read(self, amt: int | None = None) -> bytes:
+        raise TimeoutError("The read operation timed out")
+
+
+def test_timeout_during_body_read_is_a_generation_error(state, cf_env, capsys):
+    code, _ = run(["--prompt", "a cat", "--out", str(state / "a.jpg")], _StallingResp(b""))
+    err = capsys.readouterr().err
+    assert code == ig.EXIT_ERROR
+    assert f"within {ig.REQUEST_TIMEOUT_SECONDS} seconds" in err
+    assert "Traceback" not in err
+    assert not (state / "a.jpg").exists()
+
+
+def test_timeout_error_reaches_request_callers_as_generation_error():
+    req = ig.urllib.request.Request("https://api.cloudflare.com/x")
+    with mock.patch("urllib.request.urlopen", return_value=_StallingResp(b"")):
+        with pytest.raises(ig.GenerationError) as excinfo:
+            ig._request(req)
+    assert isinstance(excinfo.value.__cause__, TimeoutError)
+
+
+@pytest.mark.parametrize(
+    "account",
+    [
+        "../x",
+        "0123456789abcdef0123456789abcde",  # 31 characters
+        "0123456789abcdef0123456789abcdef0",  # 33 characters
+        "0123456789abcdef/../../abcdef0123",
+        "0123456789abcdef0123456789abcde?",
+        "0123456789abcdef0123456789abcdeg",  # non-hex letter
+        "0123456789abcdef0123456789abcdef\n",  # trailing newline must not slip past
+        "\uff10123456789abcdef0123456789abcde",  # fullwidth digit, 32 characters
+    ],
+)
+def test_malformed_account_id_is_refused_before_any_request(state, monkeypatch, capsys, account):
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "cf-token-xyz")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", account)
+    code, m = run(["--prompt", "a cat", "--out", str(state / "a.jpg")], cloudflare_json())
+    err = capsys.readouterr().err
+    assert code == ig.EXIT_ERROR
+    assert m.call_count == 0
+    assert "CLOUDFLARE_ACCOUNT_ID is not a Cloudflare account ID" in err
+    assert account not in err
+    assert "cf-token-xyz" not in err
+
+
+def test_hostile_account_id_never_reaches_stderr(state, monkeypatch, capsys):
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "cf-token-xyz")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", f"{ESC}[2Jsecret-looking-value")
+    code, m = run(["--prompt", "a cat", "--out", str(state / "a.jpg")], cloudflare_json())
+    err = capsys.readouterr().err
+    assert code == ig.EXIT_ERROR
+    assert m.call_count == 0
+    assert ESC not in err and "secret-looking-value" not in err
+
+
+def test_valid_account_id_lands_in_the_url_path(state, cf_env):
+    code, m = run(["--prompt", "a cat", "--out", str(state / "a.jpg")], cloudflare_json())
+    assert code == 0
+    url = m.call_args[0][0].full_url
+    assert url == f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT}/ai/run/@cf/black-forest-labs/flux-1-schnell"
+
+
+def test_uppercase_account_id_is_accepted_and_normalised(state, monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "cf-token-xyz")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", CF_ACCOUNT.upper())
+    code, m = run(["--prompt", "a cat", "--out", str(state / "a.jpg")], cloudflare_json())
+    assert code == 0
+    assert f"/accounts/{CF_ACCOUNT}/ai/run/" in m.call_args[0][0].full_url

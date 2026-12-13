@@ -414,3 +414,16 @@ def test_814_committed_version_missing_stays_no_finding(monkeypatch, tmp_path):
 
     monkeypatch.setattr(v.subprocess, "run", fake_run)
     assert v._committed_version(v.MISSION_PATH, "HEAD") is None
+
+
+def test_883_option_shaped_ref_is_not_parsed_as_a_git_option(tmp_path):
+    # SEC-008: a ref starting with `-` must reach git as a revision, never as an
+    # option. Without `--end-of-options`, `git show --output=<tmp>/pwned:<rel>`
+    # writes the diff to that file; pre-creating the `pwned:project` directory makes
+    # the write succeed, so the assertion below would catch a regression.
+    target_dir = tmp_path / "pwned:project"
+    target_dir.mkdir()
+    ref = f"--output={tmp_path}/pwned"
+    assert v._committed_version(v.MISSION_PATH, ref) is None
+    assert list(target_dir.iterdir()) == []
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["pwned:project"]

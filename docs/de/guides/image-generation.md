@@ -43,6 +43,8 @@ export CLOUDFLARE_API_TOKEN="dein_token"
 export CLOUDFLARE_ACCOUNT_ID="deine_account_id"
 ```
 
+Die Account-ID ist der 32-stellige Hex-Wert aus dem Dashboard; jede andere Form lehnt das Tool ab, bevor es eine Anfrage sendet.
+
 Das Free-Tier setzt täglich zurück. FLUX.1-schnell kostet etwa 58 Neuronen pro 1024x1024-Bild (4,8 pro 512x512-Kachel plus 9,6 pro Step), FLUX.2 Klein 4B etwa 104 (26 pro Output-Kachel). 10.000 Neuronen/Tag sind also grob 170 schnell-Bilder oder 95 Klein-4B-Bilder.
 
 ### Pollinations (auth-frei)

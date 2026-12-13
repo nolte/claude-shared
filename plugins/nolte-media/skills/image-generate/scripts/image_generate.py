@@ -83,6 +83,20 @@ MAX_PROMPT_FILE_BYTES = 1024 * 1024  # 1 MiB
 MAX_RESPONSE_BYTES = 64 * 1024 * 1024  # 64 MiB
 # Cap on any server-controlled string surfaced to the operator or the sidecar.
 MAX_PROVIDER_TEXT_CHARS = 500
+# Socket timeout for every provider request, in seconds. urllib applies it per
+# blocking socket operation (connect, and each read), not to the whole exchange, so
+# it bounds a stalled or silent endpoint without capping a slow but progressing
+# download. It is deliberately generous: an image endpoint computes the whole image
+# before it sends the first response byte, and a cold model or a FLUX.2 Klein render
+# with reference images can legitimately sit silent for tens of seconds. Without any
+# timeout a black-holed connection would hang the tool forever.
+REQUEST_TIMEOUT_SECONDS = 120
+# Shape of a Cloudflare account ID: 32 hexadecimal characters. The value is
+# interpolated into the request URL path, so anything else (a ``/``, ``..``, ``?``,
+# ``#``) could re-target the authenticated request to another API path. Uppercase
+# hex is accepted for copy-paste tolerance and normalised to Cloudflare's lowercase
+# form; the explicit ASCII ranges keep non-ASCII digits out.
+_CLOUDFLARE_ACCOUNT_ID = re.compile(r"[0-9a-fA-F]{32}")
 
 # Stand-ins used in an operator message when a server-controlled URL cannot be
 # reduced to a host. Printing the raw URL instead would defeat the userinfo rule.
@@ -321,13 +335,32 @@ def _request(req: urllib.request.Request, key_page: str | None = None) -> tuple[
     since it reaches both the stderr mismatch warning and the sidecar.
     """
     try:
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT_SECONDS) as response:
             body = _read_capped(response, MAX_RESPONSE_BYTES, "the provider response body")
             return body, _safe_text(response.headers.get_content_type())
     except urllib.error.HTTPError as exc:
         _raise_http_error(exc, key_page)
     except urllib.error.URLError as exc:
-        raise GenerationError(f"Network error reaching the provider: {exc.reason}") from exc
+        # A timeout while connecting arrives wrapped: ``URLError(reason=TimeoutError)``.
+        if isinstance(exc.reason, TimeoutError):
+            raise _timeout_error(req) from exc
+        raise GenerationError(
+            f"Network error reaching the provider: {_safe_text(exc.reason)}"
+        ) from exc
+    except TimeoutError as exc:
+        # A timeout while reading the response body is raised bare (``socket.timeout``
+        # is an alias of ``TimeoutError`` since Python 3.10).
+        raise _timeout_error(req) from exc
+
+
+def _timeout_error(req: urllib.request.Request) -> GenerationError:
+    """Build the operator message for a request that exceeded ``REQUEST_TIMEOUT_SECONDS``."""
+    return GenerationError(
+        f"The provider endpoint at {_host_for_message(req.full_url)} did not respond "
+        f"within {REQUEST_TIMEOUT_SECONDS} seconds (REQUEST_TIMEOUT_SECONDS); the "
+        "request was abandoned and nothing was written. Retry later; a provider "
+        "outage or a blocked network path both look like this."
+    )
 
 
 def _post_json(url: str, body: dict, headers: dict, key_page: str | None) -> dict:
@@ -501,11 +534,30 @@ class CloudflareProvider(Provider):
                 f"'Workers AI' scope at {self.KEY_PAGE}; the free tier grants 10,000 "
                 "neurons/day (hundreds of FLUX images)."
             )
+        account = self._validated_account_id(account)
         url = f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{self.model}"
         headers = {"Authorization": f"Bearer {token}"}
         if self.model == self.KLEIN_MODEL:
             return self._generate_klein(prompt, n, seed, opts, url, headers)
         return self._generate_schnell(prompt, n, seed, opts, url, headers)
+
+    @staticmethod
+    def _validated_account_id(account: str) -> str:
+        """Return the account ID in canonical lowercase form, or refuse it.
+
+        Checked before any request is built, so a malformed value never reaches the
+        URL path and the API token is never sent. The refusal does not echo the
+        value: it is operator configuration that may hold anything, including a
+        secret pasted into the wrong variable.
+        """
+        if _CLOUDFLARE_ACCOUNT_ID.fullmatch(account) is None:
+            raise GenerationError(
+                "CLOUDFLARE_ACCOUNT_ID is not a Cloudflare account ID: expected exactly "
+                f"32 hexadecimal characters, got a value of {len(account)} characters "
+                "that does not match. Copy the Account ID from the Cloudflare dashboard "
+                "(Workers AI or the account overview); no request was sent."
+            )
+        return account.lower()
 
     def _generate_schnell(self, prompt, n, seed, opts, url, headers):
         if opts.get("width", 1024) != 1024 or opts.get("height", 1024) != 1024:

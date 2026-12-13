@@ -480,7 +480,9 @@ def _committed_version(path: Path, ref: str) -> str | None:
     # Text mode keeps the universal-newline translation the working-tree read gets;
     # `encoding` makes the decode strict UTF-8 regardless of the locale. stderr is
     # discarded: git localises it in the locale's charset, and it is never read.
-    proc = subprocess.run(["git", "show", f"{ref}:{rel}"], cwd=REPO, stdout=subprocess.PIPE,
+    # `--end-of-options` keeps a `ref` starting with `-` (MISSION_BASE_REF is
+    # environment-supplied) from being parsed as a git option such as `--output=`.
+    proc = subprocess.run(["git", "show", "--end-of-options", f"{ref}:{rel}"], cwd=REPO, stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
     return proc.stdout if proc.returncode == 0 else None
 
