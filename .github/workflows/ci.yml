@@ -86,7 +86,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.14"
-      - run: pip install -r requirements-dev.lock.txt
+      - run: pip install --require-hashes -r requirements-dev.lock.txt
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         with:
           # Exact Task release, the one local runs are verified against
@@ -118,7 +118,7 @@ jobs:
           python-version: "3.14"
       # Deterministic eval-harness unit tests only; behavioural evals stay opt-in
       # (RUN_EVALS=1) and never run in CI, so no ANTHROPIC_API_KEY is needed here.
-      - run: pip install -r evals/requirements-dev.lock.txt
+      - run: pip install --require-hashes -r evals/requirements-dev.lock.txt
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         with:
           # Exact Task release, the one local runs are verified against
@@ -141,7 +141,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.14"
-      - run: pip install -r docs/requirements.lock.txt
+      - run: pip install --require-hashes -r docs/requirements.lock.txt
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         with:
           # Exact Task release, the one local runs are verified against
@@ -186,7 +186,7 @@ jobs:
       # `docs:catalog` dependency before scanning, so the offline link checker
       # sees the generated catalog pages. gen_catalog.py needs PyYAML; install
       # the pinned docs toolchain (single source of truth, Renovate-managed).
-      - run: pip install -r docs/requirements.lock.txt
+      - run: pip install --require-hashes -r docs/requirements.lock.txt
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         with:
           # Exact Task release, the one local runs are verified against

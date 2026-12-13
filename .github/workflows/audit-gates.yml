@@ -62,12 +62,16 @@ jobs:
       - name: pip-audit over every Python manifest
         run: |
           pip install --quiet pip-audit==2.10.1
+          # Two runs: pip-audit installs all -r files in one pip call, and a
+          # single hashed file switches that call into hash-checking mode, which
+          # rejects the unpinned, unhashed source manifests.
           pip-audit --progress-spinner=off \
             -r requirements.txt \
             -r requirements-dev.txt \
             -r docs/requirements.txt \
             -r evals/requirements-dev.txt \
-            -r evals/requirements-eval.txt \
+            -r evals/requirements-eval.txt
+          pip-audit --progress-spinner=off \
             -r requirements-dev.lock.txt \
             -r docs/requirements.lock.txt \
             -r evals/requirements-dev.lock.txt
@@ -82,11 +86,13 @@ jobs:
       - name: Build the CycloneDX SBOM (same install set as task license:sbom)
         run: |
           python -m venv .sbom-venv
-          .sbom-venv/bin/pip install --quiet \
+          .sbom-venv/bin/pip install --quiet --require-hashes \
             -r docs/requirements.lock.txt \
             -r evals/requirements-dev.lock.txt \
-            -r requirements-dev.lock.txt \
-            cyclonedx-bom==7.3.1
+            -r requirements-dev.lock.txt
+          # Separate call: hash-checking mode rejects the unhashed generator.
+          # Same venv, so cyclonedx-bom and its dependencies stay in the SBOM.
+          .sbom-venv/bin/pip install --quiet cyclonedx-bom==7.3.1
           .sbom-venv/bin/cyclonedx-py environment .sbom-venv -o sbom.cdx.json
       - name: License-drift gate against the adjudicated baseline
         run: python3 scripts/check_licenses.py
