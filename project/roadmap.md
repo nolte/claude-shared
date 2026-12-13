@@ -209,3 +209,19 @@ Operators who run the delivery skills (`backlog-delivery-orchestrate`, `issue-or
 - [ ] F-19 — One approval gate per orchestrated delivery run (sprint value-verifier)
 - [ ] F-20 — Status lines instead of silent waits during long checks and merges
 - [ ] F-21 — Per-repository verification policy for the delivery skills
+
+## Phase 7 — Spec corpus readiness
+
+### R-13 — Spec corpus requirement-to-acceptance-criterion coverage closed
+
+```yaml
+id: R-13
+title: Spec corpus requirement-to-acceptance-criterion coverage closed
+detail: coarse
+outcomes: [O-2, O-3]
+target_sprint: null
+mvp: false
+status: proposed
+```
+
+Record a corpus rule for how MUST and SHOULD bullets map to acceptance criteria (one criterion per bullet, or one per section), anchored on `spec/project/spec-drift-audit/`, which requires a testable outcome per acceptance criterion rather than per MUST. Then sweep the 49 specs that the 2026-Q4 readiness audit flagged (`.audits/spec-readiness/2026-Q4.md` A-W12, B-W8–W18, C-W12–W21, D-W10), with one feature and one PR per tranche. The item is done when the next quarterly readiness audit reports no coverage-gap Warning for a spec the sweep touched. Grounded in issue #893. *Requirements gate: operator override recorded 2026-12-13. Issue #893 and the audit record measure scope and acceptance; `requirements-elicit` settles the open per-bullet-or-per-section question before `feature-decompose` runs.*
