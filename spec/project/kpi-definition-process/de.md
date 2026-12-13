@@ -54,11 +54,11 @@ Leser: Teams und Repositories, die die aussagekräftigen KPIs ihrer Business-Anw
   - `unit` — die Einheit des Ergebnisses (%, Anzahl, Sekunden, Währung, Verhältnis)
   - `target` / `threshold` — der Wert oder das Band, das als Erfolg zählt, mit seinem Zeithorizont
   - `type` — genau eines von `leading` oder `lagging` (siehe §„Leading vs. Lagging")
-  - `owner` — die für den KPI verantwortliche Rolle (der SMART-Buchstabe „Assignable")
+  - `owner` — die für den KPI verantwortliche Rolle (ein eigenes Vertragsfeld, außerhalb der SMART-Buchstaben)
   - `goal-linkage` — ein Verweis zurück auf das ursprüngliche Ziel oder Requirement (z. B. eine `project/requirements/<slug>.md`-Requirement-Id, eine `goals.md`-Outcome-Id oder ein Missions-`verifies_via`-Zeiger)
   - `data-source-pointer` — ein Klartext-Zeiger darauf, *woher die zugrunde liegenden Daten kämen* (z. B. „die Orders-Tabelle", „die Login-Events des Auth-Service"); er benennt Provenienz, **DARF NICHT [MUST NOT]** Erhebung definieren
   - `rationale` — warum dieser KPI für das Geschäftsziel zählt, d. h. warum er die Auswahl vor anderen Kandidaten verdient hat
-- Jeder definierte KPI **MUSS [MUST]** ein **SMART**-Gate bestehen — **Specific**, **Measurable**, **Achievable**, **Relevant**, **Time-bound** — und die Definition **SOLLTE [SHOULD]** jeden Buchstaben prüfbar machen: Measurable bildet auf `formula-intent` + `unit` ab, Relevant auf `goal-linkage`, Assignable auf `owner`, Time-bound auf einen `target`-Horizont. Ein Kandidat, der einen SMART-Buchstaben verfehlt, **MUSS [MUST]** als noch-nicht-definierter offener Punkt erfasst werden, nicht als KPI veröffentlicht
+- Jeder definierte KPI **MUSS [MUST]** ein **SMART**-Gate bestehen — **Specific**, **Measurable**, **Achievable**, **Relevant**, **Time-bound** — und die Definition **SOLLTE [SHOULD]** jeden Buchstaben prüfbar machen: Specific bildet auf `definition` ab, Measurable auf `formula-intent` + `unit`, Achievable auf den `target`-/`threshold`-Wert, Relevant auf `goal-linkage`, Time-bound auf den `target`-Horizont. Ein Kandidat, der einen SMART-Buchstaben verfehlt, **MUSS [MUST]** als noch-nicht-definierter offener Punkt erfasst werden, nicht als KPI veröffentlicht
 
 ### KPI vs. Metrik, Leading vs. Lagging
 
