@@ -61,7 +61,6 @@ The consistency check ran via the `feature-consistency-reviewer` agent (`agent_v
 - **drift → `spec/project/feature/en.md:72`** (`proceed`; the agent proposed `revisit-after #892 settles C-W11`): established — the manual-fallback MUST at `:72` says it must be removed once `feature-consistency-reviewer` ships, and it ships (audit C-W11 at `:180`, deferred at `:259`). Covering it would lock in a dead rule. Operator decision 2026-12-13: the bullet is excluded from this sweep and its removal stays with #892 (C-W11), so `proceed` replaces the proposal.
 - **drift → `spec/project/feature/en.md`, acceptance-4** (`proceed`): established — `:66` requires acceptance criteria to be user-visible, not workflow gates. acceptance-4 first read "listed on issue #893", which is bookkeeping. It now checks the spec itself (every exception uses the F-22 form with a reason), and the #893 list moved to the test hook.
 
-
 ## Risks
 
 - Depends on F-22: the exception form and the MAY exemption have to be in `spec/project/spec-readiness/` before this sweep starts.

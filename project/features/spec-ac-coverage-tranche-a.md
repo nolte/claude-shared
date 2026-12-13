@@ -64,7 +64,6 @@ The consistency check ran via the `feature-consistency-reviewer` agent (`agent_v
 - **drift → `.audits/spec-readiness/2026-Q4.md`, #892 deferral** (`proceed`): established — `:259` defers A-W8 (`spec/frontend/webview-ui-optimization/`) to #892. acceptance-2 originally asked for no stale-restatement Warning in the whole tranche, which would have pulled that decision into this sweep. Operator decision 2026-12-13: acceptance-2 is narrowed to bullets the sweep adds a criterion for or sharpens; #892 keeps its items.
 - **drift → `spec/project/feature/en.md`, acceptance-4** (`proceed`): established — `:66` requires acceptance criteria to be user-visible, not workflow gates. acceptance-4 first read "listed on issue #893", which is bookkeeping. It now checks the spec itself (every exception uses the F-22 form with a reason), and the #893 list moved to the test hook.
 
-
 ## Risks
 
 - Depends on F-22: the exception form and the MAY exemption have to be in `spec/project/spec-readiness/` before this sweep starts.

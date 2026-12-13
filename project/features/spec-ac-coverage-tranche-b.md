@@ -58,7 +58,6 @@ The consistency check ran via the `feature-consistency-reviewer` agent (`agent_v
 - **prior-art → `.audits/spec-readiness/2026-Q4.md`** (`proceed`): established — `:134` bundles three items into B-W8–W18 that aren't coverage gaps: the `cookiecutter-template-authoring` criterion at `:96` widening the MAY at `:53`, an uncited line at `:42`, and the `dockerfile-best-practices` open question OQ4 at `:133`. F-22's MAY exemption removes the need for a criterion on the MAY bullet but doesn't fix the widening. With acceptance-2 narrowed to bullets the sweep touches (operator decision 2026-12-13), this feature leaves all three to #892 or the next audit; see Risks.
 - **drift → `spec/project/feature/en.md`, acceptance-4** (`proceed`): established — `:66` requires acceptance criteria to be user-visible, not workflow gates. acceptance-4 first read "listed on issue #893", which is bookkeeping. It now checks the spec itself (every exception uses the F-22 form with a reason), and the #893 list moved to the test hook.
 
-
 ## Risks
 
 - Depends on F-22: the exception form and the MAY exemption have to be in `spec/project/spec-readiness/` before this sweep starts.

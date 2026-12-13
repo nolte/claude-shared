@@ -62,7 +62,6 @@ The consistency check ran via the `feature-consistency-reviewer` agent (`agent_v
 - **prior-art → `skills/spec/templates/spec.template.md`** (`proceed`): established — `:34` lets a criterion roll several requirements together if it says so, and `skills/spec/SKILL.md:121` restates it. The description now names the template as a restatement to walk in the same pass.
 - **prior-art → `agents/spec-readiness-reviewer.md`** (`proceed`): established — `:266` counts "a MUST/SHOULD/MAY bullet" as a Requirement, and the output block at `:137-141` has no line for an exception. Both are edit points of this feature.
 
-
 ## Risks
 
 - The exception form could turn into a way around the coverage rule. The form requires a stated reason, and every exception the sweeps add is listed on #893 for review.
