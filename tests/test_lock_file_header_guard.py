@@ -78,7 +78,9 @@ by hand):
   example ``:ignoreModulesAndTests``, which adds ``**/tests/**``) is checked;
 - options Renovate accepts but uv itself would reject or interpret differently;
 - the ``--constraint=``/``--override=`` files a header names (Renovate tracks
-  them, but this repository uses none);
+  them; ``requirements-sbom.lock.txt`` names the three project locks as
+  ``--constraint=``): neither their existence nor whether the lock's pins still
+  agree with them is checked;
 - whether the lock's pins are what the command would produce today.
 
 Every rule is stated against Renovate 45.3.2; a Renovate upgrade that widens or
@@ -709,7 +711,9 @@ def test_coverage_accepts_the_repo_pattern_and_reads_it():
     """Positive control: the repo's own literal is extracted, not skipped."""
     patterns, problems = manager_patterns(ROOT)
     assert problems == []
-    assert [p.pattern for p in patterns] == [r"(^|/)requirements(-dev)?\.lock\.txt$"]
+    assert [p.pattern for p in patterns] == [
+        r"(^|/)requirements(-dev|-audit|-sbom)?\.lock\.txt$"
+    ]
 
 
 def test_coverage_accepts_double_quotes_and_comments_inside_the_block(tmp_path):

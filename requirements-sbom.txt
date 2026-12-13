@@ -1,0 +1,11 @@
+# CycloneDX SBOM generator for the license-drift job of
+# .github/workflows/audit-gates.yml and `task license:sbom`, per
+# spec/project/license-check/. Compiled into requirements-sbom.lock.txt with
+# --generate-hashes, so both install it with --require-hashes (#904).
+#
+# The generator shares one virtualenv with the three project locks
+# (requirements-dev.lock.txt, docs/requirements.lock.txt,
+# evals/requirements-dev.lock.txt) and lands in the SBOM it writes. The lock is
+# therefore compiled with those locks as --constraint=, so every package they
+# share resolves to exactly the project-lock pin.
+cyclonedx-bom>=7.3.1,<8
