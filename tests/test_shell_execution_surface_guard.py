@@ -16,14 +16,19 @@ code-security review found three ways for unreviewed input to reach a shell:
 
 Predicate 1 fails closed: every wildcard entry must name a command on a short,
 reviewed list of commands without such an option, so a new wildcard is refused
-until someone adds it there. Predicates 2 and 3 are fixed shapes, not free-text
-regexes over prose.
+until someone adds it there. Predicate 1b fails closed the same way: the
+``permissions`` object may carry only the rule lists ``allow``, ``ask`` and
+``deny``, so a committed ``defaultMode`` (``acceptEdits``,
+``bypassPermissions``) or ``additionalDirectories`` can't widen the prompt
+boundary for everyone who opens the repository without predicate 1 seeing it
+(#883). Predicates 2 and 3 are fixed shapes, not free-text regexes over prose.
 
-Selectors (G6): predicate 1 reads ``permissions.allow`` of the tracked
-``.claude/settings.json``; predicate 2 reads every ``TASK_COLLECTION_BASE:``
-line of the tracked root ``Taskfile.yml``; predicate 3 reads every Markdown
-file under ``skills/``, ``agents/``, ``plugins/`` and ``spec/`` listed by
-``git ls-files``, so a new skill or template joins by being committed.
+Selectors (G6): predicate 1 reads ``permissions.allow`` and predicate 1b reads
+the key set of ``permissions`` of the tracked ``.claude/settings.json``;
+predicate 2 reads every ``TASK_COLLECTION_BASE:`` line of the tracked root
+``Taskfile.yml``; predicate 3 reads every Markdown file under ``skills/``,
+``agents/``, ``plugins/`` and ``spec/`` listed by ``git ls-files``, so a new
+skill or template joins by being committed.
 """
 
 from __future__ import annotations
@@ -52,6 +57,11 @@ SAFE_PREFIX_COMMANDS = frozenset(
 # long, short, and `=` forms (`gh` -t/-b/-n, `git commit -m`).
 TEXT_OPTION_DOUBLE_QUOTED = re.compile(r'(?<![\w-])(?:--title|--body|--notes|-t|-b|-n|-m)(?:=|\s+)"<')
 
+# Keys of the `permissions` object that only list rules. Any other key (for
+# example `defaultMode`, `additionalDirectories`) changes the prompt boundary
+# itself, so it is refused until reviewed and added here.
+PERMISSION_RULE_KEYS = frozenset({"allow", "ask", "deny"})
+
 SHA_PIN = re.compile(r"https://raw\.githubusercontent\.com/nolte/taskfiles/[0-9a-f]{40}/src(\s|$)")
 
 
@@ -75,6 +85,11 @@ def prefix_form_exec_entries(allow: list[str]) -> list[str]:
         if "*" in command or command not in SAFE_PREFIX_COMMANDS:
             hits.append(entry)
     return hits
+
+
+def widening_permission_keys(permissions: dict[str, object]) -> list[str]:
+    """Return keys of a settings ``permissions`` object other than the rule lists."""
+    return sorted(key for key in permissions if key not in PERMISSION_RULE_KEYS)
 
 
 def unpinned_collection_bases(taskfile_text: str) -> list[str]:
@@ -122,6 +137,16 @@ def test_allowlist_has_no_prefix_form_for_exec_option_commands() -> None:
     assert prefix_form_exec_entries(allow) == []
 
 
+def test_permissions_carry_only_rule_lists() -> None:
+    permissions = json.loads((ROOT / ".claude/settings.json").read_text())["permissions"]
+    widening = widening_permission_keys(permissions)
+    assert widening == [], (
+        f"permissions keys {widening} aren't rule lists (allowed: {sorted(PERMISSION_RULE_KEYS)}); "
+        "a committed defaultMode or additionalDirectories widens the permission prompt "
+        "boundary for everyone who opens the repository, unreviewed by the allowlist guard"
+    )
+
+
 def test_task_collection_base_is_pinned_to_a_commit_sha() -> None:
     text = (ROOT / "Taskfile.yml").read_text()
     assert "TASK_COLLECTION_BASE:" in text
@@ -158,6 +183,24 @@ def test_no_gh_text_template_double_quotes_a_placeholder() -> None:
 def test_predicate_flags_prefix_form(entry: str) -> None:
     safe = ["Bash(git fetch origin develop)", "Bash(git merge-base *)", "Bash(gh label list:*)", "Read"]
     assert prefix_form_exec_entries([entry, *safe]) == [entry]
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("defaultMode", "acceptEdits"),
+        ("defaultMode", "bypassPermissions"),
+        ("additionalDirectories", ["../"]),
+    ],
+)
+def test_predicate_flags_widening_permission_key(key: str, value: object) -> None:
+    planted = {"allow": ["Read"], "deny": [], key: value}
+    assert widening_permission_keys(planted) == [key]
+
+
+def test_predicate_passes_rule_lists_only() -> None:
+    assert widening_permission_keys({"allow": ["Read"], "deny": ["Bash(rm *)"]}) == []
+    assert widening_permission_keys({"allow": [], "ask": [], "deny": []}) == []
 
 
 def test_predicate_flags_tag_pin() -> None:
