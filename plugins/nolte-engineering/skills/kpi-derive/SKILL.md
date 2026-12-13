@@ -66,7 +66,7 @@ This skill stops at *definition*. It records `formula-intent` (the intended comp
 
 4. **Select the key KPIs (interactive — KPI vs metric).** Present the laddered candidates and select, *with the operator*, the few that are **key** (tied to a business goal). This is the judgement step the skill exists for; do not auto-promote every candidate. Record why each selected KPI earned selection (its `rationale`) and why notable candidates were rejected.
 
-5. **Define each KPI against the contract + SMART gate.** For each selected KPI, fill every contract field and check the SMART gate (Specific, Measurable → `formula-intent`+`unit`, Achievable, Relevant → `goal-linkage`, Time-bound → a `target` horizon; Assignable → `owner`). A candidate that fails any SMART letter is recorded as a **not-yet-defined** open item, never published as a KPI. Classify each as `leading` or `lagging`; flag an all-lagging set.
+5. **Define each KPI against the contract + SMART gate.** For each selected KPI, fill every contract field and check the SMART gate (mapping per `spec/project/kpi-definition-process/` §"The per-KPI definition contract"; `owner` sits outside the SMART letters). A candidate that fails any SMART letter is recorded as a **not-yet-defined** open item, never published as a KPI. Classify each as `leading` or `lagging`; flag an all-lagging set.
 
 6. **Confirm and write the artifact.** Reflect the KPI set back to the operator for confirmation, then write `project/kpis/<slug>.md` (see Artifact shape). Confirm the path back.
 
