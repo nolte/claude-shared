@@ -1,12 +1,12 @@
 ---
 id: F-22
 title: Spec-readiness coverage rule names the bullet reading, the MAY exemption, and reasoned exceptions
-status: draft
+status: ready
 roadmap_item: R-13
-sprint: null
+sprint: 7
 created: 2026-12-13
 ended: null
-verifies_sprint_value: null
+verifies_sprint_value: acceptance-3
 consistency_check:
   performed_at: 2026-12-13
   agent_version: feature-consistency-reviewer@38a68bc8
