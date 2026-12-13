@@ -14,7 +14,7 @@ features: [F-22]
 
 Give spec authors and the `spec-readiness-reviewer` agent the same reading of the requirement-to-acceptance-criterion coverage rule. Today `spec/project/spec-readiness/` asks for at least one testable criterion per Requirement but doesn't say whether a MAY bullet counts, when a rollup reference covers a bullet, or how a requirement that can't be tested is marked, and the reviewer counts MAY bullets (issue #893, `project/requirements/spec-ac-coverage.md`). By sprint close, the spec in English and German states the per-bullet rule, the MAY exemption, the rollup condition, and one reasoned-exception form delimited from the audit-artifact waiver, and the reviewer applies them (F-22).
 
-The verifying acceptance criterion is `F-22:acceptance-3`: a `spec-readiness-reviewer` run over a spec whose only uncovered bullets are MAY bullets or carry the exception form reports no coverage Warning. That shows the written rule and the reviewer agree, which is what the four tranche sweeps of R-13 (F-23 to F-26) depend on.
+The verifying acceptance criterion is `F-22:acceptance-3`: a `spec-readiness-reviewer` run over a spec with one uncovered MAY bullet, one reasoned exception, and one uncovered MUST bullet reports exactly one coverage Warning, on the MUST bullet. That shows the written rule and the reviewer agree on all three parts of the value statement, which is what the four tranche sweeps of R-13 (F-23 to F-26) depend on.
 
 ## Features
 

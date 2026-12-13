@@ -38,7 +38,7 @@ A spec author and the `spec-readiness-reviewer` agent read the same coverage rul
 
 - [ ] **acceptance-1** `spec/project/spec-readiness/en.md` and `de.md` §Dimension 3 state that the coverage unit is each MUST, MUST NOT, SHOULD, and SHOULD NOT requirement bullet, that MAY bullets are exempt, and that a rollup reference covers a bullet only when the criterion's text tests it; the section no longer contradicts this with a per-Requirement-not-per-MUST bar, and states that one criterion may cover several bullets when its text tests each.
 - [ ] **acceptance-2** The same section defines one reasoned-exception form for a bullet that can't be made testable, including the stated reason, adds the severity the reviewer reports for it to §Severity scale, and says how it differs from a waiver recorded in the audit artifact.
-- [ ] **acceptance-3** A `spec-readiness-reviewer` run over a spec whose only uncovered bullets are MAY bullets or carry the exception form reports no Requirement-to-acceptance-criterion coverage Warning.
+- [ ] **acceptance-3** A `spec-readiness-reviewer` run over a spec with one uncovered MAY bullet, one bullet carrying the reasoned-exception form, and one uncovered MUST bullet reports exactly one Requirement-to-acceptance-criterion coverage Warning, and it names the MUST bullet.
 - [ ] **acceptance-4** A `spec-readiness-reviewer` run over a spec with an uncovered MUST or SHOULD bullet that carries no exception still reports it as a coverage Warning.
 - [ ] **acceptance-5** The English and German files keep the same requirement bullets and acceptance-criterion checkboxes.
 - [ ] **acceptance-6** `spec/project/spec-readiness/` carries acceptance criteria that test the MAY exemption, the reasoned-exception form, and the rollup condition, so a readiness run over `spec/project/spec-readiness/` itself reports no coverage Warning for them.
@@ -48,7 +48,7 @@ A spec author and the `spec-readiness-reviewer` agent read the same coverage rul
 
 - **acceptance-1** — manual: read §Dimension 3 in `spec/project/spec-readiness/en.md` and `de.md` — pending
 - **acceptance-2** — manual: read the exception form and its severity in both languages — pending
-- **acceptance-3** — manual: dispatch `spec-readiness-reviewer` on a spec that has a MAY-only gap and one reasoned exception; confirm no coverage Warning — pending
+- **acceptance-3** — manual: dispatch `spec-readiness-reviewer` on a spec with one uncovered MAY bullet, one reasoned exception, and one uncovered MUST bullet; confirm exactly one coverage Warning, on the MUST bullet — pending
 - **acceptance-4** — manual: dispatch `spec-readiness-reviewer` on a spec with one uncovered MUST bullet; confirm the coverage Warning — pending
 - **acceptance-5** — `tests/test_spec_translation_parity.py` — pending
 - **acceptance-6** — manual: dispatch `spec-readiness-reviewer` over `spec/project/spec-readiness/`; confirm no coverage Warning for the new bullets — pending
