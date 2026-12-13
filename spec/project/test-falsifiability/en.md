@@ -124,7 +124,6 @@ Readers: authors and reviewers of test code at every tier; the tier generator an
 - [ ] The tier reviewer and generator processes, test-code adaptation, test-result analysis, source-code review, test-pyramid assessment, and the quality-gate decision all reference this spec, with the tier reviewers carrying falsifiability as a named checklist dimension
 - [ ] Each research mandate in Open Questions is either discharged with sources recorded in this spec or still tracked there—none silently dropped
 - [ ] Delimitation against `spec/project/e2e-test-stability/`, `spec/project/test-cycle-code-adaptation/`, `spec/project/test-cycle-result-analysis/`, `spec/project/source-code-review/`, `spec/project/error-tracking/`, and `spec/project/quality-gate/` is explicit, with no rule restated from those specs
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

@@ -49,8 +49,8 @@ Leser: Spec-Autor:innen, die die Stufen-Specs auf diesem Fundament schreiben; Sk
 - **SOLLTE [SHOULD]** die anerkannten **architekturspezifischen Varianten** und ihre jeweilige Eignung dokumentieren, ohne eine davon als Konkurrenten zum Anker zu behandeln:
   - *Testing Trophy* (Dodds [R9]) — Static → Unit → Integration → E2E mit der **Integrationsstufe als größter**, begründet mit „je mehr deine Tests der Art ähneln, wie deine Software benutzt wird, desto mehr Vertrauen geben sie"; passt zu **Frontend-/UI-lastigem** Code.
   - *Testing Honeycomb* (Spotify [R10]) — ein kleiner Kern isolierter Tests, eine **große integrierte Test-Mitte**, wenige Implementierungsdetail-Tests; passt zu **Microservices**, wo die meiste Komplexität *zwischen* Services liegt und eine klassische Pyramide aktiv irreführend sein kann.
-  - *Ice-Cream-Cone* — invertierte Pyramide (viel Manuell/E2E, wenig Unit); ausdrücklich als **Anti-Pattern** benannt, das zu erkennen und zu korrigieren ist.
-  - *Testing Diamond* — eine fette Integrations-Mitte mit dünnen Unit- und E2E-Enden; eine anerkannte Form für integrationsdominante Systeme.
+  - *Ice-Cream-Cone* — invertierte Pyramide (viel Manuell/E2E, wenig Unit); ausdrücklich als **Anti-Pattern** benannt, das zu erkennen und zu korrigieren ist. *Unverifiziert gemäß `spec/claude/research-triangulate/`: keine Quelle zitiert; akzeptiert per Operator-Entscheidung 2026-12-13, #892.*
+  - *Testing Diamond* — eine fette Integrations-Mitte mit dünnen Unit- und E2E-Enden; eine anerkannte Form für integrationsdominante Systeme. *Unverifiziert gemäß `spec/claude/research-triangulate/`: keine Quelle zitiert; akzeptiert per Operator-Entscheidung 2026-12-13, #892.*
 - **MUSS [MUST]** jedes konsumierende Projekt **seine Form anhand von Evidenz wählen** lassen (Architektur, Change-Failure-Daten, Flake-Rate) und diese Wahl festhalten; die Wahl ist eine projektspezifische Entscheidung, kein Portfolio-Mandat.
 
 ### Funktionale Stufen-Taxonomie
@@ -155,7 +155,7 @@ Leser: Spec-Autor:innen, die die Stufen-Specs auf diesem Fundament schreiben; Sk
 
 ## Akzeptanzkriterien
 
-- [ ] Die Spec definiert die Testpyramide als Anker-Modell und dokumentiert die Varianten Trophy, Honeycomb, Ice-Cream-Cone und Diamond mit ihrer Architektur-Eignung, je auf eine Primärquelle zitiert
+- [ ] Die Spec definiert die Testpyramide als Anker-Modell und dokumentiert die Varianten Trophy, Honeycomb, Ice-Cream-Cone und Diamond mit ihrer Architektur-Eignung; Trophy und Honeycomb sind je auf eine Primärquelle zitiert, und die beiden unzitierten Varianten sind als unverifiziert markiert
 - [ ] Die Spec nennt die Regel der niedrigsten-Stufe-die-Vertrauen-gibt und verbietet ausdrücklich, ein festes stufenübergreifendes Verhältnis als Anforderung zu kodieren
 - [ ] Die funktionale Stufen-Taxonomie ist eine geschlossene, geordnete Liste von genau sechs Stufen (Static Analysis, Unit, Component, Integration, Contract, End-to-End), je mit Ein-Zeilen-Umfang und einer besitzenden oder zu erstellenden Spec
 - [ ] Die invariante Stufen-Form zählt jedes Feld auf, das eine abgeleitete Stufen-Spec füllen muss (Zweck/Grenze, Isolation/Doubles, Geschwindigkeit/Determinismus, Platzierung, Traceability, Anti-Patterns, optionales Referenzprofil)
@@ -169,7 +169,6 @@ Leser: Spec-Autor:innen, die die Stufen-Specs auf diesem Fundament schreiben; Sk
 - [ ] Die Traceability-Kette Anforderung→TC-ID→Test ist gefordert und konsumiert die Ausgabe von `test-case-derivation`, statt sie neu abzuleiten
 - [ ] Der Verhältnis-Abschnitt mappt die drei bestehenden Test-Specs als Stufen-/Funktions-Realisierungen, ohne sie zu wiederholen, und hält die Migration der e2e-„Pyramide"-Subsektion in dieses Fundament als Folgepunkt fest
 - [ ] Der Abschnitt zu abgeleiteten Artefakten deklariert die Entwickeln/Ausführen/Analysieren-Triade, benennt die bestehenden E2E-Artefakte als ihre Vorlage und bindet die Stufen-Vollständigkeits-Achse von `test-pyramid-check` an dieses Fundament, während seine E2E-Disziplin-Achse an `e2e-test-automation` gebunden bleibt
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl und Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

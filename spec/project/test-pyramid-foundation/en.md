@@ -49,8 +49,8 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 - **SHOULD** document the recognised **architecture-specific variants** and when each fits, without treating any as a competitor to the anchor:
   - *Testing Trophy* (Dodds [R9])—static → unit → integration → E2E with the **integration tier the largest**, justified by "the more your tests resemble the way your software is used, the more confidence they give"; fits **frontend / UI-heavy** code.
   - *Testing Honeycomb* (Spotify [R10])—a small core of isolated tests, a **large integrated-test middle**, few implementation-detail tests; fits **microservices**, where most complexity is *between* services and a classic pyramid can be actively misleading.
-  - *Ice-cream cone*: pyramid inverted (many manual/E2E, few unit); named explicitly as an **anti-pattern** to detect and correct.
-  - *Testing Diamond*: a fat integration middle with thin unit and E2E ends; a recognised shape for integration-dominant systems.
+  - *Ice-cream cone*: pyramid inverted (many manual/E2E, few unit); named explicitly as an **anti-pattern** to detect and correct. *Unverified per `spec/claude/research-triangulate/`: no source cited; accepted by operator decision 2026-12-13, #892.*
+  - *Testing Diamond*: a fat integration middle with thin unit and E2E ends; a recognised shape for integration-dominant systems. *Unverified per `spec/claude/research-triangulate/`: no source cited; accepted by operator decision 2026-12-13, #892.*
 - **MUST** let each consuming project **choose its shape per evidence** (architecture, change-failure data, flake rate) and record that choice; the choice is a per-project decision, not a portfolio mandate.
 
 ### Functional tier taxonomy
@@ -155,7 +155,7 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 
 ## Acceptance Criteria
 
-- [ ] The spec defines the Test Pyramid as the anchor model and documents the Trophy, Honeycomb, ice-cream-cone, and diamond variants with their architecture fit, each cited to a primary source
+- [ ] The spec defines the Test Pyramid as the anchor model and documents the Trophy, Honeycomb, ice-cream-cone, and diamond variants with their architecture fit; Trophy and Honeycomb are each cited to a primary source, and the two variants without a citation are marked unverified
 - [ ] The spec states the lowest-tier-that-gives-confidence rule and explicitly forbids encoding a fixed cross-tier ratio as a requirement
 - [ ] The functional-tier taxonomy is a closed, ordered list of exactly six tiers (static analysis, unit, component, integration, contract, end-to-end), each with a one-line scope and an owning or to-be-created spec
 - [ ] The per-tier invariant shape enumerates every field a derived per-tier spec must fill (purpose/boundary, isolation/doubles, speed/determinism, placement, traceability, anti-patterns, optional reference profile)
@@ -169,7 +169,6 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 - [ ] The traceability chain requirement→TC-ID→test is required, consuming `test-case-derivation` output rather than re-deriving it
 - [ ] The relationship section maps the three existing test specs as tier/function realisations without restating them, and records the migration of the e2e "pyramid" subsection into this foundation as a follow-up
 - [ ] The derived-artefacts section declares the develop/execute/analyse triad, names the existing E2E artefacts as its template, and binds `test-pyramid-check`'s tier-completeness axis to this foundation while its E2E-discipline axis stays bound to `e2e-test-automation`
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, and acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

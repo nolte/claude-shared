@@ -73,6 +73,7 @@ A bounded set of **editorial and documentation-audit specs** serialise their fin
   - `spec/project/lektorat/`: `critical` / `warning` / `suggestion` (and it additionally MUST-NOTs `info`)
   - `spec/project/i18n-completeness/`: `critical` / `warning` / `info`
   - `spec/project/diagram-opportunity/`: `suggestion` / `info` only
+  - `spec/project/api-error-handling/`: `critical` / `warning` / `info` (the report's section tokens and the severity-floor input of `api-error-check`)
 - **MUST** keep every lowercase editorial token semantically identical to its Title-Case counterpart (a lowercase `critical` means exactly `Critical`); the carve-out is a serialisation form, not a second severity model
 - **MUST NOT** extend this carve-out to any spec not named above; a spec outside this set still references the Title-Case four verbatim per the rules above, and adding a spec here is a spec amendment to this section
 

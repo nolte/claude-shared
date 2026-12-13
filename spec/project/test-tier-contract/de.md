@@ -121,7 +121,6 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 - [ ] Ein Provider-State darf keine Daten arrangieren, die der echte Provider ablehnen würde; die Anforderung benennt, warum die Replay-Verifikation das strukturell nicht fangen kann (der Aufbau geht der ersten aufgezeichneten Interaktion voraus), und sie gilt unter jeder Ausprägung statt nur der bi-direktionalen
 - [ ] Der Non-Goals-Ausschluss der portfolioweiten Treue-Regel ist auf den consumer-seitigen Mock unter replay-verifizierten Ausprägungen begrenzt und hält fest, dass ein Provider-State nicht davon abgedeckt ist
 - [ ] Traceability auf TC-ID ist gefordert, und ein optionales, klar degradiertes Referenzprofil (consumer-driven + Varianten) ist bereitgestellt, ohne ein Framework vorzuschreiben
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl, Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

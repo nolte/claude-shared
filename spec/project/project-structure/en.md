@@ -39,7 +39,7 @@ Projects in this ecosystem share a recognizable shape on disk: a Python (or mult
 ### CI and automation
 - **MUST** include a `.github/` directory with workflows under `.github/workflows/`
 - **MUST** include a `Taskfile.yml` (or `Taskfile.yaml`) at the repository root exposing reproducible commands for at least test, lint, and documentation targets; the file's canonical target vocabulary, namespacing, argument passthrough, and shared-Taskfile conventions are governed by `spec/project/taskfile/`; beyond requiring the file's presence, this spec only pins the individual target names its own requirements rely on (`task check` and `task setup`, below) and leaves the canonical vocabulary and conventions to that spec
-- **SHOULD** expose the aggregate quality gate under the portfolio-canonical target name `task check`, so the gate's invocation stays identical across the portfolio; the gate's composition and output contract are governed by `spec/project/quality-gate/` and this spec never restates them, only pins the canonical target name
+- **MUST**, in a repository with lint, type-check, or test code, expose the aggregate quality gate under the portfolio-canonical target name `task check` (the rule `spec/project/quality-gate/` owns), so the gate's invocation stays identical across the portfolio; the gate's composition and output contract are governed by `spec/project/quality-gate/` and this spec never restates them, only pins the canonical target name
 - **SHOULD** expose a `setup` target that creates the project-local environment and installs hooks/deps, so first-clone onboarding is one command
 - **SHOULD** invoke lint, test, and docs commands from CI through Taskfile targets so local and CI behavior stay identical
 - **SHOULD** produce CI status badges in `README.md` for the primary workflows
@@ -50,7 +50,7 @@ The `nolte/gh-plumbing` portfolio ships reusable workflows for release managemen
 - **MUST** include every release-management workflow mandated by `spec/project/branching-model/` §Required GitHub workflows, each wired to the corresponding reusable workflow under `nolte/gh-plumbing/.github/workflows/`. The current set is `release-drafter.yml`, `release-publish.yml`, `release-cd-refresh-master.yml`, and `automerge.yaml`; the authoritative enumeration lives in `branching-model`
 - **SHOULD** include `.github/workflows/release-cd-deliver-docs.yml`: triggered on `release: [published]` and invoking `nolte/gh-plumbing/.github/workflows/reusable-mkdocs.yaml`: whenever `mkdocs.yml` is present, so documentation is republished on every release
 - **MAY** include a repository-specific packaging workflow (for example a `release.yml` that patches `manifest.json`, builds a ZIP, and uploads it via `gh release upload`) triggered on `release: [published]` when the repository ships a delivery artifact such as an HACS integration
-- **SHOULD** pin every reusable-workflow reference to a tag (for example `@v1.1.12`) rather than a moving branch, so release-pipeline behavior stays reproducible
+- **MUST** pin every reusable-workflow reference to a release, either a release tag (for example `@v1.1.12`) or a commit digest whose trailing comment names that tag, rather than a moving branch, so release-pipeline behavior stays reproducible (the pin form `spec/project/workflow-health/` requires)
 
 Versioning policy and the Draft→Published release mechanics are governed by `spec/project/release-automation/` and `spec/project/release-artifact/`; this spec references them and never restates them.
 
@@ -141,12 +141,13 @@ These rules apply to every `requirements.txt` and `requirements-dev.txt` written
 - [ ] `.github/workflows/` contains at least one workflow file
 - [ ] `.github/workflows/` contains every workflow listed in `spec/project/branching-model/` §Required GitHub workflows (currently `release-drafter.yml`, `release-publish.yml`, `release-cd-refresh-master.yml`, `automerge.yaml`), each wired to the matching `nolte/gh-plumbing` reusable workflow
 - [ ] If `mkdocs.yml` is present **and** `.github/workflows/release-cd-deliver-docs.yml` is shipped, the workflow triggers on `release: [published]` (the workflow itself is SHOULD per Requirements §Release and documentation workflows; this AC checks its trigger when present, not its presence)
-- [ ] Every `uses: nolte/gh-plumbing/.github/workflows/...` reference in `.github/workflows/` is pinned to a release tag, not a moving branch
+- [ ] Every `uses: nolte/gh-plumbing/.github/workflows/...` reference in `.github/workflows/` is pinned to a release (a release tag, or a commit digest whose trailing comment names that tag), not a moving branch
 - [ ] `.github/settings.yml` is present and extends `nolte/gh-plumbing:.github/commons-settings.yml` (or the equivalent short form)
 - [ ] Every label `description` field in `.github/settings.yml` and the inherited `commons-settings.yml` is 100 characters or fewer
 - [ ] `.github/release-drafter.yml` is present and extends `nolte/gh-plumbing:.github/commons-release-drafter.yml`
-- [ ] `.github/boring-cyborg.yml` is present and extends `nolte/gh-plumbing:.github/commons-boring-cyborg.yml`
+- [ ] Where `.github/boring-cyborg.yml` is present, it extends `nolte/gh-plumbing:.github/commons-boring-cyborg.yml`
 - [ ] `Taskfile.yml` or `Taskfile.yaml` is present and `task --list` enumerates test, lint, and docs targets
+- [ ] In a repository with lint, type-check, or test code, `task --list` also shows the aggregate `check` target
 - [ ] `docs/` and `mkdocs.yml` exist, and `mkdocs build` completes without errors
 - [ ] `spec/` exists at the repository root
 - [ ] `tests/` exists and contains at least one test, **or** the repository is a Claude Code plugin / prompt-only repository (`.claude-plugin/` + `skills/`) whose `task test` target runs a frontmatter/contract validation (for example `scripts/validate_skills.py`) in lieu of runtime tests
@@ -159,7 +160,7 @@ These rules apply to every `requirements.txt` and `requirements-dev.txt` written
 - [ ] If `.env.example` is present, a literal `.env` entry appears in `.gitignore`
 - [ ] If `hacs.json` is present, `custom_components/<domain>/` exists and matches the HA integration domain
 - [ ] If `project/` is present, planning artefacts live under the layout `project/roadmap.md`, `project/goals.md`, `project/sprints/<NNNN>-<slug>.md`, `project/features/<slug>.md`, or `project/release-artifacts/out-of-band/<NNNN>-<slug>.md` (with `project/release-artifacts/out-of-band/INDEX.md` when at least one out-of-band entry exists); the sibling-spec files `project/mission.md`, `project/portfolio.yml`, `project/requirements/<slug>.md`, and `project/blog-triggers/` are part of the layout, and any other nested or alternative location fails validation
-- [ ] CI status badges for the primary workflows appear near the top of `README.md`
+- [ ] Where `README.md` carries CI status badges, they cover the primary workflows and appear near the top
 - [ ] If the repository is public, a `LICENSE` file exists at the root
 - [ ] `git check-ignore .audits/issue-orchestrate/0/analysis.md .audits/issue-batch-integration/probe/analysis.md` prints nothing (exit 1)
 

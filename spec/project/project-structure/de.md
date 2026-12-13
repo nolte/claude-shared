@@ -39,7 +39,7 @@ Projekte in diesem Ökosystem haben eine wiedererkennbare Form auf der Festplatt
 ### CI und Automatisierung
 - **MUSS [MUST]** ein `.github/`-Verzeichnis mit Workflows unter `.github/workflows/` enthalten
 - **MUSS [MUST]** eine `Taskfile.yml` (oder `Taskfile.yaml`) im Repository-Wurzelverzeichnis enthalten, die reproduzierbare Kommandos mindestens für Test-, Lint- und Docs-Ziele bereitstellt; das kanonische Target-Vokabular der Datei, das Namespacing, die Argument-Durchreichung und die Konventionen für geteilte Taskfiles werden von `spec/project/taskfile/` geregelt; über die geforderte Existenz der Datei hinaus fixiert diese Spec nur die einzelnen Target-Namen, auf die sich ihre eigenen Anforderungen stützen (`task check` und `task setup`, unten), und überlässt das kanonische Vokabular und die Konventionen jener Spec
-- **SOLLTE [SHOULD]** das aggregierte Quality-Gate unter dem portfolio-kanonischen Target-Namen `task check` bereitstellen, damit der Aufruf des Gates portfolioübergreifend identisch bleibt; die Zusammensetzung und der Output-Vertrag des Gates werden von `spec/project/quality-gate/` geregelt und diese Spec listet sie nie selbst auf, sondern fixiert nur den kanonischen Target-Namen
+- **MUSS [MUST]** in einem Repository mit Lint-, Typecheck- oder Testcode das aggregierte Quality-Gate unter dem portfolio-kanonischen Target-Namen `task check` bereitstellen (die Regel gehört `spec/project/quality-gate/`), damit der Aufruf des Gates portfolioübergreifend identisch bleibt; die Zusammensetzung und der Output-Vertrag des Gates werden von `spec/project/quality-gate/` geregelt und diese Spec listet sie nie selbst auf, sondern fixiert nur den kanonischen Target-Namen
 - **SOLLTE [SHOULD]** ein `setup`-Target bereitstellen, das die projektlokale Umgebung erzeugt und Hooks/Abhängigkeiten installiert, damit das Onboarding nach dem ersten Klonen ein einziges Kommando ist
 - **SOLLTE [SHOULD]** Lint-, Test- und Docs-Kommandos in der CI über Taskfile-Targets aufrufen, damit lokales Verhalten und CI-Verhalten identisch bleiben
 - **SOLLTE [SHOULD]** CI-Status-Badges für die primären Workflows in der `README.md` anzeigen
@@ -50,7 +50,7 @@ Das `nolte/gh-plumbing`-Portfolio liefert wiederverwendbare Workflows für Relea
 - **MUSS [MUST]** jeden Release-Management-Workflow enthalten, den `spec/project/branching-model/` §Erforderliche GitHub-Workflows vorschreibt, jeweils verkabelt mit dem entsprechenden wiederverwendbaren Workflow unter `nolte/gh-plumbing/.github/workflows/`. Der aktuelle Satz ist `release-drafter.yml`, `release-publish.yml`, `release-cd-refresh-master.yml` und `automerge.yaml`; die autoritative Aufzählung lebt in `branching-model`
 - **SOLLTE [SHOULD]** `.github/workflows/release-cd-deliver-docs.yml` enthalten — getriggert auf `release: [published]` und aufrufend `nolte/gh-plumbing/.github/workflows/reusable-mkdocs.yaml` —, sobald `mkdocs.yml` vorhanden ist, damit die Dokumentation mit jedem Release neu veröffentlicht wird
 - **KANN [MAY]** einen repository-spezifischen Packaging-Workflow enthalten (zum Beispiel eine `release.yml`, die `manifest.json` patcht, ein ZIP baut und via `gh release upload` hochlädt), getriggert auf `release: [published]`, wenn das Repository ein Auslieferungs-Artefakt wie eine HACS-Integration verschifft
-- **SOLLTE [SHOULD]** jede Referenz auf einen wiederverwendbaren Workflow an einen Tag pinnen (zum Beispiel `@v1.1.12`) statt an einen beweglichen Branch, damit das Release-Pipeline-Verhalten reproduzierbar bleibt
+- **MUSS [MUST]** jede Referenz auf einen wiederverwendbaren Workflow an ein Release pinnen, entweder an einen Release-Tag (zum Beispiel `@v1.1.12`) oder an einen Commit-Digest, dessen nachgestellter Kommentar diesen Tag nennt, statt an einen beweglichen Branch, damit das Release-Pipeline-Verhalten reproduzierbar bleibt (die Pin-Form, die `spec/project/workflow-health/` verlangt)
 
 Versionierungs-Policy und die Draft→Published-Release-Mechanik werden von `spec/project/release-automation/` und `spec/project/release-artifact/` geregelt; diese Spec referenziert sie und listet sie nie selbst auf.
 
@@ -141,12 +141,13 @@ Diese Regeln gelten für jede `requirements.txt` und `requirements-dev.txt`, die
 - [ ] `.github/workflows/` enthält mindestens eine Workflow-Datei
 - [ ] `.github/workflows/` enthält jeden Workflow, den `spec/project/branching-model/` §Erforderliche GitHub-Workflows auflistet (aktuell `release-drafter.yml`, `release-publish.yml`, `release-cd-refresh-master.yml`, `automerge.yaml`), jeweils verkabelt mit dem passenden wiederverwendbaren `nolte/gh-plumbing`-Workflow
 - [ ] Wenn `mkdocs.yml` vorhanden ist **und** `.github/workflows/release-cd-deliver-docs.yml` ausgeliefert ist, triggert der Workflow auf `release: [published]` (der Workflow selbst ist SHOULD gemäß Anforderungen §Release- und Dokumentations-Workflows; dieses AK prüft den Trigger im Vorhandenseinsfall, nicht das Vorhandensein selbst)
-- [ ] Jede `uses: nolte/gh-plumbing/.github/workflows/...`-Referenz in `.github/workflows/` ist an einen Release-Tag gepinnt, nicht an einen beweglichen Branch
+- [ ] Jede `uses: nolte/gh-plumbing/.github/workflows/...`-Referenz in `.github/workflows/` ist an ein Release gepinnt (einen Release-Tag oder einen Commit-Digest, dessen nachgestellter Kommentar diesen Tag nennt), nicht an einen beweglichen Branch
 - [ ] `.github/settings.yml` ist vorhanden und erweitert `nolte/gh-plumbing:.github/commons-settings.yml` (oder die gleichwertige Kurzform)
 - [ ] Jedes Label-`description`-Feld in `.github/settings.yml` und der geerbten `commons-settings.yml` ist höchstens 100 Zeichen lang
 - [ ] `.github/release-drafter.yml` ist vorhanden und erweitert `nolte/gh-plumbing:.github/commons-release-drafter.yml`
-- [ ] `.github/boring-cyborg.yml` ist vorhanden und erweitert `nolte/gh-plumbing:.github/commons-boring-cyborg.yml`
+- [ ] Wo `.github/boring-cyborg.yml` vorhanden ist, erweitert sie `nolte/gh-plumbing:.github/commons-boring-cyborg.yml`
 - [ ] `Taskfile.yml` oder `Taskfile.yaml` ist vorhanden und `task --list` listet Test-, Lint- und Docs-Ziele auf
+- [ ] In einem Repository mit Lint-, Typecheck- oder Testcode zeigt `task --list` zusätzlich das aggregierte Ziel `check`
 - [ ] `docs/` und `mkdocs.yml` existieren und `mkdocs build` läuft fehlerfrei durch
 - [ ] `spec/` existiert im Repository-Wurzelverzeichnis
 - [ ] `tests/` existiert und enthält mindestens einen Test, **oder** das Repository ist ein Claude-Code-Plugin-/Prompt-only-Repository (`.claude-plugin/` + `skills/`), dessen `task test`-Target eine Frontmatter-/Contract-Validierung (zum Beispiel `scripts/validate_skills.py`) anstelle von Runtime-Tests ausführt
@@ -159,7 +160,7 @@ Diese Regeln gelten für jede `requirements.txt` und `requirements-dev.txt`, die
 - [ ] Wenn eine `.env.example` vorhanden ist, erscheint ein wörtlicher `.env`-Eintrag in der `.gitignore`
 - [ ] Wenn eine `hacs.json` vorhanden ist, existiert `custom_components/<domain>/` und stimmt mit der HA-Integrations-Domain überein
 - [ ] Wenn `project/` vorhanden ist, liegen die Planungs-Artefakte unter dem Layout `project/roadmap.md`, `project/goals.md`, `project/sprints/<NNNN>-<slug>.md`, `project/features/<slug>.md` oder `project/release-artifacts/out-of-band/<NNNN>-<slug>.md` (mit `project/release-artifacts/out-of-band/INDEX.md`, sofern mindestens ein Out-of-Band-Eintrag existiert); die Geschwister-Spec-Dateien `project/mission.md`, `project/portfolio.yml`, `project/requirements/<slug>.md` und `project/blog-triggers/` gehören zum Layout, und jeder andere geschachtelte oder alternative Ort schlägt die Validierung fehl
-- [ ] CI-Status-Badges für die primären Workflows erscheinen am oberen Rand der `README.md`
+- [ ] Wo die `README.md` CI-Status-Badges trägt, decken sie die primären Workflows ab und erscheinen am oberen Rand
 - [ ] Wenn das Repository öffentlich ist, existiert eine `LICENSE`-Datei im Wurzelverzeichnis
 - [ ] `git check-ignore .audits/issue-orchestrate/0/analysis.md .audits/issue-batch-integration/probe/analysis.md` gibt nichts aus (Exit 1)
 

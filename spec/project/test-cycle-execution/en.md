@@ -101,7 +101,6 @@ Readers: spec authors writing the sibling phase specs; skill and agent authors b
 - [ ] Reproducibility via pinning + recorded command/environment is required
 - [ ] Each result is keyed to a TC-ID for traceability
 - [ ] The boundary against `quality-gate` (single-invocation gate), `workflow-health` (red-CI triage = phase 3), and phases 1/3/4 is explicit
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

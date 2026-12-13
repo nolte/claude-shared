@@ -63,7 +63,7 @@ A template-generation skill **MUST** follow this derivation procedure, in order:
    - CLI tool → declared CLI entry point in `pyproject.toml` / `package.json` / `Cargo.toml`.
    - Documentation-only repo → presence of `mkdocs.yml`, `docusaurus.config.*`, or similar with no application code.
 2. **Resolve audience profile.** If an audience artefact already exists per `audience-identification`, read it; otherwise dispatch the `audience-identify` skill on the repo first. Issue templates are written for the *reporter* audience and the *triage* audience; both must be identified.
-3. **Derive triage questions.** For each baseline template plus any project-type-specific extras, list the questions a maintainer doing triage will ask within five minutes of receiving the issue. Those questions become required fields. Examples:
+3. **Derive triage questions.** For each baseline template plus any project-type-specific extras, list the questions a maintainer doing triage will ask within five minutes of receiving the issue. Those questions become required fields, except on `feature_request.yml`, where the required-field cap in §Field hygiene holds and every further triage question becomes an optional field. Examples:
    - Claude-plugin bug: which skill or agent, plugin version, Claude Code version, command transcript.
    - Python application bug: OS, Python version, install method, command / transcript, `traceback`.
    - Library API bug: library version, minimal reproducer snippet, runtime version.
@@ -131,9 +131,9 @@ A downstream skill that applies this spec **MUST**:
 - [ ] For a Claude-plugin repo, the bug template asks for plugin version and the affected skill or agent.
 - [ ] For an application repo (for example `kamerplanter`), the bug template asks for the runtime environment specific to that application (OS, Python / runtime version, relevant hardware where applicable).
 - [ ] No template uses Markdown (`.md`) form unless the template is a purely informational stub.
-- [ ] The applied derivation (project type, audiences, chosen templates, project-specific fields) is recorded somewhere the skill can re-read on the next run, either inside the templates as comments or in a sibling artefact.
+- [ ] The applied derivation (project type, audience artefact path + date, generated-template list, audience-set identifier) is recorded as a YAML comment block at the top of `config.yml`, where the skill re-reads it on the next run.
 - [ ] Re-running the generator on a repo that already conforms produces no diff.
-- [ ] In a repository that holds portfolio-wide specs, a template exists for a finding measured in another repository, and it pre-fills the label the counting rule in `spec/project/continuous-improvement/` reads
+- [ ] Where a repository that holds portfolio-wide specs has added a template for a finding measured in another repository, that template pre-fills the label the counting rule in `spec/project/continuous-improvement/` reads
 
 ## References
 

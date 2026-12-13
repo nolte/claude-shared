@@ -65,6 +65,7 @@ Leser: Skill-Autoren, die den Checker pflegen; Reviewer, die seine Befunde prüf
 
 - **MUSS [MUST]** strikt read-only sein: nie Handler-Code, das Fehler-Contract-Modul oder eine andere Datei editieren; die einzige Ausgabe ist ein Report
 - **MUSS [MUST]** einen einzigen nach Schweregrad sortierten Report ausgeben, geordnet **critical** (Leckage interner Details; unbehandelte Fehlerpfade, die auf einen leckenden Default durchfallen), dann **warning** (falscher Status-Code; fehlendes Pflicht-Contract-Feld; statischer Fehler-Identifier), dann **info** (Body-Form-Drift, wo kein Contract deklariert ist; dynamisch, statisch nicht verifizierbar), angeführt von einer Übersichtstabelle (geprüfte Endpunkte, konform, abweichend, Leckage-Treffer, dynamisch-übersprungen)
+- **MUSS [MUST]** diese Kleinschreibungs-Namen (`critical` / `warning` / `info`) als die Serialisierung behandeln, sanktioniert durch den Editorial-Sub-Skala-Carve-out in `spec/claude/review-plan/` §Schweregrad-Skala; jeder bildet eins-zu-eins auf die Title-Case-Stufen jener Spec ab
 - **MUSS [MUST]** die Ausgabe pro Kategorie deckeln (die ersten N Einträge zeigen und den Rest als „… und {n} weitere“ zusammenfassen), sodass ein großer Drift keine unlesbare Wand von Befunden erzeugt
 - **MUSS [MUST]** jeden Befund einer Quell-Position (Datei und Zeile) zuordnen, damit er handlungsfähig ist
 - **MUSS [MUST]** berichten, welches Ziel, Framework, Fehlerbehandlungs-Standard-Dokument und welchen Fehlerantwort-Contract es verwendet hat, sodass der Umfang der Prüfung auditierbar und reproduzierbar ist

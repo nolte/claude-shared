@@ -44,7 +44,7 @@ Leser: Spec-Autoren, die die Schwester-Test-Specs schreiben; Skill- und Agent-Au
 
 ### Tool-Neutralität und Stufen-Umfang
 
-- Die bindenden Anforderungen dieser Spec **MUSS [MUST]** gegen Fähigkeiten formuliert werden, die jeder BDD-Ansatz bereitstellt (Beispiele entdecken, ein Verhalten als Vorbedingung / Aktion / erwartetes Ergebnis ausdrücken, diesen Ausdruck an ausführbare Steps binden, ihn als Test ausführen, der zugleich Dokumentation ist), und **DARF NICHT [MUST NOT]** ein konkretes Framework, einen Parser, eine Sprache oder eine Dateiendung benennen.
+- Die bindenden Anforderungen dieser Spec **MUSS [MUST]** gegen Fähigkeiten formuliert werden, die jeder BDD-Ansatz bereitstellt (Beispiele entdecken, ein Verhalten als Vorbedingung / Aktion / erwartetes Ergebnis ausdrücken, diesen Ausdruck an ausführbare Steps binden, ihn als Test ausführen, der zugleich Dokumentation ist), und **DARF NICHT [MUST NOT]** ein konkretes Framework, einen Parser, eine Sprache oder eine Dateiendung benennen. Das Strukturvokabular, das jeder Given-When-Then-Ansatz teilt (Feature, Background, Szenario, Scenario Outline, Step, Tag sowie die Schlüsselwörter Given / When / Then), benennt kein Werkzeug und **KANN [MAY]** in bindendem Text vorkommen.
 - Der normative Kern **MUSS [MUST]** stufen-neutral bleiben: Ein BDD-Szenario **KANN [MAY]** einen Unit-, Component-, Integration- oder End-to-End-Test treiben, und diese Spec **DARF NICHT [MUST NOT]** eine Stufe für den Kern annehmen. Die Stufenplatzierung bleibt Sache des Stufenmodells [R5] (niedrigste Stufe, die Vertrauen gibt).
 - End-to-End **MUSS [MUST]** als primärer Anwendungsfall behandelt werden (siehe *BDD auf End-to-End-Tests*), aber ein konsumierendes Projekt **KANN [MAY]** die Disziplin auf jeder Stufe anwenden, ohne die E2E-spezifischen Anforderungen zu übernehmen.
 - Alles, was das Referenzprofil liefert (Gherkin-Syntax, Feature-Datei-Layout, Step-Bindungs-Beispiele, die Cucumber-Familie), ist illustrativ und **KANN [MAY]** von einem Projekt auf einem anderen Stack vollständig ersetzt werden, sofern der bindende Kern weiter gilt.
@@ -79,9 +79,9 @@ Leser: Spec-Autoren, die die Schwester-Test-Specs schreiben; Skill- und Agent-Au
 
 ### Step-Definition-Design
 
-- Eine Step-Definition **MUSS [MUST]** **dünn** sein: Sie übersetzt einen Gherkin-Step in eine Aktion gegen das System (oder, bei E2E, in einen Aufruf der Page-Object-Ebene [R3]) und hält keine eigene fachliche Logik.
+- Eine Step-Definition **MUSS [MUST]** **dünn** sein: Sie übersetzt einen Szenario-Step in eine Aktion gegen das System (oder, bei E2E, in einen Aufruf der Page-Object-Ebene [R3]) und hält keine eigene fachliche Logik.
 - Step-Definitionen **MUSS [MUST]** über Szenarien hinweg **wiederverwendet** werden; derselbe Domänen-Step **DARF NICHT [MUST NOT]** je Feature neu implementiert werden. Gemeinsames Setup und Hilfslogik leben in der Step-/Support-Ebene, nicht in jede Bindung kopiert.
-- Ein Gherkin-Step **DARF NICHT [MUST NOT]** Assertions enthalten; die *Bindung* des **Then**-Steps führt die Assertion aus, während der Szenariotext das erwartete Ergebnis in Domänenbegriffen aussagt. Assertion-Logik **DARF NICHT [MUST NOT]** in die Szenariodatei durchsickern.
+- Ein Szenario-Step **DARF NICHT [MUST NOT]** Assertions enthalten; die *Bindung* des **Then**-Steps führt die Assertion aus, während der Szenariotext das erwartete Ergebnis in Domänenbegriffen aussagt. Assertion-Logik **DARF NICHT [MUST NOT]** in die Szenariodatei durchsickern.
 - Die Bindung eines Steps **MUSS [MUST]** Selektoren und Low-Level-Interaktion nur über die Ebene auflösen, die sie besitzt (die Page Objects von `spec/project/e2e-test-automation/` [R3], die den Vertrag von `spec/frontend/testability-identifiers/` [R4] bei E2E auflösen); ein Step **DARF NICHT [MUST NOT]** einen rohen Selektor inline benennen.
 
 ### Vom Testcase-Dokument zu ausführbaren Szenarien
@@ -129,12 +129,11 @@ Dieses Profil macht den tool-neutralen Kern mit **Gherkin** und der **Cucumber-F
 - [ ] Kollaborative Ermittlung (Example Mapping Rules/Examples/Questions, Three Amigos) ist als Eingangstür gefordert
 - [ ] Die Given-When-Then-Szenariosprache ist spezifiziert: ein Verhalten pro Szenario, deklarativ statt imperativ, Background für gemeinsames Setup, Scenario Outline für Datensets, Tags, absichtsoffenbarende Titel
 - [ ] Anforderungen an Ubiquitous Language und lebende Dokumentation sind vorhanden
-- [ ] Step-Definition-Prinzipien sind spezifiziert: dünne Steps, szenarienübergreifende Wiederverwendung, keine Assertions in Gherkin, Selektorauflösung nur über die besitzende Ebene
+- [ ] Step-Definition-Prinzipien sind spezifiziert: dünne Steps, szenarienübergreifende Wiederverwendung, keine Assertions in Szenario-Steps, Selektorauflösung nur über die besitzende Ebene
 - [ ] Die Ableitung Testcase-Dokument zu ausführbaren Szenarien ist ein geordneter MUSS/SOLLTE-Workflow: ein Szenario je TC-Verhalten, Vorbedingung/Aktion/Ergebnis zu Given-When-Then und ein TC-ID-Szenario-Tag, der ein hartes Review-Gate ist (ein nicht auflösbarer Tag schlägt im Review fehl), für maschinenprüfbare Traceability
 - [ ] BDD-auf-E2E-Anforderungen platzieren die Szenario-Ebene über der Ausführungsebene und delegieren die Mechanik an `e2e-test-automation`
 - [ ] Die Nicht-Ziele verlinken alle vier Nachbar-Specs (`test-cycle-case-determination`, `test-case-derivation`, `e2e-test-automation`, `testability-identifiers`) nach Verantwortung
-- [ ] Die Anti-Pattern-Liste benennt imperative Szenarien, Assertions in Gherkin, Mehr-Verhalten-Szenarien, nebensächliche Details, Internas testen, Skripte-statt-Dokumentation und nicht traceable Szenarien
-- [ ] EN- und DE-Fassung sind strukturell identisch (gleiche Überschriften, Anforderungsanzahl, Akzeptanzkriterien-Anzahl) und der Spec-Index listet den neuen Slug
+- [ ] Die Anti-Pattern-Liste benennt imperative Szenarien, Assertions in Szenario-Steps, Mehr-Verhalten-Szenarien, nebensächliche Details, Internas testen, Skripte-statt-Dokumentation und nicht traceable Szenarien
 
 ## Referenzen
 

@@ -35,7 +35,7 @@ That repository previously carried a static audit layer, and it was removed beca
 - Not a merge gate. This is a periodic, whole-system measurement. A class it uncovers becomes a guard under `spec/project/defect-class-guards/`; the audit itself blocks nothing.
 - Not a test suite. It doesn't assert that behaviour is correct, only that behaviour occurs at all.
 - Not a coverage metric. Line coverage was high in every defect above.
-- Not a specification of the executor. This spec says what an audit must establish and report, not how a skill or agent implements it.
+- Not a specification of the executor's code. This spec says what an audit must establish and report, including the durability and anchoring semantics a probe must keep across runs (§Requirements), not the code form, tool choice, or control flow a skill or agent uses to implement it.
 
 ## Requirements
 

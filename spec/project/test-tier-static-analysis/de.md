@@ -126,7 +126,6 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 - [ ] Traceability ist auf Datei/Zeile/Regel-ID, und die Spec merkt an, dass diese Stufe nicht auf Anforderung/TC-IDs zurückführt
 - [ ] Die Abgrenzung gegen `quality-gate` (führt aus), `dependency-audit` (SCA) und die Unit-Stufe (erste ausführende Stufe) ist explizit
 - [ ] Ein optionales, klar degradiertes Referenzprofil ist bereitgestellt, ohne eine Toolchain vorzuschreiben
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl, Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

@@ -34,7 +34,7 @@ Readers: every contributor and AI agent making a change in the portfolio (each a
 - Prescribing a spec-format convention beyond what the `spec` skill and `templates/spec.template.md` already govern. Seven sections (Context, Goals, Non-Goals, Requirements, Acceptance Criteria, References where the spec cites sources, Open Questions), RFC 2119 keywords, EN-canonical with translations—all that stays delegated.
 - Demanding that a fully written spec exist before the first prototype line of code. Exploration via the `exp/`-branch prefix in `branching-model` remains permitted, including direct merges of `exp/`-branches into `develop` as throwaway integrations per `branching-model` §Branch roles; the spec-anchor obligation kicks in only at promotion to a stable Conventional-Commits type (`feat/`, `fix/`, `chore/`, `docs/`), not at exploration or throwaway-merge time.
 - Replacing architectural decision records (ADRs). The `docs-freshness` spec governs ADR shape and lifecycle separately; spec-driven development is the umbrella norm under which ADRs and specs both live.
-- Mandating any particular tool to enforce spec anchoring. Automation can come later (an `spec-anchor-lint` skill, a CI check); this spec defines the rule, not its enforcement mechanism.
+- Mandating any particular tool to enforce spec anchoring. The pull-request half is enforced by the PR lint (`spec/project/pull-request-workflow/` §"PR lint workflow"); this spec defines the rule, not its enforcement mechanism.
 
 ## Requirements
 

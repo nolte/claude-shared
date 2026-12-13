@@ -34,7 +34,7 @@ Leser: jede beitragende Person und jeder KI-Agent, die eine Änderung im Portfol
 - Vorschreiben einer Spec-Format-Konvention jenseits dessen, was der `spec`-Skill und `templates/spec.template.md` schon regeln. Sieben Sektionen (Kontext, Ziele, Nicht-Ziele, Anforderungen, Akzeptanzkriterien, Referenzen sofern die Spec Quellen zitiert, Offene Fragen), RFC-2119-Schlüsselworte, EN-canonical mit Übersetzungen — all das bleibt delegiert.
 - Verlangen, dass eine vollständig geschriebene Spec vor der ersten Prototyp-Codezeile existiert. Exploration über das `exp/`-Branch-Prefix in `branching-model` bleibt erlaubt, einschließlich direkter Merges von `exp/`-Branches nach `develop` als Throwaway-Integrationen laut `branching-model` §Branch-Rollen; die Spec-Anker-Verpflichtung greift erst bei der Promotion zu einem stabilen Conventional-Commits-Typ (`feat/`, `fix/`, `chore/`, `docs/`), nicht bei der Exploration oder beim Throwaway-Merge.
 - Ersatz für architektonische Entscheidungs-Records (ADRs). Die `docs-freshness`-Spec regiert ADR-Form und -Lifecycle separat; Spezifikations-getriebene Entwicklung ist die übergeordnete Norm, unter der ADRs und Specs beide leben.
-- Vorschreiben eines bestimmten Tools zur Durchsetzung der Spec-Verankerung. Automatisierung kann später kommen (ein Skill `spec-anchor-lint`, ein CI-Check); diese Spec definiert die Regel, nicht ihren Durchsetzungs-Mechanismus.
+- Vorschreiben eines bestimmten Tools zur Durchsetzung der Spec-Verankerung. Die Pull-Request-Hälfte setzt der PR-Lint durch (`spec/project/pull-request-workflow/` §„PR-Lint-Workflow"); diese Spec definiert die Regel, nicht ihren Durchsetzungs-Mechanismus.
 
 ## Anforderungen
 

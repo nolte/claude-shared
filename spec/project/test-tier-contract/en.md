@@ -121,7 +121,6 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 - [ ] A provider state is required not to arrange data the real provider would reject, the requirement names why replay verification structurally can't catch it (the setup precedes the first recorded interaction), and it holds under every flavour rather than only the bi-directional one
 - [ ] The Non-Goals exclusion of the portfolio fidelity rule is scoped to the consumer-side mock under replay-verified flavours, and states that a provider state isn't covered by it
 - [ ] Traceability to TC-ID is required, and an optional clearly-demoted reference profile (consumer-driven + variants) is provided without mandating a framework
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

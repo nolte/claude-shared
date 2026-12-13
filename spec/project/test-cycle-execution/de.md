@@ -101,7 +101,6 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 - [ ] Reproduzierbarkeit via Pinning + festgehaltenem Befehl/Umgebung ist gefordert
 - [ ] Jedes Ergebnis ist für Traceability an eine TC-ID geknüpft
 - [ ] Die Grenze gegen `quality-gate` (Single-Invocation-Gate), `workflow-health` (Rote-CI-Triage = Phase 3) und die Phasen 1/3/4 ist explizit
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl, Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

@@ -156,7 +156,6 @@ Readers: teams that need to know how complete and trustworthy each of their appl
 - [ ] The **tooling shape** is specified: an interactive `maturity-assess` skill + one read-only `capability-maturity-scanner` agent in `nolte-engineering`, with the skill owning inventory/mapping/judgement/assignment/write and the scanner read-only
 - [ ] The **delimitations** against `quality-gate` (graded ≠ gate), `test-pyramid-foundation` (consume ≠ redefine), `kpi-definition-process` (build maturity ≠ business outcome), CMMI (product ≠ process), and `audience-identification` (consume ≠ produce) are each stated
 - [ ] The spec is **application-agnostic and portfolio-inheritable** (prescribes method/axes/rubric/contract, not a fixed capability, audience, or threshold list) and remains referenceable per `portfolio-inherited-spec-layer`
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, and acceptance-criteria count) and the spec index lists the new slug
 
 ## Open Questions
 

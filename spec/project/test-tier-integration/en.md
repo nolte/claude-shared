@@ -108,7 +108,6 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 - [ ] The boundary to E2E (one seam vs the whole system) is explicit
 - [ ] Traceability to TC-ID is required
 - [ ] An optional, clearly-demoted reference profile (real dependency in a disposable container + migrations + per-test seed) is provided without mandating a tool
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

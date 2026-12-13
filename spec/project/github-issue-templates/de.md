@@ -61,7 +61,7 @@ Ein Template-erzeugender Skill **MUSS [MUST]** dieses Ableitungsverfahren in der
    - CLI-Tool → deklarierter CLI-Entrypoint in `pyproject.toml` / `package.json` / `Cargo.toml`.
    - Reines Doku-Repo → `mkdocs.yml`, `docusaurus.config.*` oder Vergleichbares vorhanden, kein Anwendungscode.
 2. **Audience-Profil auflösen.** Existiert bereits ein Audience-Artefakt nach `audience-identification`, dieses lesen; sonst zuerst den `audience-identify`-Skill auf das Repo anwenden. Issue-Templates werden für die *Reporter*- und die *Triager*-Audience geschrieben; beide müssen identifiziert sein.
-3. **Triage-Fragen ableiten.** Für jedes Basis-Template plus etwaige projekttyp-spezifische Zusätze die Fragen auflisten, die ein Triager innerhalb von fünf Minuten nach Eingang des Issues stellen wird. Diese Fragen werden zu Pflichtfeldern. Beispiele:
+3. **Triage-Fragen ableiten.** Für jedes Basis-Template plus etwaige projekttyp-spezifische Zusätze die Fragen auflisten, die ein Triager innerhalb von fünf Minuten nach Eingang des Issues stellen wird. Diese Fragen werden zu Pflichtfeldern, außer auf `feature_request.yml`, wo die Pflichtfeld-Obergrenze aus §Feld-Hygiene gilt und jede weitere Triage-Frage ein optionales Feld wird. Beispiele:
    - Claude-Plugin-Bug: welcher Skill oder Agent, Plugin-Version, Claude-Code-Version, Kommando-Transkript.
    - Python-Anwendungs-Bug: OS, Python-Version, Installationsmethode, Kommando / Transkript, Traceback.
    - Bibliotheks-API-Bug: Bibliotheks-Version, minimaler Reproduzierer, Runtime-Version.
@@ -127,9 +127,9 @@ Ein nachgelagerter Skill, der diese Spec anwendet, **MUSS [MUST]**:
 - [ ] Für ein Claude-Plugin-Repo fragt das Bug-Template nach Plugin-Version und betroffenem Skill oder Agent.
 - [ ] Für ein Anwendungs-Repo (zum Beispiel kamerplanter) fragt das Bug-Template nach der für die Anwendung spezifischen Laufzeitumgebung (OS, Python- / Runtime-Version, gegebenenfalls relevante Hardware).
 - [ ] Kein Template nutzt das Markdown-Format (`.md`), außer es handelt sich um einen rein informativen Stub.
-- [ ] Die angewendete Ableitung (Projekttyp, Audiences, gewählte Templates, projektspezifische Felder) ist an einer Stelle festgehalten, die der Skill beim nächsten Lauf wieder lesen kann — entweder als Kommentar in den Templates oder in einem benachbarten Artefakt.
+- [ ] Die angewendete Ableitung (Projekttyp, Pfad + Datum des Audience-Artefakts, Liste der generierten Templates, Audience-Set-Bezeichner) ist als YAML-Kommentarblock am Anfang der `config.yml` festgehalten, wo der Skill sie beim nächsten Lauf wieder liest.
 - [ ] Ein erneuter Lauf des Generators auf einem Repo, das bereits konform ist, erzeugt keinen Diff.
-- [ ] In einem Repository, das portfolioweite Specs hält, existiert ein Template für ein in einem anderen Repository gemessenes Finding, und es füllt das Label vor, das die zählende Regel in `spec/project/continuous-improvement/` liest
+- [ ] Hat ein Repository, das portfolioweite Specs hält, ein Template für ein in einem anderen Repository gemessenes Finding ergänzt, füllt dieses Template das Label vor, das die zählende Regel in `spec/project/continuous-improvement/` liest
 
 ## Referenzen
 

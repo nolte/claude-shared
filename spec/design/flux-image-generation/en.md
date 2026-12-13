@@ -103,6 +103,8 @@ The model-licensing and hosting assertions in §"Model selection" are author-tim
 
 Verified 2026-07-24: FLUX.1-dev's restriction sits on the model, not on the output. An earlier revision of this spec stated that the licence forbids commercial use of *outputs*; the licence text in force contradicts that ([E5], [E6], [E7]), so §"Model selection" is corrected above rather than merely cited. Two licence versions circulate in parallel—v2.0 on Black Forest Labs' legal site and v1.1.1 in the inference repository and on the model card—and they agree on the output grant. Black Forest Labs has since shipped the FLUX.2 family with a split licence: Klein 4B under Apache-2.0 ([E10]), Klein 9B and [dev] under the consolidated non-commercial terms (carried forward from `black-forest-labs/flux2` issue #32 and `LICENSE-FLUX-DEV`, not re-read on 2026-09-19). Verified 2026-09-19: this spec governs FLUX.1-schnell and FLUX.2 Klein 4B, the two models the `image-generation` tool reaches.
 
+*Unverified per `spec/claude/research-triangulate/`: the Cloudflare request-shape, parameter, and pricing facts ([E4], [E8], [E11]–[E13]) rest on one origin, `developers.cloudflare.com`, which counts as one source however many of its pages are cited; no independent second source was sought (operator decision 2026-12-13, #892: accepted, rules unchanged).*
+
 ## Open Questions
 
 - **Cloudflare fixed output resolution.** The schnell schema omits `width`/`height`, so the endpoint's fixed output size isn't primary-documented (≈ 1024×1024 is assumed, observed at 1024×1024 in practice, but not stated in the schema). Revisit if Cloudflare publishes the output dimensions or adds size parameters.
