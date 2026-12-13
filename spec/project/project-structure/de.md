@@ -39,7 +39,7 @@ Projekte in diesem Ökosystem haben eine wiedererkennbare Form auf der Festplatt
 ### CI und Automatisierung
 - **MUSS [MUST]** ein `.github/`-Verzeichnis mit Workflows unter `.github/workflows/` enthalten
 - **MUSS [MUST]** eine `Taskfile.yml` (oder `Taskfile.yaml`) im Repository-Wurzelverzeichnis enthalten, die reproduzierbare Kommandos mindestens für Test-, Lint- und Docs-Ziele bereitstellt; das kanonische Target-Vokabular der Datei, das Namespacing, die Argument-Durchreichung und die Konventionen für geteilte Taskfiles werden von `spec/project/taskfile/` geregelt; über die geforderte Existenz der Datei hinaus fixiert diese Spec nur die einzelnen Target-Namen, auf die sich ihre eigenen Anforderungen stützen (`task check` und `task setup`, unten), und überlässt das kanonische Vokabular und die Konventionen jener Spec
-- **MUSS [MUST]** das aggregierte Quality-Gate unter dem portfolio-kanonischen Target-Namen `task check` bereitstellen (die Regel gehört `spec/project/quality-gate/`), damit der Aufruf des Gates portfolioübergreifend identisch bleibt; die Zusammensetzung und der Output-Vertrag des Gates werden von `spec/project/quality-gate/` geregelt und diese Spec listet sie nie selbst auf, sondern fixiert nur den kanonischen Target-Namen
+- **MUSS [MUST]** in einem Repository mit Lint-, Typecheck- oder Testcode das aggregierte Quality-Gate unter dem portfolio-kanonischen Target-Namen `task check` bereitstellen (die Regel gehört `spec/project/quality-gate/`), damit der Aufruf des Gates portfolioübergreifend identisch bleibt; die Zusammensetzung und der Output-Vertrag des Gates werden von `spec/project/quality-gate/` geregelt und diese Spec listet sie nie selbst auf, sondern fixiert nur den kanonischen Target-Namen
 - **SOLLTE [SHOULD]** ein `setup`-Target bereitstellen, das die projektlokale Umgebung erzeugt und Hooks/Abhängigkeiten installiert, damit das Onboarding nach dem ersten Klonen ein einziges Kommando ist
 - **SOLLTE [SHOULD]** Lint-, Test- und Docs-Kommandos in der CI über Taskfile-Targets aufrufen, damit lokales Verhalten und CI-Verhalten identisch bleiben
 - **SOLLTE [SHOULD]** CI-Status-Badges für die primären Workflows in der `README.md` anzeigen
@@ -147,6 +147,7 @@ Diese Regeln gelten für jede `requirements.txt` und `requirements-dev.txt`, die
 - [ ] `.github/release-drafter.yml` ist vorhanden und erweitert `nolte/gh-plumbing:.github/commons-release-drafter.yml`
 - [ ] Wo `.github/boring-cyborg.yml` vorhanden ist, erweitert sie `nolte/gh-plumbing:.github/commons-boring-cyborg.yml`
 - [ ] `Taskfile.yml` oder `Taskfile.yaml` ist vorhanden und `task --list` listet Test-, Lint- und Docs-Ziele auf
+- [ ] In einem Repository mit Lint-, Typecheck- oder Testcode zeigt `task --list` zusätzlich das aggregierte Ziel `check`
 - [ ] `docs/` und `mkdocs.yml` existieren und `mkdocs build` läuft fehlerfrei durch
 - [ ] `spec/` existiert im Repository-Wurzelverzeichnis
 - [ ] `tests/` existiert und enthält mindestens einen Test, **oder** das Repository ist ein Claude-Code-Plugin-/Prompt-only-Repository (`.claude-plugin/` + `skills/`), dessen `task test`-Target eine Frontmatter-/Contract-Validierung (zum Beispiel `scripts/validate_skills.py`) anstelle von Runtime-Tests ausführt

@@ -67,7 +67,7 @@ The repository **SHOULD** also include, where applicable:
 
 ### Workflow integrity
 - **MUST** keep the four required workflows (`release-drafter.yml`, `release-publish.yml`, `release-cd-refresh-master.yml`, `automerge.yaml`) in every repository that follows this branching model
-- **SHOULD** pin the `nolte/gh-plumbing` reusable-workflow reference to a tag (for example `@v1.1.12`) rather than a moving branch, so the refresh behavior of `main` is reproducible
+- **MUST** pin the `nolte/gh-plumbing` reusable-workflow reference to a release, either a tag (for example `@v1.1.12`) or a commit digest whose trailing comment names that tag (the pin form `spec/project/workflow-health/` requires), rather than a moving branch, so the refresh behavior of `main` is reproducible
 - The bump cadence for the pinned tag is governed by `spec/project/workflow-health/` §Upstream drift (candidate bump applied through a single gated PR, with Renovate automerge forbidden for `nolte/gh-plumbing` tag bumps); each repository pins the latest validated tag, and no single fixed version is mandated portfolio-wide
 
 ## Acceptance Criteria
@@ -77,6 +77,7 @@ The repository **SHOULD** also include, where applicable:
 - [ ] `.github/workflows/release-drafter.yml` is present and triggers on `push: [develop]`
 - [ ] `.github/workflows/release-publish.yml` is present, declares only `workflow_dispatch` as its trigger, requests `contents: write`, and invokes `nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml`
 - [ ] `.github/workflows/release-cd-refresh-master.yml` is present, triggers on `release: [published]`, and sets `target_branch: main`
+- [ ] Every `nolte/gh-plumbing` reusable-workflow reference is pinned to a tag or to a commit digest whose trailing comment names that tag, never to a branch
 - [ ] `.github/workflows/automerge.yaml` is present and invokes the `nolte/gh-plumbing` reusable automerge workflow
 - [ ] The HEAD of `main` corresponds to a published GitHub Release tag (`git tag --points-at main` returns a release tag)
 - [ ] There are no human-authored commits on `main` between two consecutive releases—only commits introduced by the refresh workflow
