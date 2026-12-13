@@ -320,8 +320,8 @@ Every browser-hosted UI in the portfolio is built on the same primitives—plain
 
 ## Acceptance Criteria
 
-- [ ] Every page-level component in a target repository renders within the LCP ≤ 2.5 s / INP ≤ 200 ms / CLS ≤ 0.1 p75 budget on a representative device class.
-- [ ] `nginx-security-headers.inc` produces a Mozilla HTTP Observatory grade of A or A+; any drop blocks the release.
+- [ ] The target repository's field data (CrUX or a RUM provider, not synthetic alone) meets LCP ≤ 2.5 s / INP ≤ 200 ms / CLS ≤ 0.1 at p75.
+- [ ] The deployed header set is checked against Mozilla HTTP Observatory after each production deploy, and a drop in grade against the previous deploy blocks the release.
 - [ ] No production response carries `*.js.map`; nginx blocks `*.map` at the location level.
 - [ ] No `dangerouslySetInnerHTML` exists outside a code-owned allow-list of components wrapped in a Trusted Types DOMPurify policy.
 - [ ] ESLint `no-restricted-imports` rejects barrel imports of `@mui/icons-material` (and any equivalent wide barrel) repository-wide.
@@ -329,7 +329,6 @@ Every browser-hosted UI in the portfolio is built on the same primitives—plain
 - [ ] Every Recharts chart in the repository renders a text alternative and a data-table fallback, and enables `accessibilityLayer`.
 - [ ] `vitest-axe` runs in CI and reports zero violations for every page-level component; the JSDOM contrast-rule limitation is documented and verified by a browser-mode or manual contrast pass.
 - [ ] Every route uses React Router v7 lazy modules with `<Suspense>` + `<ErrorBoundary>` pairs, and the layout mounts `<ScrollRestoration/>`.
-- [ ] Production-dependency CVE thresholds and the lockfile-drift gate are owned and verified by `spec/project/dependency-audit/` (per §Non-Goals); this spec references that owner rather than asserting its own threshold here.
 - [ ] The `webview-ui-optimize` skill produces a row-per-rule audit table for the repository with `pass` / `fail` / `n/a` and the offending file paths for every `fail`.
 
 ## Open Questions

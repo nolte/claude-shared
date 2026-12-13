@@ -320,8 +320,8 @@ Jede browsergehostete UI im Portfolio baut auf denselben Primitiven auf — schl
 
 ## Akzeptanzkriterien
 
-- [ ] Jede Page-Level-Komponente in einem Ziel-Repository rendert innerhalb des LCP ≤ 2,5 s / INP ≤ 200 ms / CLS ≤ 0,1 p75-Budgets auf einer repräsentativen Device-Klasse.
-- [ ] `nginx-security-headers.inc` erzielt einen Mozilla-HTTP-Observatory-Grade A oder A+; jeder Abfall blockiert das Release.
+- [ ] Die Field-Daten des Ziel-Repositorys (CrUX oder ein RUM-Anbieter, nicht synthetisch allein) erfüllen LCP ≤ 2,5 s / INP ≤ 200 ms / CLS ≤ 0,1 am p75.
+- [ ] Der ausgelieferte Header-Satz wird nach jedem Produktions-Deploy gegen Mozilla HTTP Observatory geprüft, und ein Grade-Abfall gegenüber dem vorigen Deploy blockiert das Release.
 - [ ] Keine Produktions-Response trägt `*.js.map`; nginx blockiert `*.map` auf der Location-Ebene.
 - [ ] Kein `dangerouslySetInnerHTML` existiert außerhalb einer code-eigentumsverwalteten Allow-List von Komponenten, die in eine Trusted-Types-DOMPurify-Policy gewickelt sind.
 - [ ] ESLint `no-restricted-imports` lehnt Barrel-Importe von `@mui/icons-material` (und jeden äquivalenten weiten Barrel) repository-weit ab.
@@ -329,7 +329,6 @@ Jede browsergehostete UI im Portfolio baut auf denselben Primitiven auf — schl
 - [ ] Jeder Recharts-Chart im Repository rendert eine Textalternative und einen Datentabellen-Fallback und aktiviert `accessibilityLayer`.
 - [ ] `vitest-axe` läuft in CI und meldet null Violations pro Page-Level-Komponente; die JSDOM-Contrast-Rule-Beschränkung ist dokumentiert und wird durch einen Browser-Mode- oder manuellen Contrast-Pass verifiziert.
 - [ ] Jede Route nutzt React-Router-v7-Lazy-Module mit `<Suspense>`-+-`<ErrorBoundary>`-Paaren, und das Layout mountet `<ScrollRestoration/>`.
-- [ ] CVE-Schwellen des Produktions-Dependency-Baums und das Lockfile-Drift-Gate gehören `spec/project/dependency-audit/` und werden dort verifiziert (laut §Nicht-Ziele); diese Spec verweist auf diesen Eigentümer, statt hier eine eigene Schwelle festzuschreiben.
 - [ ] Der `webview-ui-optimize`-Skill produziert eine Zeile-pro-Regel-Audit-Tabelle für das Repository mit `pass` / `fail` / `n/a` und den betreffenden Dateipfaden für jeden `fail`.
 
 ## Offene Fragen

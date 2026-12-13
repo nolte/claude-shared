@@ -115,6 +115,8 @@ The billing, watermark, and model-currency assertions in §"Output and licensing
 
 Verified 2026-09-12 on the migration to `gemini-3.1-flash-image`: the billing invariant holds—Google publishes no free-tier allowance for any Gemini image model, and the zero-valued quota metric reproduces across independent consumers ([E5]–[E7]). The always-on SynthID watermark likewise remains documented on the primary image-generation page for the successor ([E2], "All generated images include a SynthID watermark"), with no opt-out documented anywhere. The model identity itself is triangulated across four independent domain roots: Google's own catalogue and deprecation table ([E8], [E9]) plus three unaffiliated trackers ([E11]-[E13]). Two qualifications: Google no longer publishes a numeric per-model free-tier request table, so the pricing page's "Not available" row is the durable evidence rather than a quota figure; and a `limit: 0` response body doesn't by itself prove a project lacks billing, since paid projects were reported hitting the same metric on image models in February 2026.
 
+*Unverified per `spec/claude/research-triangulate/`: the reference-image limits and the accepted output sizes and aspect ratios in §Requirements rest on one origin, Google's image-generation page ([E2]); no independent second source was sought (operator decision 2026-12-13, #892: accepted, rules unchanged).*
+
 ## Open Questions
 
 - **Exact prompt-token limit.** Google publishes no hard token cap for `gemini-3.1-flash-image` comparable to the 256 of FLUX or the 480 of Imagen. Treat the practical limit as generous but not primary-documented until a figure is published.

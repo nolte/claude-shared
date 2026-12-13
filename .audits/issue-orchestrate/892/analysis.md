@@ -15,7 +15,7 @@ created: 2026-12-13
 
 - **Repository**: nolte/claude-shared
 - **Issue**: #892 — spec-readiness: decide the deferred 2026-Q4 contradiction Warnings
-- **URL**: https://github.com/nolte/claude-shared/issues/892
+- **URL**: <https://github.com/nolte/claude-shared/issues/892>
 - **Labels**: none
 - **Linked items**: follow-up of #881 (PR #894, 3cf2eee8); sibling #893 (R-13, F-22..F-26). Addendum comment by `nolte` (owner, trusted): dockerfile-audit-scanner manifest-only exemption.
 - **Prior art checked**: `.audits/spec-readiness/2026-Q4.md:84-223,259`; `project/features/spec-ac-coverage-tranche-c.md` (F-25 explicitly excludes `feature/en.md:72`, so C-W11 here does not overlap; removing the clause makes it satisfiable); no open PR references #892 (`gh pr list --search 892`: only #894, #897, both merged).
