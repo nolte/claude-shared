@@ -150,3 +150,14 @@ none
 
 | Source | Head SHA | Finding | Triage |
 | --- | --- | --- | --- |
+| spec-readiness-reviewer (diff review) | 15bf6ea7 | W1 scanner/spec: `load: true` beside a registry push wrongly exempted | fixed 2dec6111 (claude-plugin-developer + spec) |
+| spec-readiness-reviewer | 15bf6ea7 | W2 templated `platforms` not covered by fail-toward-MISSING; per-step classification undefined | fixed 2dec6111 |
+| spec-readiness-reviewer | 15bf6ea7 | W3 `branching-model:70` SHOULD vs new project-structure pin MUST | fixed 2dec6111 (raised to release-pin MUST + AC; github-actions:45 restored to "requires") |
+| spec-readiness-reviewer | 15bf6ea7 | W4 `task check` MUST unconditional and without AC | fixed 2dec6111 (scoped as quality-gate scopes it, AC added) |
+| spec-readiness-reviewer | 15bf6ea7 | W5 PR-lint anchor MUST ignores `exp/` exemption | fixed 2dec6111 |
+| spec-readiness-reviewer | 15bf6ea7 | S6 mission MVP-verifier MUST without AC | fixed 2dec6111 |
+| spec-readiness-reviewer | 15bf6ea7 | S7 research notes still say "grade A or better" | accepted: non-normative research notes, bundled byte-equal copy; spec supersedes |
+| spec-readiness-reviewer | 15bf6ea7 | Info: `project/features/spec-ac-coverage-tranche-c.md:31,61` mentions the removed `feature/en.md:72` bullet | follow-up after merge (F-25 exclusion now moot) |
+| task test | 66d169ed..c8006865 | `test_delegation_targets`: allowlist count for `spec-anchor-lint` 2→1 after SDD Non-Goal edit | fixed 15bf6ea7 |
+
+Plan deviations recorded: B-W7 kept the approved carve-out route (lowercase tokens double as the `api-error-check` severity-floor input); D-W8 test-pyramid AC now states the citation split and marks the two uncited variants unverified instead of making the AC conditional, because the spec itself documents the variants.
