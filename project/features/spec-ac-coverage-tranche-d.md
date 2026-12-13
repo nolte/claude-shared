@@ -55,7 +55,7 @@ The sweep applies the rule F-22 records and re-measures each spec's gaps against
 
 The consistency check ran via the `feature-consistency-reviewer` agent (`agent_version: feature-consistency-reviewer@38a68bc8`) on 2026-12-13 over F-22 to F-26 together. It raised no `overlap` or `duplication` finding; no existing feature covers spec-readiness coverage or an acceptance-criterion sweep (F-1 to F-21 checked).
 
-- **drift → `.audits/spec-readiness/2026-Q4.md`, #892 deferral** (`proceed`): established — `:222` and `:259` defer D-W4 and D-W8 (`project-structure` criteria at `:144`, `:148`, `:162`; `test-pyramid-foundation` criterion at `:158`) to #892. Operator decision 2026-12-13: acceptance-2 is narrowed to bullets the sweep adds a criterion for or sharpens; #892 keeps its items.
+- **drift → `.audits/spec-readiness/2026-Q4.md`, #892 deferral** (`proceed`): established — `:259` defers D-W4 (`:218`) and D-W8 (`:222`) (`project-structure` criteria at `:144`, `:148`, `:162`; `test-pyramid-foundation` criterion at `:158`) to #892. Operator decision 2026-12-13: acceptance-2 is narrowed to bullets the sweep adds a criterion for or sharpens; #892 keeps its items.
 - **drift → `spec/project/feature/en.md`, acceptance-4** (`proceed`): established — `:66` requires acceptance criteria to be user-visible, not workflow gates. acceptance-4 first read "listed on issue #893", which is bookkeeping. It now checks the spec itself (every exception uses the F-22 form with a reason), and the #893 list moved to the test hook.
 
 ## Risks

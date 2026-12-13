@@ -41,14 +41,14 @@ The sweep applies the rule F-22 records and re-measures each spec's gaps against
 
 ## Acceptance criteria
 
-- [ ] **acceptance-1** A `spec-readiness-reviewer` run over the 10 tranche-C specs reports no Requirement-to-acceptance-criterion coverage Warning, except for bullets carrying a reasoned exception in the F-22 form.
+- [ ] **acceptance-1** A `spec-readiness-reviewer` run over the 10 tranche-C specs reports no Requirement-to-acceptance-criterion coverage Warning, except for bullets carrying a reasoned exception in the F-22 form and the manual-fallback bullet at `spec/project/feature/en.md:72`, which #892 (C-W11) removes.
 - [ ] **acceptance-2** The same run reports no stale-restatement Warning on a bullet the sweep added a criterion for or sharpened, so no new or changed criterion states a different rule than its bullet.
 - [ ] **acceptance-3** Each tranche-C spec keeps the same requirement bullets and acceptance-criterion checkboxes in English and German.
 - [ ] **acceptance-4** Every reasoned exception left in a tranche-C spec uses the F-22 form and states its reason.
 
 ## Test hooks
 
-- **acceptance-1** — manual: dispatch `spec-readiness-reviewer` over the tranche-C spec list; count coverage Warnings outside reasoned exceptions — pending
+- **acceptance-1** — manual: dispatch `spec-readiness-reviewer` over the tranche-C spec list; count coverage Warnings outside reasoned exceptions and `feature/en.md:72` — pending
 - **acceptance-2** — manual: the same run; count stale-restatement Warnings on bullets the sweep touched — pending
 - **acceptance-3** — `tests/test_spec_translation_parity.py` — pending
 - **acceptance-4** — manual: read each exception in the tranche-C specs, and confirm the list posted on #893 matches them — pending
@@ -65,6 +65,7 @@ The consistency check ran via the `feature-consistency-reviewer` agent (`agent_v
 
 - Depends on F-22: the exception form and the MAY exemption have to be in `spec/project/spec-readiness/` before this sweep starts.
 - Sharpening a bullet's wording can change its meaning without anyone noticing. Each sharpening is named in the pull request so a reviewer can check it.
+- The run keeps reporting the `feature/en.md:72` coverage gap until #892 removes that bullet; acceptance-1 excludes it explicitly.
 - Stale restatements that #892 owns stay out of scope; a readiness run over these specs may still report them until #892 is decided.
 - Size: 10 specs in two languages in one pull request may be hard to review.
 

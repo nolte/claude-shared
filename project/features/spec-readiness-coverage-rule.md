@@ -42,6 +42,7 @@ A spec author and the `spec-readiness-reviewer` agent read the same coverage rul
 - [ ] **acceptance-4** A `spec-readiness-reviewer` run over a spec with an uncovered MUST or SHOULD bullet that carries no exception still reports it as a coverage Warning.
 - [ ] **acceptance-5** The English and German files keep the same requirement bullets and acceptance-criterion checkboxes.
 - [ ] **acceptance-6** `spec/project/spec-readiness/` carries acceptance criteria that test the MAY exemption, the reasoned-exception form, and the rollup condition, so a readiness run over `spec/project/spec-readiness/` itself reports no coverage Warning for them.
+- [ ] **acceptance-7** The rollup comment in `skills/spec/templates/spec.template.md` states that a criterion covers a rolled-up requirement only when its text tests it.
 
 ## Test hooks
 
@@ -51,6 +52,7 @@ A spec author and the `spec-readiness-reviewer` agent read the same coverage rul
 - **acceptance-4** — manual: dispatch `spec-readiness-reviewer` on a spec with one uncovered MUST bullet; confirm the coverage Warning — pending
 - **acceptance-5** — `tests/test_spec_translation_parity.py` — pending
 - **acceptance-6** — manual: dispatch `spec-readiness-reviewer` over `spec/project/spec-readiness/`; confirm no coverage Warning for the new bullets — pending
+- **acceptance-7** — manual: read the rollup comment in `skills/spec/templates/spec.template.md` — pending
 
 ## Consistency notes
 
@@ -59,7 +61,7 @@ The consistency check ran via the `feature-consistency-reviewer` agent (`agent_v
 - **drift → `spec/project/spec-readiness/en.md`, per-MUST sentences** (`proceed`): established — `:55` calls a per-MUST quota out of scope and `:57` sets the bar "per Requirement rather than per MUST". Adding a per-bullet rule without rewording them would make the spec contradict itself. acceptance-1 now requires the rewording: one criterion may cover several bullets when its text tests each.
 - **prior-art → `spec/project/spec-readiness/en.md`, waiver and severity scale** (`proceed`): established — `:75` already lets an audit record a documented waiver, and the severity mapping sits in §Severity scale. The in-spec exception is durable while the waiver is per audit; acceptance-2 now requires the spec to name both, delimit them, and add the exception's severity to the scale.
 - **drift → `spec/project/spec-readiness/en.md`, own coverage** (`proceed`): established — the Acceptance Criteria at `:102-112` test none of the rules this feature adds, and spec-readiness is in no tranche. acceptance-6 closes that gap so F-22 doesn't ship the gap it defines.
-- **prior-art → `skills/spec/templates/spec.template.md`** (`proceed`): established — `:34` lets a criterion roll several requirements together if it says so, and `skills/spec/SKILL.md:121` restates it. The description now names the template as a restatement to walk in the same pass.
+- **prior-art → `skills/spec/templates/spec.template.md`** (`proceed`): established — `:34` lets a criterion roll several requirements together if it says so, and `skills/spec/SKILL.md:121` names criteria that roll a requirement up as targets of the restatement walk. The description now names the template as a restatement to walk in the same pass, and acceptance-7 checks it.
 - **prior-art → `agents/spec-readiness-reviewer.md`** (`proceed`): established — `:266` counts "a MUST/SHOULD/MAY bullet" as a Requirement, and the output block at `:137-141` has no line for an exception. Both are edit points of this feature.
 
 ## Risks
