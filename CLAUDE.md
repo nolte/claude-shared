@@ -45,13 +45,13 @@ Skills: scaffold via `/nolte-claude-dev:skill-management`. Specs: `/nolte-shared
 
 - Keep `CLAUDE.md`, `spec/`, and the plugin manifests in sync with what the repo ships.
 - Never copy plugin-owned skills into a consumer's `.claude/skills/`; distribution is via the marketplace.
-- Generated configuration (`.github/*.yml`, `Taskfile.yml`, workflow YAML) is written in English.
+- Generated configuration (`.github/*.yml`, `Taskfile.yml`, workflow YAML) is written in English, regardless of the conversation language.
 
 ## Parallel working copies (worktrees)
 
 `spec/project/parallel-working-copies/` is the single source of truth.
 
-- **The primary checkout (`~/repos/github/claude-shared/`) MUST stay on `develop`.** Every change happens in a dedicated worktree off `develop`, created with `task worktree:add -- <branch> [slug]` under `${NOLTE_WORKTREE_ROOT:-~/repos/.worktrees}/claude-shared/<slug>/` (agent-initiated: `.../agents/<slug>/`), never under `.claude/worktrees/`. A primary checkout found on a feature branch is drift to repair.
+- **The primary checkout (`~/repos/github/claude-shared/`) is for integration only and MUST stay on `develop`.** Every feature change happens in a dedicated worktree off `develop`, created with `task worktree:add -- <branch> [slug]` under `${NOLTE_WORKTREE_ROOT:-~/repos/.worktrees}/claude-shared/<slug>/` (agent-initiated: `.../agents/<slug>/`), never under `.claude/worktrees/`; before the first `Agent({isolation: "worktree"})` call, set `CLAUDE_AGENT_WORKTREE_ROOT` to a root under `.../agents/`. A primary checkout found on a feature branch is drift to repair.
 - **Plan before work:** `.resume/<slug>/plan.md` (seeded by `task worktree:add`) MUST exist before substantive work, which then runs in a fresh top-level session started from the worktree, since only those are resumable.
 - Enforced by the `PreToolUse` hook `scripts/guard_feature_branch_hook.py` and the `guard-primary-checkout` pre-commit hook; both no-op inside linked worktrees.
 
