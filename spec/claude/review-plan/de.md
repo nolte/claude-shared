@@ -73,6 +73,7 @@ Eine eng umrissene Menge von **Editorial- und Dokumentations-Audit-Specs** seria
   - `spec/project/lektorat/`: `critical` / `warning` / `suggestion` (und es verbietet zusätzlich `info`)
   - `spec/project/i18n-completeness/`: `critical` / `warning` / `info`
   - `spec/project/diagram-opportunity/`: nur `suggestion` / `info`
+  - `spec/project/api-error-handling/`: `critical` / `warning` / `info` (die Abschnitts-Tokens des Reports und der Schweregrad-Floor-Input von `api-error-check`)
 - **MUSS [MUST]** jeden Kleinschreibungs-Editorial-Token semantisch identisch zu seinem Title-Case-Gegenstück halten (ein Kleinschreibungs-`critical` bedeutet exakt `Critical`); der Carve-out ist eine Serialisierungsform, kein zweites Schweregrad-Modell
 - **DARF NICHT [MUST NOT]** diesen Carve-out auf eine oben nicht genannte Spec ausweiten; eine Spec außerhalb dieser Menge verweist weiterhin wortwörtlich auf die vier Title-Case-Stufen gemäß den obigen Regeln, und das Aufnehmen einer Spec hier ist eine Spec-Änderung an diesem Abschnitt
 

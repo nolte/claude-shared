@@ -65,6 +65,7 @@ Readers: skill authors maintaining the checker; reviewers verifying its findings
 
 - **MUST** be strictly read-only: never edit handler code, the error-contract module, or any other file; the single output is a report
 - **MUST** emit a single severity-sorted report ordered **critical** (internal-detail leakage; unhandled error paths that fall through to a leaking default), then **warning** (wrong status code; missing required contract field; static error identifier), then **info** (body-shape drift where a contract isn't declared; dynamic, not statically verifiable), led by a summary table (endpoints checked, conforming, diverging, leakage hits, dynamic-skipped)
+- **MUST** treat these lowercase names (`critical` / `warning` / `info`) as the serialisation sanctioned by the editorial sub-scale carve-out in `spec/claude/review-plan/` §Severity scale; each maps one-to-one onto that spec's Title-Case levels
 - **MUST** cap per-category output (show the first N entries and summarise the remainder as "… and {n} more") so a large drift doesn't produce an unreadable wall of findings
 - **MUST** attribute each finding to a source location (file and line) so it's actionable
 - **MUST** report which target, framework, error-handling standard document, and error-response contract it used, so the check's scope is auditable and reproducible
