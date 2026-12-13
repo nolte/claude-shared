@@ -124,7 +124,6 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 - [ ] Determinismus (kontrollierte Zeit/Zufall/Netzwerk) und Platzierung (PR-gatende CI, schnelle im Pre-Commit) sind gefordert
 - [ ] Visual-Regression und Accessibility sind als Querschnitt auf Component-Ebene platziert, gegen `webview-ui-optimization` abgegrenzt
 - [ ] Traceability auf TC-ID ist gefordert, und ein optionales, klar degradiertes Referenzprofil (Frontend + Backend) ist bereitgestellt, ohne ein Framework vorzuschreiben
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl, Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

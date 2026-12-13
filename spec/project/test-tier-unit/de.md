@@ -118,7 +118,6 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 - [ ] Traceability auf TC-ID ist für anforderungsverifizierende Einheiten gefordert
 - [ ] Die Abgrenzung gegen Static Analysis (darunter), Component/Integration (darüber) und quality-gate (führt aus) ist explizit
 - [ ] Ein optionales, klar degradiertes Referenzprofil ist bereitgestellt, ohne eine Toolchain vorzuschreiben
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl, Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

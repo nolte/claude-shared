@@ -134,7 +134,6 @@ Dieses Profil macht den tool-neutralen Kern mit **Gherkin** und der **Cucumber-F
 - [ ] BDD-auf-E2E-Anforderungen platzieren die Szenario-Ebene über der Ausführungsebene und delegieren die Mechanik an `e2e-test-automation`
 - [ ] Die Nicht-Ziele verlinken alle vier Nachbar-Specs (`test-cycle-case-determination`, `test-case-derivation`, `e2e-test-automation`, `testability-identifiers`) nach Verantwortung
 - [ ] Die Anti-Pattern-Liste benennt imperative Szenarien, Assertions in Szenario-Steps, Mehr-Verhalten-Szenarien, nebensächliche Details, Internas testen, Skripte-statt-Dokumentation und nicht traceable Szenarien
-- [ ] EN- und DE-Fassung sind strukturell identisch (gleiche Überschriften, Anforderungsanzahl, Akzeptanzkriterien-Anzahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

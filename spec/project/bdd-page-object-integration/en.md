@@ -115,7 +115,6 @@ This profile makes the tool-neutral core concrete with **Selenium** and **`pytes
 - [ ] The Non-Goals link all four neighbour specs (`e2e-test-automation`, `behavior-driven-development`, `testability-identifiers`, `test-pyramid-foundation`) by responsibility, restating none of them
 - [ ] The anti-pattern list names framework imports in a page object, assertions in a page object, driver/selector calls in a step, business logic in a page object, scenario awareness in a page object, one-object-per-step, global state, and god page objects
 - [ ] A Selenium + `pytest-bdd` reference profile ships with a `templates/` example proving the decoupling (same page object from a BDD step and a plain test)
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

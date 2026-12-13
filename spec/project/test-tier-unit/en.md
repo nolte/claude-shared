@@ -118,7 +118,6 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 - [ ] Traceability to TC-ID is required for requirement-verifying units
 - [ ] The delimitation against static analysis (below), component/integration (above), and quality-gate (executes) is explicit
 - [ ] An optional, clearly-demoted reference profile is provided without mandating a toolchain
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

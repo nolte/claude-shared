@@ -124,7 +124,6 @@ Leser: Autor:innen und Reviewer von Testcode auf jedem Tier; die Tier-Generator-
 - [ ] Die Tier-Reviewer- und -Generator-Prozesse, die Testcode-Adaption, die Testergebnis-Analyse, das Source-Code-Review, die Test-Pyramiden-Bewertung und die Quality-Gate-Entscheidung referenzieren alle diese Spec, wobei die Tier-Reviewer Falsifizierbarkeit als benannte Checklisten-Dimension führen
 - [ ] Jedes Research-Mandat in Open Questions ist entweder mit festgehaltenen Quellen erledigt oder dort weiter getrackt — keines still fallengelassen
 - [ ] Die Abgrenzung gegen `spec/project/e2e-test-stability/`, `spec/project/test-cycle-code-adaptation/`, `spec/project/test-cycle-result-analysis/`, `spec/project/source-code-review/`, `spec/project/error-tracking/` und `spec/project/quality-gate/` ist explizit, ohne dass eine Regel aus jenen Specs wiederholt wird
-- [ ] EN- und DE-Version sind strukturell identisch (gleiche Überschriften, Requirement-Anzahl, Acceptance-Criteria-Anzahl) und der Spec-Index listet den neuen Slug
 
 ## References
 

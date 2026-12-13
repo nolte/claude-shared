@@ -169,7 +169,6 @@ Leser: Spec-Autor:innen, die die Stufen-Specs auf diesem Fundament schreiben; Sk
 - [ ] Die Traceability-Kette Anforderung→TC-ID→Test ist gefordert und konsumiert die Ausgabe von `test-case-derivation`, statt sie neu abzuleiten
 - [ ] Der Verhältnis-Abschnitt mappt die drei bestehenden Test-Specs als Stufen-/Funktions-Realisierungen, ohne sie zu wiederholen, und hält die Migration der e2e-„Pyramide"-Subsektion in dieses Fundament als Folgepunkt fest
 - [ ] Der Abschnitt zu abgeleiteten Artefakten deklariert die Entwickeln/Ausführen/Analysieren-Triade, benennt die bestehenden E2E-Artefakte als ihre Vorlage und bindet die Stufen-Vollständigkeits-Achse von `test-pyramid-check` an dieses Fundament, während seine E2E-Disziplin-Achse an `e2e-test-automation` gebunden bleibt
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl und Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

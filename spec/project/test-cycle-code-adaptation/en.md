@@ -104,7 +104,6 @@ Readers: spec authors completing the cycle family; skill and agent authors build
 - [ ] The regression-driven fix (new failing case green + all prior green) is required, cited
 - [ ] Verify-by-re-execution (re-enter phase 2; all green, no regression) and a small reviewable change are required
 - [ ] The change is keyed to TC-IDs for traceability, and the boundary against phases 1/2/3 and the foundation is explicit
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

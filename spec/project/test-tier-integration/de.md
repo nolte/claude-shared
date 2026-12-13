@@ -108,7 +108,6 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 - [ ] Die Grenze zu E2E (ein Seam vs. das ganze System) ist explizit
 - [ ] Traceability auf TC-ID ist gefordert
 - [ ] Ein optionales, klar degradiertes Referenzprofil (echte Abhängigkeit in einem Wegwerf-Container + Migrationen + Per-Test-Seed) ist bereitgestellt, ohne ein Werkzeug vorzuschreiben
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl, Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

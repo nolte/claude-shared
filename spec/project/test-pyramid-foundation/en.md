@@ -169,7 +169,6 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 - [ ] The traceability chain requirement→TC-ID→test is required, consuming `test-case-derivation` output rather than re-deriving it
 - [ ] The relationship section maps the three existing test specs as tier/function realisations without restating them, and records the migration of the e2e "pyramid" subsection into this foundation as a follow-up
 - [ ] The derived-artefacts section declares the develop/execute/analyse triad, names the existing E2E artefacts as its template, and binds `test-pyramid-check`'s tier-completeness axis to this foundation while its E2E-discipline axis stays bound to `e2e-test-automation`
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, and acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

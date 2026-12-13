@@ -95,7 +95,6 @@ Leser: Spec-Autor:innen, die die vier Phasen-Specs auf diesem Fundament schreibe
 - [ ] Der Per-Phasen-Spec-Meta-Vertrag zählt auf, was jede Phasen-Spec definieren muss, inklusive Referenzieren (nicht Wiederholen) der bestehenden Capability-Specs
 - [ ] Der Verhältnis-Abschnitt mappt jede Phase auf ihre referenzierte Capability-Spec (Testfall-Ermittlung → test-case-derivation; Ausführung → quality-gate; Analyse → e2e-result-reviewer / workflow-health; Code-Anpassung → neu)
 - [ ] Traceability Anforderung → TC-ID → Test ist über alle Phasen gefordert
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl, Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

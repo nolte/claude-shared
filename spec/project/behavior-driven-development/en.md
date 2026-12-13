@@ -134,7 +134,6 @@ This profile makes the tool-neutral core concrete with **Gherkin** and the **Cuc
 - [ ] BDD-on-E2E requirements place the scenario layer above the execution layer and defer mechanics to `e2e-test-automation`
 - [ ] The Non-Goals link all four neighbour specs (`test-cycle-case-determination`, `test-case-derivation`, `e2e-test-automation`, `testability-identifiers`) by responsibility
 - [ ] The anti-pattern list names imperative scenarios, assertions in scenario steps, multi-behavior scenarios, incidental detail, testing internals, scripts-not-documentation, and untraceable scenarios
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

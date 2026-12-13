@@ -97,7 +97,6 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 - [ ] Der Routing-Output-Vertrag (per-Fall evidenz-tragende Klassifikation → nächste Phase) ist definiert
 - [ ] Klassifikationen sind für Traceability an TC-IDs geknüpft
 - [ ] Die Grenze gegen Ausführung (Phase 2), Code-Anpassung (Phase 4), `e2e-result-reviewer` und `workflow-health` ist explizit
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl, Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

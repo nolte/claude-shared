@@ -156,7 +156,6 @@ Leser: Teams, die wissen müssen, wie vollständig und vertrauenswürdig jede Fu
 - [ ] Die **Tooling-Form** ist spezifiziert: ein interaktives `maturity-assess`-Skill + ein read-only `capability-maturity-scanner`-Agent in `nolte-engineering`, mit dem Skill, das Inventar/Zuordnung/Urteil/Zuweisung/Schreibvorgang besitzt, und dem read-only Scanner
 - [ ] Die **Abgrenzungen** gegen `quality-gate` (gestuft ≠ Gate), `test-pyramid-foundation` (konsumieren ≠ neu definieren), `kpi-definition-process` (Bau-Reifegrad ≠ Geschäftsergebnis), CMMI (Produkt ≠ Prozess) und `audience-identification` (konsumieren ≠ erzeugen) sind je ausformuliert
 - [ ] Die Spec ist **application-agnostisch und portfolio-vererbbar** (schreibt Methode/Achsen/Rubrik/Vertrag vor, nicht eine feste Capability-, Zielgruppen- oder Schwellenwert-Liste) und bleibt referenzierbar gemäß `portfolio-inherited-spec-layer`
-- [ ] EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungs-Anzahl und Akzeptanzkriterien-Anzahl) und der Spec-Index listet den neuen Slug
 
 ## Offene Fragen
 
