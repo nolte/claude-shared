@@ -59,7 +59,9 @@ TEXT_OPTION_DOUBLE_QUOTED = re.compile(r'(?<![\w-])(?:--title|--body|--notes|-t|
 
 # Keys of the `permissions` object that only list rules. Any other key (for
 # example `defaultMode`, `additionalDirectories`) changes the prompt boundary
-# itself, so it is refused until reviewed and added here.
+# itself, so it is refused until reviewed and added here. The refusal is
+# fail-closed, not a widening detector: a narrowing key such as
+# `disableBypassPermissionsMode` is refused too, and is added here once reviewed.
 PERMISSION_RULE_KEYS = frozenset({"allow", "ask", "deny"})
 
 SHA_PIN = re.compile(r"https://raw\.githubusercontent\.com/nolte/taskfiles/[0-9a-f]{40}/src(\s|$)")

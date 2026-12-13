@@ -15,6 +15,10 @@ attribute ``<x>.urlopen`` (``urllib.request.urlopen``, an aliased module, a
 passes ``timeout=`` as a keyword. A positional timeout (``urlopen(url, None, 30)``)
 and a ``**kwargs`` splat are not accepted: neither is visible at the call site, and
 the keyword form costs nothing.
+
+Boundary. The class is ``urlopen`` only: an ``OpenerDirector.open(...)`` call on a
+``build_opener`` result (``scripts/check_links.py``) or an ``http.client`` connection
+is not a site, and the guard checks that a timeout is passed, not its value.
 """
 from __future__ import annotations
 
