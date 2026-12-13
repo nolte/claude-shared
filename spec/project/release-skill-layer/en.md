@@ -127,3 +127,12 @@ Readers: authors of the two release skills (`release-notes-curate`, `release-pub
 ## Open Questions
 
 _All previously deferred open questions were settled on 2026-06-06: each provisional default is now the standing rule. The per-item decisions and rationale are preserved in git history (decision log, 2026-06-06)._
+
+## Sources
+
+The GitHub platform behaviour in §"Skill B: Release publish trigger" (the `paths:`-filtered required check and the superseded pending run) is an author-time external assertion per `spec/claude/research-triangulate/`. Retrieval date: 2026-12-13, except where noted.
+
+- **A workflow skipped by path filtering leaves its required check pending (absent) rather than reporting success, while a job skipped by a conditional reports success**: GitHub Docs, *Troubleshooting required status checks* (Primary, read 2026-12-12 for `spec/project/github-actions-best-practices/` [R25]): <https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks>.
+- **A new run queued into a concurrency group cancels the group's existing pending run, which the new run replaces; `cancel-in-progress: true` is what additionally cancels a running one**: GitHub Docs, *Control the concurrency of workflows and jobs* ("By default, any existing `pending` job or workflow in the same concurrency group will be canceled"; "To also cancel any currently running job or workflow in the same concurrency group, specify `cancel-in-progress: true`.") (Primary): <https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency>. The page adds an optional `queue` property whose default `single` behaves as quoted.
+
+*Unverified per `spec/claude/research-triangulate/`: both claims rest on one origin (`docs.github.com`); no independent second source was sought (operator decision 2026-12-13, #892: accepted, rules unchanged).*

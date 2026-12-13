@@ -127,3 +127,12 @@ Leser: Autoren der beiden von dieser Spec definierten Release-Skills (`release-n
 ## Open Questions
 
 _Alle zuvor zurückgestellten offenen Fragen wurden am 2026-06-06 entschieden: jeder vorläufige Default ist nun die geltende Regel. Die Einzelentscheidungen und Begründungen sind in der Git-Historie erhalten (Entscheidungslog, 2026-06-06)._
+
+## Quellen
+
+Das GitHub-Plattformverhalten in §„Skill B: Release-Publish-Trigger" (der per `paths:` gefilterte Pflicht-Check und der verdrängte wartende Run) ist eine Author-Time-externe Aussage gemäß `spec/claude/research-triangulate/`. Abrufdatum: 2026-12-13, sofern nicht anders angegeben.
+
+- **Ein per Pfadfilter übersprungener Workflow lässt seinen Pflicht-Check ausstehend (fehlend), statt Erfolg zu melden, während ein per Bedingung übersprungener Job Erfolg meldet**: GitHub Docs, *Troubleshooting required status checks* (Primary, gelesen 2026-12-12 für `spec/project/github-actions-best-practices/` [R25]): <https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks>.
+- **Ein neuer Run, der in eine Concurrency-Gruppe eingereiht wird, bricht den dort wartenden Run ab und nimmt seinen Platz ein; erst `cancel-in-progress: true` bricht zusätzlich einen laufenden ab**: GitHub Docs, *Control the concurrency of workflows and jobs* („By default, any existing `pending` job or workflow in the same concurrency group will be canceled"; „To also cancel any currently running job or workflow in the same concurrency group, specify `cancel-in-progress: true`.") (Primary): <https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency>. Die Seite nennt zusätzlich eine optionale Eigenschaft `queue`, deren Default `single` sich wie zitiert verhält.
+
+*Unverifiziert gemäß `spec/claude/research-triangulate/`: Beide Aussagen stützen sich auf einen Ursprung (`docs.github.com`); eine unabhängige zweite Quelle wurde nicht gesucht (Operator-Entscheidung 2026-12-13, #892: akzeptiert, Regeln unverändert).*
