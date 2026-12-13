@@ -125,7 +125,7 @@ Leserschaft: Operatoren, die einen gruppierten Backlog-Durchlauf fahren, Skill- 
 
 ### G. Bündelung und Integration
 
-- **MUSS [MUST]** `develop` als genau ein Pull Request erreichen, eröffnet vom Integrationsbranch und `pull-request-workflow` vollständig erfüllend; der Typ im Titel entspricht dem Präfix des Integrationsbranches
+- **MUSS [MUST]** `develop` als genau ein Pull Request erreichen, eröffnet vom Integrationsbranch (als Lane: vom orchestrierenden Lauf eröffnet, §J) und `pull-request-workflow` vollständig erfüllend; der Typ im Titel entspricht dem Präfix des Integrationsbranches
 - **MUSS [MUST]** jedes Mitglied unter `## Linked issues` mit dem Closing-Keyword des Repositories aufführen und **MUSS [MUST]** in **Risk / rollout notes** festhalten: die Gruppen-Id, das aufnehmende Prädikat je Mitglied, den Modus samt Begründung sowie je Mitglied den dispatchten Spezialisten oder den ausdrücklichen Kein-passender-Spezialist-Vermerk, den `issue-orchestration` §"Verifikation und Nachvollziehbarkeit" je Issue ohnehin verlangt
 - **MUSS [MUST]**, sofern der Typ des Bündels `fix` ist, genau **einen** `## Class sweep`-Abschnitt führen, der die Defektklasse der Gruppe als Ganzes abdeckt, gemäß `pull-request-workflow` §"Klassen-Sweep (Conventional-Commits-Typ `fix`)". Eine über thematische Kopplung einer Defektklasse gebildete Gruppe hat konstruktionsbedingt ein Prädikat; ein Sweep je Mitglied würde es `n`-mal wiederholen und nichts zusätzlich messen
 - **MUSS [MUST]** jedes transiente Artefakt (§D) vor dem Merge des Bündels entfernen, sodass die dauerhafte Spur der Pull-Request-Body plus die Kommentare an den Issues sind

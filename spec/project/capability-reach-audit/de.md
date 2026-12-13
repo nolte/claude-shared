@@ -35,7 +35,7 @@ Dieses Repository trug früher eine statische Audit-Schicht, und sie wurde entfe
 - Kein Merge-Gate. Dies ist eine periodische Messung des Gesamtsystems. Eine dabei aufgedeckte Klasse wird zu einem Wächter nach `spec/project/defect-class-guards/`; das Audit selbst blockiert nichts.
 - Keine Testsuite. Es behauptet nicht, dass Verhalten korrekt ist, sondern nur, dass Verhalten überhaupt stattfindet.
 - Keine Abdeckungsmetrik. Die Zeilenabdeckung war bei jedem der obigen Defekte hoch.
-- Keine Spezifikation des Ausführenden. Dieser Spec sagt, was ein Audit feststellen und berichten muss, nicht wie ein Skill oder Agent das umsetzt.
+- Keine Spezifikation des Codes des Ausführenden. Dieser Spec sagt, was ein Audit feststellen und berichten muss, einschließlich der Dauerhaftigkeits- und Anker-Semantik, die eine Probe über Läufe hinweg halten muss (§Anforderungen), nicht die Code-Form, Werkzeugwahl oder Ablaufsteuerung, mit der ein Skill oder Agent das umsetzt.
 
 ## Anforderungen
 

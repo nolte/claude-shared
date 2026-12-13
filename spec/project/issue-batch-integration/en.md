@@ -125,7 +125,7 @@ Readers: operators running a grouped backlog pass, skill and agent authors imple
 
 ### G. Bundling and integration
 
-- **MUST** reach `develop` as exactly one pull request, opened from the integration branch and satisfying `pull-request-workflow` in full; its title type equals the integration branch's prefix
+- **MUST** reach `develop` as exactly one pull request, opened from the integration branch (as a lane: opened by the orchestrating run, §J) and satisfying `pull-request-workflow` in full; its title type equals the integration branch's prefix
 - **MUST** list every member under `## Linked issues` with the repository's closing keyword, and **MUST** record in **Risk / rollout notes**: the group id, the admitting predicate per member, the mode with its reason, and per member the dispatched specialist or the explicit no-matching-specialist note that `issue-orchestration` §"Verification and traceability" already requires per issue
 - **MUST**, where the bundle's type is `fix`, carry exactly **one** `## Class sweep` section per `pull-request-workflow` §"Class sweep" covering the group's defect class as a whole. A group admitted on thematic coupling of one defect class has one predicate by construction; one sweep per member would restate it `n` times and measure nothing extra
 - **MUST** remove every transient artifact (§D) before the bundle merges, so the durable trail is the pull-request body plus the per-issue comments

@@ -44,7 +44,7 @@ Readers: spec authors writing the sibling test specs; skill and agent authors bu
 
 ### Tool neutrality and tier scope
 
-- The binding requirements in this spec **MUST** be expressed against capabilities every BDD approach provides (discover examples, express a behavior as precondition / action / expected outcome, bind that expression to executable steps, run it as a test that doubles as documentation), and **MUST NOT** name a concrete framework, parser, language, or file extension.
+- The binding requirements in this spec **MUST** be expressed against capabilities every BDD approach provides (discover examples, express a behavior as precondition / action / expected outcome, bind that expression to executable steps, run it as a test that doubles as documentation), and **MUST NOT** name a concrete framework, parser, language, or file extension. The structure vocabulary every Given-When-Then approach shares (feature, background, scenario, scenario outline, step, tag, and the Given / When / Then keywords) names no tool and **MAY** appear in binding text.
 - The normative core **MUST** stay tier-neutral: a BDD scenario **MAY** drive a unit, component, integration, or end-to-end test, and this spec **MUST NOT** assume one tier for the core. Tier placement stays the tier model's call [R5] (lowest tier that gives confidence).
 - End-to-end **MUST** be treated as the primary application (see *BDD on end-to-end tests*), but a consuming project **MAY** apply the discipline at any tier without adopting the E2E-specific requirements.
 - Everything the reference profile ships (Gherkin syntax, feature-file layout, step-binding examples, the Cucumber family) is illustrative and **MAY** be replaced wholesale by a project on another stack, provided the binding core still holds.
@@ -79,9 +79,9 @@ Readers: spec authors writing the sibling test specs; skill and agent authors bu
 
 ### Step-definition design
 
-- A step definition **MUST** be **thin**: it translates one Gherkin step into an action against the system (or, at E2E, into a call on the page-object layer [R3]) and holds no business logic of its own.
+- A step definition **MUST** be **thin**: it translates one scenario step into an action against the system (or, at E2E, into a call on the page-object layer [R3]) and holds no business logic of its own.
 - Step definitions **MUST** be **reused** across scenarios; the same domain step **MUST NOT** be re-implemented per feature. Shared setup and helper logic live in the step/support layer, not copied into each binding.
-- A Gherkin step **MUST NOT** contain assertions; the **Then** step's *binding* performs the assertion, while the scenario text states the expected outcome in domain terms. Assertion logic **MUST NOT** leak into the scenario file.
+- A scenario step **MUST NOT** contain assertions; the **Then** step's *binding* performs the assertion, while the scenario text states the expected outcome in domain terms. Assertion logic **MUST NOT** leak into the scenario file.
 - A step's binding **MUST** resolve selectors and low-level interaction only through the layer that owns them (`spec/project/e2e-test-automation/`'s page objects [R3], resolving `spec/frontend/testability-identifiers/`'s contract [R4] at E2E); a step **MUST NOT** name a raw selector inline.
 
 ### From test-case document to executable scenarios
@@ -129,11 +129,11 @@ This profile makes the tool-neutral core concrete with **Gherkin** and the **Cuc
 - [ ] Collaborative discovery (Example Mapping rules/examples/questions, Three Amigos) is required as the front door
 - [ ] The Given-When-Then scenario language is specified: one behavior per scenario, declarative not imperative, Background for shared setup, Scenario Outline for data sets, tags, intention-revealing titles
 - [ ] Ubiquitous language and living-documentation requirements are present
-- [ ] Step-definition principles are specified: thin steps, cross-scenario reuse, no assertions in Gherkin, selector resolution only through the owning layer
+- [ ] Step-definition principles are specified: thin steps, cross-scenario reuse, no assertions in scenario steps, selector resolution only through the owning layer
 - [ ] The test-case-document to executable-scenario derivation is an ordered MUST/SHOULD workflow: one scenario per TC behavior, precondition/action/result to Given-When-Then, and a TC-ID scenario tag that's a hard review gate (an unresolvable tag fails review) for machine-checkable traceability
 - [ ] BDD-on-E2E requirements place the scenario layer above the execution layer and defer mechanics to `e2e-test-automation`
 - [ ] The Non-Goals link all four neighbour specs (`test-cycle-case-determination`, `test-case-derivation`, `e2e-test-automation`, `testability-identifiers`) by responsibility
-- [ ] The anti-pattern list names imperative scenarios, assertions in Gherkin, multi-behavior scenarios, incidental detail, testing internals, scripts-not-documentation, and untraceable scenarios
+- [ ] The anti-pattern list names imperative scenarios, assertions in scenario steps, multi-behavior scenarios, incidental detail, testing internals, scripts-not-documentation, and untraceable scenarios
 - [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
