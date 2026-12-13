@@ -12,12 +12,14 @@ probability. A requirement is `confirmed` only after an explicit teach-back.
 - **What is being built:** roadmap item R-13. It closes the requirement-to-acceptance-criterion coverage
   gaps that the 2026-Q4 spec-readiness audit deferred as a class (`.audits/spec-readiness/2026-Q4.md`
   A-W12, B-W8–W18, C-W12–W21, D-W10: 49 specs, tranche A 17, B 11, C 10, D 11). It applies the
-  coverage rule the corpus already has and doesn't invent a new one.
+  coverage bar the corpus already has, with two refinements R5 writes into the spec: the MAY exemption
+  (R3) and a reasoned-exception form (R4).
 - **For whom:** spec authors, the `spec-readiness-reviewer` agent and the quarterly readiness audit, and
   `spec-drift-audit`, which needs a testable outcome per acceptance criterion
   (`spec/project/spec-drift-audit/en.md:40`).
 - **Trigger:** nolte/claude-shared#893, follow-up of #881.
-- **Out of scope:** specs that the 2026-Q4 audit didn't flag; a new corpus-wide coverage rule; changes to a
+- **Out of scope:** specs that the 2026-Q4 audit didn't flag; a coverage bar other than one testable
+  criterion per requirement (beyond the R5 refinements); changes to a
   requirement's meaning (sharpening wording without changing meaning is in scope, see R4).
 - **Precondition found during elicitation:** the decision that #893 asks for already exists.
   `spec/project/spec-readiness/en.md:55-57` (since `84aafe74`, #228) sets the bar at "at least one testable
@@ -48,8 +50,11 @@ probability. A requirement is `confirmed` only after an explicit teach-back.
 
 - **R1** — WHEN R-13 records the coverage rule, the work SHALL cite the existing rule in
   `spec/project/spec-readiness/en.md:55-57` (at least one testable acceptance criterion per requirement
-  bullet, no per-MUST quota) and SHALL NOT introduce a new or changed bar. This satisfies #893's
-  acceptance item "decision recorded in the spec corpus".
+  bullet, no per-MUST quota) and SHALL keep that bar, except for the MAY exemption (R3) and the
+  reasoned-exception form (R4) that R5 adds. Both depart from `:55` as written today, which reads "every
+  Requirement" and so includes MAY bullets and offers no exception. The spec says "per Requirement", and
+  Q2 settled the reading "per requirement bullet"; R5 SHALL record that reading in the spec too. Together
+  with R5, this satisfies #893's acceptance item "decision recorded in the spec corpus".
   - _dimension_: `functional` · _status_: `confirmed` · _source_: Q1 "Bestehende Regel gilt"
 - **R2** — WHEN an acceptance criterion carries a rollup reference such as `(rolls up §C)`, the sweep SHALL
   count a requirement bullet as covered only if the criterion's text makes that bullet's behaviour testable
@@ -92,6 +97,9 @@ probability. A requirement is `confirmed` only after an explicit teach-back.
 - **Exception form (R4/R5):** the form of a reasoned exception isn't designed yet. R5's pull request
   designs it, and it has to be something the reviewer recognises, or every exception comes back as a
   Warning.
+- **Stale restatements from sharpening (R4):** sharpening a bullet's wording can leave an existing
+  acceptance criterion restating the old wording, which `spec/project/spec-readiness/en.md:57` flags as a
+  stale restatement. Each sharpening has to walk the criteria that restate the bullet.
 - **Sweep size:** each tranche will be large (10–17 specs, en and de). Whether one pull request per tranche
   stays reviewable is unmeasured; `feature-decompose` may split a tranche, which would deviate from #893's
   "one PR per tranche".
