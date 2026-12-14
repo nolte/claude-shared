@@ -96,8 +96,20 @@ none — decisions above are part of the gate.
 
 | Finding | Source | Outcome | Reproduction | Issue |
 |---|---|---|---|---|
+| guard misses `do`/`!`/`{` prefixes and wrappers with options (`sudo -H`, `timeout 60`) | diff review @ 7d79b89c (correctness) | fixed directly (129a1356) | `repro_review.py`: loop-do, bang, brace, sudo-H, timeout → MISSED before, flagged after | — |
+| here-string / commented or quoted `<<EOF` silences the rest of a block | diff review @ 7d79b89c (correctness) | fixed directly (129a1356) | herestring, comment-heredoc → MISSED before, flagged after | — |
+| `uv run --with`, `uv add` not in unlocked runners | diff review @ 7d79b89c (security) | fixed directly (129a1356) | uv-run-with, uv-add → MISSED before, flagged after | — |
+| Taskfile `status:` not read | diff review @ 7d79b89c (correctness) | fixed directly (129a1356) | regression test in guard (22 passed) | — |
+| docs drop the venv activation `task test` needs (system `python3 -m pytest`, Taskfile.yml:132) | diff review @ 7d79b89c (correctness) | fixed directly (129a1356) | `grep activate docs/*/guides/contributing.md`: no hit before | — |
+| `--require-hashes` doesn't cover sdist build backends | diff review @ 7d79b89c (security) | fixed directly (129a1356): `--only-binary :all:` | scratch venv install of the dev lock with the flag: exit 0 | — |
+| an unquoted colon-space turns a cmds entry into a mapping the guard skipped | fix-round specialist self-report | fixed directly (85a2b77b) | regression test with the exact broken line: 1 finding (24 passed) | — |
+| docs release job installs `docs/requirements.txt` unhashed via reusable-mkdocs@a4655795:125 | diff review @ 7d79b89c (security) | filed | `gh api …reusable-mkdocs.yaml?ref=a4655795`: `pip install -r "$REQUIREMENTS"` | #911 |
+| pre-commit `additional_dependencies` unpinned/unhashed (.pre-commit-config.yaml:76,84) | diff review @ 7d79b89c (security) | filed | `grep additional_dependencies` | #911 |
+| pip-audit resolves unhashed manifests | diff review @ 7d79b89c (security) | filed | audit-gates.yml:73-78 | #911 |
+| consumer template `spec/project/taskfile/templates/Taskfile.yml:116-119` unhashed | P2 specialist (sweep remainder) | filed | `sed -n 108,122p` | #910 |
 
 ## Dispatch log
 
 - 2026-12-14 P1 dispatched to nolte-engineering:fullstack-developer — committed 428ce260; `task install` exit 0 from the hashed lock (pre-commit 4.7.0, pytest 9.2.0, jsonschema 4.26.0, PyYAML 6.0.4); `pytest tests -q`: 3077 passed, 21 skipped; `task test` (STRICT_SKIPS=1) exit 0; pre-commit on the 3 files: all Passed; vale contributing.md (local 3.15.2, pin 3.31.0): 0 alerts.
 - 2026-12-14 P2 dispatched to nolte-engineering:fullstack-developer — committed a1a4bb8d; guard red on ad2f4e12 (Taskfile.yml:56,57,58), green on HEAD; 11 passed; full suite STRICT_SKIPS=1: 3088 passed, 21 skipped; mutation probe flags all 10 recognised sites.
+- 2026-12-14 review fix round to nolte-engineering:fullstack-developer — 129a1356 + 85a2b77b; guard 24 passed; full suite STRICT_SKIPS=1: 3101 passed, 21 skipped; task install (--require-hashes --only-binary :all:) exit 0.
