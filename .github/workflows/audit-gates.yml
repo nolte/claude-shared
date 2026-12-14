@@ -66,12 +66,13 @@ jobs:
           pip install --quiet --require-hashes -r requirements-audit.lock.txt
           # Separate runs: pip-audit installs all -r files in one pip call, and a
           # single hashed file switches that call into hash-checking mode, which
-          # rejects the unpinned, unhashed source manifests.
+          # rejects the unpinned, unhashed source manifests. The tool manifests
+          # requirements-audit.txt and requirements-sbom.txt stay out of this
+          # run: here pip-audit would resolve both tool trees unpinned and
+          # unhashed, and their locks are scanned hashed in the runs below.
           pip-audit --progress-spinner=off \
             -r requirements.txt \
             -r requirements-dev.txt \
-            -r requirements-audit.txt \
-            -r requirements-sbom.txt \
             -r docs/requirements.txt \
             -r evals/requirements-dev.txt \
             -r evals/requirements-eval.txt

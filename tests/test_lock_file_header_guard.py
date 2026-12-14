@@ -79,8 +79,8 @@ by hand):
 - options Renovate accepts but uv itself would reject or interpret differently;
 - the ``--constraint=``/``--override=`` files a header names (Renovate tracks
   them; ``requirements-sbom.lock.txt`` names the three project locks as
-  ``--constraint=``): neither their existence nor whether the lock's pins still
-  agree with them is checked;
+  ``--constraint=``): not checked here; ``test_lock_constraint_consistency_guard.py``
+  checks their existence and that the lock's pins still agree with them (#904);
 - whether the lock's pins are what the command would produce today.
 
 Every rule is stated against Renovate 45.3.2; a Renovate upgrade that widens or
