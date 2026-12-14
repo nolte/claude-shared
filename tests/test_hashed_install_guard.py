@@ -17,7 +17,11 @@ Commands versus prose. Each selected file is parsed as YAML (``yaml.compose``,
 which keeps source line numbers), and only string values that the runner
 executes as shell are read: values of a ``run``, ``cmd``, ``sh`` or ``defer``
 key at any depth, and string items of a ``cmds``, ``status`` or
-``preconditions`` list (Taskfile runs all three through its shell). A ``desc``,
+``preconditions`` list (Taskfile runs all three through its shell). A ``cmds``
+item that YAML parsed as a mapping without any of ``cmd``, ``task``,
+``defer``, ``for`` is a finding of its own (``cmds entry is not a command``):
+it is what an unquoted command containing ``: `` turns into (``--only-binary
+:all: -r x``), and the walk would otherwise read nothing from it. A ``desc``,
 ``summary``, ``name`` or any other key's text is never read, and YAML ``#``
 comments aren't part of the parsed document. Inside a command string, shell
 ``#`` comments are dropped (``shlex`` comment handling, so a quoted ``#``
@@ -132,6 +136,10 @@ COMMAND_KEYS = frozenset({"run", "cmd", "sh", "defer"})
 # Taskfile lists whose string items are shell: ``cmds``, and the ``status`` and
 # ``preconditions`` checks (a mapping item, ``- sh: ...``, is walked instead).
 LIST_COMMAND_KEYS = frozenset({"cmds", "status", "preconditions"})
+# A mapping item of a ``cmds`` list must carry one of these keys to be a
+# command. Without one it is usually an unquoted command whose ``: `` (as in
+# ``--only-binary :all: -r x``) made YAML read it as a mapping.
+TASKFILE_CMD_KEYS = frozenset({"cmd", "task", "defer", "for"})
 # Shell reserved words that can stand before a command in the same simple
 # command once the line is split at the operators: ``! cmd``, ``{ cmd; }``,
 # ``if cmd``, ``then cmd``, ``do cmd`` and so on.
@@ -251,6 +259,48 @@ def command_scalars(text: str) -> list[yaml.ScalarNode]:
                             walk(item)
                 else:
                     walk(value)
+        elif isinstance(node, yaml.SequenceNode):
+            for item in node.value:
+                walk(item)
+
+    for document in yaml.compose_all(text, Loader=yaml.SafeLoader):
+        walk(document)
+    return found
+
+
+def _render(node: yaml.Node) -> str:
+    """Source-like text of a small YAML node, for a finding's message."""
+    if isinstance(node, yaml.ScalarNode):
+        return node.value
+    if isinstance(node, yaml.MappingNode):
+        return ", ".join(f"{_render(k)}: {_render(v)}" for k, v in node.value)
+    if isinstance(node, yaml.SequenceNode):
+        return "[" + ", ".join(_render(item) for item in node.value) + "]"
+    return ""
+
+
+def malformed_cmds(text: str) -> list[tuple[int, str]]:
+    """(1-based line, rendered item) of every ``cmds`` mapping item that is no command.
+
+    A ``cmds`` item mapping without ``cmd``, ``task``, ``defer`` or ``for`` is
+    the shape an unquoted command containing ``: `` parses into. The shell
+    never sees it as written, and the command walk would read nothing from
+    it, so it must not pass silently.
+    """
+    found: list[tuple[int, str]] = []
+
+    def walk(node: yaml.Node | None) -> None:
+        if isinstance(node, yaml.MappingNode):
+            for key, value in node.value:
+                name = key.value if isinstance(key, yaml.ScalarNode) else None
+                if name == "cmds" and isinstance(value, yaml.SequenceNode):
+                    for item in value.value:
+                        if isinstance(item, yaml.MappingNode) and not any(
+                            isinstance(k, yaml.ScalarNode) and k.value in TASKFILE_CMD_KEYS
+                            for k, _ in item.value
+                        ):
+                            found.append((item.start_mark.line + 1, _render(item)))
+                walk(value)
         elif isinstance(node, yaml.SequenceNode):
             for item in node.value:
                 walk(item)
@@ -501,7 +551,10 @@ def recognised(tokens: list[str]) -> bool:
 
 def findings_in_text(rel: str, text: str) -> list[str]:
     """``file:line: reason: command`` for every class member in one selected file."""
-    problems = []
+    problems = [
+        f"{rel}:{number}: cmds entry is not a command: {item}"
+        for number, item in malformed_cmds(text)
+    ]
     for node in command_scalars(text):
         for number, line in logical_lines(_scalar_lines(node)):
             for tokens in simple_commands(line):
@@ -899,3 +952,34 @@ def test_taskfile_status_and_preconditions_are_read():
         "Taskfile.yml:8",
         "Taskfile.yml:9",
     ]
+
+
+def test_cmds_entry_parsed_as_a_mapping_is_flagged():
+    """The broken form the #908 fix round first wrote: ``: `` inside an unquoted command."""
+    taskfile = (
+        "version: '3'\n"
+        "tasks:\n"
+        "  install:\n"
+        "    cmds:\n"
+        "      - python3 -m venv .venv\n"
+        "      - .venv/bin/python -m pip install --require-hashes --only-binary :all: -r requirements.txt\n"
+        "      - '.venv/bin/python -m pip install --require-hashes --only-binary :all: -r a.lock.txt'\n"
+        "      - cmd: echo ok\n"
+        "        silent: true\n"
+        "      - task: lint\n"
+        "      - defer: echo bye\n"
+        "      - for: [a, b]\n"
+        "        cmd: echo {{.ITEM}}\n"
+        "    preconditions:\n"
+        "      - sh: test -d .venv\n"
+        "        msg: run task install\n"
+    )
+    assert findings_in_text("Taskfile.yml", taskfile) == [
+        "Taskfile.yml:6: cmds entry is not a command: "
+        ".venv/bin/python -m pip install --require-hashes --only-binary :all: "
+        "-r requirements.txt"
+    ]
+
+
+def test_current_taskfile_has_no_mapping_cmds_entry():
+    assert malformed_cmds((ROOT / "Taskfile.yml").read_text(encoding="utf-8")) == []
