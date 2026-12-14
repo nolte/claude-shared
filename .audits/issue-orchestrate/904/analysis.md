@@ -86,6 +86,9 @@ none
 | R2 nit: `task deps:audit` runs `uvx pip-audit` unpinned/unhashed | same | fixed: hashed `.audit-venv`, same runs as CI | `Taskfile.yml:176` before | n/a |
 | R3 nit: unhashed pip-audit run 1 resolves the tool manifests | same | fixed: removed from run 1 | `audit-gates.yml:73-74` before | n/a |
 | R4 info: next cyclonedx-bom bump lifts `chardet<6` → baseline re-check | same | reported to operator | `uv pip compile` re-run → cyclonedx-bom 7.6.0, chardet 7.7.0 | n/a |
+| R5 low: constraint lock double pin compared only on its first pin (fail-open) | review of 77f1a5c7 | fixed in 4febfb5a + test; mutation (fix removed) → 1 failed | `parse_lock` on two marker pins → `['foo']` ambiguous dropped | n/a |
+| R6 low: `uv venv` without `--python 3.14` (local 3.15) in deps:audit, license:sbom | same | fixed in 4febfb5a | `Taskfile.yml:180,200` before | n/a |
+| R7 low: `name @ url` lines and non-sha256 hashes not parsed | same | accepted: no lock carries them (uv emits sha256 only, no URL pins) | reviewer reproduction | n/a |
 
 ## Dispatch log
 
