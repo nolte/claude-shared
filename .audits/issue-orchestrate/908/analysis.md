@@ -98,3 +98,6 @@ none — decisions above are part of the gate.
 |---|---|---|---|---|
 
 ## Dispatch log
+
+- 2026-12-14 P1 dispatched to nolte-engineering:fullstack-developer — committed 428ce260; `task install` exit 0 from the hashed lock (pre-commit 4.7.0, pytest 9.2.0, jsonschema 4.26.0, PyYAML 6.0.4); `pytest tests -q`: 3077 passed, 21 skipped; `task test` (STRICT_SKIPS=1) exit 0; pre-commit on the 3 files: all Passed; vale contributing.md (local 3.15.2, pin 3.31.0): 0 alerts.
+- 2026-12-14 P2 dispatched to nolte-engineering:fullstack-developer — committed a1a4bb8d; guard red on ad2f4e12 (Taskfile.yml:56,57,58), green on HEAD; 11 passed; full suite STRICT_SKIPS=1: 3088 passed, 21 skipped; mutation probe flags all 10 recognised sites.
