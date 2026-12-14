@@ -92,7 +92,7 @@ jobs:
             -r requirements-dev.lock.txt
           # Separate call: hash-checking mode rejects the unhashed generator.
           # Same venv, so cyclonedx-bom and its dependencies stay in the SBOM.
-          .sbom-venv/bin/pip install --quiet cyclonedx-bom==7.3.1
+          .sbom-venv/bin/pip install --quiet cyclonedx-bom==7.6.0
           .sbom-venv/bin/cyclonedx-py environment .sbom-venv -o sbom.cdx.json
       - name: License-drift gate against the adjudicated baseline
         run: python3 scripts/check_licenses.py
