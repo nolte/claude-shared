@@ -8,4 +8,4 @@
 # evals/requirements-dev.lock.txt) and lands in the SBOM it writes. The lock is
 # therefore compiled with those locks as --constraint=, so every package they
 # share resolves to exactly the project-lock pin.
-cyclonedx-bom>=7.3.1,<8
+cyclonedx-bom>=9.0.2,<10
