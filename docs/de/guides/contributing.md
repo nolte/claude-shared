@@ -27,9 +27,10 @@ Außerdem brauchst du ein GitHub-Konto mit Zugriff für Forks und Pull Requests 
 Erstmalige Bootstrap-Sequenz, einmal nach dem Klonen auszuführen:
 
 ```bash
-task setup                              # installiert die pre-commit-Hooks
-pip install -r evals/requirements-dev.txt   # Test-Suite-Abhängigkeiten (pytest)
+task setup   # legt .venv aus dem gehashten Lock an, installiert dann die pre-commit-Hooks
 ```
+
+`task setup` ruft `task install` auf, das die projektlokale `.venv` aus `requirements-dev.lock.txt` mit `--require-hashes` aufbaut, einschließlich der Test-Suite-Abhängigkeiten (pytest); ein separater `pip install`-Schritt ist nicht nötig.
 
 Nach dem Bootstrap sind die alltäglichen Checks:
 

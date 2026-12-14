@@ -27,9 +27,10 @@ You also need a GitHub account with fork/PR access; no other external accounts a
 First-time bootstrap sequence, run once after cloning:
 
 ```bash
-task setup                              # installs the pre-commit hooks
-pip install -r evals/requirements-dev.txt   # test-suite dependencies (pytest)
+task setup   # creates .venv from the hashed lock, then installs the pre-commit hooks
 ```
+
+`task setup` runs `task install`, which builds the project-local `.venv` from `requirements-dev.lock.txt` with `--require-hashes`, the test-suite dependencies (pytest) included; no separate `pip install` step is needed.
 
 After bootstrap, the day-to-day checks are:
 

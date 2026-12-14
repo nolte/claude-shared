@@ -47,15 +47,19 @@ tasks:
       Create the project-local virtual environment (.venv) and install the
       repository's Python tooling into it, per spec/project/project-structure/
       §Python development: dependencies live in a project-local venv, never
-      system-wide. Installs requirements.txt (runtime placeholder) and
-      requirements-dev.txt (the script/test toolchain) independently — no -r
-      chaining. The docs-build toolchain has its own install set in
-      docs/requirements.txt.
+      system-wide. Installs the script/test toolchain (it covers the evals set)
+      from the hashed lock requirements-dev.lock.txt with --require-hashes, as
+      CI does (.github/workflows/ci.yml). requirements.txt (runtime
+      placeholder) is still installed independently — no -r chaining — and also
+      with --require-hashes, so a runtime pin that lands without a hashed lock
+      fails closed instead of installing unverified. No pip self-upgrade: the
+      venv's bundled pip supports hash checking, and an unhashed upgrade is the
+      very install this task avoids (#908). The docs-build toolchain has its
+      own install set in docs/requirements.txt.
     cmds:
       - python3 -m venv .venv
-      - .venv/bin/python -m pip install --upgrade pip
-      - .venv/bin/python -m pip install -r requirements.txt
-      - .venv/bin/python -m pip install -r requirements-dev.txt
+      - .venv/bin/python -m pip install --require-hashes -r requirements.txt
+      - .venv/bin/python -m pip install --require-hashes -r requirements-dev.lock.txt
       - 'echo "Virtual environment ready: source .venv/bin/activate"'
 
   install:vale:
@@ -113,7 +117,8 @@ tasks:
     desc: |
       Run the test suite: skill/agent frontmatter validation (static Layer 0) plus the
       eval-harness unit tests. Behavioural evals that drive a skill/agent are skipped
-      unless RUN_EVALS=1. Requires pytest: `pip install -r evals/requirements-dev.txt`.
+      unless RUN_EVALS=1. Requires pytest in the project venv: `task install`
+      (its hashed dev lock covers the evals set).
       Requires Vale like `lint:prose`: the real-Vale tests run against the synced
       styles. STRICT_SKIPS=1 turns any other skipped test into a failure, so the
       gate can't pass while a test silently didn't run (#766); CI runs this same
