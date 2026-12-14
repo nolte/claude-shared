@@ -12,7 +12,7 @@
     "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)": "weak copyleft, review tier, accepted: certifi, pathspec, unmodified arm's-length dependencies whose file-level copyleft attaches only to modified MPL files (record .audits/license-check/license-2026-12-12.md, Review-tier findings)",
     "MIT": "allow tier, lax-permissive; 39 components incl. PyYAML, jsonschema, mkdocs-material, pytest; all arm's-length tooling (record .audits/license-check/license-2026-12-12.md, Policy gate)",
     "MPL-2.0": "weak copyleft, review tier, accepted: certifi, fqdn, unmodified arm's-length dependencies (record .audits/license-check/license-2026-12-12.md, Review-tier findings)",
-    "PSF-2.0": "permissive Python Software Foundation license, allow tier: distlib, an unmodified dependency of pre-commit installed only into the project .venv and the throwaway SBOM venv (record .audits/license-check/license-2026-12-12.md, Policy gate)",
-    "Python-2.0": "permissive PSF-style license, allow tier: defusedxml, distlib, unmodified arm's-length dependencies of the SBOM and pre-commit tooling (record .audits/license-check/license-2026-12-12.md, Policy gate)"
+    "Python-2.0": "permissive PSF-style license, allow tier: defusedxml, distlib, unmodified arm's-length dependencies of the SBOM and pre-commit tooling (record .audits/license-check/license-2026-12-12.md, Policy gate; distlib re-checked in license-2026-12-14.md)",
+    "Python-2.0.1": "permissive PSF-family license (same category as Python-2.0 and PSF-2.0), allow tier: distlib 0.4.5, which declares it in place of PSF-2.0; an unmodified dependency of pre-commit installed only into the project .venv and the throwaway SBOM venv (record .audits/license-check/license-2026-12-14.md)"
   }
 }
