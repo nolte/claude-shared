@@ -82,7 +82,10 @@ none
 
 | Finding | Source | Outcome | Reproduction | Issue |
 | --- | --- | --- | --- | --- |
-| n/a | n/a | n/a | n/a | n/a |
+| R1 important: Renovate recompiles `requirements-sbom.lock.txt` not on a bump of a shared package (constraints only order, `-r` links) → combined hashed install breaks | security-briefed diff review @ d683e248 | fixed: guard `tests/test_lock_constraint_consistency_guard.py` (mutation attrs 26.1.0→26.0.0 reported) | renovate dist `manager/pip-compile/extract.js` (constraintsFiles → depsBetweenFiles only; lockFiles via requirementsFiles); own rebase showed idna 3.21 vs 3.22 | n/a |
+| R2 nit: `task deps:audit` runs `uvx pip-audit` unpinned/unhashed | same | fixed: hashed `.audit-venv`, same runs as CI | `Taskfile.yml:176` before | n/a |
+| R3 nit: unhashed pip-audit run 1 resolves the tool manifests | same | fixed: removed from run 1 | `audit-gates.yml:73-74` before | n/a |
+| R4 info: next cyclonedx-bom bump lifts `chardet<6` → baseline re-check | same | reported to operator | `uv pip compile` re-run → cyclonedx-bom 7.6.0, chardet 7.7.0 | n/a |
 
 ## Dispatch log
 
