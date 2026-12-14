@@ -85,3 +85,15 @@ none
 | n/a | n/a | n/a | n/a | n/a |
 
 ## Dispatch log
+
+| Package | Specialist | Result | Commit |
+| --- | --- | --- | --- |
+| P1 | nolte-engineering:fullstack-developer | done; nach Rebase auf f9a4c1db (#906) SBOM-Lock neu kompiliert (idna 3.21→3.22 aus den Constraints) | f4b8280f + amend |
+
+### Verifikation P1 (2026-12-14, uv 0.13.7)
+
+- Install-Zeilen: `grep -nE 'pip install|uv pip install' .github/workflows/*.yml Taskfile.yml` → nur noch `--require-hashes`-Installs der Tools (audit-gates.yml:66, :103; Taskfile.yml:190).
+- `pip install --require-hashes -r requirements-audit.lock.txt` → `pip-audit 2.10.1`, rc 0.
+- SBOM neu vs. develop-Installweg: 74 Komponenten, Namen und Versionen identisch (`diff` leer).
+- `tests/test_lock_file_header_guard.py`: 47 passed.
+- `scripts/check_licenses.py`: rot — **vorbestehend**, gleiches Ergebnis mit dem develop-Installweg: `distlib` 0.4.5 (#906, f9a4c1db) deklariert `Python-2.0.1` statt `PSF-2.0`; #906 wurde mit rotem `license-drift` gemergt (`gh pr checks 906`).
