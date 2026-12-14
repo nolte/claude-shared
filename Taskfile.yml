@@ -169,11 +169,27 @@ tasks:
       Scan the Python dependency manifests for known CVEs with pip-audit, per
       spec/project/dependency-audit/ §Execution mechanics. This is the local
       reproduction of what the dependency-audit skill runs, so a contributor can
-      reproduce a finding without dispatching the skill. Non-zero exit means at
-      least one advisory matched. Requires uv (pip-audit runs via uvx, so no
-      global install and no pollution of the working environment).
+      reproduce a finding without dispatching the skill. Mirrors the cve-scan
+      job in .github/workflows/audit-gates.yml: pip-audit comes from the hashed
+      requirements-audit.lock.txt in a throwaway .audit-venv (removed afterwards,
+      also on failure), and scans the same three sets as CI. Non-zero exit means
+      at least one advisory matched. Requires uv; no global install and no
+      pollution of the working environment.
     cmds:
-      - uvx pip-audit --progress-spinner=off -r requirements.txt -r requirements-dev.txt -r docs/requirements.txt -r evals/requirements-dev.txt -r evals/requirements-eval.txt
+      - defer: rm -rf .audit-venv
+      - uv venv --clear --python 3.14 .audit-venv
+      # The scanner and its transitive dependencies come from a hashed lock (#904).
+      - uv pip install --python .audit-venv --require-hashes -r requirements-audit.lock.txt
+      # Source manifests, unhashed, in their own run: pip-audit installs all -r files
+      # in one pip call, and a hashed file would switch it into hash-checking mode.
+      # The tool manifests requirements-audit.txt and requirements-sbom.txt stay out;
+      # their locks are scanned hashed below.
+      - .audit-venv/bin/pip-audit --progress-spinner=off -r requirements.txt -r requirements-dev.txt -r docs/requirements.txt -r evals/requirements-dev.txt -r evals/requirements-eval.txt
+      # requirements-sbom.lock.txt is compiled against the three project locks, so the
+      # four resolve together.
+      - .audit-venv/bin/pip-audit --progress-spinner=off -r requirements-dev.lock.txt -r docs/requirements.lock.txt -r evals/requirements-dev.lock.txt -r requirements-sbom.lock.txt
+      # The scanner's own lock isn't compiled against the project locks: its own run.
+      - .audit-venv/bin/pip-audit --progress-spinner=off -r requirements-audit.lock.txt
 
   license:sbom:
     desc: |
@@ -181,15 +197,16 @@ tasks:
       dependencies) for the Python toolchain, per spec/project/license-check.
       Writes sbom.cdx.json (gitignored, reproducible). Requires uv.
     cmds:
-      - uv venv .sbom-venv
+      # Removed also when the hashed install fails, so the next run starts clean.
+      - defer: rm -rf .sbom-venv
+      - uv venv --clear --python 3.14 .sbom-venv
       # Same install set as .github/workflows/audit-gates.yml, cyclonedx-bom included:
       # the gate fails on stale identifiers, so a local SBOM that omits the
       # generator's own dependencies would report CI-valid entries as stale.
-      - uv pip install --python .sbom-venv --require-hashes -r docs/requirements.lock.txt -r evals/requirements-dev.lock.txt -r requirements-dev.lock.txt
-      # Separate call: hash-checking mode rejects the unhashed cyclonedx-bom.
-      - uv pip install --python .sbom-venv cyclonedx-bom==7.3.1
+      # requirements-sbom.lock.txt (cyclonedx-bom) is compiled against the three
+      # project locks, so one hashed install takes all four.
+      - uv pip install --python .sbom-venv --require-hashes -r docs/requirements.lock.txt -r evals/requirements-dev.lock.txt -r requirements-dev.lock.txt -r requirements-sbom.lock.txt
       - .sbom-venv/bin/cyclonedx-py environment .sbom-venv -o sbom.cdx.json
-      - rm -rf .sbom-venv
       - 'echo "CycloneDX SBOM (with licenses) written to sbom.cdx.json"'
 
   license:check:

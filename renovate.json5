@@ -6,7 +6,7 @@
   // `uv pip compile` generates from the requirement manifests; the pip-compile
   // manager reads each lock file's header to re-run that command on a bump.
   'pip-compile': {
-    managerFilePatterns: ['/(^|/)requirements(-dev)?\\.lock\\.txt$/'],
+    managerFilePatterns: ['/(^|/)requirements(-dev|-audit|-sbom)?\\.lock\\.txt$/'],
   },
   packageRules: [
     // The default pip_requirements manager also matches the lock files and
@@ -18,6 +18,8 @@
       matchManagers: ['pip_requirements'],
       matchFileNames: [
         'requirements-dev.txt',
+        'requirements-audit.txt',
+        'requirements-sbom.txt',
         'docs/requirements.txt',
         'evals/requirements-dev.txt',
         '**/*.lock.txt',
