@@ -177,7 +177,7 @@ tasks:
       pollution of the working environment.
     cmds:
       - defer: rm -rf .audit-venv
-      - uv venv --clear .audit-venv
+      - uv venv --clear --python 3.14 .audit-venv
       # The scanner and its transitive dependencies come from a hashed lock (#904).
       - uv pip install --python .audit-venv --require-hashes -r requirements-audit.lock.txt
       # Source manifests, unhashed, in their own run: pip-audit installs all -r files
@@ -197,7 +197,7 @@ tasks:
       dependencies) for the Python toolchain, per spec/project/license-check.
       Writes sbom.cdx.json (gitignored, reproducible). Requires uv.
     cmds:
-      - uv venv .sbom-venv
+      - uv venv --python 3.14 .sbom-venv
       # Same install set as .github/workflows/audit-gates.yml, cyclonedx-bom included:
       # the gate fails on stale identifiers, so a local SBOM that omits the
       # generator's own dependencies would report CI-valid entries as stale.

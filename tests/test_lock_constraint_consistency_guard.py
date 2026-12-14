@@ -145,7 +145,16 @@ def constraint_problems(root: Path, use_git: bool = True) -> list[str]:
                     f"{rel}: constraint file {constraint_rel} named in the header doesn't exist"
                 )
                 continue
-            constraint_pins, _ = parse_lock(constraint.read_text(encoding="utf-8"))
+            constraint_pins, constraint_ambiguous = parse_lock(
+                constraint.read_text(encoding="utf-8")
+            )
+            # parse_lock keeps only the first of two differing pins; comparing
+            # against it alone would pass a divergence on the second silently.
+            problems += [
+                f"{rel}: constraint file {constraint_rel} pins {name} twice with "
+                "different values, so it can't be compared"
+                for name in constraint_ambiguous
+            ]
             if not constraint_pins:
                 problems.append(
                     f"{rel}: constraint file {constraint_rel} pins no package"
@@ -230,6 +239,18 @@ def test_guard_passes_a_consistent_pair(tmp_path):
         )
         == []
     )
+
+
+def test_guard_reports_a_constraint_lock_with_a_double_pin(tmp_path):
+    """The first pin matches; the second, differing one must not pass silently."""
+    problems = _write_pair(
+        tmp_path,
+        _entry("json-schema", "4.0", H1, H2) + _entry("json-schema", "4.1", H3),
+    )
+    assert problems == [
+        "tools.lock.txt: constraint file base.lock.txt pins json-schema twice "
+        "with different values, so it can't be compared"
+    ]
 
 
 def test_guard_reports_a_missing_constraint_file(tmp_path):
