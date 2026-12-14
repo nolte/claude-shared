@@ -32,7 +32,13 @@ task setup   # creates .venv from the hashed lock, then installs the pre-commit 
 
 `task setup` runs `task install`, which builds the project-local `.venv` from `requirements-dev.lock.txt` with `--require-hashes`, the test-suite dependencies (pytest) included; no separate `pip install` step is needed.
 
-After bootstrap, the day-to-day checks are:
+The tasks call `python3` and `pre-commit` from `PATH`, so activate the venv in each new shell before running them:
+
+```bash
+source .venv/bin/activate
+```
+
+After bootstrap, the day-to-day checks, run inside the activated venv, are:
 
 ```bash
 task lint     # pre-commit across all files

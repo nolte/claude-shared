@@ -16,27 +16,56 @@ git path exists: without git the guard fails instead of passing on an empty set.
 Commands versus prose. Each selected file is parsed as YAML (``yaml.compose``,
 which keeps source line numbers), and only string values that the runner
 executes as shell are read: values of a ``run``, ``cmd``, ``sh`` or ``defer``
-key at any depth, and string items of a ``cmds`` list. A ``desc``, ``summary``,
-``name`` or any other key's text is never read, and YAML ``#`` comments aren't
-part of the parsed document. Inside a command string, shell ``#`` comments are
-dropped (``shlex`` comment handling, so a quoted ``#`` survives), backslash
-continuations are joined into one logical line reported at its first physical
-line, and the body of a heredoc (``<<EOF`` ... ``EOF``) is skipped as data.
+key at any depth, and string items of a ``cmds``, ``status`` or
+``preconditions`` list (Taskfile runs all three through its shell). A ``desc``,
+``summary``, ``name`` or any other key's text is never read, and YAML ``#``
+comments aren't part of the parsed document. Inside a command string, shell
+``#`` comments are dropped (``shlex`` comment handling, so a quoted ``#``
+survives), backslash continuations are joined into one logical line reported
+at its first physical line, and the body of a heredoc is skipped as data. A
+heredoc opens only at an unquoted ``<<WORD`` / ``<<-WORD`` operator token
+outside a comment (a here-string ``<<<`` opens none), and only when a line
+equal to ``WORD`` closes it later in the same string; without that closing
+line nothing is skipped, so a stray ``<<`` can't silence the rest of a block.
+
 Each logical line is split into simple commands at ``;``, ``&&``, ``||``,
-``|``, ``&`` and parentheses; leading ``VAR=value`` assignments and the
-wrappers ``sudo``, ``env``, ``exec``, ``command``, ``time`` are stripped.
+``|``, ``&``, ``;;`` and parentheses. Before the program, the guard strips, in
+any order and repeatedly:
+
+- the reserved words ``!``, ``{``, ``}``, ``if``, ``then``, ``else``,
+  ``elif``, ``do``, ``while``, ``until`` (so ``do pip install x`` inside a
+  loop, ``! pip install x`` and ``{ pip install x; }`` are read);
+- leading ``VAR=value`` assignments;
+- the wrappers ``sudo``, ``doas``, ``env``, ``exec``, ``command``, ``time``,
+  ``timeout``, ``nice``, ``nohup``, ``stdbuf`` and ``xargs`` (any path), with
+  their options: every ``-x`` / ``--long`` option is skipped, the options
+  that take a separate value skip that value too (``sudo -u root``,
+  ``env -u VAR``, ``nice -n 5``, ``xargs -n 1``, listed in ``WRAPPERS``), and
+  ``timeout`` skips its duration operand. After ``xargs`` the install's
+  arguments come from stdin, so ``xargs pip install`` counts as naming
+  something to install.
+
+Program names are matched on their last path component (``/`` or ``\\``) with
+a trailing ``.exe`` dropped.
 
 Predicate (G3). A simple command is a class member when it
 
-1. is ``pip install`` / ``pipN[.M] install`` (any path, e.g.
-   ``.sbom-venv/bin/pip``), ``pythonN[.M] -m pip install`` (any path and
-   interpreter options before ``-m``), or ``uv pip install`` / ``uv pip sync``,
-   and it names something to install (a positional argument, ``-r`` /
-   ``--requirement``, ``-e`` / ``--editable``) but carries no
-   ``--require-hashes``; or
+1. is ``pip install`` / ``pip download`` / ``pip wheel`` (``pipN[.M]`` too,
+   any path, e.g. ``.sbom-venv/bin/pip``), the same through
+   ``pythonN[.M] -m pip`` or the Windows launcher ``py -m pip`` (any path and
+   interpreter options before ``-m``, including ``-X opt`` / ``-W arg`` with
+   their separate value and clustered flags like ``-Im pip``), or
+   ``uv pip install`` / ``uv pip sync``, and it names something to fetch (a
+   positional argument, ``-r`` / ``--requirement``, ``-e`` /
+   ``--editable``) but carries no ``--require-hashes``. ``pip download`` and
+   ``pip wheel`` are members because they fetch and, for an sdist, build
+   packages from the index exactly like ``pip install``; or
 2. runs a package without a lock at all: ``uvx``, ``uv tool run``,
-   ``uv tool install``, ``pipx install``, ``pipx run``. These have no hash
-   mode, so any use is a member.
+   ``uv tool install``, ``uv add``, ``uv run`` with ``--with`` /
+   ``--with-editable`` / ``--with-requirements`` before the command (plain
+   ``uv run`` runs from the project's hashed ``uv.lock`` and is not a member),
+   ``pipx install``, ``pipx run``. These have no hash mode, so any use is a
+   member.
 
 ``pip install --upgrade pip`` is a member: it fetches pip itself from the index
 unverified, which is exactly the line #908 removed. ``pip install .`` and
@@ -55,15 +84,35 @@ Not covered (check by hand):
   outside ``Taskfile.yml`` and ``.github/``; the remote task files that
   ``Taskfile.yml`` ``includes``; shell scripts (``scripts/*.sh``) and
   Dockerfiles;
+- ``.pre-commit-config.yaml`` ``additional_dependencies``: outside the
+  selector, and pre-commit installs them with plain ``pip`` and offers no
+  hash mode, so there is no hashed form to demand;
+- installs a reusable workflow performs from its inputs (a job's ``uses:``
+  plus ``with: requirements: ...``, e.g. the ``docs/requirements.txt`` handed
+  to ``reusable-mkdocs.yaml`` in ``.github/workflows/release-cd-deliver-docs.yml``):
+  the guard sees only the ``with:`` data, the ``pip install`` runs in the
+  called workflow in another repository at its pinned commit;
+- installs a ``uses:`` action performs (``actions/setup-python``'s own pip,
+  third-party install actions), and ``actions/github-script`` bodies;
+- ``pip-audit -r``: it resolves the named manifests into a throwaway virtual
+  environment without hashes, but auditing the unhashed source manifests is
+  that tool's deliberate use here (the ``audit`` task and
+  ``.github/workflows/audit-gates.yml``); its own install comes from a hashed
+  lock, which this guard does check;
 - hash checking enabled without the flag (``PIP_REQUIRE_HASHES``,
   ``UV_REQUIRE_HASHES``, ``pip.conf``, or pip's implicit hash mode when a
   requirement file carries ``--hash``): the guard demands the explicit flag;
+- an interpreter or tool held in a variable or a template expansion
+  (``"$PY" -m pip install``, ``${{ steps.x.outputs.python-path }} -m pip``,
+  ``$PIP install``): the program's name is only known at run time, so the
+  guard can't tell it is pip;
 - install arguments hidden behind a variable or a template expansion
-  (``pip install $ARGS``), commands built with ``eval`` / ``bash -c``, and
-  pip global options with a separate value written before the subcommand
-  (``pip --log x install``);
-- installs a ``uses:`` action performs (``actions/setup-python``'s own pip,
-  third-party install actions), and ``actions/github-script`` bodies;
+  (``pip install $ARGS``), commands built with ``eval`` / ``bash -c`` /
+  ``env -S``, and global options with a separate value written before the
+  subcommand (``pip --log x install``, ``uv --directory x run``);
+- reserved words and wrappers beyond the lists above (``case`` patterns
+  aside, which the parenthesis split already reads), and a heredoc whose
+  delimiter isn't a plain word;
 - whether the hashed lock itself is complete (that is ``pip``'s job at install
   time) and whether ``--require-hashes`` is honoured by the tool version run.
 """
@@ -80,22 +129,73 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 COMMAND_KEYS = frozenset({"run", "cmd", "sh", "defer"})
-LIST_COMMAND_KEYS = frozenset({"cmds"})
-WRAPPERS = frozenset({"sudo", "env", "exec", "command", "time"})
-SEPARATORS = frozenset({";", "&&", "||", "|", "&", "(", ")", ";;", "|&"})
+# Taskfile lists whose string items are shell: ``cmds``, and the ``status`` and
+# ``preconditions`` checks (a mapping item, ``- sh: ...``, is walked instead).
+LIST_COMMAND_KEYS = frozenset({"cmds", "status", "preconditions"})
+# Shell reserved words that can stand before a command in the same simple
+# command once the line is split at the operators: ``! cmd``, ``{ cmd; }``,
+# ``if cmd``, ``then cmd``, ``do cmd`` and so on.
+RESERVED_WORDS = frozenset({"!", "{", "}", "if", "then", "else", "elif", "do", "while", "until"})
+# Command wrappers that run their operand as a command, each with
+# (short options taking a separate value, long options taking a separate value,
+# positional operands before the command). Any other ``-option`` is a flag.
+WRAPPERS: dict[str, tuple[str, frozenset[str], int]] = {
+    "sudo": (
+        "CDgpRrTtUu",
+        frozenset(
+            {"--chdir", "--close-from", "--command-timeout", "--group", "--host",
+             "--other-user", "--prompt", "--role", "--type", "--user"}
+        ),
+        0,
+    ),
+    "doas": ("Cu", frozenset(), 0),
+    "env": ("CSu", frozenset({"--chdir", "--split-string", "--unset"}), 0),
+    "exec": ("a", frozenset(), 0),
+    "command": ("", frozenset(), 0),
+    "time": ("fo", frozenset({"--format", "--output"}), 0),
+    "timeout": ("ks", frozenset({"--kill-after", "--signal"}), 1),
+    "nice": ("n", frozenset({"--adjustment"}), 0),
+    "nohup": ("", frozenset(), 0),
+    "stdbuf": ("eio", frozenset({"--error", "--input", "--output"}), 0),
+    "xargs": (
+        "aEdILnPs",
+        frozenset({"--arg-file", "--delimiter", "--max-args", "--max-chars", "--max-procs"}),
+        0,
+    ),
+}
+SEPARATORS = frozenset({";", "&&", "||", "|", "&", "(", ")", ";;", "|&", ";&", ";;&"})
 ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
-PIP = re.compile(r"^pip[0-9.]*$")
-PYTHON = re.compile(r"^python[0-9.]*$")
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+PIP = re.compile(r"^pip[0-9.]*$", re.IGNORECASE)
+PYTHON = re.compile(r"^(python[0-9.]*|py)$", re.IGNORECASE)
+HEREDOC_WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_.-]*")
 INSTALL_TARGET_OPTIONS = frozenset({"-r", "--requirement", "-e", "--editable"})
+# pip subcommands that fetch packages from the index, and how the message names them.
+PIP_FETCHES = {"install": "installs", "download": "downloads", "wheel": "downloads"}
+UV_PIP_FETCHES = {"install": "installs", "sync": "installs"}
 # Every package runner below has no hash mode, so any use is a class member.
 UNLOCKED_RUNNERS = {
     ("uvx",): "uvx",
     ("uv", "tool", "run"): "uv tool run",
     ("uv", "tool", "install"): "uv tool install",
+    ("uv", "add"): "uv add",
     ("pipx", "install"): "pipx install",
     ("pipx", "run"): "pipx run",
 }
+# ``uv run`` itself runs from the project's hashed ``uv.lock``; these options add
+# packages outside it, resolved from the index without hashes.
+UV_RUN_WITH = frozenset({"--with", "--with-editable", "--with-requirements"})
+# ``uv run`` options taking a separate value, so the scan for UV_RUN_WITH does
+# not stop at an option's value as if it were the command.
+UV_RUN_VALUE_OPTIONS = frozenset(
+    {"--cache-dir", "--color", "--config-file", "--config-setting", "-C",
+     "--default-index", "--directory", "--env-file", "--exclude-newer", "--extra",
+     "--extra-index-url", "--find-links", "-f", "--group", "--index",
+     "--index-strategy", "--index-url", "-i", "--keyring-provider", "--link-mode",
+     "--no-binary-package", "--no-build-package", "--no-group", "--only-group",
+     "--package", "--prerelease", "--project", "--python", "-p",
+     "--python-platform", "--refresh-package", "--reinstall-package",
+     "--resolution", "--upgrade-package", "-P", *UV_RUN_WITH}
+)
 
 
 # --- selector -----------------------------------------------------------------
@@ -160,16 +260,48 @@ def command_scalars(text: str) -> list[yaml.ScalarNode]:
     return found
 
 
+def shell_tokens(line: str) -> list[str]:
+    """Shell words and operators of one logical line; comments and quotes removed."""
+    lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    try:
+        return list(lexer)
+    except ValueError:  # unbalanced quote: fall back to a plain split
+        return line.split("#", 1)[0].split()
+
+
+def heredoc_terminators(tokens: list[str]) -> list[frozenset[str]]:
+    """For each heredoc the line opens, in order, the lines that would close it.
+
+    Only a ``<<`` operator token opens one: a quoted or commented ``<<`` is no
+    token at all, and a here-string ``<<<`` is skipped. ``<<-WORD`` reaches
+    here as ``<<`` plus ``-WORD`` (``-`` isn't a shlex operator character), and
+    ``<< -WORD`` looks the same, so both ``WORD`` and ``-WORD`` close it.
+    """
+    found: list[frozenset[str]] = []
+    for index, token in enumerate(tokens):
+        if not token.startswith("<<") or token.startswith("<<<"):
+            continue
+        word = token[2:] or (tokens[index + 1] if index + 1 < len(tokens) else "")
+        word = word.strip("'\"\\")  # the quote-preserving fallback split
+        bare = word[1:] if word.startswith("-") else word
+        if HEREDOC_WORD.fullmatch(bare):
+            found.append(frozenset({word, bare}))
+    return found
+
+
 def logical_lines(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
-    """Join backslash continuations and drop heredoc bodies; keep the first line number."""
+    """Join backslash continuations and drop heredoc bodies; keep the first line number.
+
+    A heredoc whose closing line never comes is not skipped: the shell would
+    fail on it anyway, and skipping to the end would hide every later command.
+    """
     out: list[tuple[int, str]] = []
     pending: tuple[int, str] | None = None
-    heredoc_end: str | None = None
-    for number, raw in lines:
-        if heredoc_end is not None:
-            if raw.strip() == heredoc_end:
-                heredoc_end = None
-            continue
+    index = 0
+    while index < len(lines):
+        number, raw = lines[index]
+        index += 1
         start, text = pending if pending else (number, "")
         text += raw
         if text.endswith("\\"):
@@ -177,9 +309,13 @@ def logical_lines(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
             continue
         pending = None
         out.append((start, text))
-        marker = HEREDOC.search(text)
-        if marker:
-            heredoc_end = marker.group(2)
+        for ends in heredoc_terminators(shell_tokens(text)):
+            close = next(
+                (k for k in range(index, len(lines)) if lines[k][1].strip() in ends), None
+            )
+            if close is None:
+                break
+            index = close + 1
     if pending:
         out.append(pending)
     return out
@@ -187,14 +323,8 @@ def logical_lines(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
 
 def simple_commands(line: str) -> list[list[str]]:
     """Split one logical shell line into simple commands, comments dropped."""
-    lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
-    lexer.whitespace_split = True
-    try:
-        tokens = list(lexer)
-    except ValueError:  # unbalanced quote: fall back to a plain split
-        tokens = line.split("#", 1)[0].split()
     commands: list[list[str]] = [[]]
-    for token in tokens:
+    for token in shell_tokens(line):
         if token in SEPARATORS:
             commands.append([])
         else:
@@ -202,21 +332,62 @@ def simple_commands(line: str) -> list[list[str]]:
     return [command for command in commands if command]
 
 
-def _strip_prefix(tokens: list[str]) -> list[str]:
+def _program(token: str) -> str:
+    """The program's name: last ``/`` or ``\\`` path component, ``.exe`` dropped."""
+    name = re.split(r"[\\/]", token)[-1]
+    return name[:-4] if name.lower().endswith(".exe") else name
+
+
+def _skip_wrapper(tokens: list[str], index: int, spec: tuple[str, frozenset[str], int]) -> int:
+    """Index of the wrapped command: past the wrapper's options and operands."""
+    short_values, long_values, operands = spec
+    while index < len(tokens):
+        token = tokens[index]
+        if token == "--":
+            index += 1
+            break
+        if token.startswith("--"):
+            takes_value = "=" not in token and token in long_values
+            index += 2 if takes_value else 1
+        elif token.startswith("-"):  # a lone "-" (env) is a flag too
+            index += 1
+            for position, flag in enumerate(token[1:], start=2):
+                if flag in short_values:
+                    if position == len(token):  # value is the next token
+                        index += 1
+                    break
+        else:
+            break
+    return min(index + operands, len(tokens))
+
+
+def _strip_prefix(tokens: list[str]) -> tuple[list[str], bool]:
+    """The command after reserved words, assignments and wrappers.
+
+    The flag is True when an ``xargs`` wrapper supplies further arguments from
+    stdin.
+    """
     index = 0
-    while index < len(tokens) and (
-        ASSIGNMENT.match(tokens[index]) or tokens[index] in WRAPPERS
-    ):
-        index += 1
-    return tokens[index:]
+    from_stdin = False
+    while index < len(tokens):
+        token = tokens[index]
+        if token in RESERVED_WORDS or ASSIGNMENT.match(token):
+            index += 1
+            continue
+        spec = WRAPPERS.get(_program(token))
+        if spec is None:
+            break
+        from_stdin = from_stdin or _program(token) == "xargs"
+        index = _skip_wrapper(tokens, index + 1, spec)
+    return tokens[index:], from_stdin
 
 
-def _after_subcommand(args: list[str], subcommands: tuple[str, ...]) -> list[str] | None:
-    """Arguments after the first non-option token, if that token is a wanted subcommand."""
+def _subcommand(args: list[str], subcommands: dict[str, str]) -> tuple[str, list[str]] | None:
+    """(subcommand, arguments after it) when the first non-option token is wanted."""
     for index, arg in enumerate(args):
         if arg.startswith("-"):
             continue
-        return args[index + 1 :] if arg in subcommands else None
+        return (arg, args[index + 1 :]) if arg in subcommands else None
     return None
 
 
@@ -227,60 +398,105 @@ def _installs_something(args: list[str]) -> bool:
     )
 
 
-def _unlocked_runner(tokens: list[str]) -> str | None:
-    """The runner's label when `tokens` start one of UNLOCKED_RUNNERS."""
-    words = [PurePosixPath(tokens[0]).name, *tokens[1:]]
-    for prefix, label in UNLOCKED_RUNNERS.items():
-        if tuple(words[: len(prefix)]) == prefix:
-            return label
+def _python_module(rest: list[str]) -> tuple[str, list[str]] | None:
+    """(module, its arguments) for ``python [options] -m module ...``, else None.
+
+    Skips interpreter options, including ``-X opt`` / ``-W arg`` with their
+    separate value and clustered flags (``-Im pip``, ``-mpip``). ``-c`` code or
+    a script path means no module runs.
+    """
+    index = 0
+    while index < len(rest):
+        arg = rest[index]
+        index += 1
+        if arg == "--" or not arg.startswith("-") or arg == "-":
+            return None  # a script (or stdin) runs, not a module
+        if arg.startswith("--"):
+            continue  # --version and friends take no separate value
+        for position, flag in enumerate(arg[1:], start=2):
+            attached = arg[position:]
+            if flag == "c":
+                return None
+            if flag in "XW":
+                index += 0 if attached else 1
+                break
+            if flag == "m":
+                if attached:
+                    return attached, rest[index:]
+                return (rest[index], rest[index + 1 :]) if index < len(rest) else None
     return None
 
 
-def _install_args(tokens: list[str]) -> list[str] | None:
-    """Arguments after ``install``/``sync`` when `tokens` is a pip or uv pip install."""
-    program = PurePosixPath(tokens[0]).name
+def _uv_run_with(tokens: list[str]) -> str | None:
+    """The ``--with`` option when `tokens` is ``uv run --with ... cmd``."""
+    if _program(tokens[0]) != "uv":
+        return None
+    run = _subcommand(tokens[1:], {"run": "run"})
+    if run is None:
+        return None
+    args = run[1]
+    index = 0
+    while index < len(args) and args[index].startswith("-") and args[index] != "--":
+        option = args[index].split("=", 1)[0]
+        if option in UV_RUN_WITH:
+            return option
+        index += 2 if args[index] in UV_RUN_VALUE_OPTIONS else 1
+    return None
+
+
+def _unlocked_runner(tokens: list[str]) -> str | None:
+    """The runner's label when `tokens` start one of UNLOCKED_RUNNERS."""
+    words = [_program(tokens[0]), *tokens[1:]]
+    for prefix, label in UNLOCKED_RUNNERS.items():
+        if tuple(words[: len(prefix)]) == prefix:
+            return label
+    with_option = _uv_run_with(tokens)
+    return f"uv run {with_option}" if with_option else None
+
+
+def _fetch(tokens: list[str]) -> tuple[str, list[str]] | None:
+    """(verb, arguments) when `tokens` is a pip / uv pip command that fetches packages."""
+    program = _program(tokens[0])
+    found: tuple[str, list[str]] | None = None
     if PIP.match(program):
-        return _after_subcommand(tokens[1:], ("install",))
+        found = _subcommand(tokens[1:], PIP_FETCHES)
+        return None if found is None else (PIP_FETCHES[found[0]], found[1])
     if program == "uv":
-        pip_args = _after_subcommand(tokens[1:], ("pip",))
-        return None if pip_args is None else _after_subcommand(pip_args, ("install", "sync"))
+        pip = _subcommand(tokens[1:], {"pip": "pip"})
+        found = None if pip is None else _subcommand(pip[1], UV_PIP_FETCHES)
+        return None if found is None else (UV_PIP_FETCHES[found[0]], found[1])
     if PYTHON.match(program):
-        rest = tokens[1:]
-        for index, arg in enumerate(rest):
-            if arg == "-mpip":
-                return _after_subcommand(rest[index + 1 :], ("install",))
-            if arg == "-m":
-                module = rest[index + 1 : index + 2]
-                if module == ["pip"]:
-                    return _after_subcommand(rest[index + 2 :], ("install",))
-                return None
-            if not arg.startswith("-"):
-                return None  # running a script, not a module
+        module = _python_module(tokens[1:])
+        if module is None or module[0] != "pip":
+            return None
+        found = _subcommand(module[1], PIP_FETCHES)
+        return None if found is None else (PIP_FETCHES[found[0]], found[1])
     return None
 
 
 def violation(tokens: list[str]) -> str | None:
     """Why this simple command is a class member, or None when it isn't one."""
-    tokens = _strip_prefix(tokens)
+    tokens, from_stdin = _strip_prefix(tokens)
     if not tokens:
         return None
     runner = _unlocked_runner(tokens)
     if runner:
         return f"{runner} runs a package without a hashed lock"
-    install_args = _install_args(tokens)
-    if install_args is None or not _installs_something(install_args):
+    fetch = _fetch(tokens)
+    if fetch is None:
         return None
-    if "--require-hashes" in install_args:
+    verb, args = fetch
+    if not (from_stdin or _installs_something(args)):
         return None
-    return "installs without --require-hashes"
+    if "--require-hashes" in args:
+        return None
+    return f"{verb} without --require-hashes"
 
 
 def recognised(tokens: list[str]) -> bool:
     """True for every install or runner command the predicate inspects, member or not."""
-    tokens = _strip_prefix(tokens)
-    return bool(tokens) and (
-        _unlocked_runner(tokens) is not None or _install_args(tokens) is not None
-    )
+    tokens, _ = _strip_prefix(tokens)
+    return bool(tokens) and (_unlocked_runner(tokens) is not None or _fetch(tokens) is not None)
 
 
 def findings_in_text(rel: str, text: str) -> list[str]:
@@ -499,4 +715,187 @@ def test_taskfile_command_shapes_are_all_read():
         "Taskfile.yml:8",
         "Taskfile.yml:9",
         "Taskfile.yml:12",
+    ]
+
+
+# --- regressions from the #908 diff review --------------------------------------
+
+
+def _flagged_lines(run: str) -> list[int]:
+    return [int(p.split(": ", 1)[0].rsplit(":", 1)[1]) for p in _findings(run)]
+
+
+def test_reserved_words_before_the_command_are_read():
+    run = (
+        "for i in 1 2 3; do pip install x && break; done\n"
+        "! pip install x\n"
+        "{ pip install x; }\n"
+        "if pip install x; then echo ok; fi\n"
+        "if true; then pip install x; fi\n"
+        "if false; then :; else pip install x; fi\n"
+        "if false; then :; elif pip install x; then :; fi\n"
+        "while pip install x; do :; done\n"
+        "until pip install x; do :; done\n"
+        "(pip install x)\n"
+        "case $a in b) pip install x ;; esac\n"
+    )
+    assert _flagged_lines(run) == list(range(9, 20))
+
+
+def test_reserved_words_alone_are_not_installs():
+    assert _findings(
+        "for pkg in pip install x; do echo \"$pkg\"; done\n"
+        "if [ -f x ]; then echo pip install x; fi\n"
+    ) == []
+
+
+def test_wrappers_with_options_and_operands_are_stripped():
+    run = (
+        "sudo -H pip install x\n"
+        "sudo -u root -E pip install x\n"
+        "sudo -Hu root pip install x\n"
+        "env -i pip install x\n"
+        "env -u HOME FOO=1 pip install x\n"
+        "env - pip install x\n"
+        "/usr/bin/env -- pip install x\n"
+        "timeout 60 pip install x\n"
+        "timeout -k 5 -s TERM 60 pip install x\n"
+        "nice -n 5 pip install x\n"
+        "nohup nice pip install x\n"
+        "stdbuf -o L pip install x\n"
+        "time -p pip install x\n"
+        "exec -a name pip install x\n"
+        "doas -u root pip install x\n"
+        "sudo timeout 60 env -i python3 -m pip install x\n"
+    )
+    assert _flagged_lines(run) == list(range(9, 25))
+
+
+def test_xargs_supplies_install_arguments_from_stdin():
+    problems = _findings(
+        "cat pkgs.txt | xargs pip install\n"
+        "cat pkgs.txt | xargs -n 1 -P 4 pip install\n"
+        "cat locks.txt | xargs -I{} pip install --require-hashes -r {}\n"
+    )
+    assert [p.split(": ", 1)[0] for p in problems] == [
+        ".github/workflows/x.yml:9",
+        ".github/workflows/x.yml:10",
+    ]
+
+
+def test_wrapped_hashed_installs_pass():
+    assert _findings(
+        "sudo -H pip install --require-hashes -r a.lock.txt\n"
+        "timeout 60 python3 -m pip install --require-hashes -r a.lock.txt\n"
+        "command -v pip\n"
+        "env -i pip --version\n"
+    ) == []
+
+
+def test_only_a_real_heredoc_skips_lines():
+    run = (
+        'tr a b <<< "hi"\n'
+        "pip install here-string\n"
+        "echo hi # cat <<EOF\n"
+        "pip install comment\n"
+        "echo 'cat <<EOF'\n"
+        "pip install quoted\n"
+        'echo "x <<EOF"\n'
+        "pip install double-quoted\n"
+        "echo $((1<<2))\n"
+        "pip install arithmetic\n"
+        "cat <<NEVER_CLOSED\n"
+        "pip install unclosed\n"
+    )
+    assert _flagged_lines(run) == [10, 12, 14, 16, 18, 20]
+
+
+def test_real_heredocs_still_skip_their_bodies():
+    assert _findings(
+        "cat <<-EOF > a\n"
+        "\tpip install dash-body\n"
+        "\tEOF\n"
+        'cat <<"Q" <<\\R\n'
+        "pip install first-body\n"
+        "Q\n"
+        "uvx second-body\n"
+        "R\n"
+        "x=$(cat <<EOF\n"
+        "pip install substitution-body\n"
+        "EOF\n"
+        ")\n"
+    ) == []
+    assert _flagged_lines("cat <<EOF\nbody\nEOF\npip install after\n") == [12]
+
+
+def test_uv_run_with_and_uv_add_are_unlocked_runners():
+    problems = _findings(
+        "uv run --with requests python x.py\n"
+        "uv run --python 3.12 --with-requirements r.txt pytest\n"
+        "uv run --with=rich python x.py\n"
+        "uv run --with-editable ./lib python x.py\n"
+        "uv add requests\n"
+        "uv run pytest\n"
+        "uv run python x.py --with y\n"
+    )
+    assert [p.split(": ", 2)[1] for p in problems] == [
+        "uv run --with runs a package without a hashed lock",
+        "uv run --with-requirements runs a package without a hashed lock",
+        "uv run --with runs a package without a hashed lock",
+        "uv run --with-editable runs a package without a hashed lock",
+        "uv add runs a package without a hashed lock",
+    ]
+
+
+def test_pip_download_and_wheel_fetch_like_install():
+    problems = _findings(
+        "pip download -r requirements.txt -d wheels\n"
+        "python3 -m pip wheel -w dist .\n"
+        "pip download --require-hashes -r a.lock.txt -d wheels\n"
+    )
+    assert problems == [
+        ".github/workflows/x.yml:9: downloads without --require-hashes: "
+        "pip download -r requirements.txt -d wheels",
+        ".github/workflows/x.yml:10: downloads without --require-hashes: "
+        "python3 -m pip wheel -w dist .",
+    ]
+
+
+def test_interpreter_options_and_windows_launchers_are_read():
+    run = (
+        "python -X utf8 -m pip install x\n"
+        "python3 -W ignore -m pip install x\n"
+        "python -Im pip install x\n"
+        "py -3.12 -m pip install x\n"
+        "py -m pip install x\n"
+        "C:/Python312/python.exe -m pip install x\n"
+        "pip.exe install x\n"
+    )
+    assert _flagged_lines(run) == list(range(9, 16))
+    assert _findings(
+        "python -X utf8 -c 'import pip'\n"
+        "python -W ignore script.py -m pip install x\n"
+        "py -m pip install --require-hashes -r a.lock.txt\n"
+    ) == []
+
+
+def test_taskfile_status_and_preconditions_are_read():
+    taskfile = (
+        "version: '3'\n"
+        "tasks:\n"
+        "  a:\n"
+        "    status:\n"
+        "      - test -d .venv\n"
+        "      - pip install x\n"
+        "    preconditions:\n"
+        "      - pip install y\n"
+        "      - sh: uvx z\n"
+        "        msg: pip install w is prose\n"
+        "    cmds:\n"
+        "      - echo ok\n"
+    )
+    assert [p.split(": ", 1)[0] for p in findings_in_text("Taskfile.yml", taskfile)] == [
+        "Taskfile.yml:6",
+        "Taskfile.yml:8",
+        "Taskfile.yml:9",
     ]
