@@ -33,8 +33,12 @@ equal to ``WORD`` closes it later in the same string; without that closing
 line nothing is skipped, so a stray ``<<`` can't silence the rest of a block.
 
 Each logical line is split into simple commands at ``;``, ``&&``, ``||``,
-``|``, ``&``, ``;;`` and parentheses. Before the program, the guard strips, in
-any order and repeatedly:
+``|``, ``&``, ``;;``, parentheses (so ``$( cmd )`` and a function body after
+``f()`` are read) and unquoted backticks (`` `cmd` ``). Redirections are
+dropped wherever they stand, with their target word and a leading file
+descriptor (``>log``, ``2>&1``, ``<in``), so ``>log pip install x`` is read
+and a redirect target isn't taken for a package. Before the program, the
+guard strips, in any order and repeatedly:
 
 - the reserved words ``!``, ``{``, ``}``, ``if``, ``then``, ``else``,
   ``elif``, ``do``, ``while``, ``until`` (so ``do pip install x`` inside a
@@ -63,13 +67,24 @@ Predicate (G3). A simple command is a class member when it
    positional argument, ``-r`` / ``--requirement``, ``-e`` /
    ``--editable``) but carries no ``--require-hashes``. ``pip download`` and
    ``pip wheel`` are members because they fetch and, for an sdist, build
-   packages from the index exactly like ``pip install``; or
+   packages from the index exactly like ``pip install``. Interpreter names
+   include the free-threaded build (``python3.14t``); or
 2. runs a package without a lock at all: ``uvx``, ``uv tool run``,
-   ``uv tool install``, ``uv add``, ``uv run`` with ``--with`` /
-   ``--with-editable`` / ``--with-requirements`` before the command (plain
-   ``uv run`` runs from the project's hashed ``uv.lock`` and is not a member),
-   ``pipx install``, ``pipx run``. These have no hash mode, so any use is a
-   member.
+   ``uv tool install``, ``uv tool upgrade``, ``uv add``, ``pipx install``,
+   ``pipx run``, ``pipx inject``, ``pipx upgrade``, ``pipx upgrade-all``.
+   These have no hash mode, so any use is a member; or
+3. is ``uv run`` that resolves outside a lock: with ``--with`` /
+   ``--with-editable`` / ``--with-requirements`` or ``--script`` before the
+   command (always, since those packages and a script's inline dependencies
+   aren't in the project lock), or without ``--locked`` / ``--frozen``. This
+   repository has no ``uv.lock`` and ``pyproject.toml`` declares
+   dependencies, so a plain ``uv run`` resolves and installs them from the
+   index without hashes; ``--locked`` / ``--frozen`` make it fail instead of
+   resolving freely. Options after the command (``uv run -- python --with
+   x``) belong to the command and aren't read; or
+4. is ``pythonN[.M] -m venv --upgrade-deps``, which upgrades the new venv's
+   ``pip`` (and on older Pythons ``setuptools``) from the index without
+   hashes, the same fetch as the ``pip install --upgrade pip`` #908 removed.
 
 ``pip install --upgrade pip`` is a member: it fetches pip itself from the index
 unverified, which is exactly the line #908 removed. ``pip install .`` and
@@ -114,6 +129,15 @@ Not covered (check by hand):
   (``pip install $ARGS``), commands built with ``eval`` / ``bash -c`` /
   ``env -S``, and global options with a separate value written before the
   subcommand (``pip --log x install``, ``uv --directory x run``);
+- a heredoc body fed to a shell (``bash <<EOF``, ``ssh host sh -s <<'EOF'``):
+  the body is data to the guard and skipped, as every heredoc body is;
+  telling a shell's stdin from a file's content would need the receiving
+  program's semantics;
+- backticks inside double quotes (``echo "`pip install x`"``): the quotes
+  make it one word, which the guard reads as an argument, not a command;
+- ``uv run`` exempted by ``UV_LOCKED`` / ``UV_FROZEN`` in the environment
+  instead of the flag: the guard demands the explicit flag, as for hashes;
+- ``uv venv --seed`` and ``virtualenv`` seeding pip from the index;
 - reserved words and wrappers beyond the lists above (``case`` patterns
   aside, which the parenthesis split already reads), and a heredoc whose
   delimiter isn't a plain word;
@@ -171,10 +195,12 @@ WRAPPERS: dict[str, tuple[str, frozenset[str], int]] = {
         0,
     ),
 }
-SEPARATORS = frozenset({";", "&&", "||", "|", "&", "(", ")", ";;", "|&", ";&", ";;&"})
+SEPARATORS = frozenset({";", "&&", "||", "|", "&", "(", ")", "()", ";;", "|&", ";&", ";;&"})
+# Redirection operators as shlex splits them; each takes the next word as target.
+REDIRECTIONS = frozenset({">", ">>", "<", ">&", "<&", "&>", "&>>", "<>", ">|", "<<", "<<<"})
 ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 PIP = re.compile(r"^pip[0-9.]*$", re.IGNORECASE)
-PYTHON = re.compile(r"^(python[0-9.]*|py)$", re.IGNORECASE)
+PYTHON = re.compile(r"^(python[0-9.]*t?|py)$", re.IGNORECASE)
 HEREDOC_WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_.-]*")
 INSTALL_TARGET_OPTIONS = frozenset({"-r", "--requirement", "-e", "--editable"})
 # pip subcommands that fetch packages from the index, and how the message names them.
@@ -185,13 +211,19 @@ UNLOCKED_RUNNERS = {
     ("uvx",): "uvx",
     ("uv", "tool", "run"): "uv tool run",
     ("uv", "tool", "install"): "uv tool install",
+    ("uv", "tool", "upgrade"): "uv tool upgrade",
     ("uv", "add"): "uv add",
     ("pipx", "install"): "pipx install",
     ("pipx", "run"): "pipx run",
+    ("pipx", "inject"): "pipx inject",
+    ("pipx", "upgrade"): "pipx upgrade",
+    ("pipx", "upgrade-all"): "pipx upgrade-all",
 }
-# ``uv run`` itself runs from the project's hashed ``uv.lock``; these options add
-# packages outside it, resolved from the index without hashes.
-UV_RUN_WITH = frozenset({"--with", "--with-editable", "--with-requirements"})
+# ``uv run`` options that add packages outside any project lock, resolved from
+# the index without hashes, whatever else is given.
+UV_RUN_WITH = frozenset({"--with", "--with-editable", "--with-requirements", "--script"})
+# ``uv run`` options that keep it on the project lock (fail instead of resolving).
+UV_RUN_LOCKED = frozenset({"--locked", "--frozen"})
 # ``uv run`` options taking a separate value, so the scan for UV_RUN_WITH does
 # not stop at an option's value as if it were the command.
 UV_RUN_VALUE_OPTIONS = frozenset(
@@ -372,13 +404,32 @@ def logical_lines(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
 
 
 def simple_commands(line: str) -> list[list[str]]:
-    """Split one logical shell line into simple commands, comments dropped."""
+    """Split one logical shell line into simple commands, comments and redirections dropped."""
     commands: list[list[str]] = [[]]
-    for token in shell_tokens(line):
+    tokens = shell_tokens(line)
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        index += 1
         if token in SEPARATORS:
             commands.append([])
-        else:
-            commands[-1].append(token)
+            continue
+        if token in REDIRECTIONS:
+            index += 1  # the target word
+            if commands[-1] and commands[-1][-1].isdigit():
+                commands[-1].pop()  # the file descriptor written before it (2>log)
+            continue
+        # An unquoted backtick substitution: shlex keeps the backticks on the
+        # words (``v=`pip``, ``x`"), so each backtick starts a new command. A
+        # quoted one stays inside a single word with spaces and is left alone.
+        if "`" in token and " " not in token:
+            for position, part in enumerate(token.split("`")):
+                if position:
+                    commands.append([])
+                if part:
+                    commands[-1].append(part)
+            continue
+        commands[-1].append(token)
     return [command for command in commands if command]
 
 
@@ -477,21 +528,34 @@ def _python_module(rest: list[str]) -> tuple[str, list[str]] | None:
     return None
 
 
-def _uv_run_with(tokens: list[str]) -> str | None:
-    """The ``--with`` option when `tokens` is ``uv run --with ... cmd``."""
+def _uv_run(tokens: list[str]) -> str | None:
+    """Label of a ``uv run`` that resolves outside a lock, else None.
+
+    Only ``uv run``'s own options are read: they end at ``--`` or the command.
+    """
     if _program(tokens[0]) != "uv":
         return None
     run = _subcommand(tokens[1:], {"run": "run"})
     if run is None:
         return None
     args = run[1]
+    locked = False
     index = 0
     while index < len(args) and args[index].startswith("-") and args[index] != "--":
         option = args[index].split("=", 1)[0]
         if option in UV_RUN_WITH:
-            return option
+            return f"uv run {option}"
+        locked = locked or option in UV_RUN_LOCKED
         index += 2 if args[index] in UV_RUN_VALUE_OPTIONS else 1
-    return None
+    return None if locked else "uv run without --locked/--frozen"
+
+
+def _venv_upgrade_deps(tokens: list[str]) -> bool:
+    """True for ``python -m venv ... --upgrade-deps``."""
+    if not PYTHON.match(_program(tokens[0])):
+        return False
+    module = _python_module(tokens[1:])
+    return module is not None and module[0] == "venv" and "--upgrade-deps" in module[1]
 
 
 def _unlocked_runner(tokens: list[str]) -> str | None:
@@ -500,8 +564,7 @@ def _unlocked_runner(tokens: list[str]) -> str | None:
     for prefix, label in UNLOCKED_RUNNERS.items():
         if tuple(words[: len(prefix)]) == prefix:
             return label
-    with_option = _uv_run_with(tokens)
-    return f"uv run {with_option}" if with_option else None
+    return _uv_run(tokens)
 
 
 def _fetch(tokens: list[str]) -> tuple[str, list[str]] | None:
@@ -532,6 +595,8 @@ def violation(tokens: list[str]) -> str | None:
     runner = _unlocked_runner(tokens)
     if runner:
         return f"{runner} runs a package without a hashed lock"
+    if _venv_upgrade_deps(tokens):
+        return "venv --upgrade-deps fetches pip without hashes"
     fetch = _fetch(tokens)
     if fetch is None:
         return None
@@ -546,7 +611,11 @@ def violation(tokens: list[str]) -> str | None:
 def recognised(tokens: list[str]) -> bool:
     """True for every install or runner command the predicate inspects, member or not."""
     tokens, _ = _strip_prefix(tokens)
-    return bool(tokens) and (_unlocked_runner(tokens) is not None or _fetch(tokens) is not None)
+    return bool(tokens) and (
+        _unlocked_runner(tokens) is not None
+        or _venv_upgrade_deps(tokens)
+        or _fetch(tokens) is not None
+    )
 
 
 def findings_in_text(rel: str, text: str) -> list[str]:
@@ -888,8 +957,9 @@ def test_uv_run_with_and_uv_add_are_unlocked_runners():
         "uv run --with=rich python x.py\n"
         "uv run --with-editable ./lib python x.py\n"
         "uv add requests\n"
-        "uv run pytest\n"
-        "uv run python x.py --with y\n"
+        "uv run --locked pytest\n"
+        "uv run --frozen python x.py --with y\n"
+        "uv run --locked -- python --with x\n"
     )
     assert [p.split(": ", 2)[1] for p in problems] == [
         "uv run --with runs a package without a hashed lock",
@@ -983,3 +1053,88 @@ def test_cmds_entry_parsed_as_a_mapping_is_flagged():
 
 def test_current_taskfile_has_no_mapping_cmds_entry():
     assert malformed_cmds((ROOT / "Taskfile.yml").read_text(encoding="utf-8")) == []
+
+
+# --- regressions from the confirmatory #908 review --------------------------------
+
+
+def test_uv_run_needs_locked_or_frozen():
+    problems = _findings(
+        "uv run pytest\n"
+        "uv run -- python --with x\n"
+        "uv run --python 3.12 pytest\n"
+        "uv run --script x.py\n"
+        "uv run --locked --with x pytest\n"
+        "uv run --locked pytest\n"
+        "uv run --frozen --python 3.12 pytest\n"
+    )
+    assert [p.split(": ", 2)[1] for p in problems] == [
+        "uv run without --locked/--frozen runs a package without a hashed lock",
+        "uv run without --locked/--frozen runs a package without a hashed lock",
+        "uv run without --locked/--frozen runs a package without a hashed lock",
+        "uv run --script runs a package without a hashed lock",
+        "uv run --with runs a package without a hashed lock",
+    ]
+
+
+def test_venv_upgrade_deps_is_flagged():
+    assert _findings(
+        "python3 -m venv --upgrade-deps .v\n"
+        "python3 -m venv .v --upgrade-deps\n"
+        "python3 -m venv .v\n"
+        "python3 -m venv --help\n"
+    ) == [
+        ".github/workflows/x.yml:9: venv --upgrade-deps fetches pip without hashes: "
+        "python3 -m venv --upgrade-deps .v",
+        ".github/workflows/x.yml:10: venv --upgrade-deps fetches pip without hashes: "
+        "python3 -m venv .v --upgrade-deps",
+    ]
+
+
+def test_function_bodies_backticks_and_redirections_are_read():
+    run = (
+        "f() { pip install x; }\n"
+        "v=`pip install x`\n"
+        "echo `pip install x` done\n"
+        ">log pip install x\n"
+        "2>err.log pip install x\n"
+        "<in.txt pip install x\n"
+        "python3.14t -m pip install x\n"
+    )
+    assert _flagged_lines(run) == list(range(9, 16))
+
+
+def test_redirect_targets_are_not_packages():
+    assert _findings(
+        "pip install --help > /dev/null\n"
+        "pip --version 2>&1 | tee v.txt\n"
+        "pip install --require-hashes -r a.lock.txt >log 2>&1\n"
+        "echo 'see `pip install x` in the docs'\n"
+    ) == []
+
+
+def test_more_unlocked_runners_are_flagged():
+    problems = _findings(
+        "pipx inject a b\n"
+        "pipx upgrade a\n"
+        "pipx upgrade-all\n"
+        "uv tool upgrade ruff\n"
+    )
+    assert _flagged_lines(
+        "pipx inject a b\npipx upgrade a\npipx upgrade-all\nuv tool upgrade ruff\n"
+    ) == [9, 10, 11, 12]
+    assert problems[0].endswith("pipx inject runs a package without a hashed lock: pipx inject a b")
+
+
+def test_non_installs_stay_unflagged():
+    assert _findings(
+        "pip --version\n"
+        "pip list\n"
+        "pip show pip\n"
+        "pip freeze\n"
+        "pip install --help\n"
+        "echo do pip install x\n"
+        "xargs echo pip install\n"
+        "pipx list\n"
+        "uv tool list\n"
+    ) == []

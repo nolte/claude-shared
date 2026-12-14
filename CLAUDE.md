@@ -31,7 +31,7 @@ Skills are namespaced by plugin, e.g. `/nolte-shared:spec`, `/nolte-engineering:
 
 ## Command entry points
 
-- `task setup` — install pre-commit hooks (once after cloning)
+- `task setup` — build `.venv` from the hashed lock (`task install`), then install the pre-commit hooks from it (once after cloning; `source .venv/bin/activate` before the other tasks)
 - `task lint` / `task test` / `task docs` — pre-commit checks / frontmatter validation / MkDocs build
 - `task plugin:reload` — launch Claude Code with all six in-repo plugins loaded (dogfooding; `/reload-plugins` picks up changes in-session)
 - `task worktree:add -- <branch> [slug]` — spec-conformant worktree off `origin/develop`
