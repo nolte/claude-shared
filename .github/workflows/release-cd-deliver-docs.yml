@@ -49,7 +49,13 @@ jobs:
   publish_docs:
     uses: nolte/gh-plumbing/.github/workflows/reusable-mkdocs.yaml@a4655795b1c9927947db97467d30d9e7c5868384 # v2.4.0
     with:
-      requirements: docs/requirements.txt
+      # The hashed lock, not the source manifest (#911). The called workflow
+      # runs a plain `pip install -r "$REQUIREMENTS"`; pip enables hash-checking
+      # mode by itself as soon as a requirement carries `--hash`, and every line
+      # of this lock does, so the whole tree is installed hash-verified.
+      # tests/test_hashed_install_guard.py refuses an input file with an
+      # unhashed requirement line.
+      requirements: docs/requirements.lock.txt
     secrets:
       token: ${{ secrets.GITHUB_TOKEN }}
     # Scoped to what the called workflow actually declares at the pinned digest:

@@ -49,7 +49,8 @@ EXCLUDED_PARTS = {".git", "site", "node_modules", ".audits"}
 
 INSTALL_HINT = (
     "yaml-json-schema gate: validator dependencies missing ({err}).\n"
-    "Install them with:  pip install jsonschema pyyaml\n"
+    "Run `task install` and activate the project venv (source .venv/bin/activate):\n"
+    "it installs them from the hashed requirements-dev.lock.txt.\n"
     "(per spec/project/yaml-json-schema/ §Validation contract: a missing "
     "validator MUST fail the gate, not skip it.)\n"
 )

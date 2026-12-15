@@ -1,17 +1,29 @@
-"""Class guard: no unhashed package install in the bootstrap or in CI (#904, #908).
+"""Class guard: no unhashed package install in the bootstrap or in CI (#904, #908, #911).
 
-Guard origin (spec/project/defect-class-guards/ G5): #904, #908. #904 moved the
+Guard origin (spec/project/defect-class-guards/ G5): #904, #908, #911. #904 moved the
 CI and audit installs onto hashed locks by a sweep; #908 found the sweep had
 missed ``task install``, which still ran ``pip install --upgrade pip`` and two
 ``pip install -r`` lines without ``--require-hashes``, so every developer venv
 was built from whatever the index served that day. Nothing refused a new
-unhashed install, so the class stayed open after each sweep. This guard runs
-in the required ``test`` check (plain ``pytest tests``).
+unhashed install, so the class stayed open after each sweep. #911 found two
+paths the command walk couldn't see: the docs release handed the unhashed
+``docs/requirements.txt`` to a reusable workflow as its ``requirements``
+input, and two pre-commit hooks installed unpinned ``additional_dependencies``.
+Every check here runs in the required ``test`` check (plain ``pytest tests``).
 
 Selector (G6). ``Taskfile.yml`` plus every ``*.yml`` / ``*.yaml`` file tracked
 below ``.github/`` (``git -C ROOT ls-files``), so a new workflow or composite
 action joins by being committed, not by being named here. Only the selector's
 git path exists: without git the guard fails instead of passing on an empty set.
+The two #911 checks select as follows:
+
+- requirement inputs: the same tracked ``.github/`` files (``Taskfile.yml``
+  has no ``uses:``), and in them every mapping that carries ``uses:`` and a
+  ``with:`` mapping with a ``requirements`` key, so a reusable-workflow job
+  and an action step are both read;
+- hook dependencies: ``.pre-commit-config.yaml``, read only when ``git
+  ls-files`` lists it; an untracked or absent file fails the check instead of
+  passing on nothing.
 
 Commands versus prose. Each selected file is parsed as YAML (``yaml.compose``,
 which keeps source line numbers), and only string values that the runner
@@ -97,30 +109,67 @@ added as a named allowlist entry with its reason, and a stale entry must fail.
 
 The message names ``file:line`` and the offending command.
 
+Predicate, requirement inputs (#911). A ``requirements`` input is a member
+when its value (a leading ``./`` dropped) isn't a tracked file, which includes
+a template expansion the guard can't resolve, or when the named file holds a
+requirement without ``--hash``. The called workflow at the pinned
+``gh-plumbing`` commit runs a plain ``pip install -r``; pip turns hash
+checking on by itself once a requirement carries ``--hash``, so a fully
+hashed file is installed hash-verified without the explicit flag. In the
+file, backslash continuations are joined into one logical line reported at
+its first physical line, pip comments (``#`` at the start or after
+whitespace) and blank lines are dropped. A requirement needs a well-formed
+``--hash=<alg>:<hex>`` or ``--hash <alg>:<hex>`` (``--hashes`` or an empty
+``--hash=`` doesn't count). Option lines are skipped except ``-r`` /
+``--requirement``, ``-e`` / ``--editable`` and ``-c`` / ``--constraint``,
+short forms with an attached value too (``-rother.txt``, ``-e.``), which are
+members because pip then reads a file or project this check doesn't follow. A file with no requirement
+line at all is a member too (reported at line 0): pip's hash mode never
+turns on for it. The message names the workflow's ``file:line``, the input
+path and the requirement's ``path:line``.
+
+Predicate, hook dependencies (#911). Any mapping in
+``.pre-commit-config.yaml`` that declares ``additional_dependencies``, even an
+empty list, is a member: pre-commit installs them with plain ``pip`` and has
+no hash mode, so the only hashed form is not installing them at all and
+running the hook as ``language: system`` from the dev venv built from the
+hashed lock. The message names ``file:line`` and the hook id.
+
 Not covered (check by hand):
 
 - ``spec/project/taskfile/templates/*.yml`` and every other tracked YAML
   outside ``Taskfile.yml`` and ``.github/``; the remote task files that
   ``Taskfile.yml`` ``includes``; shell scripts (``scripts/*.sh``) and
   Dockerfiles;
-- ``.pre-commit-config.yaml`` ``additional_dependencies``: outside the
-  selector, and pre-commit installs them with plain ``pip`` and offers no
-  hash mode, so there is no hashed form to demand;
-- installs a reusable workflow performs from its inputs (a job's ``uses:``
-  plus ``with: requirements: ...``, e.g. the ``docs/requirements.txt`` handed
-  to ``reusable-mkdocs.yaml`` in ``.github/workflows/release-cd-deliver-docs.yml``):
-  the guard sees only the ``with:`` data, the ``pip install`` runs in the
-  called workflow in another repository at its pinned commit;
+- what pre-commit installs for a remote hook repository of a non-system
+  language: the hook package itself and its declared dependencies (for
+  ``language: python``, ``pre-commit-hooks`` and ``yamllint`` here; for
+  ``language: node``, ``markdownlint-cli``), resolved by plain ``pip`` /
+  ``npm`` without hashes. The ``rev:`` pins the hook's source, not its
+  dependency tree;
+- requirements handed to a reusable workflow or an action under an input
+  name other than ``requirements``, and installs the called workflow performs
+  beyond its ``requirements`` input (its own steps, ``setup-python``'s pip,
+  a fallback to ``requirements.txt``): the guard reads only the caller's
+  ``with:`` data, the install runs in another repository at its pinned
+  commit;
 - installs a ``uses:`` action performs (``actions/setup-python``'s own pip,
   third-party install actions), and ``actions/github-script`` bodies;
 - ``pip-audit -r``: it resolves the named manifests into a throwaway virtual
-  environment without hashes, but auditing the unhashed source manifests is
-  that tool's deliberate use here (the ``audit`` task and
+  environment without hashes. That is kept on purpose (#911): auditing what
+  the source manifests resolve to today is the tool's purpose, the
+  resolution installs nothing the build or the docs use and, in CI, runs in a
+  read-only job (the ``deps:audit`` task and
   ``.github/workflows/audit-gates.yml``); its own install comes from a hashed
-  lock, which this guard does check;
+  lock, which this guard does check. The resolution can build sdists, so it
+  may run third-party build code: in CI under a read-only token, locally on
+  the developer's machine. That is accepted for the audit's purpose;
 - hash checking enabled without the flag (``PIP_REQUIRE_HASHES``,
   ``UV_REQUIRE_HASHES``, ``pip.conf``, or pip's implicit hash mode when a
-  requirement file carries ``--hash``): the guard demands the explicit flag;
+  requirement file carries ``--hash``): for a command in the selected files
+  the guard demands the explicit flag. Only the requirement-input check
+  relies on the implicit mode, because the command it feeds runs in another
+  repository and the guard can't add the flag there;
 - an interpreter or tool held in a variable or a template expansion
   (``"$PY" -m pip install``, ``${{ steps.x.outputs.python-path }} -m pip``,
   ``$PIP install``): the program's name is only known at run time, so the
@@ -150,6 +199,7 @@ from __future__ import annotations
 import re
 import shlex
 import subprocess
+from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 
 import yaml
@@ -651,6 +701,226 @@ def repository_findings(root: Path = ROOT) -> list[str]:
     return problems
 
 
+# --- requirement files handed to a reusable workflow or an action (#911) ----------
+
+
+def tracked_files(root: Path = ROOT) -> frozenset[str]:
+    """Every path ``git`` tracks: what a CI checkout of the commit contains."""
+    # Bytes decoded here, not ``text=True``: that would translate newlines
+    # inside a NUL-separated path (#849, #850).
+    listed = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-z"],
+        check=True,
+        capture_output=True,
+    ).stdout.decode("utf-8").split("\0")
+    return frozenset(rel for rel in listed if rel)
+
+
+def requirement_inputs(text: str) -> list[tuple[int, str]]:
+    """(1-based line, value) of every ``with: requirements:`` beside a ``uses:``.
+
+    Any mapping that carries ``uses`` and a ``with`` mapping is read, so a
+    reusable-workflow job and an action step are both reached.
+    """
+    found: list[tuple[int, str]] = []
+
+    def walk(node: yaml.Node | None) -> None:
+        if isinstance(node, yaml.MappingNode):
+            keys = {
+                key.value: value
+                for key, value in node.value
+                if isinstance(key, yaml.ScalarNode)
+            }
+            inputs = keys.get("with")
+            if "uses" in keys and isinstance(inputs, yaml.MappingNode):
+                for key, value in inputs.value:
+                    if isinstance(key, yaml.ScalarNode) and key.value == "requirements":
+                        found.append((value.start_mark.line + 1, _render(value)))
+            for _, value in node.value:
+                walk(value)
+        elif isinstance(node, yaml.SequenceNode):
+            for item in node.value:
+                walk(item)
+
+    for document in yaml.compose_all(text, Loader=yaml.SafeLoader):
+        walk(document)
+    return found
+
+
+# Requirement-file options that pull further requirements or constraints in from
+# outside the file: pip would read them, and this check doesn't follow them. The
+# short forms also match with an attached value (``-rother.txt``, ``-e.``).
+REQUIREMENT_INCLUDE_SHORT = ("-r", "-e", "-c")
+REQUIREMENT_INCLUDE_LONG = frozenset({"--requirement", "--editable", "--constraint"})
+# A well-formed hash option: ``--hash=<alg>:<hex>``, or ``--hash`` with the
+# ``<alg>:<hex>`` value as the next word.
+HASH_VALUE = re.compile(r"[a-z0-9]+:[0-9a-fA-F]+")
+# pip's requirement-file comment: ``#`` at the start or after whitespace.
+REQUIREMENT_COMMENT = re.compile(r"(^|\s)#.*$")
+
+
+def _includes_requirements(option: str) -> bool:
+    """True for ``-r`` / ``-e`` / ``-c`` (value attached or not) and their long forms."""
+    if option.startswith("--"):
+        return option.split("=", 1)[0] in REQUIREMENT_INCLUDE_LONG
+    return option.startswith(REQUIREMENT_INCLUDE_SHORT)
+
+
+def _carries_hash(words: list[str]) -> bool:
+    """True when `words` hold a well-formed ``--hash`` option."""
+    for index, word in enumerate(words):
+        if word.startswith("--hash="):
+            value = word[len("--hash="):]
+        elif word == "--hash" and index + 1 < len(words):
+            value = words[index + 1]
+        else:
+            continue
+        if HASH_VALUE.fullmatch(value):
+            return True
+    return False
+
+
+def unhashed_requirement_lines(text: str) -> list[tuple[int, str]]:
+    """(1-based line, requirement) of every requirement in `text` without a well-formed hash.
+
+    Backslash continuations are joined into one logical line, reported at its
+    first physical line; comments and blank lines are dropped. A requirement
+    needs ``--hash=<alg>:<hex>`` or ``--hash <alg>:<hex>``; ``--hashes`` or an
+    empty ``--hash=`` doesn't count. An option line (``--index-url``) is
+    skipped, except one that names further requirements or constraints
+    (``-r`` / ``--requirement``, ``-e`` / ``--editable``, ``-c`` /
+    ``--constraint``, the short forms also with an attached value like
+    ``-rother.txt``), which is reported because pip then reads what this
+    check doesn't follow. A file without a single requirement
+    line is reported at line 0: pip turns hash checking on only when a
+    requirement carries ``--hash``, so such a file never installs hash-verified.
+    """
+    found: list[tuple[int, str]] = []
+    requirements = 0
+    logical: list[tuple[int, str]] = []
+    pending: tuple[int, str] | None = None
+    for number, raw in enumerate(text.splitlines(), start=1):
+        start, joined = pending if pending else (number, "")
+        joined += REQUIREMENT_COMMENT.sub("", raw).rstrip()
+        if joined.endswith("\\"):
+            pending = (start, joined[:-1] + " ")
+            continue
+        pending = None
+        logical.append((start, joined))
+    if pending:
+        logical.append(pending)
+    for number, line in logical:
+        words = line.split()
+        if not words:
+            continue
+        if words[0].startswith("-"):
+            if _includes_requirements(words[0]):
+                found.append((number, " ".join(words)))
+            continue
+        requirements += 1
+        if not _carries_hash(words[1:]):
+            found.append((number, " ".join(words)))
+    if requirements == 0:
+        found.append((0, "no requirement line, so pip never enables hash checking"))
+    return found
+
+
+def requirement_input_findings(
+    rel: str, text: str, read: Callable[[str], str | None]
+) -> list[str]:
+    """``file:line: reason`` for every requirement input that isn't a fully hashed file.
+
+    `read` returns a tracked file's text, or None when the path isn't tracked.
+    """
+    problems: list[str] = []
+    for number, value in requirement_inputs(text):
+        problems += _input_findings(rel, number, value, read)
+    return problems
+
+
+def _input_findings(
+    rel: str, number: int, value: str, read: Callable[[str], str | None]
+) -> list[str]:
+    """Findings for one ``requirements`` input named at `rel`:`number`."""
+    path = value[2:] if value.startswith("./") else value
+    content = read(path)
+    if content is None:
+        return [f"{rel}:{number}: requirements input {value!r} is not a tracked file"]
+    return [
+        f"{rel}:{number}: requirements input {path} has an unhashed "
+        f"requirement at {path}:{line}: {requirement}"
+        for line, requirement in unhashed_requirement_lines(content)
+    ]
+
+
+def repository_requirement_inputs(root: Path = ROOT) -> list[tuple[str, int, str]]:
+    """(file, line, value) of every ``requirements`` input in the selected files."""
+    return [
+        (rel, number, value)
+        for rel in selected_files(root)
+        if rel != "Taskfile.yml"  # no ``uses:`` in a Taskfile
+        for number, value in requirement_inputs((root / rel).read_text(encoding="utf-8"))
+    ]
+
+
+def repository_requirement_input_findings(root: Path = ROOT) -> list[str]:
+    tracked = tracked_files(root)
+
+    def read(path: str) -> str | None:
+        return (root / path).read_text(encoding="utf-8") if path in tracked else None
+
+    problems: list[str] = []
+    for rel, number, value in repository_requirement_inputs(root):
+        problems += _input_findings(rel, number, value, read)
+    return problems
+
+
+# --- pre-commit hook dependencies (#911) --------------------------------------------
+
+PRE_COMMIT_CONFIG = ".pre-commit-config.yaml"
+
+
+def pre_commit_config(root: Path = ROOT) -> str:
+    """The tracked ``.pre-commit-config.yaml``; fails instead of passing when it is absent."""
+    listed = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-z", "--", PRE_COMMIT_CONFIG],
+        check=True,
+        capture_output=True,
+    ).stdout.decode("utf-8").split("\0")
+    assert PRE_COMMIT_CONFIG in listed, f"{PRE_COMMIT_CONFIG} is not tracked; the check has no subject"
+    return (root / PRE_COMMIT_CONFIG).read_text(encoding="utf-8")
+
+
+def additional_dependency_findings(rel: str, text: str) -> list[str]:
+    """``file:line: hook <id> ...`` for every mapping that declares ``additional_dependencies``."""
+    problems: list[str] = []
+
+    def walk(node: yaml.Node | None) -> None:
+        if isinstance(node, yaml.MappingNode):
+            hook_id = next(
+                (
+                    _render(value)
+                    for key, value in node.value
+                    if isinstance(key, yaml.ScalarNode) and key.value == "id"
+                ),
+                "<no id>",
+            )
+            for key, value in node.value:
+                if isinstance(key, yaml.ScalarNode) and key.value == "additional_dependencies":
+                    problems.append(
+                        f"{rel}:{key.start_mark.line + 1}: hook {hook_id} installs "
+                        f"additional_dependencies without hashes: {_render(value)}"
+                    )
+                walk(value)
+        elif isinstance(node, yaml.SequenceNode):
+            for item in node.value:
+                walk(item)
+
+    for document in yaml.compose_all(text, Loader=yaml.SafeLoader):
+        walk(document)
+    return problems
+
+
 # --- the guard ------------------------------------------------------------------
 
 
@@ -1138,3 +1408,287 @@ def test_non_installs_stay_unflagged():
         "pipx list\n"
         "uv tool list\n"
     ) == []
+
+
+# --- #911: requirement inputs and pre-commit hook dependencies ---------------------
+
+
+def test_requirement_inputs_are_fully_hashed_files():
+    problems = repository_requirement_input_findings()
+    assert problems == [], (
+        "a reusable workflow or action receives a requirements file that isn't "
+        "fully hashed; hand it the hashed lock (#911):\n" + "\n".join(problems)
+    )
+
+
+def test_pre_commit_hooks_declare_no_additional_dependencies():
+    problems = additional_dependency_findings(PRE_COMMIT_CONFIG, pre_commit_config())
+    assert problems == [], (
+        "pre-commit installs additional_dependencies with plain pip and has no "
+        "hash mode; run the hook as `language: system` from the dev venv built "
+        "from the hashed lock (#911):\n" + "\n".join(problems)
+    )
+
+
+def test_requirement_input_walk_reaches_the_docs_deploy():
+    """G6 positive control: the walk finds the real input, so a green run isn't an empty walk."""
+    rel = ".github/workflows/release-cd-deliver-docs.yml"
+    found = requirement_inputs((ROOT / rel).read_text(encoding="utf-8"))
+    assert [value for _, value in found] == ["docs/requirements.lock.txt"]
+    lock = (ROOT / "docs/requirements.lock.txt").read_text(encoding="utf-8")
+    assert unhashed_requirement_lines(lock) == []
+    assert lock.count("--hash=") >= 35
+
+
+def test_pre_commit_check_reads_the_real_hooks():
+    """Positive control: the walk reads the real file and flags a dependency injected into it."""
+    text = pre_commit_config()
+    assert "validate-schemas" in text and "check-spec-inheritance" in text
+    assert additional_dependency_findings(
+        PRE_COMMIT_CONFIG, text.replace("pass_filenames: false", "additional_dependencies: [x]", 1)
+    ), "the walk must flag a dependency injected into the real file"
+
+
+# Verbatim shapes of the two #911 sites before the fix (develop 0a8deafe):
+# .github/workflows/release-cd-deliver-docs.yml lines 48-52, the
+# .pre-commit-config.yaml hooks at lines 72-86, and docs/requirements.txt.
+PRE_911_DOCS_WORKFLOW = """\
+jobs:
+  publish_docs:
+    uses: nolte/gh-plumbing/.github/workflows/reusable-mkdocs.yaml@a4655795b1c9927947db97467d30d9e7c5868384 # v2.4.0
+    with:
+      requirements: docs/requirements.txt
+    secrets:
+      token: ${{ secrets.GITHUB_TOKEN }}
+"""
+PRE_911_DOCS_REQUIREMENTS = """\
+mkdocs==1.6.1
+mkdocs-material==9.8.2
+mkdocs-static-i18n==1.3.1
+mkdocs-literate-nav==0.6.3
+mkdocs-include-markdown-plugin==7.3.2
+pymdown-extensions==14.0
+PyYAML==6.0.5
+"""
+PRE_911_PRE_COMMIT = """\
+repos:
+  - repo: local
+    hooks:
+      - id: validate-schemas
+        name: validate JSON schema files and governed data
+        entry: python scripts/validate_schemas.py
+        language: python
+        additional_dependencies: ["jsonschema>=4.20", "PyYAML>=6"]
+        always_run: true
+        pass_filenames: false
+
+      - id: check-spec-inheritance
+        name: local-vs-inherited spec drift (portfolio-inherited-spec-layer)
+        entry: python scripts/check_spec_inheritance.py
+        language: python
+        additional_dependencies: ["PyYAML>=6"]
+        always_run: true
+        pass_filenames: false
+"""
+
+
+def test_pre_911_docs_requirements_input_is_red():
+    files = {"docs/requirements.txt": PRE_911_DOCS_REQUIREMENTS}
+    problems = requirement_input_findings("x.yml", PRE_911_DOCS_WORKFLOW, files.get)
+    assert len(problems) == 7
+    assert problems[0] == (
+        "x.yml:5: requirements input docs/requirements.txt has an unhashed "
+        "requirement at docs/requirements.txt:1: mkdocs==1.6.1"
+    )
+    assert problems[-1].endswith("docs/requirements.txt:7: PyYAML==6.0.5")
+
+
+def test_pre_911_pre_commit_hooks_are_red():
+    assert additional_dependency_findings(".pre-commit-config.yaml", PRE_911_PRE_COMMIT) == [
+        ".pre-commit-config.yaml:8: hook validate-schemas installs additional_dependencies "
+        "without hashes: [jsonschema>=4.20, PyYAML>=6]",
+        ".pre-commit-config.yaml:16: hook check-spec-inheritance installs "
+        "additional_dependencies without hashes: [PyYAML>=6]",
+    ]
+
+
+HASHED_LOCK = """\
+# compiled with --generate-hashes
+--index-url https://pypi.org/simple
+babel==2.19.0 \\
+    --hash=sha256:aa \\
+    --hash=sha256:bb
+    # via mkdocs-material
+pyyaml==6.0.5 --hash=sha256:cc  # trailing comment
+"""
+
+
+def test_hashed_requirement_file_passes():
+    assert unhashed_requirement_lines(HASHED_LOCK) == []
+    files = {"docs/requirements.lock.txt": HASHED_LOCK}
+    for value in ("docs/requirements.lock.txt", "./docs/requirements.lock.txt"):
+        workflow = PRE_911_DOCS_WORKFLOW.replace("docs/requirements.txt", value)
+        assert requirement_input_findings("x.yml", workflow, files.get) == []
+
+
+def test_unhashed_requirement_lines_are_flagged_at_their_first_line():
+    assert unhashed_requirement_lines(
+        "a==1 \\\n    --hash=sha256:aa\n"
+        "b==2 \\\n    # --hash=sha256:only-a-comment\n"
+        "\n"
+        "c==3 \\\n    --no-binary c\n"
+        "d==4  # --hash=sha256:in-a-comment\n"
+    ) == [(3, "b==2"), (6, "c==3 --no-binary c"), (8, "d==4")]
+
+
+def test_includes_and_empty_requirement_files_are_flagged():
+    assert unhashed_requirement_lines("-r other.txt\na==1 --hash=sha256:aa\n") == [
+        (1, "-r other.txt")
+    ]
+    assert unhashed_requirement_lines("--editable=.\na==1 --hash=sha256:aa\n") == [
+        (1, "--editable=.")
+    ]
+    assert unhashed_requirement_lines("# only a comment\n--index-url x\n") == [
+        (0, "no requirement line, so pip never enables hash checking")
+    ]
+
+
+def test_untracked_or_templated_requirement_input_is_flagged():
+    files: dict[str, str] = {}
+    assert requirement_input_findings("x.yml", PRE_911_DOCS_WORKFLOW, files.get) == [
+        "x.yml:5: requirements input 'docs/requirements.txt' is not a tracked file"
+    ]
+    templated = PRE_911_DOCS_WORKFLOW.replace(
+        "docs/requirements.txt", "${{ inputs.requirements }}"
+    )
+    assert requirement_input_findings("x.yml", templated, files.get) == [
+        "x.yml:5: requirements input '${{ inputs.requirements }}' is not a tracked file"
+    ]
+
+
+def test_requirement_inputs_need_uses_and_are_read_on_steps_too():
+    step = (
+        "jobs:\n"
+        "  build:\n"
+        "    steps:\n"
+        "      - uses: some/action@abc\n"
+        "        with:\n"
+        "          requirements: r.txt\n"
+        "      - name: no uses here\n"
+        "        with:\n"
+        "          requirements: ignored.txt\n"
+        "      - run: echo\n"
+        "        env:\n"
+        "          requirements: ignored-too.txt\n"
+    )
+    assert requirement_inputs(step) == [(6, "r.txt")]
+    assert requirement_input_findings("x.yml", step, {"r.txt": "a==1\n"}.get) == [
+        "x.yml:6: requirements input r.txt has an unhashed requirement at r.txt:1: a==1"
+    ]
+
+
+def test_pre_commit_without_dependencies_passes_and_any_declaration_is_flagged():
+    assert additional_dependency_findings(
+        "p.yaml",
+        "repos:\n"
+        "  - repo: local\n"
+        "    hooks:\n"
+        "      - id: a\n"
+        "        entry: python3 scripts/a.py\n"
+        "        language: system\n",
+    ) == []
+    assert additional_dependency_findings(
+        "p.yaml",
+        "repos:\n"
+        "  - repo: https://example.invalid/hooks\n"
+        "    rev: abc\n"
+        "    hooks:\n"
+        "      - id: b\n"
+        "        additional_dependencies:\n"
+        "          - x==1\n"
+        "      - additional_dependencies: []\n",
+    ) == [
+        "p.yaml:6: hook b installs additional_dependencies without hashes: [x==1]",
+        "p.yaml:8: hook <no id> installs additional_dependencies without hashes: []",
+    ]
+
+
+# --- regressions from the #911 review ---------------------------------------------
+
+
+def test_repository_walk_reaches_the_docs_deploy_input():
+    """I-1 positive control: the repository-level walk itself sees the real input."""
+    rel = ".github/workflows/release-cd-deliver-docs.yml"
+    lines = (ROOT / rel).read_text(encoding="utf-8").splitlines()
+    number = lines.index("      requirements: docs/requirements.lock.txt") + 1
+    assert (rel, number, "docs/requirements.lock.txt") in repository_requirement_inputs()
+
+
+def _git_repo(root: Path, files: dict[str, str], tracked: list[str]) -> None:
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    for rel, text in files.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text, encoding="utf-8")
+    subprocess.run(["git", "-C", str(root), "add", "--", *tracked], check=True)
+
+
+_TMP_WORKFLOW = (
+    "jobs:\n"
+    "  docs:\n"
+    "    uses: some/repo/.github/workflows/w.yaml@abc\n"
+    "    with:\n"
+    "      requirements: r.lock.txt\n"
+)
+
+
+def test_repository_check_flags_an_untracked_input_file(tmp_path: Path):
+    """M-4: a file that exists on disk but isn't tracked is absent from a CI checkout."""
+    _git_repo(
+        tmp_path,
+        {".github/workflows/d.yml": _TMP_WORKFLOW, "r.lock.txt": "a==1 --hash=sha256:aa\n"},
+        tracked=[".github/workflows/d.yml"],
+    )
+    assert repository_requirement_input_findings(tmp_path) == [
+        ".github/workflows/d.yml:5: requirements input 'r.lock.txt' is not a tracked file"
+    ]
+
+
+def test_repository_check_flags_a_tracked_unhashed_input(tmp_path: Path):
+    _git_repo(
+        tmp_path,
+        {".github/workflows/d.yml": _TMP_WORKFLOW, "r.lock.txt": "a==1\n"},
+        tracked=[".github/workflows/d.yml", "r.lock.txt"],
+    )
+    assert repository_requirement_input_findings(tmp_path) == [
+        ".github/workflows/d.yml:5: requirements input r.lock.txt has an unhashed "
+        "requirement at r.lock.txt:1: a==1"
+    ]
+
+
+def test_include_and_constraint_options_are_flagged_in_every_form():
+    """M-1: attached short values and ``-c`` / ``--constraint`` count as includes."""
+    hashed = "a==1 --hash=sha256:aa\n"
+    for option in (
+        "-r other.txt", "-rother.txt", "--requirement=other.txt", "--requirement other.txt",
+        "-e .", "-e.", "--editable=.", "--editable .",
+        "-c c.txt", "-cc.txt", "--constraint=c.txt", "--constraint c.txt",
+    ):
+        assert unhashed_requirement_lines(f"{option}\n{hashed}") == [(1, option)], option
+    for option in ("--index-url https://x", "-i https://x", "--find-links x", "--no-binary :all:"):
+        assert unhashed_requirement_lines(f"{option}\n{hashed}") == [], option
+
+
+def test_only_a_well_formed_hash_counts():
+    """M-2: ``--hash`` needs an ``<alg>:<hex>`` value."""
+    for line in ("a==1 --hash=sha256:0aF9", "a==1 --hash sha256:0af9", "a==1 --hash=sha512:ab"):
+        assert unhashed_requirement_lines(line + "\n") == [], line
+    for line in (
+        "a==1 --hashes=sha256:aa",
+        "a==1 --hash=",
+        "a==1 --hash",
+        "a==1 --hash=sha256:",
+        "a==1 --hash=sha256:not-hex",
+        "a==1 --hash=aa",
+        "a==1 --hashx sha256:aa",
+    ):
+        assert unhashed_requirement_lines(line + "\n") == [(1, line)], line
