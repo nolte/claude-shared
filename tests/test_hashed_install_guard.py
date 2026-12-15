@@ -572,7 +572,9 @@ def simple_commands(line: str) -> list[list[str]]:
     template expressions rejoined only adds what it reads differently, so the
     join can never hide a command the plain split shows (fail-closed, #916).
     A joined command whose text a recognised plain command already has
-    (``pip install {{ .PKG }}``) isn't added again. When the join lengthens a
+    (``pip install {{ .PKG }}``) isn't added again, even where the joined
+    reading would judge it differently (``pip install {{ --require-hashes }}
+    -r a.lock.txt``, whose template renders the flag). When the join lengthens a
     member (a stray ``{{`` and a later ``}}``), both readings stay: the line
     then reports that command twice, which errs on the flagging side.
     """
