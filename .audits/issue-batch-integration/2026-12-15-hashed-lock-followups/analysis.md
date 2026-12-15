@@ -76,3 +76,11 @@ Decisions proposed:
 
 | Finding | Source | Outcome | Reproduction | Issue |
 |---|---|---|---|---|
+| C1 `_join_templates` swallows commands between a stray `{{` and a later `}}` (fail-open vs develop) | integration diff review, head b72de41a (general-purpose, read-only, security brief) | fixed in lane: `simple_commands` reads both ways, heredoc detection on the plain split; 2 regression tests | `scratchpad/review/cmp.py old new`: 8 × `[REGRESSION]` (B,C,F,G,M,N,O,T); after fix `cmp.py old fixed`: 0; mutation `return joined` → `test_the_template_join_swallows_no_command` failed | — |
+| W1 guard docstring overstated reviewer coverage of copied e2e README | same review | fixed in lane (docstring: check by hand) | read `agents/project-structure-reviewer.md:162` gating vs `tests/e2e/requirements.txt` | — |
+| W2 reviewer/scaffold omit `python -m venv --upgrade-deps` and other unhashed tool installs (spec en.md:114) | same review | fixed in lane | read en.md:114 vs reviewer:162 | — |
+| W3 `mermaid-diagrams-apply`, `skill-agent-catalog-apply`, `mkdocs-structure-apply` append pins to `docs/requirements.txt` without regenerating the lock | same review | out of group scope (files outside matrix rows); remainder for a follow-up issue, pending operator | `grep -rn "docs/requirements" skills agents plugins` | pending |
+| S1 ops:93 wording of pip implicit hash mode | same review | fixed in lane | pip `--dry-run --no-index` mixed/wrong/good probe (reviewer) | — |
+| S2 ops:109 lacks `--only-binary :all:` and uv equivalence | same review | fixed in lane | read en.md:113-115 | — |
+| S3 Not-covered list misses `$1`, `$(which pip)`, template control flow | same review | fixed in lane (docstring) | `cmp.py` H/I/J/K old=[] new=[] | — |
+| S4 joined template shown without its stripped quotes in messages | same review | won't fix: display only, the line number locates it | case P | — |

@@ -59,7 +59,11 @@ A template expression written with spaces (``{{ .PY }}``, ``${{
 steps.x.outputs.python-path }}``) is one word to the runner, which expands it
 before the shell runs, so the split rejoins it: a word that opens more ``{{``
 than it closes is joined to the words after it until the ``}}`` balance on the
-same line, and nothing is joined when they never do (#916).
+same line, and nothing is joined when they never do (#916). The split
+is read both ways: a word the join would swallow keeps its own reading, so a
+command between an unquoted-looking ``{{`` and a later ``}}`` (``echo "{{" ;
+pip install x ; echo "}}"``, where the shell strips the quotes) is still
+read as the command it is.
 
 Each logical line is split into simple commands at ``;``, ``&&``, ``||``,
 ``|``, ``&``, ``;;``, parentheses (so ``$( cmd )`` and a function body after
@@ -182,9 +186,10 @@ Not covered (check by hand):
 - Markdown templates in particular (#917, operator decision D1): an install
   command there sits in a prose code block, which needs a second parser to
   tell a command from an example. The corpus holds one such occurrence today,
-  ``spec/project/e2e-test-automation/templates/README.md``, now hashed, and
-  ``agents/project-structure-reviewer.md`` audits the consumer repositories
-  that copy it;
+  ``spec/project/e2e-test-automation/templates/README.md``, now hashed.
+  ``agents/project-structure-reviewer.md`` audits a consumer's Taskfile and
+  ``scripts/`` bootstrap, not an install command a README documents, so a
+  copied e2e README is checked by hand;
 - ``requirements`` inputs in a template (see the selector above): the
   command walk reads a template, the requirement-input check doesn't;
 - what pre-commit installs for a remote hook repository of a non-system
@@ -219,8 +224,10 @@ Not covered (check by hand):
 - an interpreter or tool held in an expansion that isn't expansion-only
   (rule 5): one mixed with literal text in its last path component (``$PY-dev
   -m pip``), a template expression whose ``}}`` isn't on the same logical line,
-  and an expansion-only program before a pip or interpreter it wraps (``$SUDO
-  pip install x``);
+  an expansion-only program before a pip or interpreter it wraps (``$SUDO
+  pip install x``), positional parameters (``$1 -m pip``, ``"$@"``), a command
+  substitution as the program (``$(which pip) install x``), and an install
+  inside a template's control flow (``{{ if .CI }} pip install x {{ end }}``);
 - install arguments hidden behind a variable or a template expansion
   (``pip install $ARGS``), commands built with ``eval`` / ``bash -c`` /
   ``env -S``, and global options with a separate value written before the
@@ -469,10 +476,10 @@ def _join_templates(tokens: list[str]) -> list[str]:
     runner, which expands them before the shell runs, but the shell split
     cuts them apart (and at a ``|`` inside, as in ``{{ .X | default "y" }}``).
     A token that opens more ``{{`` than it closes is joined, with single
-    spaces, to the tokens after it until the ``}}`` balance; a quoted
-    template is one token already and stays as it is. Without a closing
-    ``}}`` on the line nothing is joined, so a stray ``{{`` can't swallow the
-    commands after it.
+    spaces, to the tokens after it until the ``}}`` balance. Without a
+    closing ``}}`` on the line nothing is joined. The join alone can still
+    swallow commands between a stray ``{{`` and a later ``}}``, so
+    ``simple_commands`` reads the line both ways.
     """
     out: list[str] = []
     index = 0
@@ -492,17 +499,19 @@ def _join_templates(tokens: list[str]) -> list[str]:
     return out
 
 
-def shell_tokens(line: str) -> list[str]:
+def shell_tokens(line: str, join: bool = True) -> list[str]:
     """Shell words and operators of one logical line; comments and quotes removed.
 
-    A template expression written with spaces stays one word (``_join_templates``).
+    With ``join``, a template expression written with spaces stays one word
+    (``_join_templates``).
     """
+    finish = _join_templates if join else list
     lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
     try:
-        return _join_templates(list(lexer))
+        return finish(list(lexer))
     except ValueError:  # unbalanced quote: fall back to a plain split
-        return _join_templates(line.split("#", 1)[0].split())
+        return finish(line.split("#", 1)[0].split())
 
 
 def heredoc_terminators(tokens: list[str]) -> list[frozenset[str]]:
@@ -544,7 +553,7 @@ def logical_lines(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
             continue
         pending = None
         out.append((start, text))
-        for ends in heredoc_terminators(shell_tokens(text)):
+        for ends in heredoc_terminators(shell_tokens(text, join=False)):
             close = next(
                 (k for k in range(index, len(lines)) if lines[k][1].strip() in ends), None
             )
@@ -556,10 +565,30 @@ def logical_lines(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
     return out
 
 
+def _open_template(token: str) -> bool:
+    """True when the word holds a ``{{`` or ``}}`` the join would pair across words."""
+    return token.count("{{") != token.count("}}")
+
+
 def simple_commands(line: str) -> list[list[str]]:
-    """Split one logical shell line into simple commands, comments and redirections dropped."""
+    """Split one logical shell line into simple commands, comments and redirections dropped.
+
+    The line is read with template expressions rejoined; every command of the
+    plain split that holds no template fragment and that the joined reading
+    lost is added, so the join can't hide a command (fail-closed, #916).
+    """
+    joined = _commands(shell_tokens(line))
+    lost = [
+        command
+        for command in _commands(shell_tokens(line, join=False))
+        if not any(_open_template(token) for token in command) and command not in joined
+    ]
+    return joined + lost
+
+
+def _commands(tokens: list[str]) -> list[list[str]]:
+    """The simple commands of one token stream."""
     commands: list[list[str]] = [[]]
-    tokens = shell_tokens(line)
     index = 0
     while index < len(tokens):
         token = tokens[index]
@@ -1339,6 +1368,33 @@ def test_unclosed_or_quoted_templates_are_not_joined():
     assert _findings("echo {{ x && pip install a\n") == [
         ".github/workflows/x.yml:9: installs without --require-hashes: pip install a"
     ]
+
+
+SWALLOW_CASES = (
+    'echo "{{" ; pip install x ; echo "}}"',
+    "echo '${{' && pip install x && echo '}}'",
+    'echo "{{" || pip install x || echo "}}"',
+    "echo {{ `pip install x` }}",
+    "X={{ $(pip install x) }}",
+    "sed -e 's/{{/X/' f; pip install x; sed -e 's/}}/Y/' f",
+    "printf %s {{ ; pip install x ; printf }}",
+    "echo {{.A}}{{ ; pip install x ; echo }}",
+)
+
+
+def test_the_template_join_swallows_no_command():
+    for run in SWALLOW_CASES:
+        assert _findings(run + "\n") == [
+            ".github/workflows/x.yml:9: installs without --require-hashes: pip install x"
+        ], run
+
+
+def test_both_readings_count_a_template_argument_once():
+    run = "pip install --require-hashes -r {{ .LOCK }}\npip install {{ .PKG }}\n"
+    assert _findings(run) == [
+        ".github/workflows/x.yml:10: installs without --require-hashes: pip install {{ .PKG }}"
+    ]
+    assert len(install_sites(".github/workflows/x.yml", _workflow(run))) == 2
 
 
 def test_expansion_only_venv_upgrade_deps_is_flagged():
