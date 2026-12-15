@@ -59,6 +59,7 @@ Decisions proposed:
 |---|---|---|---|
 | #917 | P1 `nolte-shared:spec` (skill); P2 `nolte-claude-dev:claude-plugin-developer` (draft-and-return) | `grep -rn -E "requirements: docs/requirements\.txt\|pip install -r tests/e2e" skills plugins agents spec docs project` | before 3 hits, after `0`; pre-commit on the 3 files: all Passed; Vale 3.31 on changed lines: no alerts (README's 3 alerts at lines 1/4/63 pre-exist on develop) |
 | #918 | `nolte-claude-dev:claude-plugin-developer` (draft-and-return) | `grep -c require-hashes` on both files; Vale 3.31 on lines 162/109/110; `pre-commit run --files` | 1 and 1 (was 0); no Vale alerts on the changed lines; all hooks Passed; agent frontmatter/description unchanged (`git diff` shows only line 162) |
+| #916 | `nolte-engineering:fullstack-developer` (draft-and-return, 2 rounds: 2nd closed spaced `{{ .PY }}` / `${{ … }}` and `$PY -m venv --upgrade-deps`) | `pytest tests/test_hashed_install_guard.py`; mutation `_expansion_only`→False; mutation `_join_templates`→identity; `pytest tests` | before: `findings_in_text` → `[]` for all 4 issue forms; after: 56 passed; mutation 1 → 6 failed; mutation 2 → 1 failed (`test_spaced_template_expressions_are_one_program`); full suite 3133 passed, 21 skipped; corpus sites/findings unchanged (walk test green) |
 
 ## Deviations
 
