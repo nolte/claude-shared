@@ -115,7 +115,8 @@ tasks:
       --require-hashes, per spec/project/project-structure/ §Python
       development: the hand-edited <set>.txt is the input, and the lock is
       regenerated from it with
-      `uv pip compile <set>.txt --output-file=<set>.lock.txt --generate-hashes`.
+      `uv pip compile --python-version=<x.y> <set>.txt --output-file=<set>.lock.txt --generate-hashes`
+      (or --universal where contributors and CI run other platforms).
       There is no pip self-upgrade: the pip the venv bundles checks hashes,
       and an unhashed upgrade is the one fetch the lock can't verify.
       --only-binary :all: makes a package without a wheel abort the install
