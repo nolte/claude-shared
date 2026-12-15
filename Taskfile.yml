@@ -192,7 +192,10 @@ tasks:
       # Source manifests, unhashed, in their own run: pip-audit installs all -r files
       # in one pip call, and a hashed file would switch it into hash-checking mode.
       # The tool manifests requirements-audit.txt and requirements-sbom.txt stay out;
-      # their locks are scanned hashed below.
+      # their locks are scanned hashed below. The unhashed resolution is kept on
+      # purpose (#911): auditing what the source manifests resolve to today is the
+      # tool's purpose. pip-audit resolves them in its own throwaway venv, installs
+      # nothing the build or the docs use, and its own install above is hashed.
       - .audit-venv/bin/pip-audit --progress-spinner=off -r requirements.txt -r requirements-dev.txt -r docs/requirements.txt -r evals/requirements-dev.txt -r evals/requirements-eval.txt
       # requirements-sbom.lock.txt is compiled against the three project locks, so the
       # four resolve together.
