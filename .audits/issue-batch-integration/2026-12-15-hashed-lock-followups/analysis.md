@@ -1,0 +1,74 @@
+# Group pre-analysis: 2026-12-15-hashed-lock-followups
+
+## Scope of this analysis
+
+- **Repository:** nolte/claude-shared, integration branch `fix/2026-12-15-hashed-lock-followups` off `origin/develop` a41cc994, worktree `/home/nolte/repos/.worktrees/claude-shared/hashed-lock-followups` (via `task worktree:add`)
+- **Tier:** 2 (one repository, no published contract crossed)
+- **Research question:** What does it take to carry #915's hashed-lock rule to the three places its review left uncovered, without regressing the guard?
+- **Origin:** partition `.audits/issue-backlog-partition/2026-12-15.md` (approved 2026-12-15); `lane: true` → returns `committed-locally`
+- **Logical change, in one sentence:** Carry the hashed-lock rule of `spec/project/project-structure/` §Python development (#915) to the guard predicate, the remaining install instructions, and the reviewer's checks.
+
+## Members
+
+| Issue | Class | Admitting predicate | Evidence |
+|---|---|---|---|
+| #917 | docs | shared touch surface + thematic coupling | `skills/project-structure-apply/references/operations.md:93` (also #918's mirror target); remainder W3 of #915 |
+| #916 | bug | thematic coupling | remainder W2 of #915; `findings_in_text` → `[]` for `{{.PYTHON}} -m pip install -r requirements.txt` and `{{.PIP}} install -r requirements.txt` (measured by the partition survey) |
+| #918 | refactor | shared touch surface + thematic coupling | `operations.md`; ACs `spec/project/project-structure/en.md:166-167`; `agents/project-structure-reviewer.md:162` has no `require-hashes`/`lock.txt` check (grep 0 hits) |
+
+Trust: all three by `nolte` (admin), no comments (`gh issue view --json author,comments`, 2026-12-15).
+
+## Mode decision
+
+**Mode A** (single strand). No member is removable on its own without leaving the class remainder half-closed, and all three are small; the shared `operations.md` edit would conflict across sub-branches.
+
+## Structural finding
+
+**Class cluster:** all three are the remainder of the #910 defect class (an unhashed venv install reaching consumers), named in #915's Risk notes. Structural cause: #915's guard selector covers YAML only, while consumers also copy install commands from Markdown templates and skill references, and the audit side (reviewer agent) wasn't updated with the spec. No process finding beyond what #916–#918 already track.
+
+## Plan approval
+
+`authorised_by: 2026-12-15-hashed-lock-followups/plan-approval` — approved by operator 2026-12-15 (D1–D3 as proposed, requirement override).
+Group requirement: operator override proposed (the issues' checklists plus this artifact's decisions D1–D3), as in #908/#910.
+
+Decisions proposed:
+- **D1 (#917):** Markdown templates do **not** join the guard; #917 records the reason (prose code blocks need a second parser; one occurrence today; the reviewer check from #918 audits consumers). The e2e README tells the consumer to generate `tests/e2e/requirements.lock.txt` with hashes and install it with `--require-hashes`; no lock is shipped in the template (it would go stale in the consumer, same as the Taskfile template). `operations.md:93` and `examples/02…:52` name `requirements: docs/requirements.lock.txt`.
+- **D2 (#916):** a program token that is only a template or shell expansion (`{{…}}`, `${…}`, `$NAME`) followed by `-m pip <fetch>` or by `install|download|wheel <fetch>` without `--require-hashes` is a member (fail-closed; measured 0 such tokens in the selected files today, so no allowlist).
+- **D3 (#918):** add both ACs as checks (severity Warning, like the other Python checks) to `agents/project-structure-reviewer.md`; `project-structure-apply/references/operations.md` §Python development gains the lock pairing when it scaffolds an install target.
+
+## Completeness matrix
+
+| Member | Spec / templates | Tests | Skills / agents | Docs | Generated index | Existing installations / upgrade / rollback |
+|---|---|---|---|---|---|---|
+| #917 | `spec/project/e2e-test-automation/templates/README.md:43` → lock generation + `--require-hashes`; check: Vale 3.31 + markdownlint via `pre-commit run --files` | not applicable — Markdown stays outside the guard (D1), reason recorded in the guard's "Not covered" list | `skills/project-structure-apply/references/operations.md:93`, `examples/02-claude-plugin-github-config.md:52` → `docs/requirements.lock.txt`; check: `grep -rn 'requirements: docs/requirements.txt' skills plugins agents spec` → 0 | not applicable — `docs/` doesn't restate it (check: same grep over `docs/`) | not applicable — no catalog text changes | health gate: none (Claude plugin); surfaces: skill reference text only; rollback = revert |
+| #916 | not applicable — no spec governs the guard predicate | `tests/test_hashed_install_guard.py` predicate + red/green synthetics for `{{.PYTHON}} -m pip`, `{{.PIP}} install`, `${PY} -m pip`, `$PIP install`, hashed variants green; check: `pytest tests/test_hashed_install_guard.py`, then `pytest tests` | not applicable | not applicable — docstring is the guard's documentation | not applicable | not applicable — test-only |
+| #918 | not applicable — ACs already in `spec/project/project-structure/` | not applicable — agent prose | `agents/project-structure-reviewer.md:162` + `operations.md` §Python development; check: `python3 scripts/validate_skills.py` (task test path), description untouched | not applicable | catalog: not applicable unless the agent description changes (it doesn't) | health gate: none (Claude plugin); surface: agent body only |
+
+## Risks
+
+- D2 widens a fail-closed predicate: a future template calling another tool through a variable (`{{.NPM}} install x`) would be flagged; acceptable, recorded as the allowlist path in the docstring.
+- `operations.md` is shared by #917 and #918; Mode A keeps one strand.
+
+## Open questions for the operator
+
+- D1–D3 above (asked at the plan gate).
+
+## Member results
+
+| Member | Specialist | Check | Actual output |
+|---|---|---|---|
+
+## Deviations
+
+| Member | Kind | What changed |
+|---|---|---|
+
+## Requirement coverage
+
+| Member | Covered or fallback | Coverage check or the requirement it added |
+|---|---|---|
+
+## Findings
+
+| Finding | Source | Outcome | Reproduction | Issue |
+|---|---|---|---|---|
