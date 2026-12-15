@@ -1,6 +1,6 @@
-"""Class guard: no unhashed package install in the bootstrap or in CI (#904, #908, #911).
+"""Class guard: no unhashed package install in bootstrap, CI or templates (#904, #908, #910, #911).
 
-Guard origin (spec/project/defect-class-guards/ G5): #904, #908, #911. #904 moved the
+Guard origin (spec/project/defect-class-guards/ G5): #904, #908, #910, #911. #904 moved the
 CI and audit installs onto hashed locks by a sweep; #908 found the sweep had
 missed ``task install``, which still ran ``pip install --upgrade pip`` and two
 ``pip install -r`` lines without ``--require-hashes``, so every developer venv
@@ -9,18 +9,28 @@ unhashed install, so the class stayed open after each sweep. #911 found two
 paths the command walk couldn't see: the docs release handed the unhashed
 ``docs/requirements.txt`` to a reusable workflow as its ``requirements``
 input, and two pre-commit hooks installed unpinned ``additional_dependencies``.
+#910 found the consumer reference template
+``spec/project/taskfile/templates/Taskfile.yml`` shipping the pre-#908
+bootstrap to every consumer, ``pip install --upgrade pip`` plus three unhashed
+``pip install -r requirements*.txt`` lines, outside the selector.
 Every check here runs in the required ``test`` check (plain ``pytest tests``).
 
-Selector (G6). ``Taskfile.yml`` plus every ``*.yml`` / ``*.yaml`` file tracked
-below ``.github/`` (``git -C ROOT ls-files``), so a new workflow or composite
-action joins by being committed, not by being named here. Only the selector's
-git path exists: without git the guard fails instead of passing on an empty set.
-The two #911 checks select as follows:
+Selector (G6). ``Taskfile.yml``, every ``*.yml`` / ``*.yaml`` file tracked
+below ``.github/``, and every ``*.yml`` / ``*.yaml`` file tracked below
+``spec/`` whose path has a ``templates`` directory segment
+(``spec/**/templates/**``, the reference templates consumers copy, such as
+``spec/project/taskfile/templates/Taskfile.yml`` and ``ci.yml``), all read via
+``git -C ROOT ls-files``. A new workflow, composite action or template joins
+by being committed, not by being named here. Only the selector's git path
+exists: without git the guard fails instead of passing on an empty set. The
+two #911 checks select as follows:
 
-- requirement inputs: the same tracked ``.github/`` files (``Taskfile.yml``
-  has no ``uses:``), and in them every mapping that carries ``uses:`` and a
-  ``with:`` mapping with a ``requirements`` key, so a reusable-workflow job
-  and an action step are both read;
+- requirement inputs: the tracked ``.github/`` files only, and in them every
+  mapping that carries ``uses:`` and a ``with:`` mapping with a
+  ``requirements`` key, so a reusable-workflow job and an action step are
+  both read. ``Taskfile.yml`` has no ``uses:``, and a template's input names
+  a path in the consumer's repository, which this repository's tracked files
+  can't resolve;
 - hook dependencies: ``.pre-commit-config.yaml``, read only when ``git
   ls-files`` lists it; an untracked or absent file fails the check instead of
   passing on nothing.
@@ -137,10 +147,12 @@ hashed lock. The message names ``file:line`` and the hook id.
 
 Not covered (check by hand):
 
-- ``spec/project/taskfile/templates/*.yml`` and every other tracked YAML
-  outside ``Taskfile.yml`` and ``.github/``; the remote task files that
-  ``Taskfile.yml`` ``includes``; shell scripts (``scripts/*.sh``) and
-  Dockerfiles;
+- every tracked YAML outside ``Taskfile.yml``, ``.github/`` and the
+  ``spec/**/templates/**`` trees; templates in another format (Markdown code
+  blocks, shell, Dockerfiles); the remote task files that ``Taskfile.yml``
+  ``includes``; shell scripts (``scripts/*.sh``) and Dockerfiles;
+- ``requirements`` inputs in a template (see the selector above): the
+  command walk reads a template, the requirement-input check doesn't;
 - what pre-commit installs for a remote hook repository of a non-system
   language: the hook package itself and its declared dependencies (for
   ``language: python``, ``pre-commit-hooks`` and ``yamllint`` here; for
@@ -291,10 +303,24 @@ UV_RUN_VALUE_OPTIONS = frozenset(
 # --- selector -----------------------------------------------------------------
 
 
+YAML_SUFFIXES = frozenset({".yml", ".yaml"})
+
+
+def _is_spec_template(rel: str) -> bool:
+    """A ``*.yml``/``*.yaml`` path below ``spec/`` with a ``templates`` directory segment."""
+    path = PurePosixPath(rel)
+    return (
+        path.parts[:1] == ("spec",)
+        and "templates" in path.parts[1:-1]
+        and path.suffix in YAML_SUFFIXES
+    )
+
+
 def selected_files(root: Path = ROOT) -> list[str]:
-    """``Taskfile.yml`` and every tracked ``*.yml``/``*.yaml`` under ``.github/``."""
+    """``Taskfile.yml``, every tracked ``*.yml``/``*.yaml`` under ``.github/``, and
+    every tracked ``*.yml``/``*.yaml`` under ``spec/**/templates/`` (#910)."""
     listed = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z", "--", "Taskfile.yml", ".github/"],
+        ["git", "-C", str(root), "ls-files", "-z", "--", "Taskfile.yml", ".github/", "spec/"],
         check=True,
         capture_output=True,
         text=True,
@@ -303,7 +329,8 @@ def selected_files(root: Path = ROOT) -> list[str]:
         rel
         for rel in listed
         if rel == "Taskfile.yml"
-        or (rel.startswith(".github/") and PurePosixPath(rel).suffix in {".yml", ".yaml"})
+        or (rel.startswith(".github/") and PurePosixPath(rel).suffix in YAML_SUFFIXES)
+        or _is_spec_template(rel)
     )
 
 
@@ -854,11 +881,15 @@ def _input_findings(
 
 
 def repository_requirement_inputs(root: Path = ROOT) -> list[tuple[str, int, str]]:
-    """(file, line, value) of every ``requirements`` input in the selected files."""
+    """(file, line, value) of every ``requirements`` input in the selected ``.github/`` files.
+
+    ``Taskfile.yml`` has no ``uses:``, and a template's input names a path in
+    the consumer's repository, which this repository's tracked files can't resolve.
+    """
     return [
         (rel, number, value)
         for rel in selected_files(root)
-        if rel != "Taskfile.yml"  # no ``uses:`` in a Taskfile
+        if rel.startswith(".github/")
         for number, value in requirement_inputs((root / rel).read_text(encoding="utf-8"))
     ]
 
@@ -924,35 +955,58 @@ def additional_dependency_findings(rel: str, text: str) -> list[str]:
 # --- the guard ------------------------------------------------------------------
 
 
-def test_no_unhashed_install_in_taskfile_or_github():
+TEMPLATE_TASKFILE = "spec/project/taskfile/templates/Taskfile.yml"
+TEMPLATE_CI = "spec/project/taskfile/templates/ci.yml"
+
+
+def test_no_unhashed_install_in_bootstrap_ci_or_templates():
     problems = repository_findings()
     assert problems == [], (
-        "unhashed package installs in the bootstrap or CI; install from a hashed "
-        "lock with --require-hashes (#904, #908):\n" + "\n".join(problems)
+        "unhashed package installs in the bootstrap, CI or a consumer template; "
+        "install from a hashed lock with --require-hashes (#904, #908, #910):\n"
+        + "\n".join(problems)
     )
 
 
-def test_selector_reaches_the_taskfile_and_workflows():
+def test_selector_reaches_the_taskfile_workflows_and_templates():
     """G6 positive control: the selector is non-empty and holds the known carriers."""
     files = selected_files()
     assert "Taskfile.yml" in files
     assert ".github/workflows/ci.yml" in files
     assert ".github/workflows/audit-gates.yml" in files
-    assert all(f == "Taskfile.yml" or f.startswith(".github/") for f in files)
+    assert TEMPLATE_TASKFILE in files
+    assert TEMPLATE_CI in files
+    assert all(
+        f == "Taskfile.yml" or f.startswith(".github/") or _is_spec_template(f) for f in files
+    )
+
+
+def test_spec_template_selector_shape():
+    """Only YAML below ``spec/`` with a ``templates`` directory segment is a template."""
+    assert _is_spec_template(TEMPLATE_TASKFILE)
+    assert _is_spec_template("spec/x/templates/nested/ci.yaml")
+    assert not _is_spec_template("spec/x/templates/README.md")
+    assert not _is_spec_template("spec/x/templates.yml")
+    assert not _is_spec_template("spec/templates.yml")
+    assert not _is_spec_template("spec/x/en.yml")
+    assert not _is_spec_template("docs/templates/ci.yml")
 
 
 def test_walk_recognises_the_existing_hashed_installs():
     """The command walk reaches the real installs, so a green run isn't an empty walk."""
-    sites: list[tuple[str, int]] = []
-    for rel in ("Taskfile.yml", ".github/workflows/ci.yml", ".github/workflows/audit-gates.yml"):
-        sites += install_sites(rel, (ROOT / rel).read_text(encoding="utf-8"))
-    files = {rel for rel, _ in sites}
-    assert files == {
+    carriers = (
         "Taskfile.yml",
         ".github/workflows/ci.yml",
         ".github/workflows/audit-gates.yml",
-    }
-    assert len(sites) >= 8, sites
+        TEMPLATE_TASKFILE,
+    )
+    sites: list[tuple[str, int]] = []
+    for rel in carriers:
+        sites += install_sites(rel, (ROOT / rel).read_text(encoding="utf-8"))
+    files = {rel for rel, _ in sites}
+    assert files == set(carriers)
+    assert len([site for site in sites if site[0] == TEMPLATE_TASKFILE]) >= 3, sites
+    assert len(sites) >= 11, sites
 
 
 # --- the predicate, on synthetic inputs -------------------------------------------
@@ -983,6 +1037,37 @@ def test_pre_908_install_task_is_red():
         ".venv/bin/python -m pip install -r requirements.txt",
         "Taskfile.yml:12: installs without --require-hashes: "
         ".venv/bin/python -m pip install -r requirements-dev.txt",
+    ]
+
+
+# Verbatim install lines of the consumer template before #910.
+PRE_910_TEMPLATE_INSTALL = """\
+version: '3'
+
+vars:
+  VENV: .venv
+
+tasks:
+  install:
+    cmds:
+      - python3 -m venv {{.VENV}}
+      - "{{.VENV}}/bin/python -m pip install --upgrade pip"
+      - "{{.VENV}}/bin/python -m pip install -r requirements.txt"
+      - "{{.VENV}}/bin/python -m pip install -r requirements-dev.txt"
+      - "{{.VENV}}/bin/python -m pip install -r docs/requirements.txt"
+"""
+
+
+def test_pre_910_template_install_task_is_red():
+    assert findings_in_text(TEMPLATE_TASKFILE, PRE_910_TEMPLATE_INSTALL) == [
+        f"{TEMPLATE_TASKFILE}:10: installs without --require-hashes: "
+        "{{.VENV}}/bin/python -m pip install --upgrade pip",
+        f"{TEMPLATE_TASKFILE}:11: installs without --require-hashes: "
+        "{{.VENV}}/bin/python -m pip install -r requirements.txt",
+        f"{TEMPLATE_TASKFILE}:12: installs without --require-hashes: "
+        "{{.VENV}}/bin/python -m pip install -r requirements-dev.txt",
+        f"{TEMPLATE_TASKFILE}:13: installs without --require-hashes: "
+        "{{.VENV}}/bin/python -m pip install -r docs/requirements.txt",
     ]
 
 
