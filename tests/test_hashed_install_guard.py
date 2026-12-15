@@ -568,15 +568,21 @@ def logical_lines(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
 def simple_commands(line: str) -> list[list[str]]:
     """Split one logical shell line into simple commands, comments and redirections dropped.
 
-    Every command of the plain split is kept, and the reading with template
-    expressions rejoined only adds the commands it reads differently, so the
+    Every command of the plain split is kept as it is, and the reading with
+    template expressions rejoined only adds what it reads differently, so the
     join can never hide a command the plain split shows (fail-closed, #916).
-    The callers drop the duplicate a command read both ways produces; when the
-    join lengthens a member (a stray ``{{`` and a later ``}}``), the line may
-    report that one command twice, which errs on the flagging side.
+    A joined command whose text a recognised plain command already has
+    (``pip install {{ .PKG }}``) isn't added again. When the join lengthens a
+    member (a stray ``{{`` and a later ``}}``), both readings stay: the line
+    then reports that command twice, which errs on the flagging side.
     """
     plain = _commands(shell_tokens(line, join=False))
-    return plain + [command for command in _commands(shell_tokens(line)) if command not in plain]
+    seen = {" ".join(command) for command in plain if recognised(command)}
+    return plain + [
+        command
+        for command in _commands(shell_tokens(line))
+        if command not in plain and " ".join(command) not in seen
+    ]
 
 
 def _commands(tokens: list[str]) -> list[list[str]]:
@@ -827,23 +833,18 @@ def findings_in_text(rel: str, text: str) -> list[str]:
                 reason = violation(tokens)
                 if reason:
                     problems.append(f"{rel}:{number}: {reason}: {' '.join(tokens)}")
-    return list(dict.fromkeys(problems))  # one command read both ways (#916)
+    return problems
 
 
 def install_sites(rel: str, text: str) -> list[tuple[str, int]]:
-    """(file, line) of every install or runner command the walk recognises, member or not.
-
-    A command read both ways (``simple_commands``) counts once: per line, by
-    its text.
-    """
-    sites = dict.fromkeys(
-        (rel, number, " ".join(tokens))
+    """(file, line) of every install or runner command the walk recognises, member or not."""
+    return [
+        (rel, number)
         for node in command_scalars(text)
         for number, line in logical_lines(_scalar_lines(node))
         for tokens in simple_commands(line)
         if recognised(tokens)
-    )
-    return [(file, number) for file, number, _ in sites]
+    ]
 
 
 def repository_findings(root: Path = ROOT) -> list[str]:
@@ -1406,6 +1407,9 @@ def test_both_readings_count_a_template_argument_once():
         ".github/workflows/x.yml:10: installs without --require-hashes: pip install {{ .PKG }}"
     ]
     assert len(install_sites(".github/workflows/x.yml", _workflow(run))) == 2
+    hashed = "pip install --require-hashes -r a.lock.txt"
+    twice = f"{hashed} && {hashed}\n"
+    assert len(install_sites(".github/workflows/x.yml", _workflow(twice))) == 2
 
 
 def test_expansion_only_venv_upgrade_deps_is_flagged():
