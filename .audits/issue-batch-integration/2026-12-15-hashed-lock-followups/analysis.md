@@ -58,11 +58,13 @@ Decisions proposed:
 | Member | Specialist | Check | Actual output |
 |---|---|---|---|
 | #917 | P1 `nolte-shared:spec` (skill); P2 `nolte-claude-dev:claude-plugin-developer` (draft-and-return) | `grep -rn -E "requirements: docs/requirements\.txt\|pip install -r tests/e2e" skills plugins agents spec docs project` | before 3 hits, after `0`; pre-commit on the 3 files: all Passed; Vale 3.31 on changed lines: no alerts (README's 3 alerts at lines 1/4/63 pre-exist on develop) |
+| #918 | `nolte-claude-dev:claude-plugin-developer` (draft-and-return) | `grep -c require-hashes` on both files; Vale 3.31 on lines 162/109/110; `pre-commit run --files` | 1 and 1 (was 0); no Vale alerts on the changed lines; all hooks Passed; agent frontmatter/description unchanged (`git diff` shows only line 162) |
 
 ## Deviations
 
 | Member | Kind | What changed |
 |---|---|---|
+| #918 | local adaptation | committed before #916 (disjoint files: `agents/project-structure-reviewer.md`, `operations.md` lines 109-110 vs `tests/test_hashed_install_guard.py`), so pre-commit's stash of unstaged files can't touch it while #916 is still being drafted; admission, mode and ordering unaffected |
 
 ## Requirement coverage
 
