@@ -60,10 +60,10 @@ steps.x.outputs.python-path }}``) is one word to the runner, which expands it
 before the shell runs, so the split rejoins it: a word that opens more ``{{``
 than it closes is joined to the words after it until the ``}}`` balance on the
 same line, and nothing is joined when they never do (#916). The split
-is read both ways: a word the join would swallow keeps its own reading, so a
-command between an unquoted-looking ``{{`` and a later ``}}`` (``echo "{{" ;
-pip install x ; echo "}}"``, where the shell strips the quotes) is still
-read as the command it is.
+is read both ways: every command of the plain split is read, and the joined
+reading only adds commands, so a ``{{`` and a later ``}}`` that aren't one
+expression (``echo "{{" ; pip install x ; echo "}}"``, where the shell strips
+the quotes, or ``--config-settings "k={{"``) can't hide an install.
 
 Each logical line is split into simple commands at ``;``, ``&&``, ``||``,
 ``|``, ``&``, ``;;``, parentheses (so ``$( cmd )`` and a function body after
@@ -565,25 +565,18 @@ def logical_lines(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
     return out
 
 
-def _open_template(token: str) -> bool:
-    """True when the word holds a ``{{`` or ``}}`` the join would pair across words."""
-    return token.count("{{") != token.count("}}")
-
-
 def simple_commands(line: str) -> list[list[str]]:
     """Split one logical shell line into simple commands, comments and redirections dropped.
 
-    The line is read with template expressions rejoined; every command of the
-    plain split that holds no template fragment and that the joined reading
-    lost is added, so the join can't hide a command (fail-closed, #916).
+    Every command of the plain split is kept, and the reading with template
+    expressions rejoined only adds the commands it reads differently, so the
+    join can never hide a command the plain split shows (fail-closed, #916).
+    The callers drop the duplicate a command read both ways produces; when the
+    join lengthens a member (a stray ``{{`` and a later ``}}``), the line may
+    report that one command twice, which errs on the flagging side.
     """
-    joined = _commands(shell_tokens(line))
-    lost = [
-        command
-        for command in _commands(shell_tokens(line, join=False))
-        if not any(_open_template(token) for token in command) and command not in joined
-    ]
-    return joined + lost
+    plain = _commands(shell_tokens(line, join=False))
+    return plain + [command for command in _commands(shell_tokens(line)) if command not in plain]
 
 
 def _commands(tokens: list[str]) -> list[list[str]]:
@@ -834,18 +827,23 @@ def findings_in_text(rel: str, text: str) -> list[str]:
                 reason = violation(tokens)
                 if reason:
                     problems.append(f"{rel}:{number}: {reason}: {' '.join(tokens)}")
-    return problems
+    return list(dict.fromkeys(problems))  # one command read both ways (#916)
 
 
 def install_sites(rel: str, text: str) -> list[tuple[str, int]]:
-    """(file, line) of every install or runner command the walk recognises, member or not."""
-    return [
-        (rel, number)
+    """(file, line) of every install or runner command the walk recognises, member or not.
+
+    A command read both ways (``simple_commands``) counts once: per line, by
+    its text.
+    """
+    sites = dict.fromkeys(
+        (rel, number, " ".join(tokens))
         for node in command_scalars(text)
         for number, line in logical_lines(_scalar_lines(node))
         for tokens in simple_commands(line)
         if recognised(tokens)
-    ]
+    )
+    return [(file, number) for file, number, _ in sites]
 
 
 def repository_findings(root: Path = ROOT) -> list[str]:
@@ -1380,12 +1378,25 @@ SWALLOW_CASES = (
     "printf %s {{ ; pip install x ; printf }}",
     "echo {{.A}}{{ ; pip install x ; echo }}",
 )
+SWALLOW_INTO_THE_INSTALL = (
+    ('pip install x --config-settings "k={{" ; echo "}}" --require-hashes',
+     "pip install x --config-settings k={{"),
+    ("echo {{ ; pip install x }}", "pip install x }}"),
+    ("pip install x {{ ; true }} --require-hashes", "pip install x {{"),
+)
 
 
 def test_the_template_join_swallows_no_command():
     for run in SWALLOW_CASES:
         assert _findings(run + "\n") == [
             ".github/workflows/x.yml:9: installs without --require-hashes: pip install x"
+        ], run
+
+
+def test_the_template_join_swallows_no_install_it_reaches_into():
+    for run, command in SWALLOW_INTO_THE_INSTALL:
+        assert _findings(run + "\n") == [
+            f".github/workflows/x.yml:9: installs without --require-hashes: {command}"
         ], run
 
 
