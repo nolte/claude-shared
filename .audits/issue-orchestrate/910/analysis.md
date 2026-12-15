@@ -84,3 +84,9 @@ created: 2026-12-15
 
 | # | Source | Severity | Finding | Disposition | Reviewed head |
 | --- | --- | --- | --- | --- | --- |
+| W1 | review agent | Warning | Renovate header rationale depends on an enabled pip-compile manager | fixed 6db3f723 (rationale + SHOULD) | f586ce81 |
+| W2 | review agent | Warning | guard misses a template-expression program (`{{.PYTHON}} -m pip`, `{{.PIP}} install`) | deferred: class-sweep remainder, follow-up | f586ce81 |
+| W3 | review agent | Warning | e2e-test-automation/templates/README.md:43 and project-structure-apply `requirements: docs/requirements.txt` still instruct unhashed installs | deferred: class-sweep remainder, follow-up | f586ce81 |
+| S1–S3, S5, S6 | review agent | Suggestion | pip-compile form, platform pinning, uv equivalence, scope, punctuation | fixed 6db3f723 | f586ce81 |
+| S4 | review agent | Suggestion | project-structure-reviewer doesn't check the two new ACs | deferred: follow-up | f586ce81 |
+| S-a..S-c | review agent (delta) | Suggestion | scope sentence, pip-compile has no --python-version, uv venv sentence | fixed ced8cdc5 | 6db3f723 |
