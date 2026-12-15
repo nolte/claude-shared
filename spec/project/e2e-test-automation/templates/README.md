@@ -17,6 +17,7 @@ tests/e2e/
   conftest.py            # CLI options, browser + screenshot fixtures, protocol, checkpointing
   protocol_plugin.py     # the machine-generated Markdown protocol
   requirements.txt       # selenium + pytest + webdriver-manager + xdist
+  requirements.lock.txt  # generated from requirements.txt with hashes (see Run); not shipped
   pages/
     __init__.py          # re-exports every page object
     base_page.py         # BasePage: waits, locators, interactions (the conformance baseline)
@@ -40,7 +41,11 @@ tests/e2e/
 ## Run
 
 ```bash
-pip install -r tests/e2e/requirements.txt
+# once, and again after every change to tests/e2e/requirements.txt: lock it with hashes
+uv pip compile --python-version=<x.y> tests/e2e/requirements.txt \
+  --output-file=tests/e2e/requirements.lock.txt --generate-hashes
+
+pip install --require-hashes --only-binary :all: -r tests/e2e/requirements.lock.txt
 
 # all tests against a local app
 pytest tests/e2e/ --base-url http://localhost:8080
