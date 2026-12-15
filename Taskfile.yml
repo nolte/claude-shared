@@ -196,6 +196,8 @@ tasks:
       # purpose (#911): auditing what the source manifests resolve to today is the
       # tool's purpose. pip-audit resolves them in its own throwaway venv, installs
       # nothing the build or the docs use, and its own install above is hashed.
+      # The resolution can build sdists, i.e. run third-party build code on this
+      # machine with the developer's rights; that is accepted for the audit's purpose.
       - .audit-venv/bin/pip-audit --progress-spinner=off -r requirements.txt -r requirements-dev.txt -r docs/requirements.txt -r evals/requirements-dev.txt -r evals/requirements-eval.txt
       # requirements-sbom.lock.txt is compiled against the three project locks, so the
       # four resolve together.

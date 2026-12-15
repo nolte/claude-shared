@@ -52,7 +52,12 @@ from pathlib import Path
 try:
     import yaml
 except ImportError:  # pragma: no cover - environment guard
-    print("Critical    .spec-config.yml  [internal] PyYAML is required", file=sys.stderr)
+    print(
+        "Critical    .spec-config.yml  [internal] PyYAML is required: run `task install` "
+        "and activate the project venv (source .venv/bin/activate), which installs it "
+        "from the hashed requirements-dev.lock.txt",
+        file=sys.stderr,
+    )
     sys.exit(2)
 
 REPO = Path(__file__).resolve().parent.parent

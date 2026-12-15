@@ -37,3 +37,11 @@
 
 | Source | Finding | Triage | Head SHA |
 | --- | --- | --- | --- |
+| review (general-purpose, security brief) | I-1 repo-level requirement-input walk has no positive control (mutation stays green) | fix in this PR | 695b1cda |
+| review | I-2 `language: system` resolves `python3` from caller PATH, comment claimed dev venv; hint advises unhashed `pip install` | fix in this PR (comment + hints), CI unaffected | 695b1cda |
+| review | M-1 attached short options (`-rx`, `-e.`) not recognised; `-c` missing | fix in this PR | 695b1cda |
+| review | M-2 `--hash` prefix check lax (fail-closed at pip) | fix in this PR | 695b1cda |
+| review | M-3 case-sensitive `with:` key | accepted: GitHub input names are matched as declared; unverified case-folding → no change | 695b1cda |
+| review | M-4 tracked-condition untested | fix in this PR | 695b1cda |
+| review | M-5 pip-audit comments omit sdist build code execution | fix in this PR | 695b1cda |
+| review | M-6 `git ls-files -z` read as text (#849 class) | fix in this PR | 695b1cda |

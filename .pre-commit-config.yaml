@@ -69,12 +69,15 @@ repos:
         files: '^project/mission\.md$'
         pass_filenames: false
 
-      # `language: system` like the hooks above: jsonschema and PyYAML come from
-      # the dev venv built from the hashed requirements-dev.lock.txt (`task
-      # install`, CI's lint job). pre-commit installs `additional_dependencies`
-      # with plain pip and has no hash mode, so no hook here declares any (#911;
+      # `language: system` like validate-skills and validate-mission above: the
+      # hooks run the `python3` on PATH, which must be the dev venv built from
+      # the hashed requirements-dev.lock.txt, i.e. the activated `.venv` from
+      # `task install` locally and the lint job's interpreter in CI. The git
+      # hook only starts pre-commit itself from .venv; it doesn't put .venv on
+      # PATH. pre-commit installs `additional_dependencies` with plain pip and
+      # has no hash mode, so no hook here declares any (#911;
       # tests/test_hashed_install_guard.py refuses them). Both scripts fail the
-      # gate when a dependency is missing.
+      # gate, naming `task install`, when jsonschema or PyYAML is missing.
       - id: validate-schemas
         name: validate JSON schema files and governed data
         entry: python3 scripts/validate_schemas.py

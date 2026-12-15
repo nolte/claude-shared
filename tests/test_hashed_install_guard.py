@@ -118,9 +118,12 @@ checking on by itself once a requirement carries ``--hash``, so a fully
 hashed file is installed hash-verified without the explicit flag. In the
 file, backslash continuations are joined into one logical line reported at
 its first physical line, pip comments (``#`` at the start or after
-whitespace) and blank lines are dropped, and option lines are skipped except
-``-r`` / ``--requirement`` / ``-e`` / ``--editable``, which are members
-because they install what the file doesn't hash. A file with no requirement
+whitespace) and blank lines are dropped. A requirement needs a well-formed
+``--hash=<alg>:<hex>`` or ``--hash <alg>:<hex>`` (``--hashes`` or an empty
+``--hash=`` doesn't count). Option lines are skipped except ``-r`` /
+``--requirement``, ``-e`` / ``--editable`` and ``-c`` / ``--constraint``,
+short forms with an attached value too (``-rother.txt``, ``-e.``), which are
+members because pip then reads a file or project this check doesn't follow. A file with no requirement
 line at all is a member too (reported at line 0): pip's hash mode never
 turns on for it. The message names the workflow's ``file:line``, the input
 path and the requirement's ``path:line``.
@@ -158,7 +161,9 @@ Not covered (check by hand):
   resolution installs nothing the build or the docs use and, in CI, runs in a
   read-only job (the ``deps:audit`` task and
   ``.github/workflows/audit-gates.yml``); its own install comes from a hashed
-  lock, which this guard does check;
+  lock, which this guard does check. The resolution can build sdists, so it
+  may run third-party build code: in CI under a read-only token, locally on
+  the developer's machine. That is accepted for the audit's purpose;
 - hash checking enabled without the flag (``PIP_REQUIRE_HASHES``,
   ``UV_REQUIRE_HASHES``, ``pip.conf``, or pip's implicit hash mode when a
   requirement file carries ``--hash``): for a command in the selected files
@@ -701,12 +706,13 @@ def repository_findings(root: Path = ROOT) -> list[str]:
 
 def tracked_files(root: Path = ROOT) -> frozenset[str]:
     """Every path ``git`` tracks: what a CI checkout of the commit contains."""
+    # Bytes decoded here, not ``text=True``: that would translate newlines
+    # inside a NUL-separated path (#849, #850).
     listed = subprocess.run(
         ["git", "-C", str(root), "ls-files", "-z"],
         check=True,
         capture_output=True,
-        text=True,
-    ).stdout.split("\0")
+    ).stdout.decode("utf-8").split("\0")
     return frozenset(rel for rel in listed if rel)
 
 
@@ -741,21 +747,51 @@ def requirement_inputs(text: str) -> list[tuple[int, str]]:
     return found
 
 
-# Requirement-file options that pull further requirements in from outside the
-# file: pip would install them, and this check doesn't follow them.
-REQUIREMENT_INCLUDE_OPTIONS = frozenset({"-r", "--requirement", "-e", "--editable"})
+# Requirement-file options that pull further requirements or constraints in from
+# outside the file: pip would read them, and this check doesn't follow them. The
+# short forms also match with an attached value (``-rother.txt``, ``-e.``).
+REQUIREMENT_INCLUDE_SHORT = ("-r", "-e", "-c")
+REQUIREMENT_INCLUDE_LONG = frozenset({"--requirement", "--editable", "--constraint"})
+# A well-formed hash option: ``--hash=<alg>:<hex>``, or ``--hash`` with the
+# ``<alg>:<hex>`` value as the next word.
+HASH_VALUE = re.compile(r"[a-z0-9]+:[0-9a-fA-F]+")
 # pip's requirement-file comment: ``#`` at the start or after whitespace.
 REQUIREMENT_COMMENT = re.compile(r"(^|\s)#.*$")
 
 
+def _includes_requirements(option: str) -> bool:
+    """True for ``-r`` / ``-e`` / ``-c`` (value attached or not) and their long forms."""
+    if option.startswith("--"):
+        return option.split("=", 1)[0] in REQUIREMENT_INCLUDE_LONG
+    return option.startswith(REQUIREMENT_INCLUDE_SHORT)
+
+
+def _carries_hash(words: list[str]) -> bool:
+    """True when `words` hold a well-formed ``--hash`` option."""
+    for index, word in enumerate(words):
+        if word.startswith("--hash="):
+            value = word[len("--hash="):]
+        elif word == "--hash" and index + 1 < len(words):
+            value = words[index + 1]
+        else:
+            continue
+        if HASH_VALUE.fullmatch(value):
+            return True
+    return False
+
+
 def unhashed_requirement_lines(text: str) -> list[tuple[int, str]]:
-    """(1-based line, requirement) of every requirement in `text` that carries no ``--hash``.
+    """(1-based line, requirement) of every requirement in `text` without a well-formed hash.
 
     Backslash continuations are joined into one logical line, reported at its
-    first physical line; comments and blank lines are dropped. An option line
-    (``--index-url``, ``-c``) is skipped, except one that names further
-    requirements (``-r``, ``-e``), which is reported because the file then
-    installs what it doesn't hash itself. A file without a single requirement
+    first physical line; comments and blank lines are dropped. A requirement
+    needs ``--hash=<alg>:<hex>`` or ``--hash <alg>:<hex>``; ``--hashes`` or an
+    empty ``--hash=`` doesn't count. An option line (``--index-url``) is
+    skipped, except one that names further requirements or constraints
+    (``-r`` / ``--requirement``, ``-e`` / ``--editable``, ``-c`` /
+    ``--constraint``, the short forms also with an attached value like
+    ``-rother.txt``), which is reported because pip then reads what this
+    check doesn't follow. A file without a single requirement
     line is reported at line 0: pip turns hash checking on only when a
     requirement carries ``--hash``, so such a file never installs hash-verified.
     """
@@ -778,11 +814,11 @@ def unhashed_requirement_lines(text: str) -> list[tuple[int, str]]:
         if not words:
             continue
         if words[0].startswith("-"):
-            if words[0].split("=", 1)[0] in REQUIREMENT_INCLUDE_OPTIONS:
+            if _includes_requirements(words[0]):
                 found.append((number, " ".join(words)))
             continue
         requirements += 1
-        if not any(word.startswith("--hash") for word in words[1:]):
+        if not _carries_hash(words[1:]):
             found.append((number, " ".join(words)))
     if requirements == 0:
         found.append((0, "no requirement line, so pip never enables hash checking"))
@@ -798,19 +834,33 @@ def requirement_input_findings(
     """
     problems: list[str] = []
     for number, value in requirement_inputs(text):
-        path = value[2:] if value.startswith("./") else value
-        content = read(path)
-        if content is None:
-            problems.append(
-                f"{rel}:{number}: requirements input {value!r} is not a tracked file"
-            )
-            continue
-        for line, requirement in unhashed_requirement_lines(content):
-            problems.append(
-                f"{rel}:{number}: requirements input {path} has an unhashed "
-                f"requirement at {path}:{line}: {requirement}"
-            )
+        problems += _input_findings(rel, number, value, read)
     return problems
+
+
+def _input_findings(
+    rel: str, number: int, value: str, read: Callable[[str], str | None]
+) -> list[str]:
+    """Findings for one ``requirements`` input named at `rel`:`number`."""
+    path = value[2:] if value.startswith("./") else value
+    content = read(path)
+    if content is None:
+        return [f"{rel}:{number}: requirements input {value!r} is not a tracked file"]
+    return [
+        f"{rel}:{number}: requirements input {path} has an unhashed "
+        f"requirement at {path}:{line}: {requirement}"
+        for line, requirement in unhashed_requirement_lines(content)
+    ]
+
+
+def repository_requirement_inputs(root: Path = ROOT) -> list[tuple[str, int, str]]:
+    """(file, line, value) of every ``requirements`` input in the selected files."""
+    return [
+        (rel, number, value)
+        for rel in selected_files(root)
+        if rel != "Taskfile.yml"  # no ``uses:`` in a Taskfile
+        for number, value in requirement_inputs((root / rel).read_text(encoding="utf-8"))
+    ]
 
 
 def repository_requirement_input_findings(root: Path = ROOT) -> list[str]:
@@ -820,12 +870,8 @@ def repository_requirement_input_findings(root: Path = ROOT) -> list[str]:
         return (root / path).read_text(encoding="utf-8") if path in tracked else None
 
     problems: list[str] = []
-    for rel in selected_files(root):
-        if rel == "Taskfile.yml":
-            continue
-        problems += requirement_input_findings(
-            rel, (root / rel).read_text(encoding="utf-8"), read
-        )
+    for rel, number, value in repository_requirement_inputs(root):
+        problems += _input_findings(rel, number, value, read)
     return problems
 
 
@@ -840,8 +886,7 @@ def pre_commit_config(root: Path = ROOT) -> str:
         ["git", "-C", str(root), "ls-files", "-z", "--", PRE_COMMIT_CONFIG],
         check=True,
         capture_output=True,
-        text=True,
-    ).stdout.split("\0")
+    ).stdout.decode("utf-8").split("\0")
     assert PRE_COMMIT_CONFIG in listed, f"{PRE_COMMIT_CONFIG} is not tracked; the check has no subject"
     return (root / PRE_COMMIT_CONFIG).read_text(encoding="utf-8")
 
@@ -1566,3 +1611,84 @@ def test_pre_commit_without_dependencies_passes_and_any_declaration_is_flagged()
         "p.yaml:6: hook b installs additional_dependencies without hashes: [x==1]",
         "p.yaml:8: hook <no id> installs additional_dependencies without hashes: []",
     ]
+
+
+# --- regressions from the #911 review ---------------------------------------------
+
+
+def test_repository_walk_reaches_the_docs_deploy_input():
+    """I-1 positive control: the repository-level walk itself sees the real input."""
+    rel = ".github/workflows/release-cd-deliver-docs.yml"
+    lines = (ROOT / rel).read_text(encoding="utf-8").splitlines()
+    number = lines.index("      requirements: docs/requirements.lock.txt") + 1
+    assert (rel, number, "docs/requirements.lock.txt") in repository_requirement_inputs()
+
+
+def _git_repo(root: Path, files: dict[str, str], tracked: list[str]) -> None:
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    for rel, text in files.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text, encoding="utf-8")
+    subprocess.run(["git", "-C", str(root), "add", "--", *tracked], check=True)
+
+
+_TMP_WORKFLOW = (
+    "jobs:\n"
+    "  docs:\n"
+    "    uses: some/repo/.github/workflows/w.yaml@abc\n"
+    "    with:\n"
+    "      requirements: r.lock.txt\n"
+)
+
+
+def test_repository_check_flags_an_untracked_input_file(tmp_path: Path):
+    """M-4: a file that exists on disk but isn't tracked is absent from a CI checkout."""
+    _git_repo(
+        tmp_path,
+        {".github/workflows/d.yml": _TMP_WORKFLOW, "r.lock.txt": "a==1 --hash=sha256:aa\n"},
+        tracked=[".github/workflows/d.yml"],
+    )
+    assert repository_requirement_input_findings(tmp_path) == [
+        ".github/workflows/d.yml:5: requirements input 'r.lock.txt' is not a tracked file"
+    ]
+
+
+def test_repository_check_flags_a_tracked_unhashed_input(tmp_path: Path):
+    _git_repo(
+        tmp_path,
+        {".github/workflows/d.yml": _TMP_WORKFLOW, "r.lock.txt": "a==1\n"},
+        tracked=[".github/workflows/d.yml", "r.lock.txt"],
+    )
+    assert repository_requirement_input_findings(tmp_path) == [
+        ".github/workflows/d.yml:5: requirements input r.lock.txt has an unhashed "
+        "requirement at r.lock.txt:1: a==1"
+    ]
+
+
+def test_include_and_constraint_options_are_flagged_in_every_form():
+    """M-1: attached short values and ``-c`` / ``--constraint`` count as includes."""
+    hashed = "a==1 --hash=sha256:aa\n"
+    for option in (
+        "-r other.txt", "-rother.txt", "--requirement=other.txt", "--requirement other.txt",
+        "-e .", "-e.", "--editable=.", "--editable .",
+        "-c c.txt", "-cc.txt", "--constraint=c.txt", "--constraint c.txt",
+    ):
+        assert unhashed_requirement_lines(f"{option}\n{hashed}") == [(1, option)], option
+    for option in ("--index-url https://x", "-i https://x", "--find-links x", "--no-binary :all:"):
+        assert unhashed_requirement_lines(f"{option}\n{hashed}") == [], option
+
+
+def test_only_a_well_formed_hash_counts():
+    """M-2: ``--hash`` needs an ``<alg>:<hex>`` value."""
+    for line in ("a==1 --hash=sha256:0aF9", "a==1 --hash sha256:0af9", "a==1 --hash=sha512:ab"):
+        assert unhashed_requirement_lines(line + "\n") == [], line
+    for line in (
+        "a==1 --hashes=sha256:aa",
+        "a==1 --hash=",
+        "a==1 --hash",
+        "a==1 --hash=sha256:",
+        "a==1 --hash=sha256:not-hex",
+        "a==1 --hash=aa",
+        "a==1 --hashx sha256:aa",
+    ):
+        assert unhashed_requirement_lines(line + "\n") == [(1, line)], line

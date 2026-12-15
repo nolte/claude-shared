@@ -74,7 +74,9 @@ jobs:
           # what the source manifests resolve to today is the tool's purpose.
           # pip-audit resolves them in its own throwaway venv in this read-only
           # job, installs nothing the build or the docs use, and its own install
-          # above comes from a hashed lock.
+          # above comes from a hashed lock. The resolution can build sdists, so
+          # it may run third-party build code; here that runs under the job's
+          # read-only token, which is accepted for the audit's purpose.
           pip-audit --progress-spinner=off \
             -r requirements.txt \
             -r requirements-dev.txt \
