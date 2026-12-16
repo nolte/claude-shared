@@ -1,10 +1,10 @@
 """Class guard: no unhashed package install in bootstrap, CI or templates (#904, #908, #910, #911).
 
-Guard origin (spec/project/defect-class-guards/ G5): #904, #908, #910, #911. #904 moved the
-CI and audit installs onto hashed locks by a sweep; #908 found the sweep had
-missed ``task install``, which still ran ``pip install --upgrade pip`` and two
-``pip install -r`` lines without ``--require-hashes``, so every developer venv
-was built from whatever the index served that day. Nothing refused a new
+Guard origin (spec/project/defect-class-guards/ G5): #904, #908, #910, #911,
+#916. #904 moved the CI and audit installs onto hashed locks by a sweep; #908
+found the sweep had missed ``task install``, which still ran ``pip install
+--upgrade pip`` and two ``pip install -r`` lines without ``--require-hashes``,
+so every developer venv was built from whatever the index served that day. Nothing refused a new
 unhashed install, so the class stayed open after each sweep. #911 found two
 paths the command walk couldn't see: the docs release handed the unhashed
 ``docs/requirements.txt`` to a reusable workflow as its ``requirements``
@@ -13,6 +13,8 @@ input, and two pre-commit hooks installed unpinned ``additional_dependencies``.
 ``spec/project/taskfile/templates/Taskfile.yml`` shipping the pre-#908
 bootstrap to every consumer, ``pip install --upgrade pip`` plus three unhashed
 ``pip install -r requirements*.txt`` lines, outside the selector.
+#916 found that an interpreter or pip named only through a template or shell
+expansion (``{{.PYTHON}} -m pip install``, ``$PIP install``) passed unseen.
 Every check here runs in the required ``test`` check (plain ``pytest tests``).
 
 Selector (G6). ``Taskfile.yml``, every ``*.yml`` / ``*.yaml`` file tracked
@@ -53,6 +55,15 @@ heredoc opens only at an unquoted ``<<WORD`` / ``<<-WORD`` operator token
 outside a comment (a here-string ``<<<`` opens none), and only when a line
 equal to ``WORD`` closes it later in the same string; without that closing
 line nothing is skipped, so a stray ``<<`` can't silence the rest of a block.
+A template expression written with spaces (``{{ .PY }}``, ``${{
+steps.x.outputs.python-path }}``) is one word to the runner, which expands it
+before the shell runs, so the split rejoins it: a word that opens more ``{{``
+than it closes is joined to the words after it until the ``}}`` balance on the
+same line, and nothing is joined when they never do (#916). The split
+is read both ways: every command of the plain split is read, and the joined
+reading only adds commands, so a ``{{`` and a later ``}}`` that aren't one
+expression (``echo "{{" ; pip install x ; echo "}}"``, where the shell strips
+the quotes, or ``--config-settings "k={{"``) can't hide an install.
 
 Each logical line is split into simple commands at ``;``, ``&&``, ``||``,
 ``|``, ``&``, ``;;``, parentheses (so ``$( cmd )`` and a function body after
@@ -107,6 +118,27 @@ Predicate (G3). A simple command is a class member when it
 4. is ``pythonN[.M] -m venv --upgrade-deps``, which upgrades the new venv's
    ``pip`` (and on older Pythons ``setuptools``) from the index without
    hashes, the same fetch as the ``pip install --upgrade pip`` #908 removed.
+   An expansion-only interpreter (rule 5) counts too (``$PY -m venv
+   --upgrade-deps .venv``, #916); or
+5. runs an expansion-only program (#916) as pip or as an interpreter. A
+   program is expansion-only when its name (the last path component, so
+   ``{{.VENV}}/bin/{{.PY}}`` counts) or the whole program word is nothing but
+   one Task/Go template expression ``{{...}}`` (``{{ .PY }}`` with spaces
+   too), one GitHub Actions expression ``${{...}}``, one shell ``${NAME}`` /
+   ``${NAME:-default}`` expansion or one ``$NAME`` (quotes are already gone:
+   ``"$PY"`` reads as ``$PY``). Its name is only known at run time, so the
+   guard reads it both ways: followed by interpreter options and ``-m pip
+   install|download|wheel`` exactly as a named ``python`` in rule 1, or
+   followed directly by ``install|download|wheel`` as a named ``pip``. Either
+   form is a member when it names something to fetch without
+   ``--require-hashes``, with the same message as the named program, and
+   counts as an install site either way. Anything else after it (``$TASK
+   lint``, ``{{.X}} install`` with nothing to fetch) isn't read, and a
+   program whose last component is a plain name stays that name
+   (``{{.VENV}}/bin/pre-commit install`` is ``pre-commit``). The rule is
+   fail-closed on purpose: a future command that calls another tool through
+   a variable with ``install <x>`` is flagged too and needs a named
+   allowlist entry with its reason (G4).
 
 ``pip install --upgrade pip`` is a member: it fetches pip itself from the index
 unverified, which is exactly the line #908 removed. ``pip install .`` and
@@ -151,6 +183,13 @@ Not covered (check by hand):
   ``spec/**/templates/**`` trees; templates in another format (Markdown code
   blocks, shell, Dockerfiles); the remote task files that ``Taskfile.yml``
   ``includes``; shell scripts (``scripts/*.sh``) and Dockerfiles;
+- Markdown templates in particular (#917, operator decision D1): an install
+  command there sits in a prose code block, which needs a second parser to
+  tell a command from an example. The corpus holds one such occurrence today,
+  ``spec/project/e2e-test-automation/templates/README.md``, now hashed.
+  ``agents/project-structure-reviewer.md`` audits a consumer's Taskfile and
+  ``scripts/`` bootstrap, not an install command a README documents, so a
+  copied e2e README is checked by hand;
 - ``requirements`` inputs in a template (see the selector above): the
   command walk reads a template, the requirement-input check doesn't;
 - what pre-commit installs for a remote hook repository of a non-system
@@ -182,10 +221,13 @@ Not covered (check by hand):
   the guard demands the explicit flag. Only the requirement-input check
   relies on the implicit mode, because the command it feeds runs in another
   repository and the guard can't add the flag there;
-- an interpreter or tool held in a variable or a template expansion
-  (``"$PY" -m pip install``, ``${{ steps.x.outputs.python-path }} -m pip``,
-  ``$PIP install``): the program's name is only known at run time, so the
-  guard can't tell it is pip;
+- an interpreter or tool held in an expansion that isn't expansion-only
+  (rule 5): one mixed with literal text in its last path component (``$PY-dev
+  -m pip``), a template expression whose ``}}`` isn't on the same logical line,
+  an expansion-only program before a pip or interpreter it wraps (``$SUDO
+  pip install x``), positional parameters (``$1 -m pip``, ``"$@"``), a command
+  substitution as the program (``$(which pip) install x``), and an install
+  inside a template's control flow (``{{ if .CI }} pip install x {{ end }}``);
 - install arguments hidden behind a variable or a template expansion
   (``pip install $ARGS``), commands built with ``eval`` / ``bash -c`` /
   ``env -S``, and global options with a separate value written before the
@@ -263,6 +305,14 @@ REDIRECTIONS = frozenset({">", ">>", "<", ">&", "<&", "&>", "&>>", "<>", ">|", "
 ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 PIP = re.compile(r"^pip[0-9.]*$", re.IGNORECASE)
 PYTHON = re.compile(r"^(python[0-9.]*t?|py)$", re.IGNORECASE)
+# A program word that is only an expansion (#916): one Task/Go template
+# expression ``{{...}}``, one GitHub Actions expression ``${{...}}``, one
+# ``${NAME}`` / ``${NAME:-default}`` shell expansion, or ``$NAME``.
+EXPANSION_ONLY = re.compile(
+    r"\$?\{\{.*\}\}"
+    r"|\$\{[A-Za-z_][A-Za-z0-9_]*(?::?[-=?+][^}]*)?\}"
+    r"|\$[A-Za-z_][A-Za-z0-9_]*"
+)
 HEREDOC_WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_.-]*")
 INSTALL_TARGET_OPTIONS = frozenset({"-r", "--requirement", "-e", "--editable"})
 # pip subcommands that fetch packages from the index, and how the message names them.
@@ -419,14 +469,49 @@ def malformed_cmds(text: str) -> list[tuple[int, str]]:
     return found
 
 
-def shell_tokens(line: str) -> list[str]:
-    """Shell words and operators of one logical line; comments and quotes removed."""
+def _join_templates(tokens: list[str]) -> list[str]:
+    """Rejoin a template expression the split cut at its spaces (#916).
+
+    ``{{ .PY }}`` and ``${{ steps.x.outputs.python-path }}`` are one word to the
+    runner, which expands them before the shell runs, but the shell split
+    cuts them apart (and at a ``|`` inside, as in ``{{ .X | default "y" }}``).
+    A token that opens more ``{{`` than it closes is joined, with single
+    spaces, to the tokens after it until the ``}}`` balance. Without a
+    closing ``}}`` on the line nothing is joined. The join alone can still
+    swallow commands between a stray ``{{`` and a later ``}}``, so
+    ``simple_commands`` reads the line both ways.
+    """
+    out: list[str] = []
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        depth = token.count("{{") - token.count("}}")
+        end = index
+        while depth > 0 and end + 1 < len(tokens):
+            end += 1
+            depth += tokens[end].count("{{") - tokens[end].count("}}")
+        if depth > 0 or end == index:
+            out.append(token)
+            index += 1
+            continue
+        out.append(" ".join(tokens[index : end + 1]))
+        index = end + 1
+    return out
+
+
+def shell_tokens(line: str, join: bool = True) -> list[str]:
+    """Shell words and operators of one logical line; comments and quotes removed.
+
+    With ``join``, a template expression written with spaces stays one word
+    (``_join_templates``).
+    """
+    finish = _join_templates if join else list
     lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
     try:
-        return list(lexer)
+        return finish(list(lexer))
     except ValueError:  # unbalanced quote: fall back to a plain split
-        return line.split("#", 1)[0].split()
+        return finish(line.split("#", 1)[0].split())
 
 
 def heredoc_terminators(tokens: list[str]) -> list[frozenset[str]]:
@@ -468,7 +553,7 @@ def logical_lines(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
             continue
         pending = None
         out.append((start, text))
-        for ends in heredoc_terminators(shell_tokens(text)):
+        for ends in heredoc_terminators(shell_tokens(text, join=False)):
             close = next(
                 (k for k in range(index, len(lines)) if lines[k][1].strip() in ends), None
             )
@@ -481,9 +566,30 @@ def logical_lines(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
 
 
 def simple_commands(line: str) -> list[list[str]]:
-    """Split one logical shell line into simple commands, comments and redirections dropped."""
+    """Split one logical shell line into simple commands, comments and redirections dropped.
+
+    Every command of the plain split is kept as it is, and the reading with
+    template expressions rejoined only adds what it reads differently, so the
+    join can never hide a command the plain split shows (fail-closed, #916).
+    A joined command whose text a recognised plain command already has
+    (``pip install {{ .PKG }}``) isn't added again, even where the joined
+    reading would judge it differently (``pip install {{ --require-hashes }}
+    -r a.lock.txt``, whose template renders the flag). When the join lengthens a
+    member (a stray ``{{`` and a later ``}}``), both readings stay: the line
+    then reports that command twice, which errs on the flagging side.
+    """
+    plain = _commands(shell_tokens(line, join=False))
+    seen = {" ".join(command) for command in plain if recognised(command)}
+    return plain + [
+        command
+        for command in _commands(shell_tokens(line))
+        if command not in plain and " ".join(command) not in seen
+    ]
+
+
+def _commands(tokens: list[str]) -> list[list[str]]:
+    """The simple commands of one token stream."""
     commands: list[list[str]] = [[]]
-    tokens = shell_tokens(line)
     index = 0
     while index < len(tokens):
         token = tokens[index]
@@ -514,6 +620,15 @@ def _program(token: str) -> str:
     """The program's name: last ``/`` or ``\\`` path component, ``.exe`` dropped."""
     name = re.split(r"[\\/]", token)[-1]
     return name[:-4] if name.lower().endswith(".exe") else name
+
+
+def _expansion_only(token: str) -> bool:
+    """True when the program is only a template or shell expansion (#916).
+
+    Its last path component (``{{.VENV}}/bin/{{.PY}}``) or the whole word
+    (``${PY:-/usr/bin/python3}``, whose default holds a ``/``) is one expansion.
+    """
+    return bool(EXPANSION_ONLY.fullmatch(_program(token)) or EXPANSION_ONLY.fullmatch(token))
 
 
 def _skip_wrapper(tokens: list[str], index: int, spec: tuple[str, frozenset[str], int]) -> int:
@@ -628,8 +743,8 @@ def _uv_run(tokens: list[str]) -> str | None:
 
 
 def _venv_upgrade_deps(tokens: list[str]) -> bool:
-    """True for ``python -m venv ... --upgrade-deps``."""
-    if not PYTHON.match(_program(tokens[0])):
+    """True for ``python -m venv ... --upgrade-deps``, also through an expansion-only program."""
+    if not (PYTHON.match(_program(tokens[0])) or _expansion_only(tokens[0])):
         return False
     module = _python_module(tokens[1:])
     return module is not None and module[0] == "venv" and "--upgrade-deps" in module[1]
@@ -644,23 +759,36 @@ def _unlocked_runner(tokens: list[str]) -> str | None:
     return _uv_run(tokens)
 
 
+def _pip_fetch(args: list[str]) -> tuple[str, list[str]] | None:
+    """(verb, arguments) when `args`, after a pip program, start a fetching subcommand."""
+    found = _subcommand(args, PIP_FETCHES)
+    return None if found is None else (PIP_FETCHES[found[0]], found[1])
+
+
+def _python_pip_fetch(args: list[str]) -> tuple[str, list[str]] | None:
+    """(verb, arguments) when `args`, after an interpreter, run ``-m pip`` fetching."""
+    module = _python_module(args)
+    if module is None or module[0] != "pip":
+        return None
+    return _pip_fetch(module[1])
+
+
 def _fetch(tokens: list[str]) -> tuple[str, list[str]] | None:
-    """(verb, arguments) when `tokens` is a pip / uv pip command that fetches packages."""
+    """(verb, arguments) when `tokens` is a pip / uv pip command that fetches packages.
+
+    An expansion-only program (#916) is read both as an interpreter and as pip.
+    """
     program = _program(tokens[0])
-    found: tuple[str, list[str]] | None = None
     if PIP.match(program):
-        found = _subcommand(tokens[1:], PIP_FETCHES)
-        return None if found is None else (PIP_FETCHES[found[0]], found[1])
+        return _pip_fetch(tokens[1:])
     if program == "uv":
         pip = _subcommand(tokens[1:], {"pip": "pip"})
         found = None if pip is None else _subcommand(pip[1], UV_PIP_FETCHES)
         return None if found is None else (UV_PIP_FETCHES[found[0]], found[1])
     if PYTHON.match(program):
-        module = _python_module(tokens[1:])
-        if module is None or module[0] != "pip":
-            return None
-        found = _subcommand(module[1], PIP_FETCHES)
-        return None if found is None else (PIP_FETCHES[found[0]], found[1])
+        return _python_pip_fetch(tokens[1:])
+    if _expansion_only(tokens[0]):
+        return _python_pip_fetch(tokens[1:]) or _pip_fetch(tokens[1:])
     return None
 
 
@@ -1146,6 +1274,169 @@ def test_unlocked_runners_are_flagged():
     assert problems[0] == (
         ".github/workflows/x.yml:9: uvx runs a package without a hashed lock: uvx ruff check ."
     )
+
+
+EXPANSION_ONLY_UNHASHED = (
+    "{{.PYTHON}} -m pip install -r requirements.txt",
+    "{{.PIP}} install -r requirements.txt",
+    "${PY} -m pip install x",
+    "$PIP install x",
+    "{{.VENV}}/bin/{{.PY}} -m pip install x",
+    "$PIP download x",
+)
+
+
+def test_expansion_only_programs_are_read_as_pip_or_interpreter():
+    """#916: a program known only at run time is read as pip and as python."""
+    assert _findings("".join(f"{line}\n" for line in EXPANSION_ONLY_UNHASHED)) == [
+        ".github/workflows/x.yml:9: installs without --require-hashes: "
+        "{{.PYTHON}} -m pip install -r requirements.txt",
+        ".github/workflows/x.yml:10: installs without --require-hashes: "
+        "{{.PIP}} install -r requirements.txt",
+        ".github/workflows/x.yml:11: installs without --require-hashes: "
+        "${PY} -m pip install x",
+        ".github/workflows/x.yml:12: installs without --require-hashes: $PIP install x",
+        ".github/workflows/x.yml:13: installs without --require-hashes: "
+        "{{.VENV}}/bin/{{.PY}} -m pip install x",
+        ".github/workflows/x.yml:14: downloads without --require-hashes: $PIP download x",
+    ]
+
+
+def test_expansion_only_programs_in_a_taskfile_are_red():
+    taskfile = (
+        "version: '3'\n"
+        "tasks:\n"
+        "  install:\n"
+        "    cmds:\n"
+        "      - '{{.PYTHON}} -m pip install -r requirements.txt'\n"
+        "      - '\"${PY:-/usr/bin/python3}\" -I -m pip install x'\n"
+    )
+    assert findings_in_text(TEMPLATE_TASKFILE, taskfile) == [
+        f"{TEMPLATE_TASKFILE}:5: installs without --require-hashes: "
+        "{{.PYTHON}} -m pip install -r requirements.txt",
+        f"{TEMPLATE_TASKFILE}:6: installs without --require-hashes: "
+        "${PY:-/usr/bin/python3} -I -m pip install x",
+    ]
+
+
+def test_hashed_expansion_only_installs_pass_and_count_as_sites():
+    hashed = [
+        line.replace(" install", " install --require-hashes", 1).replace(
+            " download", " download --require-hashes", 1
+        )
+        for line in EXPANSION_ONLY_UNHASHED
+    ]
+    run = "".join(f"{line}\n" for line in hashed)
+    assert _findings(run) == []
+    assert install_sites(".github/workflows/x.yml", _workflow(run)) == [
+        (".github/workflows/x.yml", n) for n in range(9, 15)
+    ]
+
+
+def test_spaced_template_expressions_are_one_program():
+    """#916: ``{{ .PY }}`` and ``${{ ... }}`` stay one word, so they are read as programs."""
+    taskfile = (
+        "version: '3'\n"
+        "tasks:\n"
+        "  install:\n"
+        "    cmds:\n"
+        "      - '{{ .PYTHON }} -m pip install -r r.txt'\n"
+        "      - '{{ .PYTHON }} -m pip install --require-hashes -r r.lock.txt'\n"
+        "      - '{{ .VENV | default \".venv\" }}/bin/pip install x'\n"
+    )
+    assert findings_in_text(TEMPLATE_TASKFILE, taskfile) == [
+        f"{TEMPLATE_TASKFILE}:5: installs without --require-hashes: "
+        "{{ .PYTHON }} -m pip install -r r.txt",
+        f"{TEMPLATE_TASKFILE}:7: installs without --require-hashes: "
+        "{{ .VENV | default .venv }}/bin/pip install x",
+    ]
+    assert _findings(
+        "${{ steps.py.outputs.python-path }} -m pip install x\n"
+        "${{ steps.py.outputs.python-path }} -m pip install --require-hashes -r a.lock.txt\n"
+    ) == [
+        ".github/workflows/x.yml:9: installs without --require-hashes: "
+        "${{ steps.py.outputs.python-path }} -m pip install x",
+    ]
+
+
+def test_unclosed_or_quoted_templates_are_not_joined():
+    assert shell_tokens("echo {{ x && pip install a") == [
+        "echo", "{{", "x", "&&", "pip", "install", "a"
+    ]
+    assert shell_tokens("echo '{{ .X }}' && pip install a") == [
+        "echo", "{{ .X }}", "&&", "pip", "install", "a"
+    ]
+    assert _findings("echo {{ x && pip install a\n") == [
+        ".github/workflows/x.yml:9: installs without --require-hashes: pip install a"
+    ]
+
+
+SWALLOW_CASES = (
+    'echo "{{" ; pip install x ; echo "}}"',
+    "echo '${{' && pip install x && echo '}}'",
+    'echo "{{" || pip install x || echo "}}"',
+    "echo {{ `pip install x` }}",
+    "X={{ $(pip install x) }}",
+    "sed -e 's/{{/X/' f; pip install x; sed -e 's/}}/Y/' f",
+    "printf %s {{ ; pip install x ; printf }}",
+    "echo {{.A}}{{ ; pip install x ; echo }}",
+)
+SWALLOW_INTO_THE_INSTALL = (
+    ('pip install x --config-settings "k={{" ; echo "}}" --require-hashes',
+     "pip install x --config-settings k={{"),
+    ("echo {{ ; pip install x }}", "pip install x }}"),
+    ("pip install x {{ ; true }} --require-hashes", "pip install x {{"),
+)
+
+
+def test_the_template_join_swallows_no_command():
+    for run in SWALLOW_CASES:
+        assert _findings(run + "\n") == [
+            ".github/workflows/x.yml:9: installs without --require-hashes: pip install x"
+        ], run
+
+
+def test_the_template_join_swallows_no_install_it_reaches_into():
+    for run, command in SWALLOW_INTO_THE_INSTALL:
+        assert _findings(run + "\n") == [
+            f".github/workflows/x.yml:9: installs without --require-hashes: {command}"
+        ], run
+
+
+def test_both_readings_count_a_template_argument_once():
+    run = "pip install --require-hashes -r {{ .LOCK }}\npip install {{ .PKG }}\n"
+    assert _findings(run) == [
+        ".github/workflows/x.yml:10: installs without --require-hashes: pip install {{ .PKG }}"
+    ]
+    assert len(install_sites(".github/workflows/x.yml", _workflow(run))) == 2
+    hashed = "pip install --require-hashes -r a.lock.txt"
+    twice = f"{hashed} && {hashed}\n"
+    assert len(install_sites(".github/workflows/x.yml", _workflow(twice))) == 2
+
+
+def test_expansion_only_venv_upgrade_deps_is_flagged():
+    assert _findings("$PY -m venv --upgrade-deps .venv\n$PY -m venv .venv\n") == [
+        ".github/workflows/x.yml:9: venv --upgrade-deps fetches pip without hashes: "
+        "$PY -m venv --upgrade-deps .venv"
+    ]
+
+
+def test_expansion_only_programs_without_a_fetch_are_not_read():
+    run = (
+        "$TASK lint\n"
+        "{{.TASK}} install\n"
+        "{{.VENV}}/bin/pre-commit install\n"
+        "${PY} -m venv .venv\n"
+        "$PY scripts/x.py install y\n"
+        "{{.PIP}} --version\n"
+        "$PY-dev -m pip install x\n"
+    )
+    assert _findings(run) == []
+    # ``{{.TASK}} install`` is read as a bare ``pip install``: an install site
+    # that fetches nothing, as a named ``pip install`` without arguments is.
+    assert install_sites(".github/workflows/x.yml", _workflow(run)) == [
+        (".github/workflows/x.yml", 10)
+    ]
 
 
 def test_comments_prose_and_heredocs_are_not_flagged():
