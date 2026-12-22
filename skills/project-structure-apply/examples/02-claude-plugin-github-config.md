@@ -43,7 +43,7 @@ GitHub Apps state on `nolte/example-claude-plugin` (cross-checked via `gh api /o
 3. **GitHub App installation check (operation 2)** runs **only** for configs the audit classified as **pass** — `renovate` is the only app currently checked. Report Renovate as **installed and has access** (`repository_selection: all`). The two Probot apps (`settings`, `boring-cyborg`) are **deferred** with a one-line note that the check will run after their YAML files land in operation 3.
 4. **Apply (operation 3)** walks each missing file one at a time, asking for explicit confirmation before each write:
    - `.github/settings.yml`: write with `_extends: nolte/gh-plumbing:.github/commons-settings.yml` plus only `name: example-claude-plugin`, `description`, `homepage`, and `topics` pre-filled from `gh repo view --json name,description,homepageUrl,repositoryTopics` and confirmed with the user before write. **Refuses** to write any other key (no `branches:`, no `labels:`, no `collaborators:`) — those live in the commons file.
-   - `.github/release-drafter.yml`: `_extends: nolte/gh-plumbing:.github/commons-release-drafter.yml`, nothing else.
+   - `.github/release-drafter.yml`: `_extends: nolte/gh-plumbing:.github/commons-release-drafter-v8.yml`, nothing else.
    - `.github/boring-cyborg.yml`: `_extends: nolte/gh-plumbing:.github/commons-boring-cyborg.yml`, nothing else.
    - Asks the user once for the `nolte/gh-plumbing` release tag to pin reusable workflow callers to (fall back to `@develop` and flag the fallback). Then scaffolds:
      - `.github/workflows/release-drafter.yml` → `on: push: branches: [develop]`, calls `nolte/gh-plumbing/.github/workflows/reusable-release-drafter.yml@<tag>`, `permissions: contents: write, pull-requests: write`.
