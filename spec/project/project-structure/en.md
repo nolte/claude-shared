@@ -50,7 +50,7 @@ The `nolte/gh-plumbing` portfolio ships reusable workflows for release managemen
 - **MUST** include every release-management workflow mandated by `spec/project/branching-model/` §Required GitHub workflows, each wired to the corresponding reusable workflow under `nolte/gh-plumbing/.github/workflows/`. The current set is `release-drafter.yml`, `release-publish.yml`, `release-cd-refresh-master.yml`, and `automerge.yaml`; the authoritative enumeration lives in `branching-model`
 - **SHOULD** include `.github/workflows/release-cd-deliver-docs.yml`: triggered on `release: [published]` and invoking `nolte/gh-plumbing/.github/workflows/reusable-mkdocs.yaml`: whenever `mkdocs.yml` is present, so documentation is republished on every release
 - **MAY** include a repository-specific packaging workflow (for example a `release.yml` that patches `manifest.json`, builds a ZIP, and uploads it via `gh release upload`) triggered on `release: [published]` when the repository ships a delivery artifact such as an HACS integration
-- **MUST** pin every reusable-workflow reference to a release, either a release tag (for example `@v1.1.12`) or a commit digest whose trailing comment names that tag, rather than a moving branch, so release-pipeline behavior stays reproducible (the pin form `spec/project/workflow-health/` requires)
+- **MUST** pin every reusable-workflow reference to a release by a full-length commit digest with a trailing comment naming the release tag (for example `@<full-length commit digest> # v1.1.12`), rather than to a bare tag or a moving branch, so release-pipeline behavior stays reproducible (the pin form `spec/project/workflow-health/` requires)
 
 Versioning policy and the Draft→Published release mechanics are governed by `spec/project/release-automation/` and `spec/project/release-artifact/`; this spec references them and never restates them.
 
@@ -147,7 +147,7 @@ These rules apply to every `requirements.txt` and `requirements-dev.txt` written
 - [ ] `.github/workflows/` contains at least one workflow file
 - [ ] `.github/workflows/` contains every workflow listed in `spec/project/branching-model/` §Required GitHub workflows (currently `release-drafter.yml`, `release-publish.yml`, `release-cd-refresh-master.yml`, `automerge.yaml`), each wired to the matching `nolte/gh-plumbing` reusable workflow
 - [ ] If `mkdocs.yml` is present **and** `.github/workflows/release-cd-deliver-docs.yml` is shipped, the workflow triggers on `release: [published]` (the workflow itself is SHOULD per Requirements §Release and documentation workflows; this AC checks its trigger when present, not its presence)
-- [ ] Every `uses: nolte/gh-plumbing/.github/workflows/...` reference in `.github/workflows/` is pinned to a release (a release tag, or a commit digest whose trailing comment names that tag), not a moving branch
+- [ ] Every `uses: nolte/gh-plumbing/.github/workflows/...` reference in `.github/workflows/` is pinned to a full-length commit digest with a trailing comment naming the release tag, not to a bare tag or a moving branch
 - [ ] `.github/settings.yml` is present and extends `nolte/gh-plumbing:.github/commons-settings.yml` (or the equivalent short form)
 - [ ] Every label `description` field in `.github/settings.yml` and the inherited `commons-settings.yml` is 100 characters or fewer
 - [ ] `.github/release-drafter.yml` is present and extends `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml`

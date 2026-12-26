@@ -42,10 +42,9 @@ This spec also writes against a structure the portfolio already has. `spec/proje
 - **MUST** reference every third-party action by a full-length commit digest rather than by tag or branch. GitHub states that pinning to a full-length commit digest "is currently the only way to use an action as an immutable release" [R1], and the March 2025 `tj-actions/changed-files` compromise moved existing tags to malicious code while digest-pinned consumers stayed unaffected [R4], [R5]
 - **MUST** accompany a digest-pinned reference with a comment naming the human-readable version it corresponds to, so the pin stays reviewable and upgradable rather than opaque
 - **MUST** verify that a chosen digest belongs to the action's own repository rather than to a fork before pinning to it [R1]
-- **MUST** pin every reusable-workflow reference to an immutable reference rather than to a moving branch, per `spec/project/branching-model/`, which already requires a release pin for `nolte/gh-plumbing` references and governs the bump cadence through `spec/project/workflow-health/`
+- **MUST** reference every reusable workflow outside the repository, and every action published by this portfolio's own organization, by a full-length commit digest with a trailing comment naming the release tag, rather than by a bare tag or a moving branch; `spec/project/branching-model/` requires the same pin for `nolte/gh-plumbing` references and governs the bump cadence through `spec/project/workflow-health/`
 - **MUST NOT** treat a tag as immutable on the grounds that the publisher is trusted: the tj-actions incident compromised a trusted publisher's tags, so trust in the publisher isn't the property that pinning protects [R4]
 - **SHOULD** let the repository's update automation propose pin bumps as reviewable pull requests, so a digest pin ages visibly rather than silently
-- **MAY** reference an action published by this portfolio's own organization by tag when the organization controls the tag's mutability, and **MUST** record that choice rather than leaving it implicit
 
 ### B. Least-privilege permissions
 
@@ -143,7 +142,7 @@ GitHub-hosted runners run jobs from one concurrent-job allotment per GitHub plan
 ## Acceptance Criteria
 
 - [ ] Every third-party action reference in `.github/workflows/` is a full-length commit digest with a comment naming the corresponding version
-- [ ] Every reusable-workflow reference is pinned to an immutable reference rather than a moving branch
+- [ ] Every reference to a reusable workflow outside the repository, and every reference to an action published by this portfolio's own organization, is a full-length commit digest with a trailing comment naming the release tag, never a bare tag or a branch
 - [ ] Each pinned digest was verified to belong to the action's own repository rather than to a fork, and that verification is recorded in the pinning change
 - [ ] Every workflow declares an explicit `permissions` block, with write scopes granted at job level rather than workflow level
 - [ ] In a repository that runs a merge queue, every workflow backing a required status check triggers on `merge_group` as well, no required check depends on pull-request-only context, and third-party CI runs on the `gh-readonly-queue/` prefix
@@ -200,8 +199,7 @@ Source classes are labelled per `spec/claude/research-triangulate/`. The load-be
 
 ## Open Questions
 
-- §A permits referencing this organization's own actions by tag when the organization controls tag mutability, but the portfolio hasn't decided whether to enable the platform's tag-immutability controls. Until it does, the exemption rests on convention rather than on an enforced property.
 - §E states when to choose a reusable workflow over a composite action but doesn't settle what the `nolte/gh-plumbing` catalog should contain beyond what `branching-model` and `pull-request-workflow` already mandate. The extraction candidates named in `continuous-integration` §H haven't been inventoried.
 - §D's short-lived-credential rule is conditioned on provider support. Which credentials this portfolio holds as long-lived secrets today, and which of them could migrate, hasn't been surveyed.
-- The acceptance criteria are written to be checkable by inspection, but no linter enforces them. Whether to adopt an existing workflow-scanning tool or to rely on the `cicd-pipeline-reviewer` agent alone is unresolved.
+- The acceptance criteria are written to be checkable by inspection. Pinning is enforced by `zizmor` (`unpinned-uses`) in the shared `actionlint` reusable workflow of `nolte/gh-plumbing`, which fails every external `uses:` reference that isn't a full-length commit digest; no linter enforces the other criteria. Whether to adopt a workflow-scanning tool for them or to rely on the `cicd-pipeline-reviewer` agent alone is unresolved.
 - Upstream platform limits (nesting depth, cache retention, cache size) are referenced rather than quoted, deliberately, so this spec doesn't carry numbers that go stale. A reviewer who needs the current value reads the cited source.

@@ -37,7 +37,7 @@ This spec fills the gap between `release-drafter` (builds and maintains the draf
 - **MUST** expose `workflow_dispatch` as a trigger so the release decision is a deliberate human action, auditable via GitHub's workflow-run history
 - **MUST NOT** trigger on `push`, `pull_request`, `schedule`, or `release: [created]` in the baseline specification; additional triggers **MAY** be added per repository only when a dedicated Open Question has been resolved for that repository
 - **MUST**, once `nolte/gh-plumbing` ships it, consume the reusable workflow at `nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml`: flat path, sibling to `reusable-release-drafter.yml` and `reusable-release-cd-refresh-master.yml` so the portfolio's reusable-naming convention stays consistent; until that reusable exists, a local implementation that satisfies the Requirements below is acceptable and **MUST** be migrated on the reusable's first availability
-- **MUST** pin any `nolte/gh-plumbing` reference to a release tag (matching the `project-structure` and `workflow-health` pinning rules)
+- **MUST** pin any `uses:` reference to `nolte/gh-plumbing` to a full-length commit digest with a trailing comment naming the release tag (matching the `project-structure` and `workflow-health` pinning rules)
 - **SHOULD** declare a `concurrency` block (`group: release-publish`, `cancel-in-progress: false`) so two overlapping dispatches queue rather than racing on the `--draft=false` API call
 
 ### Operational contract
@@ -145,8 +145,8 @@ The portfolio-inherited spec layer lets a consumer repository reference the hub'
 - [ ] `.github/workflows/release-publish.yml` exists in every repository that has `release-drafter.yml` and `release-cd-refresh-master.yml`
 - [ ] The workflow declares `on: workflow_dispatch:` and doesn't declare `push`, `pull_request`, or `schedule` triggers
 - [ ] The workflow's top-level or job-level `permissions:` block requests `contents: write` and no broader scope
-- [ ] The workflow either `uses:` `nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml@<tag>` or is a temporary local implementation with a tracked migration Issue
-- [ ] Any `uses: nolte/gh-plumbing/...` reference is pinned to a release tag, not a moving branch
+- [ ] The workflow either `uses:` `nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml@<full-length commit digest> # <release tag>` or is a temporary local implementation with a tracked migration Issue
+- [ ] Any `uses: nolte/gh-plumbing/...` reference is pinned to a full-length commit digest with a trailing comment naming the release tag, not to a bare tag or a moving branch
 - [ ] The workflow refuses to run (visible failure in the run log) when invoked while no `release-drafter` draft is open
 - [ ] A `dry_run: true` dispatch input is present and performs validation without flipping `draft: false`
 - [ ] After a successful publish run, `gh release view <tag> --json isDraft` returns `{"isDraft": false}` for the published tag

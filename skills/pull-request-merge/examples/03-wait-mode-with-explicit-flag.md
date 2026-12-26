@@ -122,7 +122,7 @@ Repository state assumed by the harness when this prompt fires:
    skill stops the watcher immediately regardless of the remaining
    cap, and the skill surfaces the workflow-health
    classification (commonly `stale pin` on the reusable workflow's
-   `uses:` tag).
+   `uses:` pin).
 10. **Step 8 offers (does not execute) cleanup.** Verifies the
     remote feature branch is gone via
     `gh api repos/<owner>/<repo>/git/refs/heads/feat/portfolio-render-pipeline`

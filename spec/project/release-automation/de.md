@@ -37,7 +37,7 @@ Diese Spec schließt die Lücke zwischen `release-drafter` (baut und pflegt den 
 - **MUSS [MUST]** `workflow_dispatch` als Trigger exponieren, damit die Release-Entscheidung eine bewusste menschliche Handlung ist, auditierbar über die Workflow-Run-Historie von GitHub
 - **DARF NICHT [MUST NOT]** in der Baseline-Spezifikation auf `push`, `pull_request`, `schedule` oder `release: [created]` triggern; zusätzliche Trigger **KÖNNEN [MAY]** repositoryweise hinzugefügt werden, aber nur nachdem eine dedizierte Open Question für dieses Repo aufgelöst wurde
 - **MUSS [MUST]**, sobald `nolte/gh-plumbing` ihn ausliefert, den Reusable Workflow unter `nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml` konsumieren — flacher Pfad, Geschwister zu `reusable-release-drafter.yml` und `reusable-release-cd-refresh-master.yml`, damit die portfolioweite Reusable-Namenskonvention konsistent bleibt; bis dieser Reusable existiert, ist eine lokale Implementierung akzeptabel, die die Anforderungen unten erfüllt, und **MUSS [MUST]** bei erster Verfügbarkeit auf den Reusable umgezogen werden
-- **MUSS [MUST]** jede `nolte/gh-plumbing`-Referenz auf ein Release-Tag pinnen (analog zu den Pinning-Regeln aus `project-structure` und `workflow-health`)
+- **MUSS [MUST]** jede `uses:`-Referenz auf `nolte/gh-plumbing` auf einen vollständigen Commit-Digest mit einem nachgestellten Kommentar pinnen, der den Release-Tag nennt (analog zu den Pinning-Regeln aus `project-structure` und `workflow-health`)
 - **SOLLTE [SHOULD]** einen `concurrency`-Block deklarieren (`group: release-publish`, `cancel-in-progress: false`), damit zwei überlappende Dispatches in eine Queue laufen, statt auf dem `--draft=false`-API-Call zu rennen
 
 ### Operativer Kontrakt
@@ -145,8 +145,8 @@ Die portfolio-vererbte Spec-Schicht erlaubt es einem Consumer-Repository, die po
 - [ ] `.github/workflows/release-publish.yml` existiert in jedem Repo, das `release-drafter.yml` und `release-cd-refresh-master.yml` besitzt
 - [ ] Der Workflow deklariert `on: workflow_dispatch:` und deklariert keine `push`-, `pull_request`- oder `schedule`-Trigger
 - [ ] Der `permissions:`-Block des Workflows (top-level oder job-level) fordert `contents: write` an und keinen breiteren Scope
-- [ ] Der Workflow verwendet entweder `uses:` `nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml@<tag>` oder ist eine temporäre lokale Implementierung mit einem getrackten Migrations-Issue
-- [ ] Jede `uses: nolte/gh-plumbing/...`-Referenz ist auf einen Release-Tag gepinnt, nicht auf einen beweglichen Branch
+- [ ] Der Workflow verwendet entweder `uses:` `nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml@<full-length commit digest> # <release tag>` oder ist eine temporäre lokale Implementierung mit einem getrackten Migrations-Issue
+- [ ] Jede `uses: nolte/gh-plumbing/...`-Referenz ist auf einen vollständigen Commit-Digest mit einem nachgestellten Kommentar gepinnt, der den Release-Tag nennt, nicht auf einen bloßen Tag oder einen beweglichen Branch
 - [ ] Der Workflow verweigert den Lauf (sichtbarer Fehler im Run-Log), wenn er aufgerufen wird, während kein `release-drafter`-Draft offen ist
 - [ ] Ein `dry_run: true`-Dispatch-Input ist vorhanden und führt Validierung durch, ohne `draft: false` zu kippen
 - [ ] Nach einem erfolgreichen Publish-Run gibt `gh release view <tag> --json isDraft` für den publizierten Tag `{"isDraft": false}` zurück

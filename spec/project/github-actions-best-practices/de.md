@@ -42,10 +42,9 @@ Diese Spec schreibt außerdem gegen eine Struktur, die das Portfolio bereits hat
 - **MUSS [MUST]** jede Drittanbieter-Action über einen vollständigen Commit-Digest referenzieren statt über Tag oder Branch. GitHub stellt fest, dass das Pinnen auf einen vollständigen Commit-Digest „derzeit die einzige Möglichkeit ist, eine Action als unveränderliches Release zu nutzen" [R1], und die Kompromittierung von `tj-actions/changed-files` im März 2025 bog bestehende Tags auf Schadcode um, während Digest-gepinnte Consumer unbetroffen blieben [R4], [R5]
 - **MUSS [MUST]** eine Digest-gepinnte Referenz mit einem Kommentar versehen, der die zugehörige menschenlesbare Version benennt, sodass der Pin prüf- und aktualisierbar bleibt statt undurchsichtig
 - **MUSS [MUST]** vor dem Pinnen prüfen, dass ein gewählter Digest zum Repository der Action selbst gehört und nicht zu einem Fork [R1]
-- **MUSS [MUST]** jede Reusable-Workflow-Referenz auf eine unveränderliche Referenz pinnen statt auf einen wandernden Branch, gemäß `spec/project/branching-model/`, das für `nolte/gh-plumbing`-Referenzen bereits einen Release-Pin verlangt und die Anhebungskadenz über `spec/project/workflow-health/` regelt
+- **MUSS [MUST]** jeden Reusable Workflow außerhalb des Repositories und jede von der eigenen Organisation dieses Portfolios herausgegebene Action über einen vollständigen Commit-Digest mit einem nachgestellten Kommentar referenzieren, der den Release-Tag nennt, statt über einen bloßen Tag oder einen wandernden Branch; `spec/project/branching-model/` verlangt denselben Pin für `nolte/gh-plumbing`-Referenzen und regelt die Anhebungskadenz über `spec/project/workflow-health/`
 - **DARF NICHT [MUST NOT]** ein Tag deshalb als unveränderlich behandeln, weil der Herausgeber vertrauenswürdig ist: Der tj-actions-Vorfall kompromittierte die Tags eines vertrauenswürdigen Herausgebers, Vertrauen in den Herausgeber ist also nicht die Eigenschaft, die Pinning schützt [R4]
 - **SOLLTE [SHOULD]** die Update-Automatisierung des Repositories Pin-Anhebungen als prüfbare Pull Requests vorschlagen lassen, sodass ein Digest-Pin sichtbar altert statt still
-- **KANN [MAY]** eine von der eigenen Organisation dieses Portfolios herausgegebene Action über ein Tag referenzieren, wenn die Organisation die Veränderlichkeit des Tags kontrolliert, und **MUSS [MUST]** diese Entscheidung festhalten, statt sie implizit zu lassen
 
 ### B. Rechte nach dem Prinzip der geringsten Rechte
 
@@ -143,7 +142,7 @@ GitHub-gehostete Runner führen Jobs aus einem Kontingent gleichzeitiger Jobs pr
 ## Akzeptanzkriterien
 
 - [ ] Jede Referenz auf eine Drittanbieter-Action in `.github/workflows/` ist ein vollständiger Commit-Digest mit einem Kommentar, der die zugehörige Version benennt
-- [ ] Jede Reusable-Workflow-Referenz ist auf eine unveränderliche Referenz gepinnt statt auf einen wandernden Branch
+- [ ] Jede Referenz auf einen Reusable Workflow außerhalb des Repositories und jede Referenz auf eine von der eigenen Organisation dieses Portfolios herausgegebene Action ist ein vollständiger Commit-Digest mit einem nachgestellten Kommentar, der den Release-Tag nennt, nie ein bloßer Tag oder ein Branch
 - [ ] Für jeden gepinnten Digest wurde geprüft, dass er zum Repository der Action selbst gehört und nicht zu einem Fork, und diese Prüfung ist in der Pinning-Änderung festgehalten
 - [ ] Jeder Workflow deklariert einen ausdrücklichen `permissions`-Block, wobei Schreibrechte auf Job- statt auf Workflow-Ebene gewährt werden
 - [ ] In einem Repository, das eine Merge Queue betreibt, triggert jeder Workflow hinter einem Required Status Check zusätzlich auf `merge_group`, kein Required Check hängt von Pull-Request-only-Kontext ab, und Drittanbieter-CI läuft auf dem `gh-readonly-queue/`-Präfix
@@ -200,8 +199,7 @@ Die Quellenklassen sind gemäß `spec/claude/research-triangulate/` ausgewiesen.
 
 ## Offene Fragen
 
-- §A erlaubt, Actions der eigenen Organisation über ein Tag zu referenzieren, wenn die Organisation die Veränderlichkeit des Tags kontrolliert; das Portfolio hat aber nicht entschieden, ob es die Tag-Unveränderlichkeitskontrollen der Plattform aktiviert. Bis dahin beruht die Ausnahme auf Konvention statt auf einer erzwungenen Eigenschaft.
 - §E legt fest, wann ein Reusable Workflow einer Composite Action vorzuziehen ist, klärt aber nicht, was der `nolte/gh-plumbing`-Katalog über das hinaus enthalten sollte, was `branching-model` und `pull-request-workflow` bereits vorschreiben. Die in `continuous-integration` §H genannten Auslagerungskandidaten wurden nicht inventarisiert.
 - Die Regel aus §D zu kurzlebigen Anmeldedaten steht unter dem Vorbehalt der Provider-Unterstützung. Welche Anmeldedaten dieses Portfolio heute als langlebige Secrets hält und welche davon migrieren könnten, wurde nicht erhoben.
-- Die Akzeptanzkriterien sind so formuliert, dass sie durch Inspektion prüfbar sind, aber kein Linter setzt sie durch. Ob ein bestehendes Workflow-Scanning-Werkzeug übernommen wird oder allein der Agent `cicd-pipeline-reviewer` genügt, ist ungeklärt.
+- Die Akzeptanzkriterien sind so formuliert, dass sie durch Inspektion prüfbar sind. Das Pinning setzt `zizmor` (`unpinned-uses`) im geteilten `actionlint`-Reusable-Workflow von `nolte/gh-plumbing` durch, der jede externe `uses:`-Referenz scheitern lässt, die kein vollständiger Commit-Digest ist; die übrigen Kriterien setzt kein Linter durch. Ob für sie ein Workflow-Scanning-Werkzeug übernommen wird oder allein der Agent `cicd-pipeline-reviewer` genügt, ist ungeklärt.
 - Upstream-Plattformgrenzen (Verschachtelungstiefe, Cache-Aufbewahrung, Cache-Größe) werden bewusst referenziert statt zitiert, damit diese Spec keine Zahlen trägt, die veralten. Wer den aktuellen Wert braucht, liest die zitierte Quelle.
