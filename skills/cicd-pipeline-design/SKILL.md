@@ -82,6 +82,7 @@ Applies an agreed design to disk.
 
 - Write or patch files under `.github/workflows/`, honouring `spec/project/project-structure/` for placement and `spec/project/branching-model/` for which workflows must exist. Neither is redefined here; both are read.
 - Every third-party action reference is a full-length commit digest with a comment naming the version, per `github-actions-best-practices` §A. Resolve the digest for the intended version rather than guessing it, and verify it belongs to the action's own repository.
+- Every reference to a reusable workflow outside the repository, and to an action of the portfolio's own organization (`nolte/*`, `nolte/gh-plumbing` included), takes the same form: a full-length commit digest with a trailing comment naming the release tag. §A carries no own-organization exemption, and the shared `actionlint` reusable workflow of `nolte/gh-plumbing` fails such a reference when it isn't a full-length commit digest; it doesn't read the comment. If the digest can't be resolved, stop and report instead of writing a tag or a branch.
 - Every workflow gets an explicit `permissions` block, minimum at workflow level, write scopes at job level only, per §B.
 - Every stage that a contributor can run locally is invoked through the repository's Taskfile target, per `continuous-integration` §E and `spec/project/taskfile/` §Local and CI parity. Never re-implement the command inline.
 - Cache keys are derived from the content that determines the cached data, per `continuous-integration` §D and `github-actions-best-practices` §G.
@@ -129,7 +130,7 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 ## Hard rules
 
 - Never write a workflow file without showing the diff and getting approval first.
-- Never reference a third-party action by tag or branch. A full-length commit digest with a version comment is the only accepted form.
+- Never reference a third-party action, an own-organization (`nolte/*`) action, or a reusable workflow outside the repository by tag or branch. A full-length commit digest with a version comment is the only accepted form.
 - Never grant a blanket write-all permission set to get past an unclear failure; identify the scope the failing step needs.
 - Never patch a consumer repository with a local copy of logic that belongs in `nolte/gh-plumbing`. When the correct remedy is upstream, emit a named upstream work package and leave the consumer alone. A consumer-local workaround is permitted only as a recorded interim measure naming the upstream change it waits for.
 - Never weaken a test or a gate to make a pipeline green. The no-cheating invariant of `spec/project/test-falsifiability/` applies in full under pipeline pressure.

@@ -86,7 +86,7 @@ Reading the three governing specs plus the neighbours named above is part of pas
 
 ### Platform (`github-actions-best-practices`)
 
-- **Pinning** (§A): any third-party action referenced by tag or branch instead of a full-length commit digest; a digest with no version comment; a reusable-workflow reference on a moving branch.
+- **Pinning** (§A): any third-party action referenced by tag or branch instead of a full-length commit digest; a digest with no version comment; a reference to a reusable workflow outside the repository, or to an action of the portfolio's own organization (`nolte/*`, `nolte/gh-plumbing` included), by bare tag or branch instead of a full-length commit digest with a trailing comment naming the release tag. No own-organization exemption exists.
 - **Permissions** (§B): a missing `permissions` block; write scopes at workflow level that belong at job level; a blanket write-all set; `id-token` granted workflow-wide.
 - **Untrusted input** (§C): an untrusted context value interpolated directly into a `run` script; a workflow that checks out untrusted pull-request code while holding secrets or elevated permissions.
 - **Credentials** (§D): a long-lived provider credential stored as a secret where short-lived token exchange is available; a structured blob stored as one secret; secrets forwarded to a called workflow more broadly than it needs.
@@ -98,7 +98,7 @@ Reading the three governing specs plus the neighbours named above is part of pas
 
 ## Severity
 
-- **Critical** — a rule violation that lets a wrong result ship or a credential leak: an unpinned third-party action, an untrusted value interpolated into a script, untrusted code checked out with secrets in scope, a required stage that can't fail, a vacuous test stage, a mutable published version reference, a bypassed pre-publish gate, a public repository on a self-hosted runner.
+- **Critical** — a rule violation that lets a wrong result ship or a credential leak: an unpinned third-party action, a tag- or branch-pinned own-organization action or reusable workflow, an untrusted value interpolated into a script, untrusted code checked out with secrets in scope, a required stage that can't fail, a vacuous test stage, a mutable published version reference, a bypassed pre-publish gate, a public repository on a self-hosted runner.
 - **Warning** — a rule violation that degrades reproducibility or blast radius without an immediate path to a wrong result: a floating toolchain reference, a cache key missing a determining input, permissions wider than needed, a missing concurrency group, an artifact class with no securing stage, a rollback path that rebuilds, a sub-minute gate job in `needs:` ahead of the expensive jobs (it multiplies its own slot wait onto everything behind it, so its blast radius is the whole pipeline).
 - **Suggestion** — a SHOULD-level deviation or a maintainability concern: a digest without a version comment, a deep reusable-workflow chain, an extraction candidate duplicated across repositories, an unrehearsed rollback path, a stand-alone sub-minute job with none of §L's four reasons (it costs one slot and delays nothing behind it, so it's a consolidation candidate rather than a blast-radius problem).
 
