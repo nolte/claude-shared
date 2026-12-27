@@ -67,8 +67,8 @@ Das Repository **SOLLTE [SHOULD]** außerdem enthalten, wo anwendbar:
 
 ### Workflow-Integrität
 - **MUSS [MUST]** die vier Pflicht-Workflows (`release-drafter.yml`, `release-publish.yml`, `release-cd-refresh-master.yml`, `automerge.yaml`) in jedem Repository halten, das diesem Branching-Modell folgt
-- **MUSS [MUST]** die Referenz auf die wiederverwendbaren `nolte/gh-plumbing`-Workflows auf ein Release fixieren, entweder einen Tag (zum Beispiel `@v1.1.12`) oder einen Commit-Digest, dessen nachgestellter Kommentar diesen Tag nennt (die Pin-Form, die `spec/project/workflow-health/` verlangt), statt auf einen wandernden Branch, damit das Refresh-Verhalten von `main` reproduzierbar bleibt
-- Die Bump-Kadenz für den fixierten Tag wird von `spec/project/workflow-health/` §Upstream-Drift geregelt (Kandidaten-Bump über einen einzelnen gegateten PR, wobei Renovate-Automerge für `nolte/gh-plumbing`-Tag-Bumps verboten ist); jedes Repository fixiert den zuletzt validierten Tag, und portfolioweit ist keine einzelne feste Version vorgeschrieben
+- **MUSS [MUST]** die Referenz auf die wiederverwendbaren `nolte/gh-plumbing`-Workflows über einen vollständigen Commit-Digest mit einem nachgestellten Kommentar, der den Release-Tag nennt, auf ein Release fixieren (zum Beispiel `@<full-length commit digest> # v1.1.12`; die Pin-Form, die `spec/project/workflow-health/` verlangt), statt auf einen bloßen Tag oder einen wandernden Branch, damit das Refresh-Verhalten von `main` reproduzierbar bleibt
+- Die Bump-Kadenz für den Pin wird von `spec/project/workflow-health/` §Upstream-Drift geregelt (Kandidaten-Bump über einen einzelnen gegateten PR, wobei Renovate-Automerge für `nolte/gh-plumbing`-Pin-Bumps verboten ist); jedes Repository fixiert das zuletzt validierte Release, und portfolioweit ist keine einzelne feste Version vorgeschrieben
 
 ## Akzeptanzkriterien
 - [ ] `develop` existiert und ist die Default-Basis für Pull Requests
@@ -77,7 +77,7 @@ Das Repository **SOLLTE [SHOULD]** außerdem enthalten, wo anwendbar:
 - [ ] `.github/workflows/release-drafter.yml` ist vorhanden und löst auf `push: [develop]` aus
 - [ ] `.github/workflows/release-publish.yml` ist vorhanden, deklariert ausschließlich `workflow_dispatch` als Trigger, fordert `contents: write` an und ruft `nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml` auf
 - [ ] `.github/workflows/release-cd-refresh-master.yml` ist vorhanden, löst auf `release: [published]` aus und setzt `target_branch: main`
-- [ ] Jede Referenz auf einen wiederverwendbaren `nolte/gh-plumbing`-Workflow ist an einen Tag oder an einen Commit-Digest gepinnt, dessen nachgestellter Kommentar diesen Tag nennt, nie an einen Branch
+- [ ] Jede Referenz auf einen wiederverwendbaren `nolte/gh-plumbing`-Workflow ist an einen vollständigen Commit-Digest mit einem nachgestellten Kommentar gepinnt, der den Release-Tag nennt, nie an einen bloßen Tag oder einen Branch
 - [ ] `.github/workflows/automerge.yaml` ist vorhanden und ruft den wiederverwendbaren Automerge-Workflow aus `nolte/gh-plumbing` auf
 - [ ] Der HEAD von `main` entspricht einem veröffentlichten GitHub-Release-Tag (`git tag --points-at main` liefert einen Release-Tag zurück)
 - [ ] Zwischen zwei aufeinanderfolgenden Releases gibt es keine menschlich erzeugten Commits auf `main` — nur Commits, die der Refresh-Workflow eingebracht hat

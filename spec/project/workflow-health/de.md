@@ -10,7 +10,7 @@ GitHub-Actions-Workflows kontrollieren jeden Weg durch das Portfolio: Pull-Reque
 - Ein fehlschlagender Workflow-Run auf `develop` oder `main` wird nie stillschweigend ignoriert — jeder Fehler wird entweder behoben, explizit mit Verantwortlichem deaktiviert oder gemäß §Triage vor Behebung klassifiziert und nachgehalten, einschließlich der deterministischen Plattform-Einschränkungen, die weder transient noch in diesem Repository behebbar sind
 - Jede Behebung läuft über den regulären Pull-Request-Pfad (`fix/`-Branch, Conventional-Commits-Titel, erforderliche Checks grün) — es gibt keine Admin-Override-Abkürzung
 - Root-Cause-Triage erfolgt vor Re-Runs — ein roter Workflow wird nie dadurch „repariert", dass man „Re-run" klickt, bis er zufällig grün wird
-- Upstream-Drift (defekte Tags in `nolte/gh-plumbing`, geänderte Reusable-Workflows) wird sichtbar gemacht und durch Tag-Bump gelöst, nicht durch Entpinnen
+- Upstream-Drift (defekte Tags in `nolte/gh-plumbing`, geänderte Reusable-Workflows) wird sichtbar gemacht und durch einen Bump des Pins gelöst, nicht durch Entpinnen
 - Der Prozess ist über alle Repositories hinweg identisch, sodass Menschen und KI-Agenten ohne repo-spezifisches Onboarding auf einen Fehler reagieren können
 
 ## Nicht-Ziele
@@ -34,7 +34,7 @@ GitHub-Actions-Workflows kontrollieren jeden Weg durch das Portfolio: Pull-Reque
   1. **defect** — eine Code- oder Konfigurationsänderung in diesem Repository hat den Workflow beschädigt
   2. **flake** — derselbe Commit-SHA wird bei einem Re-Run ohne Code-Änderung und ohne Infrastruktursignal grün
   3. **infra** — Upstream-Provider-Ausfall, Registry-5xx, Rate-Limit, Netzwerk, nur in einem engen Zeitfenster reproduzierbar; **oder** ein deterministisches Plattformverhalten, das dieses Repository nicht wegkonfigurieren kann, gemäß §Bekannte Plattform-Einschränkungen. Die beiden unterscheiden sich in der Dauer, nicht in der Klasse: Keines ist ein Defekt dieses Repositories, und keines wird durch einen Re-Run behoben
-  4. **stale pin** — ein in diesem Repository gepinnter `nolte/gh-plumbing`- (oder anderer Reusable-Workflow-) Tag erfüllt den erwarteten Kontrakt nicht mehr; ein neuerer Tag mit dem Fix existiert
+  4. **stale pin** — ein in diesem Repository gepinntes `nolte/gh-plumbing`- (oder anderes Reusable-Workflow-) Release erfüllt den erwarteten Kontrakt nicht mehr; ein neueres Release mit dem Fix existiert
   5. **secret / credential drift** — ein Token, Deploy-Key oder OIDC-Trust ist abgelaufen oder wurde rotiert
   6. **other** — explizit gekennzeichnet, mit einer kurzen Notiz im Fix-PR, die erklärt, warum es nicht in die fünf Kategorien passt
 - **DARF NICHT [MUST NOT]** einen fehlgeschlagenen Workflow mehr als einmal ohne protokollierte Triage-Klassifikation neu starten; wiederholte blinde Re-Runs sind Drift
@@ -69,9 +69,9 @@ Dieselbe Familie trägt eine zweite, eigenständige Einschränkung — auf der P
 - **MUSS [MUST]** die Ursache beheben, anstatt sie zu maskieren — die folgenden Muster sind als Behebung unzulässig:
   - `continue-on-error: true` an einem Job der Required-Checks anbringen, um einen roten Job grün zu stellen
   - einen fehlschlagenden Job aus der Required-Checks-Menge in `.github/settings.yml` entfernen, ohne ein Issue zu eröffnen, das seine Wiedereinbeziehung verfolgt und eine verantwortliche Person benennt
-  - eine `nolte/gh-plumbing`-Reusable-Workflow-Referenz von einem Release-Tag auf einen Branch (z. B. `@main`) umstellen, um einen unveröffentlichten Fix abzugreifen
+  - eine `nolte/gh-plumbing`-Reusable-Workflow-Referenz von ihrem Release-Pin auf einen Branch (z. B. `@main`) umstellen, um einen unveröffentlichten Fix abzugreifen
   - Assertion-Steps auskommentieren oder Nicht-Null-Exit-Codes innerhalb eines Workflow-Steps verschlucken
-- **MUSS [MUST]** jede `uses: nolte/gh-plumbing/.github/workflows/...`-Referenz auch während einer Behebung auf ein Release gepinnt lassen (einen Release-Tag oder einen Commit-Digest, dessen nachgestellter Kommentar diesen Tag nennt, der strengere Pin, den `github-actions-best-practices` verlangt; gemäß `project-structure`- und `branching-model`-Spezifikationen), nie auf einen Branch; falls der aktuell gepinnte Tag defekt ist, ist die Lösung ein Tag-Bump auf eine neuere Version
+- **MUSS [MUST]** jede `uses: nolte/gh-plumbing/.github/workflows/...`-Referenz auch während einer Behebung über einen vollständigen Commit-Digest mit einem nachgestellten Kommentar, der den Release-Tag nennt, auf ein Release gepinnt lassen (der Pin, den `github-actions-best-practices` verlangt; gemäß `project-structure`- und `branching-model`-Spezifikationen), nie auf einen bloßen Tag oder einen Branch; falls das aktuell gepinnte Release defekt ist, ist die Lösung ein Bump des Pins auf ein neueres Release
 - **KANN [MAY]** einen defekten **nicht erforderlichen** Workflow vorübergehend deaktivieren, indem seine `on:`-Trigger eingeschränkt oder er in der Actions-UI deaktiviert wird, sofern am selben Tag ein Tracking-Issue eröffnet wird, das eine verantwortliche Person und ein Wiederaktivierungs-Kriterium benennt; das vorübergehende Deaktivieren eines **erforderlichen** Workflows ist nicht zulässig — die Required-Checks-Menge ist die Quelle der Wahrheit
 
 ### Delegation an spezialisierte Claude-Agents zur Behebung
@@ -86,10 +86,10 @@ Die eigentliche Implementierungsarbeit einer Workflow-Behebung — das Bearbeite
 - **DARF NICHT [MUST NOT]** einem delegierten spezialisierten Agent erlauben, ein Gate aus dieser Spezifikation oder der `pull-request-workflow`-Spezifikation zu umgehen — der Agent liefert seine Änderung über denselben `fix/`-PR-Flow aus, mit allen erforderlichen Checks grün und ohne Admin-Override
 
 ### Upstream-Drift (`nolte/gh-plumbing`)
-- **MUSS [MUST]** einen neuen Release von `nolte/gh-plumbing` als Bump-Kandidaten behandeln, nicht als automatischen Bump; der Bump erfolgt durch Aktualisierung des gepinnten Tags in jeder betroffenen `uses:`-Zeile, und das reguläre PR-Gate validiert das Ergebnis
-- **SOLLTE [SHOULD]** Renovate nutzen, um den Tag-Bump als PR vorzuschlagen; der Renovate-PR selbst durchläuft das Gate wie jede andere Änderung
-- **DARF NICHT [MUST NOT]** Renovate-Auto-Merge für `nolte/gh-plumbing`-Tag-Bumps aktivieren, selbst wenn jeder Required-Check grün ist — die menschliche Bestätigung ist das portfolio-weite Rollback-Signal für eine Reusable-Workflow-Änderung, und ihr Aufwand (Sekunden) liegt unter den Kosten eines Reusable-Workflow-Defects, der in jedes Consumer-Repository fan-out; andere Renovate-Auto-Merge-Regeln **KÖNNEN [MAY]** für Nicht-`nolte/gh-plumbing`-Pakete unverändert weiterbestehen
-- **DARF NICHT [MUST NOT]** den PR-Schritt für einen Version-Bump von `nolte/gh-plumbing`-Referenzen überspringen, nur weil „es nur eine Tag-Änderung ist"; das Gate existiert genau, um diese Klasse von Brüchen abzufangen
+- **MUSS [MUST]** einen neuen Release von `nolte/gh-plumbing` als Bump-Kandidaten behandeln, nicht als automatischen Bump; der Bump erfolgt durch Aktualisierung des Digests und seines Tag-Kommentars in jeder betroffenen `uses:`-Zeile, und das reguläre PR-Gate validiert das Ergebnis
+- **SOLLTE [SHOULD]** Renovate nutzen, um den Pin-Bump als PR vorzuschlagen; der Renovate-PR selbst durchläuft das Gate wie jede andere Änderung
+- **DARF NICHT [MUST NOT]** Renovate-Auto-Merge für `nolte/gh-plumbing`-Pin-Bumps aktivieren, selbst wenn jeder Required-Check grün ist — die menschliche Bestätigung ist das portfolio-weite Rollback-Signal für eine Reusable-Workflow-Änderung, und ihr Aufwand (Sekunden) liegt unter den Kosten eines Reusable-Workflow-Defects, der in jedes Consumer-Repository fan-out; andere Renovate-Auto-Merge-Regeln **KÖNNEN [MAY]** für Nicht-`nolte/gh-plumbing`-Pakete unverändert weiterbestehen
+- **DARF NICHT [MUST NOT]** den PR-Schritt für einen Version-Bump von `nolte/gh-plumbing`-Referenzen überspringen, nur weil „es nur eine Pin-Änderung ist"; das Gate existiert genau, um diese Klasse von Brüchen abzufangen
 
 ### Verfügbarkeit der Probot-Apps
 - **SOLLTE [SHOULD]** vor der Zuweisung eines Fehlers in `release-drafter.yml`, Settings-Sync oder Label-Sync an den Code prüfen, dass die zugrunde liegenden Probot-Apps (`settings`, `release-drafter`, `boring-cyborg`) weiterhin im Repository installiert sind — das `project-structure-apply`-Audit prüft dies
@@ -120,7 +120,7 @@ Eine Lane, deren Laufzeit die Kadenz ihres auslösenden Ereignisses übersteigt,
 ### Drittanbieter-Required-Checks
 Required-Status-Checks auf `develop` können auch Anbieter umfassen, die keine GitHub-Actions-Workflows sind — SaaS-Code-Quality-Bots, Security-Scanner, Coverage-Reporter, Signed-Commit-Verifizierer. Dieselben operativen Regeln gelten.
 
-- **MUSS [MUST]** die Triage-Klassifikationen und den Behebungspfad dieser Spezifikation auf Drittanbieter-Required-Status-Checks genauso anwenden wie auf GitHub-Actions-Workflows — das PR-Gate, die No-Override-Regel, die Pinned-Tag-Disziplin (soweit analog anwendbar) und die Delegation an spezialisierte Agents gelten identisch
+- **MUSS [MUST]** die Triage-Klassifikationen und den Behebungspfad dieser Spezifikation auf Drittanbieter-Required-Status-Checks genauso anwenden wie auf GitHub-Actions-Workflows — das PR-Gate, die No-Override-Regel, die Pinning-Disziplin (soweit analog anwendbar) und die Delegation an spezialisierte Agents gelten identisch
 - **MUSS [MUST]** jede Entfernung oder Deaktivierung eines Drittanbieter-Required-Checks als PR gegen `.github/settings.yml` deklarieren, nicht als Änderung ausschließlich über die UI des Anbieters; UI-only-Änderungen sind Drift und müssen in die Datei zurückgeführt werden
 - **MUSS [MUST]** einen Ausfall eines Drittanbieter-Check-Providers für die Triage als `infra` einstufen, nicht als `defect`
 - **KANN [MAY]** den „Check deaktivieren"-Mechanismus des Anbieters anstelle einer `on:`-Trigger-Einschränkung (die außerhalb von Actions nicht anwendbar ist) nutzen, wenn ein **nicht erforderlicher** Drittanbieter-Check pausiert werden soll; ein Tracking-Issue mit verantwortlicher Person und Wiederaktivierungs-Kriterium ist weiterhin erforderlich, genau wie bei Actions-Workflows
@@ -134,9 +134,9 @@ Required-Status-Checks auf `develop` können auch Anbieter umfassen, die keine G
 - [ ] `gh run list --status failure --branch develop --limit 20` zeigt keinen fehlgeschlagenen Lauf älter als zwei Werktage, der nicht entweder (a) durch einen grünen Lauf auf einem späteren SHA abgelöst ist oder (b) von einem offenen `fix/`-PR abgedeckt wird
 - [ ] `gh run list --status failure --branch main --limit 20` zeigt keinen fehlgeschlagenen Lauf eines Release-Flow-Workflows ohne entweder einen Behebungs-Commit auf `develop` oder ein offenes Tracking-Issue
 - [ ] Keine Workflow-Datei unter `.github/workflows/` enthält `continue-on-error: true` an einem Step oder Job, der zur in `.github/settings.yml` deklarierten Required-Checks-Menge gehört
-- [ ] Jede `uses: nolte/gh-plumbing/.github/workflows/...`-Referenz unter `.github/workflows/` löst sich auf ein Release auf: eine Tag-Referenz, die zu `@v[0-9]+` passt, oder einen Commit-Digest, dessen nachgestellter Kommentar diesen Release-Tag nennt (der strengere Pin, den `github-actions-best-practices` verlangt), nie auf einen Branch-Namen
+- [ ] Jede `uses: nolte/gh-plumbing/.github/workflows/...`-Referenz unter `.github/workflows/` löst sich auf ein Release auf: einen vollständigen Commit-Digest, dessen nachgestellter Kommentar den Release-Tag nennt (der Pin, den `github-actions-best-practices` verlangt), nie auf eine bloße Tag-Referenz oder einen Branch-Namen
 - [ ] Die letzten 10 PRs, die `.github/workflows/` oder Pin-Bumps von `nolte/gh-plumbing` berühren, wurden jeweils über den regulären PR-Flow gemergt (Squash-Merge, Required-Checks grün, kein Admin-Override)
-- [ ] Die Renovate-Konfiguration des Repositories mergt `nolte/gh-plumbing`-Tag-Bumps nicht automatisch — entweder greift keine Auto-Merge-Regel für diese Dependency, oder die Regel schließt `nolte/gh-plumbing` explizit aus
+- [ ] Die Renovate-Konfiguration des Repositories mergt `nolte/gh-plumbing`-Pin-Bumps nicht automatisch — entweder greift keine Auto-Merge-Regel für diese Dependency, oder die Regel schließt `nolte/gh-plumbing` explizit aus
 - [ ] Wenn das Repository einen Drittanbieter-Required-Status-Check für `develop` deklariert, spiegelt `.github/settings.yml` dessen Entfernung oder Deaktivierung wider, nicht ausschließlich die UI des Anbieters
 - [ ] Für die letzten 10 Workflow-Fix-PRs benennt der Abschnitt **Risk / rollout notes** die Triage-Klassifikation (`defect`, `flake`, `infra`, `stale pin`, `secret drift` oder `other` mit Kurznotiz)
 - [ ] Für dieselben 10 Workflow-Fix-PRs benennt der Abschnitt **Risk / rollout notes** entweder den spezialisierten Claude-Agent, der den Fix erzeugt hat (per `Agent(subagent_type=…)`), oder vermerkt, dass kein passender spezialisierter Agent existiert und ein Generalist die Arbeit übernommen hat
