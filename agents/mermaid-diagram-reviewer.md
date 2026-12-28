@@ -91,7 +91,7 @@ findings:
 - Deferred scope (intentional out-of-bounds): <list, e.g. "derived-source freshness (last-commit timestamps) → docs-freshness-checker per spec §Drift behavior", "live rendering verification → mkdocs build --strict in CI", "≤25-node cap → SHOULD without a counting lint per spec §Authoring rules">
 
 ## Caller follow-ups
-- Route every `setup-drift` finding through `align-mkdocs` (edit `mkdocs.yml` or `docs/requirements.txt`) or, for a greenfield setup, through `dispatch-skill mermaid-diagrams-apply:setup`.
+- Route every `setup-drift` finding through `align-mkdocs` (edit `mkdocs.yml` or `docs/requirements.txt`; after an edit to `docs/requirements.txt`, regenerate the hashed lock beside it, `docs/requirements.lock.txt`) or, for a greenfield setup, through `dispatch-skill mermaid-diagrams-apply:setup`.
 - Route every `source-marker-missing` finding through `add-marker`: prepend `<!-- diagram-source: user-described—<summary> -->` or `<!-- diagram-source: derived—<path> -->` to the offending Mermaid fence.
 - Route every `source-marker-malformed` finding through `fix-marker`: the marker must follow exactly one of the two declared shapes (`user-described—<summary>` or `derived—<source>`).
 - Route every `authoring-violation` finding through `fix-authoring` with the named rule (missing direction, non-English labels, inline styling, `gitGraph` used).
@@ -127,7 +127,7 @@ The audit walks four surfaces; each has a bounded scan rule so the agent stays w
 - `mkdocs.yml` **MUST** declare `pymdownx.superfences` under `markdown_extensions` with a custom fence for Mermaid (the exact configuration block is named in the spec). Missing or malformed declaration is a `setup-drift` finding (`severity: Critical`).
 - `mkdocs.yml` **MUST** keep `theme.name: material`. A different theme is a `setup-drift` finding (`severity: Critical`) — Material's built-in Mermaid bridge is the portfolio-standard render path.
 - `mkdocs.yml` **MUST NOT** add `mkdocs-mermaid2-plugin` (or any other Mermaid-only plugin) to its `plugins:` list. Presence is a `setup-drift` finding (`severity: Critical`).
-- `docs/requirements.txt` (or the equivalent docs install set) **MUST** include `pymdown-extensions` with an explicit version specifier per `spec/project/project-structure/` "Requirements file format". A bare entry or a missing one is a `setup-drift` finding (`severity: Warning`). When a hashed lock sits beside that set (`docs/requirements.lock.txt`, or `<set>.lock.txt` for an equivalent `requirements*.txt` set) and doesn't pin `pymdown-extensions`, that's a `setup-drift` finding too (`severity: Warning`, `target` the lock file): the hash-checked docs install then misses the package.
+- `docs/requirements.txt` (or the equivalent docs install set) **MUST** include `pymdown-extensions` with an explicit version specifier per `spec/project/project-structure/` "Requirements file format". A bare entry or a missing one is a `setup-drift` finding (`severity: Warning`). When a hashed lock sits beside that set (`docs/requirements.lock.txt`, or `<set>.lock.txt` for an equivalent `requirements*.txt` set) and doesn't pin `pymdown-extensions`, that's a `setup-drift` finding too (`severity: Warning`, `target` the lock file): the hash-checked docs install then misses the package. A docs `requirements*.txt` set that lists a dependency with no lock beside it is a `setup-drift` finding as well (`severity: Warning`).
 
 ### Surface 2 — diagram source markers (per spec §"Diagram sources")
 
