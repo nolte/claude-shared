@@ -41,7 +41,7 @@ jobs:
       # setup (`task install:vale`) read too; the setup-vale action verifies
       # the asset before it is unpacked and puts Vale on PATH (#768, #801).
       - name: Install Vale
-        uses: nolte/gh-plumbing/actions/setup-vale@e8f19ca0dcab1b259c645cc18895efe5c2f51495 # v3.0.0
+        uses: nolte/gh-plumbing/actions/setup-vale@32b92a0aee7e4cb3da152e496bacb95402f911d7 # v3.1.0
       - name: Sync Vale styles
         run: vale sync
       # spec/project/prose-style/ §"Pull-request titles and release notes":
@@ -64,6 +64,6 @@ jobs:
       contents: read
       pull-requests: read
       issues: read
-    uses: nolte/gh-plumbing/.github/workflows/reusable-pr-lint.yaml@e8f19ca0dcab1b259c645cc18895efe5c2f51495 # v3.0.0
+    uses: nolte/gh-plumbing/.github/workflows/reusable-pr-lint.yaml@32b92a0aee7e4cb3da152e496bacb95402f911d7 # v3.1.0
     with:
       spec-anchor: true
