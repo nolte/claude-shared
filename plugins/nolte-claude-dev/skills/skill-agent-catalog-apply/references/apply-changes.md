@@ -106,6 +106,15 @@ Add `mkdocs-literate-nav` and `pyyaml` (needed for **every** surface — literat
 - `pyproject.toml` with `[project.optional-dependencies] docs = [...]`: append the entries.
 - `requirements/docs.txt`: same as above.
 
+**Lock step.** After an approved append to a `requirements*.txt` input (`docs/requirements.txt` or `requirements/docs.txt`), refresh the hashed lock beside it (`<set>.lock.txt`, for example `docs/requirements.lock.txt`) per `spec/project/project-structure/` §Requirements file format:
+
+- When the lock exists, regenerate it by re-running the command its generated header names, so the platform, Python version, and `--constraint` flags it was resolved with are preserved.
+- When no lock exists and the set now lists at least one dependency, generate it with `uv pip compile --python-version=<x.y> <set>.txt --output-file=<set>.lock.txt --generate-hashes` (long `--output-file=` form, never `-o`), where `<x.y>` is the Python version the repo's docs build runs.
+- Never edit the lock by hand. Ask before running the command, like every other write. When `uv` isn't available or the compile fails, print the exact command for the operator and leave the item at `drift`, never `pass`.
+- Tell the operator to commit the input and the lock together.
+
+The `pyproject.toml` extras shape gets no lock step from this skill; the spec rule covers `requirements*.txt` sets only.
+
 ## 2.5 Reconcile the committed-catalog policy with the deploy surface
 
 Whether a committed catalog tree is correct depends on the deploy surface (spec §Generation mechanism), so first establish which mechanism applies:

@@ -95,6 +95,7 @@ No `scripts/docs/gen_catalog.py`, no `docs/catalog-sources.yml`, no generated `d
      Resolve `<owner>` from `git remote get-url origin`; if unresolvable, ask the user.
    - Create `scripts/docs/gen_catalog.py` honouring every "must" in §2.3 (fail on bad frontmatter, emit `SUMMARY.md` files, deterministic ordering, link back to the source repo at the configured branch, render `tags.md`). Hook docstring points at `spec/claude/skill-agent-catalog/en.md`.
    - Append `mkdocs-gen-files`, `mkdocs-literate-nav`, and `pyyaml` to `docs/requirements.txt` (pinned to a minor range).
+   - Run the lock step for that append (§2.4): no `docs/requirements.lock.txt` exists yet, so propose `uv pip compile --python-version=<x.y> docs/requirements.txt --output-file=docs/requirements.lock.txt --generate-hashes` (`<x.y>` is the Python version the docs build runs) and ask before running it. When `uv` isn't available or the compile fails, print the command for the operator and leave the docs-deps row at `drift`. Tell the operator to commit `docs/requirements.txt` and the lock together.
 4. **Verify** — after writes, run `task docs` and report:
    - build pass/fail
    - count of `site/skills/` and `site/agents/` pages (expect 2 each)

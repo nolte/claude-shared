@@ -127,7 +127,7 @@ The audit walks four surfaces; each has a bounded scan rule so the agent stays w
 - `mkdocs.yml` **MUST** declare `pymdownx.superfences` under `markdown_extensions` with a custom fence for Mermaid (the exact configuration block is named in the spec). Missing or malformed declaration is a `setup-drift` finding (`severity: Critical`).
 - `mkdocs.yml` **MUST** keep `theme.name: material`. A different theme is a `setup-drift` finding (`severity: Critical`) — Material's built-in Mermaid bridge is the portfolio-standard render path.
 - `mkdocs.yml` **MUST NOT** add `mkdocs-mermaid2-plugin` (or any other Mermaid-only plugin) to its `plugins:` list. Presence is a `setup-drift` finding (`severity: Critical`).
-- `docs/requirements.txt` (or the equivalent docs install set) **MUST** include `pymdown-extensions` with an explicit version specifier per `spec/project/project-structure/` "Requirements file format". A bare entry or a missing one is a `setup-drift` finding (`severity: Warning`).
+- `docs/requirements.txt` (or the equivalent docs install set) **MUST** include `pymdown-extensions` with an explicit version specifier per `spec/project/project-structure/` "Requirements file format". A bare entry or a missing one is a `setup-drift` finding (`severity: Warning`). When a hashed lock sits beside that set (`docs/requirements.lock.txt`, or `<set>.lock.txt` for an equivalent `requirements*.txt` set) and doesn't pin `pymdown-extensions`, that's a `setup-drift` finding too (`severity: Warning`, `target` the lock file): the hash-checked docs install then misses the package.
 
 ### Surface 2 — diagram source markers (per spec §"Diagram sources")
 

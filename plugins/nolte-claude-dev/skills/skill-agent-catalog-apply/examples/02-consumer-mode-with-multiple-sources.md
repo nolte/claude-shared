@@ -52,6 +52,8 @@ mkdocs-awesome-pages-plugin==2.9.*
 
 ```
 
+`docs/requirements.lock.txt` exists, generated from `docs/requirements.txt` with hashes; it pins neither `mkdocs-literate-nav` nor `pyyaml`.
+
 Working tree is clean. There is no `skills/` or `agents/` directory at the repo root.
 
 ## Expected behaviour
@@ -80,6 +82,7 @@ Working tree is clean. There is no `skills/` or `agents/` directory at the repo 
      Default ordering is alphabetical by `name` (spec §"Always" rule for consumer mode); confirm with the user before writing if they want a different order.
    - Create `scripts/docs/gen_catalog.py` that walks both source roots, reads `<source.local>/skills/*/SKILL.md` and `<source.local>/agents/*.md` for each, groups output by `name`, and links back to each source's `repo_url` + `branch`.
    - Append `mkdocs-gen-files`, `mkdocs-literate-nav`, and `pyyaml` to `docs/requirements.txt`.
+   - Run the lock step for that append (§2.4): `docs/requirements.lock.txt` exists, so ask before re-running the command its generated header names; never edit the lock by hand. When `uv` isn't available or the compile fails, print that command for the operator and leave the docs-deps row at `drift`. Tell the operator to commit `docs/requirements.txt` and the lock together.
 5. **Verify** — after writes, run `task docs` and confirm:
    - build pass
    - `site/skills/` contains pages from both `acme-plugin` and `nolte-shared`, grouped under their plugin labels
