@@ -21,6 +21,7 @@ Repository state at invocation — catalog was wired up months ago, but somebody
 ├── docs/
 │   ├── catalog-sources.yml
 │   ├── requirements.txt
+│   ├── requirements.lock.txt
 │   ├── skills/                   # tracked in git (drift)
 │   │   ├── SUMMARY.md
 │   │   ├── foo-skill.md
@@ -64,7 +65,7 @@ sources:
 
 ```
 
-`docs/requirements.txt` already pins `mkdocs-gen-files`, `mkdocs-literate-nav`, and `pyyaml`.
+`docs/requirements.txt` already pins `mkdocs-gen-files`, `mkdocs-literate-nav`, and `pyyaml`. `docs/requirements.lock.txt` exists and pins all three.
 
 `.gitignore` does **not** mention `/docs/skills/`, `/docs/agents/`, or `/docs/tags.md`.
 

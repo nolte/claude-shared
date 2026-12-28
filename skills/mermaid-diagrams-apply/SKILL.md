@@ -82,7 +82,7 @@ Report findings grouped under: `mkdocs.yml` extensions, `docs/requirements.txt` 
 Items to check:
 
 - `markdown_extensions` includes `pymdownx.superfences` with a `custom_fences` entry whose `name: mermaid`, `class: mermaid`, and `format: !!python/name:pymdownx.superfences.fence_code_format`.
-- `docs/requirements.txt` lists `pymdown-extensions` with an explicit version specifier (`>=`, `==`, `~=`, …).
+- `docs/requirements.txt` lists `pymdown-extensions` with an explicit version specifier (`>=`, `==`, `~=`, …). An existing `docs/requirements.lock.txt` that doesn't pin `pymdown-extensions` is **drift**, and so is a `docs/requirements.txt` the docs install consumes that lists a dependency with no lock beside it (per `spec/project/project-structure/` §Requirements file format).
 - `theme.name` is `material`.
 - `plugins:` doesn't contain `mkdocs-mermaid2-plugin` or any other Mermaid-only plugin.
 
@@ -91,7 +91,7 @@ Items to check:
 After the audit, walk findings one at a time. For each one, propose the minimal fix and ask for confirmation before writing:
 
 - **`mkdocs.yml` missing the Mermaid `custom_fence`**: merge the `custom_fences` entry into the existing `pymdownx.superfences` block, or add the whole extension entry if `pymdownx.superfences` is absent. Preserve every other extension and key. Never replace the file wholesale.
-- **`docs/requirements.txt` missing `pymdown-extensions`**: append the entry with a Renovate-friendly minimum-version specifier (for example, `pymdown-extensions>=10`). Honor the "Requirements file format" rules from `spec/project/project-structure/`: one entry per line, no `-r` chains, no bare names.
+- **`docs/requirements.txt` missing `pymdown-extensions`**: append the entry with a Renovate-friendly minimum-version specifier (for example, `pymdown-extensions>=10`). Honor the "Requirements file format" rules from `spec/project/project-structure/`: one entry per line, no `-r` chains, no bare names. Then run the lock step. When `docs/requirements.lock.txt` exists, regenerate it by re-running the command its header names. When that header uses the short `-o <lock>` form, re-run the same command with `-o <lock>` replaced by `--output-file=<lock>`, and report the header as **drift**. When the lock has no header, or no lock exists, generate it with `uv pip compile --python-version=<x.y> docs/requirements.txt --output-file=docs/requirements.lock.txt --generate-hashes` (`<x.y>` is the Python version the docs build runs); report a missing header on an existing lock as **drift**. Never edit the lock by hand. Ask before running it; when the command's tool (`uv` or `pip-compile`) isn't available or the compile fails, print the exact command and leave the item at **drift**, never **pass**. Tell the operator to commit the input and the lock together.
 - **`mkdocs-mermaid2-plugin` (or another Mermaid-only plugin) present**: report it as drift and ask the user before removing—some repos may have non-spec history that needs documenting before removal.
 - **Theme not `material`**: report as drift and stop. Don't switch themes silently; that's a structural decision that belongs to the user, not this skill.
 
