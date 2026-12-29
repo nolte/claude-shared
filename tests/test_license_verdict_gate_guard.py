@@ -15,22 +15,28 @@ workflow job (consumer), the ``license-check`` SKILL.md (producer), and the
 Predicate (G3). ``verdict_line`` and ``passes`` mirror the job's awk/grep
 pipeline. The guard refuses when:
 
-1. the job no longer runs exactly the mirrored pipeline;
+1. the job doesn't gate the publish. Its script is executed on fixture records and
+   has to exit 0 only when the newest record passes; ``publish`` has to need the
+   job and not run past its failure; neither the job nor a step may set ``if`` or
+   ``continue-on-error``; and the script has to contain the mirrored pipeline;
 2. the producer's Report shape or operation 6 form for Pass doesn't pass the
-   mirror, or the form for Blocked does;
+   mirror, or the form for Blocked does, or the Report shape section has more
+   than one ``## Verdict`` line;
 3. operation 3 of the pre-flight doesn't name the gate and link its reference,
-   or the reference doesn't carry the same awk program and ``**Pass`` literal.
+   or the reference has no uncommented command that feeds a record from
+   ``origin/develop:`` to the same awk program, or lacks the ``**Pass`` literal.
 
 The mirror itself is checked against a table, and the table against the real
-``awk`` and ``grep`` where both are installed.
+``awk`` and ``grep``. The tests that need a shell are skipped where the tools are
+missing; the textual and structural ones still run.
 
 Not covered (check these by hand):
 
 - the records under ``.audits/license-check/``. This is a recorded decision: a
   delta record for a single identifier carries no overall verdict and is allowed
   on a pull request, so the newest record isn't asserted to pass.
-- how the job and the pre-flight pick the newest record, and whether ``publish``
-  still depends on the job.
+- how the pre-flight reference picks the newest record.
+- which ref the job checks out, and a publish path outside the ``publish`` job.
 """
 
 from __future__ import annotations
@@ -126,15 +132,30 @@ def section(path: str, heading: str) -> str:
 
 
 def report_shape() -> str:
-    """The fenced block under the producer's Report shape heading."""
+    """The one fenced block of the producer's Report shape section."""
     # Not section(): the block's own `## ...` lines would end the section early.
-    match = re.search(
-        r"^## Report shape\n+```text\n(.*?)^```$",
-        read(PRODUCER),
-        re.MULTILINE | re.DOTALL,
+    lines: list[str] = []
+    inside = fenced = False
+    for line in read(PRODUCER).splitlines():
+        if line.startswith("```"):
+            fenced = not fenced
+        elif not fenced and line.startswith("## "):
+            inside = line == "## Report shape"
+            continue
+        if inside:
+            lines.append(line)
+    verdicts = lines.count("## Verdict")
+    assert verdicts == 1, (
+        f"{PRODUCER}: the Report shape section has {verdicts} `## Verdict` lines, expected one. "
+        "Keep a single report template, so there's a single prescribed verdict form"
     )
-    assert match, f"{PRODUCER}: no fenced `text` block directly under `## Report shape`"
-    return match[1]
+    found = re.findall(
+        r"^```text\n(.*?)^```$", "\n".join(lines) + "\n", re.MULTILINE | re.DOTALL
+    )
+    assert len(found) == 1, (
+        f"{PRODUCER}: the Report shape section has {len(found)} fenced `text` blocks, expected one"
+    )
+    return found[0]
 
 
 def by_outcome(forms: list[str], where: str) -> dict[str, str]:
@@ -160,18 +181,99 @@ def assert_forms_match_gate(records: dict[str, str], where: str) -> None:
     )
 
 
-def test_workflow_job_runs_the_mirrored_pipeline() -> None:
+def workflow_jobs() -> dict:
     jobs = yaml.safe_load(read(WORKFLOW))["jobs"]
     assert JOB in jobs, f"{WORKFLOW}: job `{JOB}` is gone, so nothing gates the publish"
+    return jobs
+
+
+def gate_scripts() -> list[str]:
+    """The `run` scripts of the gate job, in order."""
+    scripts = [step["run"] for step in workflow_jobs()[JOB]["steps"] if "run" in step]
+    assert scripts, f"{WORKFLOW}: job `{JOB}` runs no script"
+    return scripts
+
+
+def test_workflow_job_carries_the_mirrored_pipeline() -> None:
     code = [
         line
-        for step in jobs[JOB]["steps"]
-        for line in step.get("run", "").splitlines()
+        for script in gate_scripts()
+        for line in script.splitlines()
         if not line.lstrip().startswith("#")
     ]
     assert any(PIPELINE in line for line in code), (
         f"{WORKFLOW}: job `{JOB}` no longer runs `{PIPELINE}`. If the gate changed on purpose, "
         f"update verdict_line/passes and the constants here, {PRODUCER} and {REFERENCE} with it"
+    )
+
+
+def test_workflow_publish_depends_on_an_unconditional_gate() -> None:
+    jobs = workflow_jobs()
+    needs = jobs["publish"].get("needs", [])
+    assert JOB in ([needs] if isinstance(needs, str) else needs), (
+        f"{WORKFLOW}: `publish` doesn't need `{JOB}`, so it runs whatever the verdict is"
+    )
+    condition = str(jobs["publish"].get("if", ""))
+    assert not re.search(r"\b(always|failure|cancelled)\s*\(", condition), (
+        f"{WORKFLOW}: `publish` has `if: {condition}`, which runs it after `{JOB}` failed"
+    )
+    for name, node in [
+        ("the job", jobs[JOB]),
+        *((f"step {n}", step) for n, step in enumerate(jobs[JOB]["steps"], 1)),
+    ]:
+        switches = {"if", "continue-on-error"} & node.keys()
+        assert not switches, (
+            f"{WORKFLOW}: `{JOB}`: {name} sets {sorted(switches)}, which can skip the gate or "
+            "swallow its failure. Remove it"
+        )
+
+
+PASSING = "# License Check\n\n## Verdict\n\n**Pass.** x\n"
+BLOCKED = "# License Check\n\n## Verdict\n\n**Blocked.** x\n"
+DELTA = "# License Check\n\n## Verdict\n\n- `0BSD`: **allow**\n"
+
+
+@pytest.mark.skipif(
+    not all(map(shutil.which, ("bash", "awk", "grep", "ls", "sort", "tail"))),
+    reason="needs bash and the POSIX tools the gate script calls",
+)
+@pytest.mark.parametrize(
+    ("records", "accepted"),
+    [
+        pytest.param([PASSING], True, id="only-record-passes"),
+        pytest.param([BLOCKED, PASSING], True, id="newest-passes-older-blocked"),
+        pytest.param([PASSING, BLOCKED], False, id="newest-blocked-older-passes"),
+        pytest.param([PASSING, DELTA], False, id="newest-is-delta-older-passes"),
+        pytest.param([], False, id="no-record"),
+    ],
+)
+def test_workflow_script_accepts_only_a_passing_newest_record(
+    tmp_path: Path, records: list[str], accepted: bool
+) -> None:
+    folder = tmp_path / ".audits" / "license-check"
+    folder.mkdir(parents=True)
+    for day, text in enumerate(records, 1):  # oldest first
+        (folder / f"license-2026-01-{day:02}.md").write_text(text, encoding="utf-8")
+    # `bash -e` is the runner's default shell; the job stops at its first failing step.
+    runs = []
+    for script in gate_scripts():
+        runs.append(
+            subprocess.run(
+                ["bash", "-e", "-c", script],
+                cwd=tmp_path,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
+            )
+        )
+        if runs[-1].returncode:
+            break
+    assert (runs[-1].returncode == 0) == accepted, (
+        f"{WORKFLOW}: job `{JOB}` exits {runs[-1].returncode}, but has to "
+        f"{'accept' if accepted else 'refuse'} these records. Output: "
+        f"{runs[-1].stdout}{runs[-1].stderr}"
     )
 
 
@@ -223,12 +325,22 @@ def test_preflight_reference_carries_the_gate_expression() -> None:
         f"{REFERENCE} is missing, but {PREFLIGHT} links it"
     )
     text = read(REFERENCE)
-    commands = "\n".join(
-        re.findall(r"^```bash\n(.*?)^```$", text, re.MULTILINE | re.DOTALL)
+    code = "\n".join(
+        re.sub(r"\s#.*", "", line)
+        for block in re.findall(r"^```bash\n(.*?)^```$", text, re.MULTILINE | re.DOTALL)
+        for line in block.splitlines()
+        if not line.lstrip().startswith("#")
     )
-    assert f"awk '{AWK_PROGRAM}'" in commands, (
+    commands = code.replace("\\\n", " ").splitlines()
+    gate = [command for command in commands if f"awk '{AWK_PROGRAM}'" in command]
+    assert gate, (
         f"{REFERENCE}: no bash block runs `awk '{AWK_PROGRAM}'`, the expression the `{JOB}` job of "
         f"{WORKFLOW} uses. Copy it from the job"
+    )
+    # Same command, not same block: another command may read `origin/develop:` too.
+    assert all("origin/develop:" in command for command in gate), (
+        f"{REFERENCE}: the awk command doesn't read its record from `origin/develop:`. The job "
+        "judges that tree, never the working tree"
     )
     assert "`**Pass`" in text, (
         f"{REFERENCE}: doesn't name the literal `**Pass` the verdict line has to start with"

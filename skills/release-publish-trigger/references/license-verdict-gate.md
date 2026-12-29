@@ -5,7 +5,10 @@ Read this when operation 3 reaches the "License verdict Pass" gate, or when a
 
 ## What the workflow enforces
 
-`release-publish.yml` runs a `license-verdict` job before `publish`. The job checks out
+This repository's `release-publish.yml` runs a `license-verdict` job before `publish`.
+The job lives in the caller workflow, not in the reusable publish workflow and not in
+`spec/project/release-automation/`, so an adopter's `release-publish.yml` may not carry
+it. The gate applies only where the job exists. Where it does, the job checks out
 the dispatched ref, takes the newest `.audits/license-check/license-*.md` by file name,
 and reads the first non-empty line under that record's `## Verdict` heading. The publish
 proceeds only when that line starts with `**Pass`. `spec/project/license-check/`
@@ -23,15 +26,39 @@ out. Never read the working tree: a record that exists only locally, or on a fea
 branch, isn't the record the job sees.
 
 ```bash
-latest=$(git ls-tree --name-only origin/develop .audits/license-check/ \
-  | grep -E '/license-[^/]*\.md$' | sort | tail -1)
-[ -n "$latest" ] || echo "FAIL: no license-check record"
-git show "origin/develop:$latest" \
-  | awk '/^## Verdict/{f=1;next} f && NF {print; exit}'
+if ! git show origin/develop:.github/workflows/release-publish.yml \
+    | grep -Eq '^ +license-verdict:'; then
+  echo "N/A: workflow carries no license gate"
+else
+  latest=$(git -c core.quotePath=false ls-tree --name-only origin/develop \
+    .audits/license-check/ | grep -E '/license-[^/]*\.md$' | sort | tail -1)
+  if [ -z "$latest" ]; then
+    echo "FAIL: no license-check record"
+  else
+    line=$(git show "origin/develop:$latest" \
+      | awk '/^## Verdict/{f=1;next} f && NF {print; exit}')
+    if printf '%s\n' "$line" | grep -q '^\*\*Pass'; then
+      echo "PASS: $latest: $line"
+    else
+      echo "FAIL: $latest: ${line:-no line under ## Verdict}"
+    fi
+  fi
+fi
 ```
 
-The gate passes only when the printed line starts with the literal `**Pass`. Report the
-record path and the line verbatim in the operation 4 disclosure.
+The block prints exactly one line, and its first word is the result:
+
+- `N/A`: the workflow has no `license-verdict` job. Report the gate as not applicable
+  ("workflow carries no license gate") and continue to operation 4. Don't ask for a
+  record and don't ask for the `license-check` skill; the workflow won't refuse the
+  publish.
+- `PASS`: the verdict line starts with the literal `**Pass`, decided by the job's own
+  `grep` expression.
+- `FAIL`: stop, per the failure modes below.
+
+Copy the printed line verbatim into the operation 4 disclosure. The detection matches an
+indented `license-verdict:` key; when it matches, confirm the key sits under `jobs:`
+before treating the gate as applicable.
 
 When the draft's resolved target SHA differs from the `origin/develop` tip, name both
 in the report. The job judges the tip, so the tip decides this gate.

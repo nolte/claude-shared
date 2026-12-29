@@ -59,11 +59,13 @@ develop tip SHA via
 `gh api repos/nolte/example-plugin/commits/<sha>/check-runs`.
 
 `.github/workflows/release-publish.yml` exists in the working tree.
+On `origin/develop` it carries a `license-verdict` job, so the license
+gate applies.
 
-`git ls-tree --name-only origin/develop .audits/license-check/` lists
-`license-2026-04-02.md` and `license-2026-05-08.md`. In the newer one
-the first non-empty line under `## Verdict` reads
-`**Pass.** 0 deny; no open review findings.`
+On `origin/develop`, `.audits/license-check/` holds two records,
+`license-2026-04-02.md` and `license-2026-05-08.md`, next to
+`license-baseline.json`. In the newer record the first non-empty line
+under `## Verdict` reads `**Pass.** 0 deny; no open review findings.`
 
 The draft body contains the marker
 `<!-- release-skill-layer:project-context-start -->` (Skill A has
@@ -93,7 +95,9 @@ already curated the body).
    report `conclusion=success` on the develop tip. No context is
    `failure`, `cancelled`, `timed_out`, or `in_progress`.
 7. **Gate 2e passes.** `.github/workflows/release-publish.yml` exists.
-8. **Gate 2f passes.** The newest record on `origin/develop`,
+8. **Gate 2f passes.** The workflow carries the `license-verdict` job,
+   so the gate is evaluated rather than reported as n/a. The newest
+   record on `origin/develop`,
    `.audits/license-check/license-2026-05-08.md`, is read with
    `git show` (not from the working tree); its first non-empty line
    under `## Verdict` starts with `**Pass`. Reported as `PASS` with the

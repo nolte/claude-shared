@@ -130,7 +130,8 @@ The tip's tree is still the tree those checks ran against: `pull-request-workflo
 
 #### 6. License verdict Pass
 
-- Mirror the workflow's `license-verdict` job: in the newest `.audits/license-check/license-*.md` on `origin/develop` (read via `git`, never the working tree), the first non-empty line under `## Verdict` starts with `**Pass`.
+- Applies only when `release-publish.yml` on `origin/develop` has a `license-verdict` job; otherwise report "n/a: workflow carries no license gate" and continue.
+- In the newest `.audits/license-check/license-*.md` on `origin/develop` (read via `git`, never the working tree), the first non-empty line under `## Verdict` starts with `**Pass`.
 - **Failure**: no record, or the newest one lacks that line. Remediation: land a fresh `license-check` record on `develop`; never edit an old record to pass.
 
 Read `references/license-verdict-gate.md` when evaluating this gate: commands, failure modes, remediation.
@@ -140,7 +141,7 @@ Read `references/license-verdict-gate.md` when evaluating this gate: commands, f
 Before dispatch, surface to the operator as a single block:
 
 - target tag and `target_commitish` SHA;
-- result of each gate (PASS / FAIL with detail);
+- result of each gate (PASS / FAIL with detail, or n/a);
 - version-bearing-file diff summary (file, current value, target value);
 - audience-coverage summary when the draft body carries the `release-skill-layer:project-context-start` marker (Skill A has run); a non-blocking note offering to dispatch `release-notes-curate` first when the marker is absent;
 - the exact `gh workflow run` invocation that will be issued.
