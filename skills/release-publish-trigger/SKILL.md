@@ -130,7 +130,7 @@ The tip's tree is still the tree those checks ran against: `pull-request-workflo
 
 #### 6. License verdict Pass
 
-- Applies only when `release-publish.yml` on `origin/develop` has a `license-verdict` job; otherwise report "n/a: workflow carries no license gate" and continue.
+- Applies only when `release-publish.yml` on `origin/develop` has a `license-verdict` job; otherwise report "N/A: workflow carries no license gate" and continue.
 - In the newest `.audits/license-check/license-*.md` on `origin/develop` (read via `git`, never the working tree), the first non-empty line under `## Verdict` starts with `**Pass`.
 - **Failure**: no record, or the newest one lacks that line. Remediation: land a fresh `license-check` record on `develop`; never edit an old record to pass.
 
