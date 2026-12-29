@@ -2,7 +2,7 @@
 
 The operator asks for a publish on `nolte/example-cli`. Exactly one
 release-drafter draft is open on `develop` for tag `v2.1.0`. Gates 2a,
-2b, 2c, and 2e all pass cleanly. Gate 2d ("Required status checks
+2b, and 2c pass cleanly. Gate 2d ("Required status checks
 SUCCESS on develop tip") fails: the required context `ci / integration`
 reports `conclusion=failure` on the develop tip SHA. Per the spec the
 skill MUST NOT dispatch and MUST hand the failure to `workflow-health`
@@ -90,7 +90,7 @@ per `spec/project/workflow-health/` as **stale pin**.
    failure detail records the failing context, its conclusion, and the
    `html_url` of the failing workflow run.
 4. **Skill stops at Gate 2d.** Per the spec the skill MUST NOT proceed
-   past a failed gate; Gate 2e is not evaluated. No
+   past a failed gate; Gates 2e and 2f are not evaluated. No
    `gh workflow run release-publish.yml` is issued.
 5. **No retry, no re-dispatch.** The skill explicitly does **not**
    suggest "re-run the failing check" as a remediation. Per the spec a

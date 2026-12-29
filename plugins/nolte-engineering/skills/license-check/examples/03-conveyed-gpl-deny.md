@@ -21,4 +21,4 @@
    - `replace`: swap the dependency for a compatibly-licensed (permissive) alternative — the preferred response for a `deny` finding;
    - `exception with rationale`: only with explicit sign-off, a named, time-bounded deny-tier override (`valid-until`, approver, one-line rationale), revisited on its `valid-until` date;
    - never silence it by editing the allowlist or reclassifying the license.
-7. Persist the artifact with the `deny` finding, its `conveyed` use-context, and the chosen response; report the verdict `blocked` until the component is replaced or sits under a signed-off, time-bounded exception.
+7. Persist the artifact with the `deny` finding, its `conveyed` use-context, and the chosen response; report the verdict `blocked`, written in the record as `**Blocked.** <one-line rationale>` under `## Verdict`, until the component is replaced or sits under a signed-off, time-bounded exception.

@@ -1,6 +1,6 @@
 ---
 name: release-publish-trigger
-description: "Validates every release-automation pre-publish gate locally, then dispatches release-publish.yml via `gh workflow run` for the open release-drafter draft on develop, per the canonical-language file under spec/project/release-skill-layer/ §\"Skill B — Release publish trigger\". Verifies that exactly one open draft exists, the draft tag is reachable from the develop tip, version-bearing files align under their declared transform, every required status check reports SUCCESS on the pull-request head the develop tip merges, and `.github/workflows/release-publish.yml` exists. Refuses to dispatch on any failed gate; routes red checks to workflow-health triage. Never calls `gh release edit --draft=false` directly. Invoke when the user asks to \"publish the release\", \"trigger release publish\", \"ship the release\", or equivalent German-language requests. Typically called by sprint-review's opt-in chain, not directly after sprint closure."
+description: "Validates every release-automation pre-publish gate locally, then dispatches release-publish.yml via `gh workflow run` for the open release-drafter draft on develop, per the canonical-language file under spec/project/release-skill-layer/ §\"Skill B — Release publish trigger\". Verifies exactly one open draft exists, the draft tag is reachable from the develop tip, version-bearing files align under their declared transform, every required status check reports SUCCESS on the pull-request head the develop tip merges, `.github/workflows/release-publish.yml` exists, and the latest license verdict is Pass. Refuses to dispatch on any failed gate; routes red checks to workflow-health triage. Never calls `gh release edit --draft=false` directly. Invoke when the user asks to \"publish the release\", \"trigger release publish\", \"ship the release\", or equivalent German-language requests. Typically called by sprint-review's opt-in chain, not directly after sprint closure."
 tags: [release]
 phase: close-release
 summary: "Validates every pre-publish gate locally, then dispatches release-publish.yml for the open release-drafter draft on develop."
@@ -53,7 +53,7 @@ Before doing anything:
 
 ## Operations
 
-Operation 1 resolves the open draft and Operation 2 detects the project type (the index into `release-automation` §Version-bearing files, shared with Skill A per the spec's §Skill split and shared shape MUST). Operations 3 to 5 then form a Plan-validate-execute cycle: Operation 3 walks every pre-publish gate, Operation 4 surfaces the validated state for explicit operator confirmation, and Operation 5 dispatches `release-publish.yml`. Operation 6 follows the dispatched run until it leaves the queue and reports from there; a landed dispatch isn't the skill's terminal state, because a queued run can still be superseded without publishing.
+Operation 1 resolves the open draft and Operation 2 detects the project type. Operations 3 to 5 then form a Plan-validate-execute cycle: walk every pre-publish gate, disclose the validated state for explicit operator confirmation, dispatch `release-publish.yml`. Operation 6 follows the dispatched run until it leaves the queue and reports from there; a landed dispatch isn't the skill's terminal state, because a queued run can still be superseded without publishing.
 
 ### 1. Resolve the open draft
 
@@ -61,11 +61,11 @@ Operation 1 resolves the open draft and Operation 2 detects the project type (th
 - Filter to drafts whose `targetCommitish` equals the default branch.
 - **Refuse and report** when zero drafts match (operator should run `release-drafter.yml` first) or when more than one matches without an explicit `--tag` argument from the operator (no "newest wins" heuristic, per `release-automation` §Operational contract).
 
-**Tooling (optional GitHub MCP) — go/no-go: GO (narrow).** Prefer `github:list_releases` for the draft resolution here (Op 1) and `github:get_release_by_tag` for the post-publish verify (Op 6), falling back to the `gh` commands shown, per `spec/claude/mcp-tool-preference/`. The `release-publish.yml` dispatch, the required-check-runs gate, and all workflow-run status reads have no MCP tool and stay `gh` (OQ-D); the reachability / version-file / alignment gates stay local git. `gh`/git stays authoritative; output is identical.
+**Tooling (optional GitHub MCP) — go/no-go: GO (narrow).** Prefer `github:list_releases` for the draft resolution here (Op 1) and `github:get_release_by_tag` for the post-publish verify (Op 6), falling back to the `gh` commands shown, per `spec/claude/mcp-tool-preference/`. The `release-publish.yml` dispatch, the required-check-runs gate, and all workflow-run status reads have no MCP tool and stay `gh` (OQ-D); the reachability / version-file / alignment / license-verdict gates stay local git. `gh`/git stays authoritative; output is identical.
 
 ### 2. Detect project type
 
-Per `spec/project/release-skill-layer/` §Skill split and shared shape (MUST), both release-layer skills follow the **same** six project-type detection signals used by `github-issue-templates-apply` and by `release-notes-curate` (Skill A). Walk these six signals in order and stop at the first match. Read the files via the standard read tools — never via filename heuristics alone:
+Per `spec/project/release-skill-layer/` §Skill split and shared shape (MUST), both release-layer skills follow the **same** six project-type detection signals used by `github-issue-templates-apply` and by `release-notes-curate` (Skill A). Walk them in order and stop at the first match. Read the files via the standard read tools — never via filename heuristics alone:
 
 1. **Claude Code plugin** — `.claude-plugin/plugin.json` exists; top-level `skills/` and / or `agents/` folder present.
 2. **Python application** — `pyproject.toml` declares `[project.scripts]` (or equivalent application entry point), no library distribution metadata.
@@ -78,7 +78,7 @@ When `.github/release-skill-layer.yml` declares an explicit `project_type:` valu
 
 When no signal matches, stop and ask the operator to declare the project type manually. Never proceed with a generic fallback.
 
-The detected type is the index into `release-automation` §Version-bearing files: the "Version-bearing files aligned" gate uses it to select the correct default version-bearing-file rows for this repo (Claude Code plugin, Python package, Node.js package, HACS integration, etc.) before reading and comparing each file.
+The detected type is the index into `release-automation` §Version-bearing files: the "Version-bearing files aligned" gate uses it to select the correct default version-bearing-file rows for this repo.
 
 ### 3. Validate every pre-publish gate
 
@@ -128,12 +128,20 @@ The tip's tree is still the tree those checks ran against: `pull-request-workflo
 - Confirm `.github/workflows/release-publish.yml` exists in the repo.
 - **Failure**: the operator should adopt `release-automation` first; this skill stops and reports.
 
+#### 6. License verdict Pass
+
+- Applies only when `release-publish.yml` on `origin/develop` has a `license-verdict` job; otherwise report "N/A: workflow carries no license gate" and continue.
+- In the newest `.audits/license-check/license-*.md` on `origin/develop` (read via `git`, never the working tree), the first non-empty line under `## Verdict` starts with `**Pass`.
+- **Failure**: no record, or the newest one lacks that line. Remediation: land a fresh `license-check` record on `develop`; never edit an old record to pass.
+
+Read `references/license-verdict-gate.md` when evaluating this gate: commands, failure modes, remediation.
+
 ### 4. Disclose the validated state and confirm
 
 Before dispatch, surface to the operator as a single block:
 
 - target tag and `target_commitish` SHA;
-- result of each gate (PASS / FAIL with detail);
+- result of each gate (PASS / FAIL with detail, or n/a);
 - version-bearing-file diff summary (file, current value, target value);
 - audience-coverage summary when the draft body carries the `release-skill-layer:project-context-start` marker (Skill A has run); a non-blocking note offering to dispatch `release-notes-curate` first when the marker is absent;
 - the exact `gh workflow run` invocation that will be issued.
@@ -159,7 +167,7 @@ Immediately after `gh workflow run` returns:
   - `conclusion=cancelled` without ever starting: the dispatch was **superseded**. Handle it per the terminal-conclusion branch below.
   - still `queued` when the caps run out: report an **unresolved dispatch**. Say that the run hasn't started, that it can still be superseded, and give the URL. **Never** report this as a success.
 - **The default stays single-shot**: leaving the queue is the terminal state, not completion. The operator re-invokes (or opens the URL) once the run finishes.
-- **Wait mode** is the explicit opt-in (via `--wait` argument or unambiguous prompt phrasing like "warte bis der Publish durch ist"): run the watcher with `--until completed` past the queue until the run completes or the cap is reached. Bound caps mirror `pull-request-merge`'s wait mode, and a failure short-circuits to `workflow-health` triage.
+- **Wait mode** is the explicit opt-in (via `--wait` argument or unambiguous prompt phrasing like "warte bis der Publish durch ist"): run the watcher with `--until completed` past the queue until the run completes or the cap is reached.
 
 On a terminal conclusion (reached in wait mode, or on a later re-invocation):
 
@@ -179,7 +187,6 @@ Every gate is re-derived from live GitHub state on each run, and the dispatch it
 
 - **A queued run can vanish before it runs**, and `cancel-in-progress: false` doesn't protect it. `release-publish.yml` shares the `release-draft` lane with `release-drafter.yml` deliberately, and the next merge to `develop` supersedes a still-pending publish. Read `references/supersession.md` before acting on a `cancelled` run or proposing to split the lane.
 - `pascalgn/automerge-action` (used by some `release-publish.yml` implementations downstream) exits 0 even on `mergeResult: 'merge_failed'`. A green `release-publish.yml` run is **not** proof the publish happened. Always re-verify `gh release view <tag> --json isDraft` after a `success` conclusion.
-- The `tag` input is mandatory because `release-automation` forbids the workflow's "newest wins" heuristic. Even when only one draft is open, this skill passes `-f tag=<tag>` explicitly.
 - A red required check on `develop`'s tip blocks publish but is not always recoverable by re-running. The triage path is `workflow-health`, not "retry until green."
 - `release-cd-refresh-master.yml` should fire automatically after `release-publish.yml` succeeds. When it doesn't fire (the known-platform-constraint case where `release: published` from `GITHUB_TOKEN` doesn't cascade to a fresh workflow run, per `workflow-health` §Known platform constraints), surface this and route to manual fast-forward of `main` per `branching-model` §Release flow.
 - The skill never runs `gh release edit --draft=false` even as a fallback — that flag is reserved for incident response and remains a manual operator action documented in `release-automation` §Non-Goals.
@@ -193,7 +200,7 @@ Every gate is re-derived from live GitHub state on each run, and the dispatch it
 
 ## Hard rules
 
-- Never dispatch when any pre-publish gate fails. Failures route to `workflow-health` triage.
+- Never dispatch when any pre-publish gate fails. Red required checks route to `workflow-health` triage.
 - Never call `gh release edit --draft=false`, `gh api -X PATCH .../releases/<id>` with `draft=false`, or any other body that flips the draft state. The workflow is the only publish path.
 - Never use a `--ref` other than the default branch (typically `develop`).
 - Never poll to completion outside an explicit operator opt-in to wait mode; the single-shot default ends when the run leaves the queue, not when the dispatch lands.
