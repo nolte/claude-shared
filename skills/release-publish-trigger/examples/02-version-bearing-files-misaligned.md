@@ -73,7 +73,7 @@ required contexts; both report `conclusion=success` on the develop tip.
    the file (`pyproject.toml`), the selector (`[project].version`),
    the current value (`1.6.3`), and the expected value (`1.7.0`).
 4. **Skill stops at the first failed gate.** Per the spec the skill
-   MUST NOT proceed past a failed gate; Gates 2c, 2d, and 2e are not
+   MUST NOT proceed past a failed gate; Gates 2c, 2d, 2e, and 2f are not
    evaluated (the alignment-commit gate would also fail, but the
    version-mismatch detail is the actionable signal — the report does
    not pretend to have walked the remaining gates).
