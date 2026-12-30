@@ -9,7 +9,7 @@ Die Component-Stufe liegt **zwischen Unit und Integration** in der von `spec/pro
 „Component-Test" bezeichnet je nach Art der Komponente zwei verschiedene Dinge, und eine werkzeug-agnostische Spec muss beide behandeln:
 
 - ein **Frontend-Component-Test** rendert eine UI-Komponente und treibt sie, wie eine Nutzer:in es täte, mit Assertions auf den beobachtbaren Output (den gerenderten DOM / Accessibility-Tree);
-- ein **Service-/Backend-Component-Test** treibt einen einzelnen Service durch seine eigene externe Schnittstelle (seine API), wobei alle externen Services, Dritt-APIs und oft der Datastore durch Doubles an der Prozessgrenze ersetzt sind.
+- ein **Service-/Backend-Component-Test** treibt einen einzelnen Service durch seine eigene externe Schnittstelle (seine API), wobei alle externen Services, Dritt-APIs und der Datastore durch Doubles an der Prozessgrenze ersetzt sind.
 
 Diese Spezifikation ist die stufenspezifische Realisierung der **invarianten Form** des Fundaments für die Component-Stufe. Sie füllt jedes von dieser Form geforderte Feld und ergänzt die stufenspezifische Substanz: die zwei Ausprägungen, die Regel beobachtbaren-Output-prüfen für Frontend, das Service-durch-eigene-Schnittstelle-Modell für Backend, die in-process/out-of-process-Realismus-vs-Geschwindigkeit-Achse und die Grenz-Doubles.
 
@@ -71,7 +71,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 ### Service-Component-Tests: der Service durch seine eigene Schnittstelle
 
-- **MUSS [MUST]** einen Service-Component-Test als einen definieren, der **einen einzelnen Service durch seine eigene externe Schnittstelle (seine API)** aus Consumer-Sicht treibt, wobei alle externen Kollaborateure (andere Services, Dritt-APIs und oft der Datastore) durch Test-Doubles an der Prozessgrenze ersetzt sind [R10].
+- **MUSS [MUST]** einen Service-Component-Test als einen definieren, der **einen einzelnen Service durch seine eigene externe Schnittstelle (seine API)** aus Consumer-Sicht treibt, wobei alle externen Kollaborateure (andere Services, Dritt-APIs und der Datastore) durch Test-Doubles an der Prozessgrenze ersetzt sind [R10].
 - **MUSS [MUST]** die **eigenen internen Schnittstellen der Komponente nur zum Konfigurieren oder Abfragen** der Test-Double-Umgebung verwenden (Daten seeden, Stub-Antworten aufsetzen), nicht zum Umgehen des öffentlichen, getesteten Vertrags des Service [R10].
 - **SOLLTE [SHOULD]** **Service Virtualization** (ein Stub von Upstream-Services, der vorgefertigte, konfigurierbare Antworten an der Netzwerk- oder In-Memory-Grenze liefert) verwenden, um den Service von seinen echten externen Abhängigkeiten zu isolieren [R12].
 
@@ -84,7 +84,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 ### Isolation und erlaubte Test-Doubles
 
-- **MUSS [MUST]** **echt** halten: den eigenen Code der Komponente und ihre interne Verdrahtung; **MUSS [MUST]** doubeln: jeden externen Kollaborateur (andere Services, Dritt-APIs, Netzwerk und — wo Realismus es nicht verlangt — den Datastore), mit dem **Meszaros-Vokabular** des Fundaments (Dummy, Fake, Stub, Spy, Mock) und nennen, welche Art jedes Double ist [R1], [R11].
+- **MUSS [MUST]** **echt** halten: den eigenen Code der Komponente und ihre interne Verdrahtung; **MUSS [MUST]** doubeln: jeden externen Kollaborateur (andere Services, Dritt-APIs, Netzwerk und den Datastore), mit dem **Meszaros-Vokabular** des Fundaments (Dummy, Fake, Stub, Spy, Mock) und nennen, welche Art jedes Double ist [R1], [R11].
 - **KANN [MAY]** einen **Fake** (zum Beispiel einen In-Memory-Datastore) anstelle eines echten Stores verwenden, wenn der Store nicht der Realismus ist, den der Test braucht; ein Test, der den **echten** Store verlangt, überschreitet in die Integration-Stufe [R3], [R11].
 - **MUSS [MUST]** die Treue-Regel des Fundaments [R1] samt ihrer Ausnahme auf die Doubles an der Komponentengrenze dieser Stufe anwenden, statt sie zu wiederholen. Das `KANN [MAY]` oben ist genau das, was ein untreues Double auf dieser Stufe naheliegend macht: Es erlaubt einen In-Memory-Store gerade dort, wo der Store nicht der Realismus ist, den der Test braucht, und ein Fake, der einen Schreibvorgang akzeptiert, den der echte Store an einem Constraint ablehnen würde, macht den ganzen Component-Test zu einer Aussage über ein System, das es nicht geben kann. Jene Erlaubnis deckt Aufsetzkosten und Geschwindigkeit des Stores ab, nie seine **Ablehnungen**. Wo die Abweichung nicht geschlossen werden kann, **MUSS [MUST]** sie im Double selbst benannt werden [R1]; der resultierende Fehlermodus ist als `T9` gemäß [R16] zitierbar.
 
