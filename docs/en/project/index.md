@@ -76,12 +76,14 @@ The stadium shape (`feature-consistency-reviewer`) marks the only agent in the s
 
 Invoked exclusively by `feature-decompose`, never directly by the operator. Read-only tools (`Read`, `Grep`, `Glob`, `Bash`); produces a structured findings list that the parent skill writes into the feature's `consistency_check` frontmatter and `## Consistency notes` section. The feature's `draft → ready` gate stays closed while any `overlap` or `duplication` finding remains unresolved.
 
-## Optional release chain at sprint closure
+## Optional release chain during sprint review
 
-At sprint closure, `sprint-review` may optionally chain into two existing skills (operator-opt-in, never automatic):
+While a sprint is in `review`, `sprint-review` may optionally chain into two existing skills (operator-opt-in, never automatic):
 
 - `release-notes-curate`: augments the open `release-drafter` draft with project-type-specific sections.
 - `release-publish-trigger`: validates the pre-publish gates and dispatches `release-publish.yml` via `gh workflow run`.
+
+The publish comes first, then the validation of the published artefact, then `closed`. When a check fails and a source change can fix it, the sprint goes back to `active`.
 
 The chain decision (chained or skipped) **MUST** be recorded verbatim in `## Review notes` regardless of which way it falls.
 

@@ -14,7 +14,7 @@ recorded verbatim in `## Review notes` per `spec/project/sprint/`
 > Schließe Sprint `0011` ab — der `v0.11.0`-Tag ist gecuttet und im
 > Marketplace gelistet. Die Release-Notes habe ich gestern manuell
 > kuratiert, also keinen Chain in `release-notes-curate` oder
-> `release-publish-trigger` — wir publizieren den Draft separat.
+> `release-publish-trigger` — das Release ist seit gestern publiziert.
 
 ## Input files
 
@@ -97,7 +97,23 @@ No `.github/release-skill-layer.yml` override file.
    `.claude-plugin/plugin.json` and resolves the project type as **Claude
    plugin** per `spec/project/release-artifact/` §Project-type detection.
    No override file present.
-4. **Operation 3 — artefact validation.** Skill parses `artifact_ref` as
+4. **Operation 3 — `verifies_sprint_value` confirmation.** Skill walks
+   the three feature files, finds exactly one (`F-22`) with a non-null
+   `verifies_sprint_value` field (`acceptance-3`), reads
+   `features/orchestrator-skill-shape.md`, locates the
+   `- [x] **acceptance-3** …` bullet, confirms it is checked.
+5. **Operation 4 — release-skill-layer chain (operator declines).**
+   Skill asks the user explicitly whether to chain into
+   `release-notes-curate` and `release-publish-trigger`. Operator's
+   prompt already declined verbatim ("keinen Chain … das Release ist
+   seit gestern publiziert"). Skill prepares the verbatim record for
+   `## Review notes`:
+   > Skipped: release-notes-curate; reason: Notes wurden gestern manuell
+   > kuratiert.
+   > Skipped: release-publish-trigger; reason: Release ist seit
+   > gestern publiziert.
+   Skill does **not** dispatch either downstream skill.
+6. **Operation 5 — artefact validation.** Skill parses `artifact_ref` as
    the single string `v0.11.0`. Per the Claude-plugin rule, the skill
    runs both verification commands:
    - `git rev-parse v0.11.0` → exit 0, prints `9a1c4e2b7f...`.
@@ -106,29 +122,13 @@ No `.github/release-skill-layer.yml` override file.
    Skill confirms the resolved tag commit equals the sprint's
    `last_commit` (`9a1c4e2b7f`) — exact match. Records the verification
    transcript (commands, exit codes, key output lines) for step 6.
-5. **Operation 4 — `verifies_sprint_value` confirmation.** Skill walks
-   the three feature files, finds exactly one (`F-22`) with a non-null
-   `verifies_sprint_value` field (`acceptance-3`), reads
-   `features/orchestrator-skill-shape.md`, locates the
-   `- [x] **acceptance-3** …` bullet, confirms it is checked.
-6. **Operation 5 — release-skill-layer chain (operator declines).**
-   Skill asks the user explicitly whether to chain into
-   `release-notes-curate` and `release-publish-trigger`. Operator's
-   prompt already declined verbatim ("keinen Chain … wir publizieren den
-   Draft separat"). Skill prepares the verbatim record for
-   `## Review notes`:
-   > Skipped: release-notes-curate; reason: Notes wurden gestern manuell
-   > kuratiert.
-   > Skipped: release-publish-trigger; reason: Operator publiziert den
-   > Draft separat.
-   Skill does **not** dispatch either downstream skill.
 7. **Operation 6 — `review → closed`.** Skill writes
    `status: closed` and `ended: 2026-05-10` on the sprint frontmatter.
    Populates `## Review notes` with: the verification transcript from
-   step 4 (both commands plus their outputs), the verifying-feature
+   step 5 (both commands plus their outputs), the verifying-feature
    pointer (`features/orchestrator-skill-shape.md` plus
    `acceptance-3`), and the operator's chain decision recorded verbatim
-   from step 6.
+   from step 4.
 8. **Roadmap-item lifecycle.** Skill checks `R-14` and `R-15`. If every
    feature owned by each roadmap item is `done` and falls inside this
    sprint, skill flips the roadmap item to `status: done` per
@@ -142,9 +142,11 @@ No `.github/release-skill-layer.yml` override file.
 
 Failure modes that **MUST** be surfaced instead of silently succeeding:
 
-- If `git rev-parse v0.11.0` exits non-zero, route to step 7
-  (cancellation) — do **not** proceed to step 5.
-- If the marketplace probe finds no `0.11.0` entry, route to step 7.
+- If `git rev-parse v0.11.0` exits non-zero or the marketplace probe
+  finds no `0.11.0` entry, do **not** proceed to step 6; ask which of
+  the failure cases in step 5 applies.
+- If the release turns out to be still a draft, leave the sprint in
+  `review`.
 - If the resolved tag commit is neither `last_commit` nor a descendant of
   it, refuse closure verbatim per
   `spec/project/release-artifact/` §Validation at sprint closure.

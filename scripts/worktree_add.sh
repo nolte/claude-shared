@@ -154,7 +154,8 @@ echo "✓ Worktree ready."
 echo
 echo "→ Plan-before-work gate (spec/project/parallel-working-copies/ §Lifecycle: Plan before work):"
 echo "    A plan stub was written to .resume/$slug/plan.md inside the worktree."
-echo "    Fill it in BEFORE starting substantive work on this branch."
+echo "    Fill it in BEFORE starting substantive work on this branch, unless an"
+echo "    orchestrating skill's checkpoint covers this worktree."
 echo
 echo "→ Start the work in a FRESH top-level session scoped to this worktree, so it"
 echo "  stays resumable via 'task resume' / 'claude --resume' (subagent and"

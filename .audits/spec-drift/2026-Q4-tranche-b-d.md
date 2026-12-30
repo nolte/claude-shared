@@ -61,7 +61,7 @@ The pattern is the same throughout: the specs moved, and the skills, agents, and
 - **Planning and release flow:** no skill owns `artifact_ref` (F70) or clears `target_sprint` (F61), and publishing requires an artefact that only publishing creates (F55).
 - **Live state:** the label `nolte-linux` on 17 issues isn't declared and would go with the next settings sync (F43).
 
-No finding blocks a release. Suggested decisions, not yet taken: 98 adjust-impl, 8 adjust-spec, 20 open-question.
+No finding blocks a release. Suggested decisions when the audit was created: 98 adjust-impl, 8 adjust-spec, 20 open-question.
 
 ## Per-criterion results
 
@@ -1624,42 +1624,91 @@ No finding blocks a release. Suggested decisions, not yet taken: 98 adjust-impl,
 - **Decision:** adjust-impl
 - **Action:** approved by the operator on 2026-12-30; fixed in a separate pull request.
 - **Specialist:** nolte-claude-dev:claude-plugin-developer
-- **Resolved:** open
+- **Resolved:** 2026-12-30 (#958)
 
 ### F37 — project-structure-reviewer demands roles/ in every Ansible repository
 
 - **Decision:** adjust-impl
 - **Action:** approved by the operator on 2026-12-30; fixed in a separate pull request.
 - **Specialist:** nolte-claude-dev:claude-plugin-developer
-- **Resolved:** open
+- **Resolved:** 2026-12-30 (#958)
 
 ### F43 — Live labels differ from settings.yml in both directions
 
 - **Decision:** adjust-impl
 - **Action:** approved by the operator on 2026-12-30; fixed in a separate pull request.
 - **Specialist:** skill: nolte-shared:project-structure-apply
-- **Resolved:** open
+- **Resolved:** 2026-12-30 (#957)
 
 ### F47 — pull-request-create offers merging develop into the branch
 
 - **Decision:** adjust-impl
 - **Action:** approved by the operator on 2026-12-30; fixed in a separate pull request.
 - **Specialist:** nolte-claude-dev:claude-plugin-developer
-- **Resolved:** open
+- **Resolved:** 2026-12-30 (#958)
 
 ### F49 — pull-request-merge sends a red required check to a separate PR
 
 - **Decision:** adjust-impl
 - **Action:** approved by the operator on 2026-12-30; fixed in a separate pull request.
 - **Specialist:** nolte-claude-dev:claude-plugin-developer
-- **Resolved:** open
+- **Resolved:** 2026-12-30 (#958)
 
 ### F62 — roadmap-coherence-reviewer reports correctly delivered items as drift
 
 - **Decision:** adjust-impl
 - **Action:** approved by the operator on 2026-12-30; fixed in a separate pull request.
 - **Specialist:** nolte-claude-dev:claude-plugin-developer
-- **Resolved:** open
+- **Resolved:** 2026-12-30 (#958)
+
+### F17 — Scanner contradicts itself on which stages get secret checks
+
+- **Decision:** adjust-impl
+- **Action:** fixed together with F15 in the same capability.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-30 (#958)
+
+### F20 — Editorial capabilities edit one language tree, contradicting the atomic rule
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-30; a wording-only edit may touch one language version.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F31 — Plan and session gate skipped in all current worktrees
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-30; an orchestrating skill's checkpoint may stand in for the plan and the separate session.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F55 — Publishing needs a validated artefact that only publishing creates
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-30; the publish happens in `review`, before the artefact validation.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F57 — sprint-review example closes a sprint with an unpublished package
+
+- **Decision:** adjust-impl
+- **Action:** follows from F55; the example closes only after the publish and the validation.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F70 — No skill owns writing artifact_ref
+
+- **Decision:** adjust-impl
+- **Action:** needed by F55 and F72; `sprint-review` writes `artifact_ref` at the move to `review` and corrects it there.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F72 — sprint-review calls the review transition reversible
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-30; `review → active` is allowed when a source change can fix the failed check.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
 
 The other findings have no decision yet.
 
@@ -1667,3 +1716,6 @@ The other findings have no decision yet.
 
 - 2026-12-30 — artifact created, 126 findings, status: open
 - 2026-12-30 — F15, F37, F43, F47, F49, F62 — adjust-impl — verified: each finding re-read against its sources before the decision
+- 2026-12-30 — F15, F17, F37, F43, F47, F49, F62 — resolved — verified: merged pull requests #957 and #958 on develop
+- 2026-12-30 — F20, F31, F55, F72 — adjust-spec — verified: operator decision, specs changed in both languages with acceptance criteria
+- 2026-12-30 — F57, F70 — adjust-impl — verified: `sprint-review` and its examples re-read against the changed specs

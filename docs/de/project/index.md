@@ -76,12 +76,14 @@ Stadium-Form (`feature-consistency-reviewer`) markiert den einzigen Agenten in d
 
 Wird ausschließlich von `feature-decompose` aufgerufen, niemals direkt vom Operator. Read-only-Tools (`Read`, `Grep`, `Glob`, `Bash`); produziert eine strukturierte Findings-Liste, die der Eltern-Skill in das `consistency_check`-Frontmatter und die `## Consistency notes`-Section eines Features schreibt. Das `draft → ready`-Gate des Features bleibt zu, solange ein `overlap`- oder `duplication`-Finding ohne Resolution offen ist.
 
-## Optionale Release-Chain am Sprint-Ende
+## Optionale Release-Chain im Sprint-Review
 
-`sprint-review` kann am Sprint-Abschluss optional in zwei bestehende Skills chainen — operator-opt-in, niemals automatisch:
+Solange ein Sprint in `review` ist, kann `sprint-review` optional in zwei bestehende Skills chainen — operator-opt-in, niemals automatisch:
 
 - `release-notes-curate` — reichert den offenen `release-drafter`-Draft mit projekt-typ-spezifischen Sections an.
 - `release-publish-trigger` — validiert die Pre-Publish-Gates und löst `release-publish.yml` per `gh workflow run` aus.
+
+Zuerst wird veröffentlicht, dann das veröffentlichte Artefakt validiert, danach folgt `closed`. Scheitert eine Prüfung und eine Quellcode-Änderung kann das beheben, geht der Sprint nach `active` zurück.
 
 Die Chain-Entscheidung (chained oder skipped) **MUSS** wortgetreu in `## Review notes` festgehalten werden — egal in welche Richtung.
 

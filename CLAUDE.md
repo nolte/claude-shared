@@ -52,7 +52,7 @@ Skills: scaffold via `/nolte-claude-dev:skill-management`. Specs: `/nolte-shared
 `spec/project/parallel-working-copies/` is the single source of truth.
 
 - **The primary checkout (`~/repos/github/claude-shared/`) is for integration only and MUST stay on `develop`.** Every feature change happens in a dedicated worktree off `develop`, created with `task worktree:add -- <branch> [slug]` under `${NOLTE_WORKTREE_ROOT:-~/repos/.worktrees}/claude-shared/<slug>/` (agent-initiated: `.../agents/<slug>/`), never under `.claude/worktrees/`; before the first `Agent({isolation: "worktree"})` call, set `CLAUDE_AGENT_WORKTREE_ROOT` to a root under `.../agents/`. A primary checkout found on a feature branch is drift to repair.
-- **Plan before work:** `.resume/<slug>/plan.md` (seeded by `task worktree:add`) MUST exist before substantive work, which then runs in a fresh top-level session started from the worktree, since only those are resumable.
+- **Plan before work:** `.resume/<slug>/plan.md` (seeded by `task worktree:add`) MUST exist before substantive work, which then runs in a fresh top-level session started from the worktree, since only those are resumable. Exception: an orchestrating skill's checkpoint under `.resume/` that names branch, worktree, goal, steps, and state may stand in for the plan while one session carries the work to the PR.
 - Enforced by the `PreToolUse` hook `scripts/guard_feature_branch_hook.py` and the `guard-primary-checkout` pre-commit hook; both no-op inside linked worktrees.
 
 ## Crash recovery / resuming interrupted work
