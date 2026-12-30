@@ -71,7 +71,8 @@ branches:
 # deletes every live label missing from the merged list (lib/plugins/diffable.js),
 # which would strip them from their issues: `audit` marks audit tracking issues
 # for the pr-body traceability rule (#616), `needs-triage` is set by the issue
-# templates, and `documentations` is kept until someone decides to retire it.
+# templates, `documentations` is kept until someone decides to retire it, and
+# `nolte-linux` marks the issues of that plugin.
 labels:
   - name: audit
     color: "ededed"
@@ -80,3 +81,6 @@ labels:
   - name: documentations
     color: "caa7e8"
     description: "Update documentation"
+  - name: nolte-linux
+    color: "1D76DB"
+    description: "nolte-linux plugin (Linux image and appliance development)"
