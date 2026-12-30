@@ -1,7 +1,7 @@
 ---
 id: F-22
 title: Spec-readiness coverage rule names the bullet reading, the MAY exemption, and reasoned exceptions
-status: ready
+status: in_progress
 roadmap_item: R-13
 sprint: 7
 created: 2026-12-13
@@ -49,7 +49,7 @@ A spec author and the `spec-readiness-reviewer` agent read the same coverage rul
 - **acceptance-1** — manual: read §Dimension 3 in `spec/project/spec-readiness/en.md` and `de.md` — pending
 - **acceptance-2** — manual: read the exception form and its severity in both languages — pending
 - **acceptance-3** — manual: dispatch `spec-readiness-reviewer` on a spec with one uncovered MAY bullet, one reasoned exception, and one uncovered MUST bullet; confirm exactly one coverage Warning, on the MUST bullet — pending
-- **acceptance-4** — manual: dispatch `spec-readiness-reviewer` on a spec with one uncovered MUST bullet; confirm the coverage Warning — pending
+- **acceptance-4** — manual: dispatch `spec-readiness-reviewer` on a spec with one uncovered MUST bullet and one uncovered SHOULD bullet; confirm a coverage Warning on each — pending
 - **acceptance-5** — `tests/test_spec_translation_parity.py` — pending
 - **acceptance-6** — manual: dispatch `spec-readiness-reviewer` over `spec/project/spec-readiness/`; confirm no coverage Warning for the new bullets — pending
 - **acceptance-7** — manual: read the rollup comment in `skills/spec/templates/spec.template.md` — pending

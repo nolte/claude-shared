@@ -1,13 +1,14 @@
 ---
 number: 0006
-status: active
+status: cancelled
 started: 2026-12-10
-ended: null
+ended: 2026-12-30
 value_statement: "Operators approve a delivery run once, see what it is waiting for as it waits, and each repository decides whether its heavy tests run on GitHub or locally."
 artifact_ref: null
 last_commit: 980b01c09bcbc4406623ef2701bc6c377005b94d
 roadmap_items: [R-12]
-features: [F-19, F-20, F-21]
+features: [F-20, F-21]
+cancelled_reason: paused-indefinitely
 ---
 
 ## Goal
@@ -20,7 +21,6 @@ Order inside the sprint: F-20 before F-21, which waits on remote results through
 
 ## Features
 
-- [F-19](`../features/standing-authorisation-orchestrated-runs.md`) — status: in_progress
 - [F-20](`../features/visible-waiting-status-lines.md`) — status: done
 - [F-21](`../features/per-repository-verification-policy.md`) — status: done
 
@@ -31,4 +31,8 @@ Order inside the sprint: F-20 before F-21, which waits on remote results through
 
 ## Review notes
 
-_Populated by `sprint-review` at closure._
+Cancelled from `active` on 2026-12-30 by operator decision. Everything the sprint planned is implemented, and v1.0.0 (2026-12-29) ships it, but one criterion couldn't be observed: `F-19:acceptance-2` needs an unclassified red check and a classified flake rerun in a real run. On 2026-12-12 the operator decided to wait for both to occur naturally instead of planting them, and no run since then is recorded as having produced either. Recovery wasn't feasible at this time because nobody can schedule that evidence, and an open sprint 0006 kept sprint 0007 from starting (issue #893). Closing instead of cancelling was ruled out: F-19 carries the sprint's verifying criterion and isn't `done`, and removing it as a carry-over leaves no feature in the sprint that declares `verifies_sprint_value`.
+
+F-20 and F-21 are `done` and stay so. R-12 stays `active` until a later sprint adopts F-19 and reaches `closed`.
+
+- Carry-over: F-19 — open: acceptance-2

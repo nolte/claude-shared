@@ -199,16 +199,16 @@ id: R-12
 title: "Delivery skills: standing authorisation, visible waiting, per-repository verification policy"
 detail: fine
 outcomes: [O-1]
-target_sprint: 6
+target_sprint: null
 mvp: false
 status: active
 ```
 
-Operators who run the delivery skills (`backlog-delivery-orchestrate`, `issue-orchestrate`, `issue-batch-orchestrate`, the pull-request skills, `quality-gate`) approve a run once, after its analysis, and are asked again only for a plan deviation, a boundary, or an unclassified red check; while the run waits, one background watcher reports each state change with an estimate; and each repository declares in `project/portfolio.yml` whether its heavy tests run locally or on the draft pull request's CI. Grounded in issue #777 (retrospective on nolte/kamerplanter-appliance, 2026-11-12…17); requirements in `project/requirements/delivery-flow-ergonomics.md` (R1–R12, `U_gate` 0.8). Promoted to `fine` and targeted at sprint 6 on 2026-12-10; F-20 lands before F-21.
+Operators who run the delivery skills (`backlog-delivery-orchestrate`, `issue-orchestrate`, `issue-batch-orchestrate`, the pull-request skills, `quality-gate`) approve a run once, after its analysis, and are asked again only for a plan deviation, a boundary, or an unclassified red check; while the run waits, one background watcher reports each state change with an estimate; and each repository declares in `project/portfolio.yml` whether its heavy tests run locally or on the draft pull request's CI. Grounded in issue #777 (retrospective on nolte/kamerplanter-appliance, 2026-11-12…17); requirements in `project/requirements/delivery-flow-ergonomics.md` (R1–R12, `U_gate` 0.8). Promoted to `fine` and targeted at sprint 6 on 2026-12-10; F-20 lands before F-21. Sprint 6 was cancelled on 2026-12-30 with F-20 and F-21 done; F-19 is a carry-over (open: acceptance-2) and waits for a later sprint.
 
 - [ ] F-19 — One approval gate per orchestrated delivery run (sprint value-verifier)
-- [ ] F-20 — Status lines instead of silent waits during long checks and merges
-- [ ] F-21 — Per-repository verification policy for the delivery skills
+- [x] F-20 — Status lines instead of silent waits during long checks and merges
+- [x] F-21 — Per-repository verification policy for the delivery skills
 
 ## Phase 7 — Spec corpus readiness
 
@@ -221,7 +221,7 @@ detail: coarse
 outcomes: [O-2, O-3]
 target_sprint: null
 mvp: false
-status: proposed
+status: active
 ```
 
 Apply the corpus rule for how MUST and SHOULD bullets map to acceptance criteria, anchored on `spec/project/spec-drift-audit/`, which requires a testable outcome per acceptance criterion rather than per MUST. Then sweep the 49 specs that the 2026-Q4 readiness audit flagged (`.audits/spec-readiness/2026-Q4.md` A-W12, B-W8–W18, C-W12–W21, D-W10), with one feature and one PR per tranche. Each tranche is done when a `spec-readiness-reviewer` run over its specs reports no coverage-gap Warning outside a reasoned exception; the next quarterly readiness audit confirms the result. Grounded in issue #893. Requirements: `project/requirements/spec-ac-coverage.md` (elicited 2026-12-13, `U_gate` 0.8). It found the corpus rule already recorded in `spec/project/spec-readiness/` (one testable criterion per requirement bullet), so the decision step becomes a small clarification pull request ahead of the four tranche sweeps.
