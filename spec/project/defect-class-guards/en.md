@@ -60,9 +60,9 @@ A one-line fix must not acquire a ceremony. The rules scale with the class, not 
 ## Acceptance Criteria
 
 - [ ] For a sample of recently closed defects, each left behind a guard, an open or completed issue for the guard that the closing issue references because the class was too large for the same change, or a note in the issue stating why no mechanical guard is possible and what a reader should watch for instead (for a class of exactly one member, one sentence saying so); no closure relies on an unwritten judgement that the class can't recur, or on an intention recorded only in a pull-request body
-- [ ] Every merged pull request that closed a defect records what its class left behind in the `Guard` and `Predicate` fields of its class sweep, and where a guard exists, `Predicate` quotes that guard's own selector
+- [ ] Every pull request merged since this spec was introduced that closed a defect records what its class left behind in the `Guard` and `Predicate` fields of its class sweep, and where a guard exists, `Predicate` quotes that guard's own selector
 - [ ] Every guard's predicate is readable in the guard's own header or docstring, and describes a class rather than the sites where the defect was found
-- [ ] Every guard runs in a lane that can block a merge, or carries a note naming what its lane can't cover and when it runs
+- [ ] Every guard runs in a lane that can block a merge, or can't run before a merge because it needs a deployed environment, a nightly window, or real credentials, and carries a note naming what it can't cover and when it runs
 - [ ] Every class member a guard permits is an entry in an explicit allowlist carried with the guard; each entry has a reason that still holds when a reviewer reads it against the code it excuses, and removing a matching subject makes the guard fail on the now-stale entry, verified by removing one rather than by inspection
 - [ ] Every guard's name carries the issue number of the defect it closes, and every guard without a name of its own, such as a required parameter or a narrowed type, carries it at the constraint
 - [ ] No guard's selector is narrower than the property the guard asserts; a guard asserting a property of the assembled application doesn't select its subjects by filename, directory, or any other list that a new file joins only by being named correctly

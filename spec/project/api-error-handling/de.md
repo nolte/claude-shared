@@ -78,7 +78,7 @@ Leser: Skill-Autoren, die den Checker pflegen; Reviewer, die seine Befunde prüf
 - [ ] Die Prüfung sucht Handler und Exception-auslösende Call-Sites mit den Patterns des erkannten Frameworks; ist das Framework nicht bestimmbar, nennt der Report das angenommene Pattern-Set
 - [ ] Die Ausführung der Prüfung auf einem Ziel mit abweichenden Fehlerantworten erzeugt einen einzigen, nach `critical`, `warning`, `info` geordneten Report, dessen vorangestellte Übersichtstabelle geprüfte Endpunkte, konform, abweichend, Leckage-Treffer und dynamisch-übersprungen auflistet
 - [ ] Der Report verwendet keine anderen Schweregrad-Namen als `critical`, `warning` und `info`, und jeder bedeutet die gleichnamige Stufe in `spec/claude/review-plan/` §Schweregrad-Skala
-- [ ] Jeder Befund nennt Datei und Zeile, und eine Kategorie mit mehr Befunden als der Deckel zulässt zeigt die ersten N und fasst den Rest als „… und {n} weitere“ zusammen
+- [ ] Jeder Befund nennt Datei und Zeile, und eine Kategorie mit mehr Befunden, als der Deckel zulässt, zeigt die ersten N und fasst den Rest als „… und {n} weitere“ zusammen
 - [ ] Ein Endpunkt, dessen Fehler-Body vom deklarierten Fehler-Contract abweicht, wird mit einer file:line-Attribution berichtet; ohne deklarierten Contract wird ein Endpunkt, der von der einen konsistenten Form der Oberfläche abweicht, als `info` berichtet
 - [ ] Ein Fehlerpfad, der ein Pflichtfeld des deklarierten Fehler-Contracts unbefüllt lässt, wird als Warning berichtet
 - [ ] Ein Fehlerpfad, der einen der Situation widersprechenden Status-Code zurückgibt (zum Beispiel `500` für ein Not-Found), wird als Warning mit file:line berichtet
