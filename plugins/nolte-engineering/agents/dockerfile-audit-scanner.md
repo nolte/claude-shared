@@ -78,7 +78,7 @@ No other inputs are required. The agent derives everything else from files on di
 
 1. Confirm the repo root exists and is readable.
 2. Discover at least one Dockerfile (Phase 1). If none are found, stop with a clear message — do not guess.
-3. Probe `hadolint --version`. When it is missing or differs from the pinned version, record the skip and both versions in the Health section and fall back to the static checks only; do not silently skip and do not claim hadolint findings you could not produce.
+3. Probe `hadolint --version`. When it is missing or differs from the pinned version, record the skip, the pin, and the installed version if there is one in the Health section and fall back to the static checks only; do not silently skip and do not claim hadolint findings you could not produce.
 
 ## Working procedure
 

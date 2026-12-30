@@ -27,7 +27,6 @@ Readers: agent/skill authors maintaining this toolchain; QA engineers and develo
 - Make every E2E suite auditable (screenshot checkpoints + machine-generated protocol) and traceable (each test names the requirement it verifies)
 - Keep the E2E tier reserved for user-journey verification, deferring the full tier model and taxonomy to `spec/project/test-pyramid-foundation/`
 - Adapt to the project's stack, paths, routes, and language instead of assuming one app
-- Draw the boundary to `spec/project/test-case-derivation/` by responsibility, the same way in both specs, not by whether a capability is shared or project-local
 
 ## Non-Goals
 
@@ -118,6 +117,7 @@ This profile is the binding realisation of the core for Python projects and the 
 - `e2e-result-reviewer` **MUST** read a run's protocol and screenshots and review them visually against the requirement/TC specs, returning prioritised findings keyed to requirement/TC IDs; it **MUST NOT** edit code or tests (read-only)
 - `test-pyramid-check` **MUST** audit tier completeness against `spec/project/test-pyramid-foundation/` and E2E discipline against this spec, returning a gap report; it **MUST NOT** generate or modify tests
 - Each of the three agents and the skill **MUST** cite this spec, and its `description` **MUST** delimit it from the others and from `test-case-derivation` and `quality-gate`
+- The boundary between this spec and `spec/project/test-case-derivation/` **MUST** be drawn by responsibility in both specs, not by whether a capability is shared or project-local
 
 ## Acceptance Criteria
 

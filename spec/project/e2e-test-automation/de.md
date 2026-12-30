@@ -27,7 +27,6 @@ Leserschaft: Agent-/Skill-Autoren, die diese Toolchain pflegen; QA-Engineers und
 - Jede E2E-Suite nachvollziehbar (Screenshot-Checkpoints + maschinelles Protokoll) und rückverfolgbar (jeder Test benennt die geprüfte Anforderung) machen
 - Die E2E-Stufe der Verifikation von User-Journeys vorbehalten und das vollständige Stufenmodell samt Taxonomie an `spec/project/test-pyramid-foundation/` delegieren
 - Sich an Stack, Pfade, Routen und Sprache des Projekts anpassen, statt eine App vorauszusetzen
-- Die Grenze zu `spec/project/test-case-derivation/` in beiden Specs gleich und entlang der Verantwortung ziehen, nicht danach, ob eine Fähigkeit geteilt oder projektlokal ist
 
 ## Nicht-Ziele
 
@@ -118,6 +117,7 @@ Dieses Profil ist die bindende Umsetzung des Kerns für Python-Projekte und die 
 - `e2e-result-reviewer` **MUSS [MUST]** Protokoll und Screenshots eines Laufs lesen und sie visuell gegen die Anforderungs-/TC-Specs prüfen und priorisierte Befunde mit Bezug zu Anforderungs-/TC-IDs zurückgeben; er **DARF NICHT [MUST NOT]** Code oder Tests bearbeiten (read-only)
 - `test-pyramid-check` **MUSS [MUST]** die Stufen-Vollständigkeit gegen `spec/project/test-pyramid-foundation/` und die E2E-Disziplin gegen diese Spec auditieren und einen Lückenbericht zurückgeben; er **DARF NICHT [MUST NOT]** Tests erzeugen oder verändern
 - Jeder der drei Agents und der Skill **MUSS [MUST]** diese Spec zitieren, und seine `description` **MUSS [MUST]** ihn von den anderen sowie von `test-case-derivation` und `quality-gate` abgrenzen
+- Die Grenze zwischen dieser Spec und `spec/project/test-case-derivation/` **MUSS [MUST]** in beiden Specs entlang der Verantwortung gezogen sein, nicht danach, ob eine Fähigkeit geteilt oder projektlokal ist
 
 ## Akzeptanzkriterien
 

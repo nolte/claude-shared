@@ -29,7 +29,6 @@ Readers: spec authors writing the sibling test specs; skill and agent authors bu
 - Treat scenarios as living documentation written in the domain's ubiquitous language, not as disguised test scripts
 - Give BDD-on-E2E its own requirements while keeping the core tier-neutral, deferring execution mechanics to `spec/project/e2e-test-automation/`
 - Name the recurring BDD anti-patterns so a consuming skill and its reviewers can reject them
-- Draw the boundary to each neighbour spec by responsibility and link it, so every rule has one owner
 
 ## Non-Goals
 
@@ -49,6 +48,7 @@ Readers: spec authors writing the sibling test specs; skill and agent authors bu
 - The normative core **MUST** stay tier-neutral: a BDD scenario **MAY** drive a unit, component, integration, or end-to-end test, and this spec **MUST NOT** assume one tier for the core. Tier placement stays the tier model's call [R5] (lowest tier that gives confidence).
 - End-to-end **MUST** be treated as the primary application (see *BDD on end-to-end tests*), but a consuming project **MAY** apply the discipline at any tier without adopting the E2E-specific requirements.
 - Everything the reference profile ships (Gherkin syntax, feature-file layout, step-binding examples, the Cucumber family) is illustrative and **MAY** be replaced wholesale by a project on another stack, provided the binding core still holds.
+- The Non-Goals **MUST** link `test-cycle-case-determination`, `test-case-derivation`, `e2e-test-automation`, and `testability-identifiers` and name what each owns
 
 ### Collaborative discovery
 

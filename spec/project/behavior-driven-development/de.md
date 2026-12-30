@@ -29,7 +29,6 @@ Leser: Spec-Autoren, die die Schwester-Test-Specs schreiben; Skill- und Agent-Au
 - Szenarien als lebende Dokumentation in der Ubiquitous Language der Domäne behandeln, nicht als getarnte Testskripte
 - BDD-auf-E2E eigene Anforderungen geben, während der Kern stufen-neutral bleibt, und die Ausführungsmechanik an `spec/project/e2e-test-automation/` delegieren
 - Die wiederkehrenden BDD-Anti-Patterns benennen, damit ein konsumierendes Skill und seine Reviewer sie ablehnen können
-- Die Grenze zu jeder Nachbar-Spec nach Verantwortung ziehen und sie verlinken, damit jede Regel genau eine besitzende Spec hat
 
 ## Nicht-Ziele
 
@@ -49,6 +48,7 @@ Leser: Spec-Autoren, die die Schwester-Test-Specs schreiben; Skill- und Agent-Au
 - Der normative Kern **MUSS [MUST]** stufen-neutral bleiben: Ein BDD-Szenario **KANN [MAY]** einen Unit-, Component-, Integration- oder End-to-End-Test treiben, und diese Spec **DARF NICHT [MUST NOT]** eine Stufe für den Kern annehmen. Die Stufenplatzierung bleibt Sache des Stufenmodells [R5] (niedrigste Stufe, die Vertrauen gibt).
 - End-to-End **MUSS [MUST]** als primärer Anwendungsfall behandelt werden (siehe *BDD auf End-to-End-Tests*), aber ein konsumierendes Projekt **KANN [MAY]** die Disziplin auf jeder Stufe anwenden, ohne die E2E-spezifischen Anforderungen zu übernehmen.
 - Alles, was das Referenzprofil liefert (Gherkin-Syntax, Feature-Datei-Layout, Step-Bindungs-Beispiele, die Cucumber-Familie), ist illustrativ und **KANN [MAY]** von einem Projekt auf einem anderen Stack vollständig ersetzt werden, sofern der bindende Kern weiter gilt.
+- Die Nicht-Ziele **MÜSSEN [MUST]** `test-cycle-case-determination`, `test-case-derivation`, `e2e-test-automation` und `testability-identifiers` verlinken und benennen, was jede davon verantwortet
 
 ### Kollaborative Ermittlung
 
