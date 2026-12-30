@@ -126,14 +126,29 @@ Dieses Profil macht den tool-neutralen Kern mit **Gherkin** und der **Cucumber-F
 
 - [ ] Der bindende Kern ist tool-neutral formuliert, mit Gherkin und der Cucumber-Familie auf das illustrative Referenzprofil beschränkt
 - [ ] Der Kern ist explizit stufen-neutral, mit E2E als primärem Anwendungsfall in einer eigenen Anforderungsgruppe benannt
-- [ ] Kollaborative Ermittlung (Example Mapping Rules/Examples/Questions, Three Amigos) ist als Eingangstür gefordert
-- [ ] Die Given-When-Then-Szenariosprache ist spezifiziert: ein Verhalten pro Szenario, deklarativ statt imperativ, Background für gemeinsames Setup, Scenario Outline für Datensets, Tags, absichtsoffenbarende Titel
-- [ ] Anforderungen an Ubiquitous Language und lebende Dokumentation sind vorhanden
-- [ ] Step-Definition-Prinzipien sind spezifiziert: dünne Steps, szenarienübergreifende Wiederverwendung, keine Assertions in Szenario-Steps, Selektorauflösung nur über die besitzende Ebene
-- [ ] Die Ableitung Testcase-Dokument zu ausführbaren Szenarien ist ein geordneter MUSS/SOLLTE-Workflow: ein Szenario je TC-Verhalten, Vorbedingung/Aktion/Ergebnis zu Given-When-Then und ein TC-ID-Szenario-Tag, der ein hartes Review-Gate ist (ein nicht auflösbarer Tag schlägt im Review fehl), für maschinenprüfbare Traceability
-- [ ] BDD-auf-E2E-Anforderungen platzieren die Szenario-Ebene über der Ausführungsebene und delegieren die Mechanik an `e2e-test-automation`
+- [ ] Für jede Story liegt vor der umsetzenden Änderung eine Example Map mit den fachlichen Rules, einem konkreten Example je Rule und den offenen Questions vor, und sie stammt aus einem Gespräch über die Perspektiven Business oder Product, Entwicklung und Testing, oder die Abweichung und ihr Grund sind festgehalten
+- [ ] Jede in der Ermittlung aufgeworfene Frage ist mit ihrer Auflösung festgehalten, und kein Szenario deckt ein Verhalten ab, dessen Frage noch offen ist, oder kodiert eine ungelöste Annahme
+- [ ] Das Review lehnt ein Szenario ab, das nicht einen Ausgangskontext (den eigenen oder den seines Backgrounds), ein auslösendes Ereignis und ein beobachtbares Ergebnis als Given, When und Then angibt, das mehr als ein Verhalten auslöst oder das beschreibt, wie die Oberfläche bedient wird, statt des Verhaltens
+- [ ] Ein Background enthält nur Setup, nie ein When oder ein Then, und jede Zeile eines Scenario Outline übt dasselbe einzelne Verhalten
+- [ ] Eine Vorbedingung, die alle Szenarien eines Features teilen, steht einmal in dessen Background, und ein Verhalten, das nur in seinen Daten variiert, steht als ein Scenario Outline mit Examples-Tabelle da, bei der Ableitung aus Testfällen mit einer Zeile je Fall, oder der Grund für die Wiederholung ist festgehalten
+- [ ] Jedes Szenario trägt Tags, und jeder verwendete Tag gehört zu einem Vokabular, das das Projekt definiert hat, oder die Abweichung und ihr Grund sind festgehalten
+- [ ] Jeder Feature- und Szenariotitel benennt das Verhalten; ein Titel, der nur seine Steps wiederholt, schlägt im Review fehl
+- [ ] Jeder Domänenbegriff in einem Szenario hat dieselbe Bedeutung wie in der Anforderung, auf die das Szenario zurückverweist, und wie im Code, ein Nicht-Programmierer-Stakeholder kann das Szenario lesen und bestätigen, und ein Begriff, der der Domäne fehlte, wurde in der Ermittlung vereinbart statt vom Szenario eingeführt
+- [ ] Das Szenario-Set läuft gegen das System, und ein Szenario schlägt fehl, wenn das beschriebene Verhalten nicht mehr gilt
+- [ ] Eine Verhaltensänderung aktualisiert die Szenarien, die das Verhalten beschreiben, im Gleichschritt oder zieht sie zurück, und kein Szenario ist ohne festgehaltenen Grund deaktiviert oder übersprungen
+- [ ] Dokumentations-Prosa verlinkt ein Szenario, statt seine Aussage zu wiederholen, oder der Grund für die Wiederholung ist festgehalten
+- [ ] Jede Step-Definition übersetzt ihren Step nur in eine Aktion gegen das System oder bei E2E in einen Page-Object-Aufruf und hält keine fachliche Logik; ein Domänen-Step, den mehrere Features verwenden, hat genau eine Implementierung, und gemeinsames Setup und Hilfslogik leben in der Step-/Support-Ebene
+- [ ] Die Szenariodatei enthält keine Assertion-Logik, die Bindung jedes Then-Steps führt die Assertion aus, und keine Bindung benennt einen rohen Selektor oder bedient die Oberfläche anders als über die Ebene, die Selektoren und Low-Level-Interaktion besitzt
+- [ ] Verglichen mit ihrem Testcase-Dokument weist eine Ableitung jede TC-ID als durch ein Szenario abgedeckt oder als zurückgemeldet aus, und kein Szenario kodiert einen Fall, den das Dokument nicht enthält
+- [ ] Ein Testfall, dessen erwartetes Ergebnis nicht beobachtbar ist, wird ohne Szenario zurückgemeldet, und kein Testfall endet als ein Szenario, das mehrere Verhalten bündelt
+- [ ] Die Ableitung durchläuft die Schritte des Workflows der Reihe nach, und ihr Ergebnis zeigt es: ein Feature je Domänen-Fähigkeit mit den Fällen dieser Fähigkeit, ein Szenario je eigenständigem TC-Verhalten, abgesehen von Datenvarianten, die zu einem Outline kollabieren, sowie Given, When und Then, die Vorbedingung, Aktion und erwartetem Ergebnis des Falls entsprechen, in deklarativen Steps, selbst wenn der Fall UI-Mechanik auflistet
+- [ ] Jedes abgeleitete Szenario trägt den Stufen-Hinweis seines Falls und liegt auf dieser Stufe, oder die Abweichung und ihr Grund sind festgehalten
+- [ ] Eine Prüfung löst den TC-ID-Tag jedes Szenarios zu seinem Testfall auf und jede abgedeckte TC-ID zurück zu ihren Szenarien; ein Szenario ohne auflösbaren TC-ID-Tag schlägt im Review fehl, auch ein exploratives
+- [ ] Ein E2E-Szenario enthält keinen Wait, Sleep, Screenshot-Aufruf oder Selektor und wiederholt keine Page-Object-Regel; seine Bindungen delegieren an die Page-Object-Ebene, die `spec/project/e2e-test-automation/` besitzt, und Waits, Screenshots, Protokoll und Selektorauflösung existieren nur dort
+- [ ] Jedes E2E-Szenario deckt eine User-Journey ab, und das Review lehnt ein E2E-Szenario für eine Prüfung auf Feldebene ab, die eine niedrigere Stufe verifizieren könnte
+- [ ] Anhand der Artefakte eines E2E-Laufs lässt sich im Review die Kette von der Anforderung über Testfall und Szenario bis zum Screenshot verfolgen, und der TC-ID-Tag steht neben der Anforderungs-Traceability, die `spec/project/e2e-test-automation/` vorschreibt, nicht an ihrer Stelle
 - [ ] Die Nicht-Ziele verlinken alle vier Nachbar-Specs (`test-cycle-case-determination`, `test-case-derivation`, `e2e-test-automation`, `testability-identifiers`) nach Verantwortung
-- [ ] Die Anti-Pattern-Liste benennt imperative Szenarien, Assertions in Szenario-Steps, Mehr-Verhalten-Szenarien, nebensächliche Details, Internas testen, Skripte-statt-Dokumentation und nicht traceable Szenarien
+- [ ] Das Review lehnt ein Szenario-Set ab, das auch nur eines davon zeigt: imperative, UI-gekoppelte Szenarien, Assertions in der Szenariodatei oder fachliche Logik in einer Step-Bindung, Mehr-Verhalten-Szenarien, nebensächliche Details, Szenarien, die Implementierungs-Interna spiegeln, Skripte statt Dokumentation oder nicht traceable Szenarien
 
 ## Referenzen
 

@@ -119,13 +119,30 @@ This profile is the binding realisation of the core for Python projects and the 
 
 ## Acceptance Criteria
 
-- [ ] Every binding requirement outside the reference-profile section is expressed without naming a concrete library, language, or runner
+- [ ] Every binding requirement outside the reference-profile section is expressed in capabilities every browser-automation stack provides, without naming a concrete library, language, or runner
+- [ ] A consuming project names the stack that realises the core; a project that names none is scaffolded and reviewed against the Selenium + pytest reference profile
+- [ ] This spec contains no copy of the tier model, the functional-tier taxonomy, the tier-completeness mandate, or the arrangement-fidelity rule and its exemption, only references to `spec/project/test-pyramid-foundation/`, and it sets no numeric coverage target
+- [ ] Each feature's suite is tier-complete per `spec/project/test-pyramid-foundation/`, with each behaviour tested at the lowest tier that gives confidence: its E2E tests verify user journeys, and none of them checks logic or a single-surface, field-level detail (visibility, enabled state, label, validation message, calculation result) that a lower tier can verify with confidence
+- [ ] No test calls the driver's element-lookup primitives: every UI interaction goes through a page object that derives from the shared base with its navigation, waiting, and interaction helpers and offers page state and interactions as named methods, and tests assert on the state those methods return
+- [ ] Every wait is an explicit condition, and the implicit wait is zero or a small floor that no test relies on; a fixed sleep appears only inside a page object, for a genuinely time-based concern, with a justifying comment and a small bound
+- [ ] Every locator uses the most stable option of the locator hierarchy that its element offers and survives a cosmetic markup change; none is a position-based XPath, and none built on a structural or ARIA role alone is used without the scope of its owning container
+- [ ] Each test leaves at least one screenshot and one for every standard checkpoint that applies to it (page-load, before and after a significant action, visible error/validation state), and the harness adds a failure screenshot for any failing test; every screenshot name begins with the TC-ID and ends with a readable description of the visible state
+- [ ] After a screenshot capture returns, the viewport and window metrics are the same as before it and the layout has settled, per `spec/project/e2e-test-stability/` §C
+- [ ] A run with the protocol flag writes a machine-generated, human-readable protocol (Markdown by default) to a timestamped, git-ignored location, and a run without the flag writes none; the protocol contains the run metadata (at least timestamp, commit, branch, browser/runtime), a pass/fail/skip summary, per-test results, the number of tests attributed to each requirement, and the screenshot gallery with descriptions
+- [ ] Every test carries at least one classifying marker, the markers include at least a smoke tier and a core-behaviour tier, and the smoke subset runs without the rest of the suite
+- [ ] Every assertion's failure message shows the TC-ID and the observed value, and no assertion is empty or tautological
+- [ ] A test whose seed data is absent ends as a skip with a stated reason, never as a pass
+- [ ] Two consecutive runs against the same system need no cleanup in between: test-created data carries a unique suffix and never collides, and session-scoped seed data exists only once
+- [ ] Every precondition comes from the fastest reliable path, a seeded API call or fixture, and no test clicks through the UI to reach a state it doesn't assert on; no seeding fixture creates state that the running system would refuse to create in a dimension a test relies on
+- [ ] Each test names the TC-ID it realises and the requirement case it traces to, and differing numbering is bridged by an explicit mapping; this traceability sits in the docstrings, names, and protocol coverage table, and the suite emits no separate machine-readable index before a downstream reader has declared the schema it needs
 - [ ] The Selenium + pytest reference profile is complete enough that a Python project can scaffold a conformant suite from the shipped templates alone
-- [ ] A scaffolded suite routes every UI interaction through page objects, uses only condition-based waits, follows the locator hierarchy, and carries markers, TC-ID docstrings, and descriptive assertions
-- [ ] A run can emit a timestamped, git-ignored Markdown protocol with metadata, summary, per-requirement coverage, and a described screenshot gallery
-- [ ] Each test names the TC-ID it realises and the requirement case it traces to; differing numbering is bridged by an explicit mapping
-- [ ] `test-pyramid-check` flags E2E-discipline violations per feature against this spec, while its present/missing-tier reporting is bound to `test-pyramid-foundation`
-- [ ] `e2e-result-reviewer` runs read-only and produces prioritised findings keyed to requirement/TC IDs
+- [ ] A reference-profile suite lives under `tests/e2e/` and contains `conftest.py`, `protocol_plugin.py`, `requirements.txt`, `pages/base_page.py`, one `<entity>_<view>_page.py` per page, and `test_<req>_<topic>.py` modules grouped by requirement, each with the content the profile assigns to it
+- [ ] A reference-profile run without options starts one headless Chrome for the whole session, `--browser` switches it to Firefox, `--base-url` and `--generate-protocol` are accepted, and no host is hard-coded; a project with a function-scoped browser instead has documented the reason and offsets the extra session cost through fewer, journey-only E2E tests and API-provisioned preconditions
+- [ ] In a reference-profile suite, `BasePage` provides every waiting and interaction helper the profile names, and the markers `smoke`, `core_crud`, and `requires_auth` are registered
+- [ ] `test-pyramid-check` returns a gap report that flags, per feature, E2E-discipline violations against this spec and present or missing tiers against `spec/project/test-pyramid-foundation/`, and its run creates or changes no test
+- [ ] `e2e-test-generator` scaffolds against the declared stack, by default the reference profile by adapting the shipped `templates/`; its output has data-testid-first locators, screenshot checkpoints, markers, and protocol integration wired, and raw locator calls appear only inside page objects
+- [ ] `e2e-test-reviewer` returns a checklist-based verdict against this spec's core and, for a reference-profile suite, against the profile with the shipped `templates/` as baseline; its edits are minimal, surgical fixes, never a regenerated suite
+- [ ] `e2e-result-reviewer` reads a run's protocol, reviews its screenshots visually against the requirement/TC specs, and returns prioritised findings keyed to requirement/TC IDs, without editing code or tests
 - [ ] Each of the three agents and the skill cites this spec, and each `description` delimits it from the others and from `test-case-derivation` and `quality-gate`
 - [ ] `test-case-derivation/{en,de}.md` no longer contradicts this spec: its boundary against E2E automation is drawn by responsibility, not by "shared vs. project-local"
 

@@ -126,14 +126,29 @@ This profile makes the tool-neutral core concrete with **Gherkin** and the **Cuc
 
 - [ ] The binding core is stated tool-neutrally, with Gherkin and the Cucumber family confined to the illustrative reference profile
 - [ ] The core is explicitly tier-neutral, with E2E named as the primary application in its own requirement group
-- [ ] Collaborative discovery (Example Mapping rules/examples/questions, Three Amigos) is required as the front door
-- [ ] The Given-When-Then scenario language is specified: one behavior per scenario, declarative not imperative, Background for shared setup, Scenario Outline for data sets, tags, intention-revealing titles
-- [ ] Ubiquitous language and living-documentation requirements are present
-- [ ] Step-definition principles are specified: thin steps, cross-scenario reuse, no assertions in scenario steps, selector resolution only through the owning layer
-- [ ] The test-case-document to executable-scenario derivation is an ordered MUST/SHOULD workflow: one scenario per TC behavior, precondition/action/result to Given-When-Then, and a TC-ID scenario tag that's a hard review gate (an unresolvable tag fails review) for machine-checkable traceability
-- [ ] BDD-on-E2E requirements place the scenario layer above the execution layer and defer mechanics to `e2e-test-automation`
+- [ ] For each story, an Example Map with the business rules, a concrete example per rule, and the open questions exists before the implementing change, and it comes from a conversation across the business or product, development, and testing perspectives, or the deviation and its reason are recorded
+- [ ] Every question raised in discovery is recorded with its resolution, and no scenario covers behavior whose question is still open or encodes an unresolved assumption
+- [ ] Review rejects a scenario that doesn't state a starting context (its own or its Background's), a triggering event, and an observable outcome as Given, When, and Then, that triggers more than one behavior, or that describes how the interface is driven instead of the behavior
+- [ ] A Background contains only setup, never a When or a Then, and every row of a Scenario Outline exercises the same single behavior
+- [ ] A precondition shared by every scenario of a feature appears once in its Background, and a behavior that varies only by its data appears as one Scenario Outline with an Examples table, holding one row per case when derived from test cases, or the reason for the repetition is recorded
+- [ ] Every scenario carries tags, and every tag in use belongs to a vocabulary the project has defined, or the deviation and its reason are recorded
+- [ ] Every feature and scenario title names the behavior; a title that only restates its steps fails review
+- [ ] Every domain term in a scenario has the same meaning in the requirement the scenario traces to and in the code, a stakeholder who doesn't program can read the scenario and confirm it, and a term the domain lacked was agreed in discovery rather than introduced by the scenario
+- [ ] The scenario set runs against the system, and a scenario fails when the behavior it describes no longer holds
+- [ ] A change to a behavior updates or retires the scenarios that describe it in step with the change, and no scenario is disabled or skipped without a recorded reason
+- [ ] Documentation prose links to a scenario instead of repeating what it states, or the reason for the repetition is recorded
+- [ ] Each step definition only translates its step into an action against the system, or at E2E into a page-object call, and holds no business logic; a domain step used by several features has exactly one implementation, and shared setup and helpers live in the step/support layer
+- [ ] The scenario file holds no assertion logic, the binding of each Then step performs the assertion, and no binding names a raw selector or drives the interface except through the layer that owns selectors and low-level interaction
+- [ ] Compared with its test-case document, a derivation accounts for every TC-ID as covered by a scenario or reported back, and no scenario encodes a case the document doesn't contain
+- [ ] A test case whose expected outcome isn't observable is reported back without a scenario, and no test case ends up as one scenario that bundles several behaviors
+- [ ] The derivation runs the workflow's steps in order, and its result shows it: one Feature per domain capability holding that capability's cases, one scenario per distinct TC-level behavior apart from data variants collapsed into an outline, and Given, When, and Then matching the case's precondition, action, and expected result in declarative steps even where the case lists UI mechanics
+- [ ] Every derived scenario carries its case's tier hint and sits at that tier, or the deviation and its reason are recorded
+- [ ] A check resolves every scenario's TC-ID tag to its test case and every covered TC-ID back to its scenarios; a scenario without a resolvable TC-ID tag, an exploratory one included, fails review
+- [ ] An E2E scenario contains no wait, sleep, screenshot call, or selector and restates no page-object rule; its bindings delegate to the page-object layer owned by `spec/project/e2e-test-automation/`, and waits, screenshots, protocol, and selector resolution exist only there
+- [ ] Every E2E scenario covers a user journey, and review rejects an E2E scenario for a field-level check that a lower tier could verify
+- [ ] From the artefacts of an E2E run, a reviewer can follow the chain from requirement through test case and scenario to screenshot, and the TC-ID tag stands beside the requirement traceability that `spec/project/e2e-test-automation/` mandates, not in its place
 - [ ] The Non-Goals link all four neighbour specs (`test-cycle-case-determination`, `test-case-derivation`, `e2e-test-automation`, `testability-identifiers`) by responsibility
-- [ ] The anti-pattern list names imperative scenarios, assertions in scenario steps, multi-behavior scenarios, incidental detail, testing internals, scripts-not-documentation, and untraceable scenarios
+- [ ] Review rejects a scenario set that shows any one of these: imperative, UI-coupled scenarios, assertions in the scenario file or business logic in a step binding, multi-behavior scenarios, incidental detail, scenarios that mirror implementation internals, scripts instead of documentation, or untraceable scenarios
 
 ## References
 

@@ -84,14 +84,25 @@ Readers: authors of documentation-producing skills and agents that must write ev
 
 <!-- Testable, checkable conditions. A reviewer should be able to mark each as done/not done. -->
 
-- [ ] Every skill under `skills/` and every agent under `agents/` whose body declares it writes Markdown into `docs/<lang>/` references this spec in its hard-rules section and follows the atomic-authoring MUST above
-- [ ] A test invocation of `audience-doc-author` that produces a new page emits `docs/<canonical_language>/<slug>.md` and `docs/<other_language>/<slug>.md` in the same run, with identical heading trees and identical frontmatter key sets
+- [ ] Every skill under `skills/` and every agent under `agents/` whose body declares that it creates, edits, renames, or deletes Markdown under `docs/<lang>/` references this spec in its hard-rules section and handles every language version of a touched page in the same run, none deferred to a follow-up commit
+- [ ] A test invocation of `audience-doc-author` that creates a page, and one that updates it, each write `docs/<canonical_language>/<slug>.md` as the source and its translation at the same relative path for every other entry in `languages` in the same run; after a change to `languages` or `canonical_language` in `spec/.spec-config.yml`, the next run follows the new values
+- [ ] When one language version can't be written, the run leaves none of that step's versions behind and reports the step as failed
+- [ ] A comparison of each translation with its canonical page shows the same heading depths, order, and count, the same frontmatter key set, and the same count and order of list items, table rows, checklist entries, and code blocks
+- [ ] In each translation, display values such as `title` are translated while `audience`, `track`, and `content_mode` values are unchanged, every relative link has the same target path as on the canonical page and none crosses into another language tree, and every include directive for a language-neutral source is identical to the canonical one
+- [ ] Every RFC 2119 keyword on a translated page stays in English with its target-language gloss inline; in German, each bold keyword is one of the pairs listed under "Gloss pairs (German)" and shows none of the defects named there, and `tests/test_spec_gloss_pairs.py` passes for `spec/**/de.md`
+- [ ] A snippet with translatable prose exists in the `_`-prefixed folder of every language tree and meets the same parity comparison as a page, while a language-neutral snippet kept in only one tree raises no parity finding
 - [ ] A simulated single-language write (deliberately removing one of the language files after the authoring step) is flagged by `docs-freshness` as a `Language-parity gap` finding with severity `warning`
-- [ ] `README.md` at the repository root remains English-only across the whole skill and agent corpus; no skill or agent that implements this spec produces `README.de.md` or any other localised README variant
+- [ ] `README.md` at the repository root remains English-only across the whole skill and agent corpus; no skill or agent that implements this spec produces `README.de.md` or any other localised README variant, and none translates, renames, or deletes `README.md` or another file it identifies as English-only by repository convention
 - [ ] `spec/project/mkdocs-structure/` §Site layout cross-references this spec as the authoring counterpart (additive sentence, no contract change)
 - [ ] `spec/project/docs-freshness/` §Categories of drift cross-references this spec as the authoring counterpart (additive sentence, no contract change)
-- [ ] `spec/project/readme-structure/` §Non-Goals cross-references this spec as the canonical declaration that the README exemption is portfolio-wide (additive sentence, no contract change)
-- [ ] A rename of a canonical page (`git mv docs/en/foo.md docs/en/bar.md`) performed through a documentation-producing skill renames the counterpart in every configured language tree in the same step
+- [ ] `spec/project/readme-structure/` §Non-Goals cross-references this spec as the governing spec for multilingual content under `docs/<lang>/` (additive sentence, no contract change), and the README exemption itself stays sourced in its §File and language
+- [ ] This spec cites `mkdocs-structure` §Site layout, `docs-freshness` §Categories of drift, `readme-structure` §File and language, and `skill-agent-catalog` for the rules they own and repeats none of those rules, and none of its requirements relaxes or overrides a MUST of `mkdocs-structure`, `docs-freshness`, `readme-structure`, `docs-audience-tracks`, or `audience-identification`
+- [ ] Every skill and agent artefact in the generated catalog has exactly one page per configured language, at the same relative path under each `docs/<lang>/skills/` or `docs/<lang>/agents/`
+- [ ] A rename of a canonical page (`git mv docs/en/foo.md docs/en/bar.md`) performed through a documentation-producing skill renames the counterpart in every configured language tree in the same step, and a deletion of a canonical page removes every counterpart in the same step
+- [ ] A commit that changes a canonical page contains every translation of that change, or the deviation and its reason are recorded
+- [ ] A translation whose semantic fidelity the producing skill can't guarantee carries `<!-- translation-status: needs-review -->`, or the deviation and its reason are recorded; wherever the marker appears, it's on the first body line immediately after the frontmatter block, and no page expresses it as a frontmatter key
+- [ ] A still-drafting page, including an ADR with `proposed` status, exists in every configured language from the step that creates it, with the `needs-review` marker on each translation its author can't yet guarantee
+- [ ] In a repository whose `languages` list has exactly one entry, an authoring step writes exactly one file per page, and that file is under `docs/<lang>/`
 
 ## Open Questions
 

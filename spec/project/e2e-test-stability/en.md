@@ -144,20 +144,36 @@ A responsive UI renders different chrome, DOM shapes, and geometry per breakpoin
 
 ## Acceptance Criteria
 
-- [ ] New E2E tests self-provision the entities they mutate or whose sub-state they depend on, with collision-free unique identifiers
+- [ ] Every test creates the entities it mutates or whose sub-state it depends on, with collision-free unique identifiers, and its result doesn't depend on which other test files ran, in which order, or on which parallel worker
+- [ ] A read-only test whose shared seed data can legitimately be absent creates the data itself when it's missing instead of skipping; a self-provisioning helper skips, with the reason, only when an expected domain reason rules the creation out, and fails loudly when the creation itself fails
 - [ ] The suite documents its global-mutable-state inventory and serializes exactly the mutating/asserting test files against each other, nothing more
-- [ ] No page object sends an unguarded `ESC`-to-body dismissal; menu/overlay dismissal goes through the shared guarded helper
-- [ ] No wait keys on optimistic UI feedback; state-changing helpers read back their effect and fail loudly on non-application
-- [ ] Every absence assertion is bound to a positive anchor that proves the surface reached its end state before absence is sampled; no absence is asserted as a standalone single sample
+- [ ] Every test that's stable in isolated repetition but fails under the parallel suite has a recorded isolation experiment (N consecutive single-file runs against the same stack) and is investigated as cross-test interference, not labelled a flake
+- [ ] Concurrency defects found under parallel runs are classified as application defects and fixed in the application, not absorbed by the test layer; the fix includes a regression test at the lowest tier that can express the race, or the reason for leaving it out is recorded
+- [ ] No test or page object sends an unguarded `ESC`-to-body dismissal; menu/overlay dismissal goes through the shared guarded helper, which returns at once when the popover is gone, waits briefly for it to close on its own, sends `ESC` only while it's verifiably open, and then waits for it to be gone
+- [ ] Every click on an element that a transient overlay can cover scrolls it into view and has an intercepted-click fallback
+- [ ] After an option is selected from a menu/select, the next element interaction starts only once the popover is gone; where the form allows it, plain input fields are filled before menu-opening interactions, or the deviation and its reason are recorded
+- [ ] Each guarded interaction helper of §C exists exactly once, in the shared page-object base, and no page object carries its own copy
 - [ ] Observation helpers (screenshots, DOM dumps, metrics queries) are observation-neutral: they restore viewport/window metrics and wait for layout settling before returning
-- [ ] Concurrency defects found under parallel runs are fixed in the application (with a lower-tier regression test), not absorbed by the test layer
-- [ ] All skips are deterministic and reasoned; `xfail` markers carry reason + revisit condition and are removed once they `xpass` through a full green-confirmation window
-- [ ] Suite stabilization work follows classify → class-matched fix → re-run, with green-twice-without-intervention as the exit criterion
-- [ ] No structural/ARIA-role locator is used unscoped; layout-specific readers assert their layout is active and fail loudly instead of returning empty results
-- [ ] Click fallbacks are sound for the target's activation model or fail loudly, open-helpers verify the opened state, the harness runs animation-free with one stack per browser grid, and a matrix profile counts as covered only after a valid baseline run
 - [ ] The §C click-strategy properties matrix is present with a verified source per strategy, and coordinate strategies are chosen through the §C decision procedure, which distinguishes `mousedown`-only openers from `onClick`/`type="submit"` targets
+- [ ] Every `mousedown`-only opener receives a trusted pointer input or a dispatched `mousedown`/`mouseup` pair, never only a JS `click()`, and keyboard activation replaces neither a pointer-down opener's input nor a click-outside dismissal
 - [ ] No container-typed target is clicked at its centre: a clickable row/card/container is addressed through an inert, uniquely-keyed sub-element, and every `data-testid` sits on the interaction-receiving element rather than a label/helper-text wrapper
 - [ ] The `elementFromPoint` click-point guard is available as a debug-mode / container-target assertion that names both elements and the point on a miss, and is specified as a diagnostic aid rather than an always-on race-free gate
+- [ ] No wait keys on optimistic UI feedback; helpers that change state or click a container-typed target verify their effect, state changes through a read-back with bounded retries, and fail loudly when the effect never materializes, including when the click activated the wrong node or nothing
+- [ ] Where the application confirms success before the change is persisted, the application is fixed to confirm only after persistence and to show an error on failure; no sleep or other test-side compensation stands in for that fix
+- [ ] Each poll on an asynchronously loading surface matches how that surface renders while it loads (fail-open or fail-closed) and gives a different result for "not yet loaded" than for "correctly absent"
+- [ ] Every absence assertion is bound to a positive anchor that proves the surface reached its end state before absence is sampled; no absence is asserted as a standalone single sample
+- [ ] All skips are deterministic for a given code, seed, and configuration, and their reason names the concrete precondition; every non-strict `xfail` marker carries a reason, a pointer to the underlying finding/issue, and a revisit condition
+- [ ] Triage output shows the skip count per file, and the suite's `xpass` count is tracked from run to run
+- [ ] An `xfail` marker is removed once its cause is fixed and the marked tests pass through a full green-confirmation window; every removal of an `xfail` or `skip` marker has a green window on the very commit that removes it
+- [ ] Suite stabilization work follows classify → class-matched fix → re-run, with green-twice-without-intervention as the exit criterion
+- [ ] Every recorded result names the commit SHA it ran on; a green window counts only when all its runs share one commit, and a matrix is declared stabilized only when every profile ran green on one and the same commit
+- [ ] The screenshots, application/container logs, request logs, and protocol of each run are retained, and every triage conclusion cites the artifact that supports it
+- [ ] A surface that fails repeatedly with rotating root causes stays open until the record shows a proven mechanism, reproduced outside the suite or demonstrated by isolation asymmetry
+- [ ] Every package that touches shared test infrastructure or product layout has its own verification run against the most sensitive profile, dated before the next package starts, and a fix whose effect must be isolated shares its run with no other fix
+- [ ] Where a CI matrix exists, it runs every profile of the declared in-scope matrix, and the stabilization loop dispatches it against the feature branch and keeps local runs for targeted single-file diagnosis, or the reason for iterating locally is recorded
+- [ ] No structural/ARIA-role locator is used unscoped; layout-specific readers assert their layout is active and fail loudly instead of returning empty results; access into a responsive collection uses a key, never a position
+- [ ] Every viewport-conditional affordance is part of its page object's contract, and the page object expands it, condition-based and idempotently, before any interaction that depends on it
+- [ ] Click fallbacks are sound for the target's activation model or fail loudly, open-helpers verify the opened state, the harness runs animation-free with one stack per browser grid, and a matrix profile counts as covered only after a valid baseline run
 - [ ] The `e2e-test-generator` and `e2e-test-reviewer` agents apply this spec alongside `spec/project/e2e-test-automation/` when scaffolding or reviewing suites, and new suites are coordinate-free by construction where the §C decision procedure requires it
 
 ## References

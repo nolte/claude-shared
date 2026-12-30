@@ -174,11 +174,20 @@ gemergtes Artefakt sind, bevor die Umsetzung beginnt.
 - [ ] Wenn der Modus gewählt wird, sind die vier Schritte vorhanden und geordnet: ein dedizierter
   Erfassungs-Working-Copy, ein Pull-Request nur der Anforderungen, ein Tracking-Issue, das das
   gemergte Dokument referenziert, und Umsetzung durch Spezialisten
-- [ ] Der Schritt-2-Pull-Request enthält nur das Anforderungsdokument
-  (`project/requirements/<slug>.md`) und keine Umsetzungsänderung
-- [ ] Das Schritt-3-Tracking-Issue trägt einen commit-stabilen Permalink zum gemergten
-  Anforderungsdokument, einen Titel/eine Beschreibung, einen Spezialisten-/Ansatz-Pointer und die
-  Doc-Currency-Charge
+- [ ] Der Erfassungs-Working-Copy liefert nur das Anforderungsdokument
+  (`project/requirements/<slug>.md`) und enthält keine Umsetzungsänderung; der
+  Schritt-2-Pull-Request enthält nur dieses Dokument und wird über
+  `spec/project/pull-request-workflow/` in `develop` gemergt, bevor irgendeine Umsetzung beginnt
+- [ ] Das gemergte Anforderungsdokument trägt den `U_gate`-/Confidence-Record aus
+  `spec/project/requirements-elicitation/`, oder die Abweichung und ihr Grund sind festgehalten
+- [ ] Das Schritt-3-Tracking-Issue liegt in dem Repo, das das umzusetzende Artefakt ownt, auch
+  wenn die Erfassung anderswo stattfand, und trägt einen auf den Merge-Commit gepinnten Permalink
+  zum gemergten Anforderungsdokument, einen Titel/eine Beschreibung, einen
+  Spezialisten-/Ansatz-Pointer und die Doc-Currency-Charge
+- [ ] Existiert ein passender Spezialist, führt dieser die Schritt-4-Umsetzung durch und nicht der
+  Elicitor, und er leitet die Änderungen aus dem gemergten Anforderungsdokument ab; wer umsetzt,
+  wenn keiner existiert, bleibt unter §Umfang der Modus-Wahl und aufgeschobene Mechanik offen und
+  wird hier nicht beurteilt
 - [ ] Der Schritt-4-Umsetzungs-Pull-Request aktualisiert jedes betroffene Doc/Spec im selben
   Pull-Request, und der Reviewer bestätigt dies als Teil der Freigabe
 - [ ] Die Spec referenziert `issue-orchestration` als komplementär (nicht konkurrierend) und
