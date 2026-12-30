@@ -136,7 +136,7 @@ This profile makes the tool-neutral core concrete with **Gherkin** and the **Cuc
 - [ ] Every feature and scenario title names the behavior; a title that only restates its steps fails review
 - [ ] Every domain term in a scenario has the same meaning in the requirement the scenario traces to and in the code, a stakeholder who doesn't program can read the scenario and confirm it, and a term the domain lacked was agreed in discovery rather than introduced by the scenario
 - [ ] The scenario set runs against the system, and a scenario fails when the behavior it describes no longer holds
-- [ ] A change to a behavior updates or retires the scenarios that describe it in step with the change, and no scenario is disabled or skipped without a recorded reason
+- [ ] A change to a behavior updates or retires the scenarios that describe it in step with the change; none of them is left passing on the old behavior, or disabled or skipped without a recorded reason
 - [ ] Documentation prose links to a scenario instead of repeating what it states, or the reason for the repetition is recorded
 - [ ] Each step definition only translates its step into an action against the system, or at E2E into a page-object call, and holds no business logic; a domain step used by several features has exactly one implementation, and shared setup and helpers live in the step/support layer
 - [ ] The scenario file holds no assertion logic, the binding of each Then step performs the assertion, and no binding names a raw selector or drives the interface except through the layer that owns selectors and low-level interaction

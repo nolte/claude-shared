@@ -146,7 +146,7 @@ This profile is the binding realisation of the core for Python projects and the 
 - [ ] `e2e-test-reviewer` returns a checklist-based verdict against this spec's core and, for a reference-profile suite, against the profile with the shipped `templates/` as baseline; its edits are minimal, surgical fixes, never a regenerated suite
 - [ ] `e2e-result-reviewer` reads a run's protocol, reviews its screenshots visually against the requirement/TC specs, and returns prioritised findings keyed to requirement/TC IDs, without editing code or tests
 - [ ] Each of the three agents and the skill cites this spec, and each `description` delimits it from the others and from `test-case-derivation` and `quality-gate`
-- [ ] `test-case-derivation/{en,de}.md` no longer contradicts this spec: its boundary against E2E automation is drawn by responsibility, not by "shared vs. project-local"
+- [ ] `test-case-derivation/{en,de}.md` and this spec don't contradict each other: both draw the boundary between them by responsibility, not by "shared vs. project-local"
 
 ## References
 

@@ -146,7 +146,7 @@ Dieses Profil ist die bindende Umsetzung des Kerns für Python-Projekte und die 
 - [ ] `e2e-test-reviewer` gibt ein checklistenbasiertes Urteil gegen den Kern dieser Spec zurück und bei einer Referenzprofil-Suite auch gegen das Profil mit den mitgelieferten `templates/` als Basislinie; seine Änderungen sind minimale, gezielte Korrekturen, nie eine neu generierte Suite
 - [ ] `e2e-result-reviewer` liest das Protokoll eines Laufs, prüft dessen Screenshots visuell gegen die Anforderungs-/TC-Specs und gibt priorisierte Befunde mit Bezug zu Anforderungs-/TC-IDs zurück, ohne Code oder Tests zu bearbeiten
 - [ ] Jeder der drei Agents und der Skill zitiert diese Spec, und jede `description` grenzt ihn von den anderen sowie von `test-case-derivation` und `quality-gate` ab
-- [ ] `test-case-derivation/{en,de}.md` widerspricht dieser Spec nicht mehr: Die Grenze zur E2E-Automatisierung verläuft entlang der Verantwortung, nicht entlang „geteilt vs. projektlokal"
+- [ ] `test-case-derivation/{en,de}.md` und diese Spec widersprechen sich nicht: Beide ziehen die Grenze zueinander entlang der Verantwortung, nicht entlang „geteilt vs. projektlokal"
 
 ## Referenzen
 
