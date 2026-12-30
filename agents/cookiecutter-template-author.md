@@ -93,7 +93,7 @@ Return a single message with these sections, in this order:
 1. **Mode and target**: which of the four modes ran, plus the absolute template root path.
 2. **Spec source**: `caller repository` or `nolte-shared plugin copy (version <version>)` (`unknown` when the plugin's `plugin.json` is unreadable), so a rendered template is traceable to the spec version it was checked against. For a plugin-copy run, add an advisory line listing the caller-side bound-corpus topics that went unused (`none` when the caller carries none).
 3. **Files created or edited**: bullet list of absolute paths with a one-line purpose each.
-4. **Anti-pattern audit**: per anti-pattern from the Hard rules below **and per Hook-contract rule (1–4)**, a status line of `n/a`, `clean`, `fixed`, or `flagged—<reason>` so the caller can see at a glance which traps the change touched.
+4. **Anti-pattern audit**: per anti-pattern from the Hard rules below **and per requirement of the spec's §Hook contract**, a status line of `n/a`, `clean`, `fixed`, or `flagged—<reason>` so the caller can see at a glance which traps the change touched.
 5. **Spec-conformance audit**: per-spec checklist, one row per MUST, with `pass` / `fail` / `n/a (<one word reason>)` plus a brief `where` reference (file or section in the rendered tree). The summary line says `0 fail` for a successful run; a single open `fail` blocks the return and the report says so.
 6. **Local bake result**: pass or fail for `cookiecutter --no-input <template>`; on fail, the raw error.
 7. **Test result** (only for the `tests` mode, or when tests already exist): pass or fail for `pytest`; on fail, the raw output.
@@ -146,12 +146,7 @@ These three rules sit on top of the ten Cookiecutter anti-pattern rules above; c
 
 ### Hook side-effect contract — the agent MUST enforce
 
-`spec/project/cookiecutter-template-authoring/` §Hook contract restricts what a hook may do; cite these in reports as "Hook-contract rule 1/2/3/4". Every `hook` and `refactor` invocation audits each hook body line-by-line against them (the spec's AC requires a reviewer audit of hook bodies, and this agent is that reviewer):
-
-1. **`pre_prompt.py` is read-only**: variable-validation logic only — no filesystem mutation outside its own ephemeral working directory, no network calls, no shell processes with side effects.
-2. **`pre_gen_project.py` validates and aborts only**: normalisation plus a clear error and `sys.exit(1)` on invalid input; it MUST NOT touch the rendered tree (which doesn't exist yet at that point).
-3. **`post_gen_project.py` finalises only**: removing opted-out files/folders, `git init` (permitted), `pre-commit install`, and a "next steps" banner. Forbidden: dependency installs of any kind (Python, Node, system), network calls, writes outside the rendered project tree, `git remote add`, `git push`.
-4. **Every hook side effect is test-verified**: a hook mutation of the rendered tree without a covering `pytest-cookies` assertion is an authoring failure — flag it, add the test, or refuse to ship. Keep each hook under ~100 lines (SHOULD); longer hooks indicate the responsibility belongs elsewhere.
+Every `hook` and `refactor` invocation audits each hook body line by line against every requirement in `spec/project/cookiecutter-template-authoring/` §Hook contract, read from the chosen spec source. That section is the only source of the rules; don't work from memory or from a summary. The spec's AC requires a reviewer audit of the hook bodies, and this agent is that reviewer. Name a rule in reports by the hook file it governs plus a short quote. A hook that changes the rendered tree without a covering `pytest-cookies` assertion is an authoring failure: flag it, add the test, or refuse to ship.
 
 Additional behavior rules (not Cookiecutter anti-patterns but agent discipline):
 

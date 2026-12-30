@@ -48,7 +48,7 @@ Glob the test files for `$ARGUMENTS` across the applicable tiers, scoping by the
 | Contract | a service-boundary agreement, no live partner | contract / pact test files (only where a service boundary exists) |
 | E2E | user journeys through the real UI | the E2E suite (reference profile: `tests/e2e/`) |
 
-These are the foundation's functional tiers above static analysis. The **static-analysis** tier (lint / type-check / format) is audited by the quality gate, not here. A tier that does not apply (no service boundary → no contract tier; no UI → no E2E) is **not** a gap; record it as `n/a` with the reason.
+These are the foundation's functional tiers above static analysis. The **static-analysis** tier (lint / type-check / format) is audited by the quality gate, not here. A tier that does not apply (no service boundary → no contract tier; no UI → no E2E) is **not** a gap; record it as `n/a` with the reason from `project/test-strategy.md`, which `spec/project/test-pyramid-foundation/` requires as soon as a project omits a tier or deviates from the anchor shape. Report a missing file, or an omission it doesn't name, as a gap; a project with the anchor shape and every tier needs no such file.
 
 ### 3. Check fast-tier gating
 

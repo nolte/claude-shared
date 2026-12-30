@@ -82,7 +82,7 @@ jobs:
     # the changelog; it reads them, it does not write them).
     #
     # `read` is correct *for these triggers*. The inherited
-    # `nolte/gh-plumbing:.github/commons-release-drafter.yml` does declare an
+    # `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml` does declare an
     # `autolabeler:`, which mutates pull requests and would need `write` — but it
     # only fires on `pull_request` / `pull_request_target`, and this workflow
     # triggers on neither. Adding such a trigger means widening this scope in the

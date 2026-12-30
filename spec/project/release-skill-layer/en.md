@@ -23,7 +23,7 @@ Readers: authors of the two release skills (`release-notes-curate`, `release-pub
 - Substituting `release-publish.yml`. The workflow is and remains the audit-trail point for the Draft → Published transition.
 - Calling `gh release edit --draft=false` directly from any local skill. Forbidden by `release-automation` and explicitly out of scope here; the only acceptable publish path is dispatching the workflow.
 - Generating release notes from scratch. Skill A augments existing `release-drafter` output; it doesn't replace it.
-- Versioning policy. Inherited from `release-drafter` configuration in `nolte/gh-plumbing:.github/commons-release-drafter.yml`.
+- Versioning policy. Inherited from `release-drafter` configuration in `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml`.
 - Post-publish operations (`release-cd-refresh-master.yml`, packaging workflows). Those are downstream of `release-publish.yml`.
 - Identifying audiences. `release-notes-audience-analysis` (and its parent `audience-identification`) own that; Skill A consumes the artefact, never invents entries.
 

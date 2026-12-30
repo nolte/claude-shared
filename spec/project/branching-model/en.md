@@ -15,7 +15,7 @@ Readers: contributors and AI agents working the `develop`/feature-branch flow, r
 - Branch roles are unambiguous for humans and AI agents reading the repository
 
 ## Non-Goals
-- Tag naming scheme (handled by release-drafter configuration; the portfolio convention is the `v`-prefixed SemVer tag, for example `v1.2.3`, set centrally in `nolte/gh-plumbing:.github/commons-release-drafter.yml`)
+- Tag naming scheme (handled by release-drafter configuration; the portfolio convention is the `v`-prefixed SemVer tag, for example `v1.2.3`, set centrally in `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml`)
 - Changelog generation (handled by release-drafter)
 - Publication to external registries (HACS, PyPI, container registries)
 - Project-level Taskfile / CI target contents (covered by the project-structure spec)
@@ -29,7 +29,7 @@ Readers: contributors and AI agents working the `develop`/feature-branch flow, r
 - **MUST** use feature branches named with one of the prefixes `feat/`, `fix/`, `chore/`, `docs/`, or `exp/` and target `develop` in their pull request; these prefixes are identical to the Conventional Commits types used in PR titles so that the branch name and the commit type align without translation; a dependency bot allowlisted per `spec/project/pull-request-workflow/` §PR preconditions opens branches under its own naming scheme and is outside this rule
 - **SHOULD** reserve the `exp/` prefix for experimental or iteration-scoped work that bundles loosely related exploration; an `exp/` branch has an explicitly bounded lifetime and its merge is treated as a throwaway integration rather than as a stable feature, fix, chore, or documentation change
 - **SHOULD** name `exp/` branches with either a calendar-week marker (`exp/YYYY-WW-<theme>`, for example `exp/2026-W17-skill-agent-split`) or a monotonic counter (`exp/NNN-<theme>`, for example `exp/003-skill-agent-split`) so iterations sort chronologically; the theme portion follows the same kebab-case rule as every other branch prefix
-- **SHOULD** exclude `exp` PR titles from user-facing release notes—either by mapping them to a hidden category in `.github/release-drafter.yml` (directly or via the `nolte/gh-plumbing:.github/commons-release-drafter.yml` extension) or by leaving the `exp` type out of the configured categories entirely; experimental work isn't a shipped feature and must not appear as one
+- **SHOULD** exclude `exp` PR titles from user-facing release notes—either by mapping them to a hidden category in `.github/release-drafter.yml` (directly or via the `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml` extension) or by leaving the `exp` type out of the configured categories entirely; experimental work isn't a shipped feature and must not appear as one
 
 ### Branch protection
 - **MUST** declare all branch-protection rules as code in `.github/settings.yml` (directly or via `_extends: nolte/gh-plumbing:.github/commons-settings.yml`) and synchronize them through the [Probot Settings app](https://probot.github.io/apps/settings/); protection rules **MUST NOT** be configured ad-hoc in the GitHub UI

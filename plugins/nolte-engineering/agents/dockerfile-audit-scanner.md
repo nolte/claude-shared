@@ -40,7 +40,7 @@ Implements the detection stage of `spec/project/dockerfile-best-practices/`. The
 This agent declares `Bash` as a deliberate exception under `spec/claude/agent-management/` §"Tool access" §Read-only-agent narrow exception. Bash invocations are strictly limited to side-effect-free, read-only lint commands:
 
 - `hadolint --version` — probe availability before invoking, no side effects
-- `hadolint --format json <dockerfile>` — statically lint a Dockerfile and emit JSON findings; hadolint reads the file and writes nothing (it is a static parser with no network fetch and no cache write)
+- `hadolint --disable-ignore-pragma --format json <dockerfile>` — statically lint a Dockerfile and emit JSON findings; hadolint reads the file and writes nothing (it is a static parser with no network fetch and no cache write)
 
 Dockerfile and workflow discovery is done with the dedicated `Glob` / `Grep` tools (preferred over a `Bash` `find`/`grep` per `spec/claude/agent-management/` §Tool access "prefer dedicated tools"), not by shelling out. The agent body MUST NOT invoke any command that writes to the working tree, mutates git state, installs packages, or causes external side effects — no `git add`/`commit`/`push`, no `docker build`/`pull`, no `rm`, no file writes.
 
@@ -134,17 +134,19 @@ Because default provenance makes a default `build-push-action` push an image ind
 
 ### Phase 5: Run hadolint and fold in the advisory pillars
 
-When the pinned hadolint version is available, run `hadolint --format json <dockerfile>` per Dockerfile and record each finding with its `DL####` rule ID, level (`error`/`warning`/`info`/`style`), and line. Map the advisory pillars to their rule IDs where one exists:
+When the pinned hadolint version is available, run `hadolint --disable-ignore-pragma --format json <dockerfile>` per Dockerfile (the flag keeps an inline ignore from hiding a finding before you have read its reason) and record each finding with its `DL####` rule ID, level (`error`/`warning`/`info`/`style`), and line. Map the advisory pillars to their rule IDs where one exists:
 
 - multi-stage build (no dedicated rule — static observation)
 - `COPY` over `ADD` (`DL3020`; `DL3010` archive carve-out)
-- package hygiene: `--no-install-recommends` (`DL3015`), no lone `apt-get` recommends (`DL3014`), cache cleaned in-layer (`DL3009`), `apt-get` not `apt` (`DL3027`), pinned versions (`DL3008`/`DL3013`/`DL3016`/`DL3018`)
+- package hygiene: `--no-install-recommends` (`DL3015`), `-y` on `apt-get install` (`DL3014`), cache cleaned in-layer (`DL3009`), `apt-get` not `apt` (`DL3027`), pinned versions (`DL3008`/`DL3013`/`DL3016`/`DL3018`)
 - single-`RUN` update+install (no dedicated rule — `DL3059` consecutive-`RUN` is the nearest proxy; static check)
 - no `apt-get upgrade`/`dist-upgrade` (no rule — the former `DL3005`/`DL3017` were retired; static check)
 - `HEALTHCHECK` (`DL3057` off-by-default; `DL3012` duplicate)
 - `pipefail` on piped `RUN` (`DL4006`), exec-form `CMD`/`ENTRYPOINT` (`DL3025`), absolute `WORKDIR` (`DL3000`; `DL3003` `RUN cd`), registry allow-list (`DL3026`)
 
 For the checks with **no** hadolint rule (no `apt-get upgrade`, single-`RUN` update+install, secret-in-layer), perform the static grep/parse yourself and label the finding source `custom` rather than a `DL####` ID.
+
+**Recorded deviations.** Per `spec/project/dockerfile-best-practices/` §"Advisory: Build correctness and image slimness", check the line directly above each advisory finding's instruction for `# hadolint ignore=<DL####>[,…] # <reason>` or, for a `custom` check, `# dockerfile-audit ignore=<check> # <reason>`; for a missing instruction, check the line above the final stage's `FROM`. The `<check>` names are `multi-stage`, `single-run-update-install`, `no-dist-upgrade`, and `layer-order`. A matching comment with a reason moves the finding to "Recorded deviations"; without a reason it stays an advisory finding, with the note `ignore comment without reason`. Never apply such a comment to a mandatory label or pillar.
 
 ### Phase 6: Render the inventory
 
@@ -182,6 +184,9 @@ CI label injection: <detected in <workflow file(s)> | none found>
 
 ### Advisory findings
 - <check> (<DL#### | custom>, <error|warning|info|style>) — <note> [<file:line>]
+
+### Recorded deviations
+- <check> (<DL#### | custom>) — <reason from the comment> [<file:line>]  (or: none)
 
 ## Health
 - Dockerfiles audited: <list>

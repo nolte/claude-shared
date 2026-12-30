@@ -49,7 +49,7 @@ Der Inhalt stammt aus einem dedizierten Recherchelauf am 2026-08-19 über die Pr
 ### C. Container-Images: Signieren und Attestieren
 
 - **MUSS [MUST]** pro Release-Image-Digest alle drei veröffentlichen: eine Cosign-Keyless-Signatur (`cosign sign --yes <name>@<digest>`), eine SLSA-v1-Provenance-Attestation, erzeugt durch den Attestierungsmechanismus der Plattform mit `push-to-registry: true`, und eine SPDX-SBOM, signiert als Cosign-Attestation (`cosign attest --type spdxjson`) [R2], [R7], [R8]
-- **KANN [MAY]** in einem privaten Repository ohne GitHub Enterprise Cloud, in dem der Attestierungsmechanismus der Plattform nicht verfügbar ist, die SLSA-v1-Provenance stattdessen als Cosign-Attestation des gepushten Digests veröffentlichen (`cosign attest --type slsaprovenance1`); die Anforderungen an Signatur und SBOM oben bleiben unverändert. Der Keyless-Pfad schreibt Repository-Identität und Workflow-Pfad in das öffentliche Public-Good-Transparenzlog, sodass ein privater Publisher, der beides geheim halten muss, ihn nicht nutzen kann: Der Betrieb einer privaten Sigstore-Instanz liegt außerhalb des Scopes (§Nicht-Ziele)
+- **KANN [MAY]** in einem privaten Repository ohne GitHub Enterprise Cloud, in dem der Attestierungsmechanismus der Plattform nicht verfügbar ist, die SLSA-v1-Provenance stattdessen als Cosign-Attestation des gepushten Digests veröffentlichen (`cosign attest --type slsaprovenance1`); die Anforderungen an Signatur und SBOM oben bleiben unverändert. Der Keyless-Pfad schreibt Repository-Identität und Workflow-Pfad in das öffentliche Public-Good-Transparenzlog, sodass ein privater Publisher, der beides geheim halten muss, ihn nicht nutzen kann: Der Betrieb einer privaten Sigstore-Instanz liegt außerhalb des Scopes (§Non-Goals)
 - **MUSS [MUST]** die SBOM gegen den gepushten Digest erzeugen (`syft registry:<name>@<digest>`), nicht gegen einen lokalen Build, damit die beschriebenen Bytes die signierten Bytes sind
 - **MUSS [MUST]** erst signieren, nachdem der Security-Scan des gepushten Digests bestanden ist; ein unsigniertes Image in GHCR ist ein sicherer Zwischenzustand, weil die Policy seine Zulassung verweigert
 - **MUSS [MUST]** den Multi-Arch-Index-Digest signieren; das zusätzliche Signieren jedes Plattform-Manifests (`--recursive`) ist ein **KANN [MAY]** für Konsumenten, die Plattform-Digests direkt pinnen
@@ -117,7 +117,7 @@ Der Inhalt stammt aus einem dedizierten Recherchelauf am 2026-08-19 über die Pr
 ## Referenzen
 
 - Quellen abgerufen am 2026-08-19.
-- `spec/project/continuous-delivery/`: die Auslieferungsdisziplin, deren §C-Provenance-Regel und §F-Securing-Stage-Matrix diese Spec für OCI-Artefakte konkretisiert
+- `spec/project/continuous-delivery/`: die Auslieferungsdisziplin, deren §C-Provenance-Regel und §D-Securing-Stage-Matrix diese Spec für OCI-Artefakte konkretisiert
 - `spec/project/github-actions-best-practices/`: Workflow-Härtung und §H-Plattform-Attestations, auf denen §A und §C aufbauen, ohne sie zu wiederholen
 - `spec/project/dockerfile-best-practices/`: der Build-Artefakt-Vertrag, einschließlich des Labels `org.opencontainers.image.source`, auf das sich §E stützt
 - `spec/project/kubernetes-deployment-best-practices/`: die Runtime-Regeln zu Digest-Pinning und Pull-Secrets, die §B und §E referenzieren

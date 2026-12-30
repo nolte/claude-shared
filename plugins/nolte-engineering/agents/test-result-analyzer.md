@@ -83,7 +83,7 @@ For a real defect, localise the root cause from the evidence (suggest change bis
 
 ### Phase 4 — Report
 
-Return a chat summary keyed by TC-ID: each non-pass with its class, the evidence that justifies it, and the routed next phase; plus any case that needs a reproducer, or whose classification needs a further execution-side flip-signal re-run, before it can be classified with confidence. Additionally list every flagged falsifiability suspect with its T-category and the tier reviewer it routes to.
+Return a chat summary keyed by TC-ID: each non-pass with its class, the evidence that justifies it, and the routed next phase; plus any case that needs a reproducer, or whose classification needs a further execution-side flip-signal re-run, before it can be classified with confidence. For a run with E2E cases, also report the skip count per test file and the suite's `xpass` count, per `spec/project/e2e-test-stability/` §E; name a class of tests that skips in every run as a finding, and say so when the results carry no such counts. Additionally list every flagged falsifiability suspect with its T-category and the tier reviewer it routes to.
 
 ## Hard rules
 

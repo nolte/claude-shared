@@ -23,7 +23,7 @@ Leser: Autoren der beiden von dieser Spec definierten Release-Skills (`release-n
 - Ersatz für `release-publish.yml`. Der Workflow ist und bleibt der Audit-Trail-Punkt für den Draft → Published-Übergang.
 - Direktes Aufrufen von `gh release edit --draft=false` aus einem lokalen Skill. Verboten durch `release-automation` und hier explizit out of scope; der einzige zulässige Publish-Pfad ist der Workflow-Dispatch.
 - Generieren von Release Notes aus dem Nichts. Skill A reichert vorhandenen `release-drafter`-Output an; er ersetzt ihn nicht.
-- Versionierungs-Policy. Wird aus der `release-drafter`-Konfiguration in `nolte/gh-plumbing:.github/commons-release-drafter.yml` geerbt.
+- Versionierungs-Policy. Wird aus der `release-drafter`-Konfiguration in `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml` geerbt.
 - Post-Publish-Operationen (`release-cd-refresh-master.yml`, Packaging-Workflows). Sind nachgelagert zu `release-publish.yml`.
 - Audiences identifizieren. `release-notes-audience-analysis` (und ihre Eltern-Spec `audience-identification`) sind dafür zuständig; Skill A konsumiert das Artefakt, erfindet niemals Einträge.
 

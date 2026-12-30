@@ -24,7 +24,7 @@ This spec fills the gap between `release-drafter` (builds and maintains the draf
 - Publishing artifacts to external registries (npm, PyPI, container registries, HACS ZIP uploads)—those stay with repository-specific `release: [published]` packaging workflows as `project-structure` describes.
 - Binary builds, signing, SBOM generation.
 - Release-notes content generation—that remains `release-drafter`'s responsibility, fed by Conventional-Commits PR titles. For the audience analysis that governs what content those notes must cover, see [`spec/project/release-notes-audience-analysis/`](../release-notes-audience-analysis/en.md).
-- Versioning policy (SemVer major/minor/patch derivation)—inherited from `release-drafter` configuration in `nolte/gh-plumbing:.github/commons-release-drafter.yml`.
+- Versioning policy (SemVer major/minor/patch derivation)—inherited from `release-drafter` configuration in `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml`.
 - The hotfix flow—owned by `branching-model` `§Hotfix flow`, which settles it as a standard `fix/` pull request against `develop` followed by an ordinary patch release; out of scope here.
 - Deprecating the manual `gh release edit --draft=false` path entirely; the manual path remains a documented fallback for incident response when the workflow itself is broken.
 - Prescribing which ecosystems are included in the portfolio convention table for §Version-bearing files; the table grows as repos of new types enter the portfolio, each addition being a minor spec amendment rather than a new spec.
@@ -123,7 +123,7 @@ The portfolio-inherited spec layer lets a consumer repository reference the hub'
 ### Release notes categorization
 
 - **MUST** exclude `chore(release): <tag>` commits and PRs from `release-drafter` categorization so a release draft doesn't list its own version-alignment PR as a changelog entry
-- **MUST** implement the exclusion portfolio-wide in `nolte/gh-plumbing:.github/commons-release-drafter.yml` (title-pattern exclusion or a label convention the drafter config filters out), not per-repo
+- **MUST** implement the exclusion portfolio-wide in `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml` (title-pattern exclusion or a label convention the drafter config filters out), not per-repo
 - **SHOULD** align the exclusion with any existing Conventional-Commits filter already in the commons drafter config so the rule pattern stays consistent
 
 ### Relationship to other specs
@@ -155,7 +155,7 @@ The portfolio-inherited spec layer lets a consumer repository reference the hub'
 - [ ] The last three published releases in any repository adopting this spec were produced by the `release-publish.yml` workflow, verifiable via `gh run list --workflow=release-publish.yml --limit 10`
 - [ ] For every published release of a repository that declares version-bearing files (per §Version-bearing files default or override), each declared file at the release's target SHA equals the release tag under its declared transform, and a `chore(release): <tag>` commit on `develop` produced that alignment before the publish run, whether via the primary or fallback path
 - [ ] For the last three published releases on any repo adopting this spec, the `chore(release): <tag>` commit subject on `develop` (as viewed via `git log -1 --pretty=%s`) starts with `chore(release): <tag>`, confirming the guard's prefix-match acceptance criterion handles both primary-path commits and fallback-path squash-merges with `(#N)` suffix
-- [ ] `nolte/gh-plumbing:.github/commons-release-drafter.yml` excludes `chore(release): <tag>` commits or PRs from release-notes categorization (§Release notes categorization)
+- [ ] `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml` excludes `chore(release): <tag>` commits or PRs from release-notes categorization (§Release notes categorization)
 - [ ] No published release in the adoption window has a `release-drafter` draft that remained after publish (confirming the workflow consumed the intended draft rather than creating a parallel one)
 - [ ] At a published release tag, the installed `nolte-shared` plugin exposes `spec/` under `${CLAUDE_PLUGIN_ROOT}/spec/` with no packaging filter excluding it, so every spec whose canonical file carries `Portfolio-Scope: portfolio` is resolvable there for an inheriting consumer (§Inheritable spec payload)
 

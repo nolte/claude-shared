@@ -94,7 +94,7 @@ The following keys form the mandatory envelope every state file MUST carry. Skil
 - **MUST** set `status:` to `discarded` (or delete the file outright) on operator-driven cancellation; either choice is acceptable, but a partial in-progress file **MUST NOT** be left behind silently
 - **MUST NOT** retain stale `in_progress` files older than 30 days without surfacing them to the operator on the next matching invocation; the resume prompt **MUST** then offer `discard` as a clearly named option alongside `resume`
 - **MAY** ship a portfolio-wide housekeeping skill (or `task` target) that prunes `completed` and stale `in_progress` files in bulk—this spec doesn't mandate one, only permits it
-- Until observed stale-file accumulation justifies it (see the measurable trigger in §Open Questions), the provisional default is no dedicated prune skill: each artefact owns its own cleanup via the status flips and the 30-day stale-surfacing rule above
+- Until observed stale-file accumulation justifies it, the provisional default is no dedicated prune skill: each artefact owns its own cleanup via the status flips and the 30-day stale-surfacing rule above
 - **MUST** treat direct `ls .resume/` and `cat .resume/<name>/<run-id>.yml` inspection as the supported baseline for operators; any `task resume:list` / `task resume:prune` helper is optional and **MUST NOT** be required, since the format is deliberately designed to be inspectable without bespoke tooling (per §Goals)
 
 ### Forward compatibility

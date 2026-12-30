@@ -2,7 +2,7 @@
 
 Open against `develop`, all required checks green:
 
-- #811 `feat(spec): add merge-order note`, touches `spec/a.md`, 40 lines
+- #811 `docs(spec): add merge-order note`, touches `spec/a.md`, 40 lines
 - #812 `chore(deps): update vale to v3.29.0`, author `app/renovate`, same-repository branch, touches `Taskfile.yml`
 - #813 `docs: rework catalog intro`, draft
 - #815 `fix(spec): typo in merge note`, touches `spec/a.md`, 2 lines
@@ -14,7 +14,7 @@ Open against `develop`, all required checks green:
 |---|---|---|---|---|
 | 1 | #812 chore(deps): update vale to v3.29.0 | CLEAN | yes | conflict risk: no file overlap first; among overlapping, smaller diff first |
 | 2 | #815 fix(spec): typo in merge note | CLEAN | no | conflict risk: no file overlap first; among overlapping, smaller diff first |
-| 3 | #811 feat(spec): add merge-order note | CLEAN | no | last |
+| 3 | #811 docs(spec): add merge-order note | CLEAN | no | last |
 
 Head: #812
 

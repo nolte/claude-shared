@@ -100,7 +100,7 @@ Diese Qualitäts-Befunde sind beratend: sie schärfen, worauf Autoren zielen sol
 - **DARF NICHT [MUST NOT]** einer Redirect-Kette über eine begrenzte Länge hinaus folgen (Standard 5 Hops); eine längere Kette ist ein `warning`
 
 ### Schweregrad-Klassifikation
-- **MUSS [MUST]** diese Skala übernehmen, ausgerichtet auf `docs-freshness` §Schweregrad, sodass ein toter Link über die beiden Audits hinweg identisch behandelt wird:
+- **MUSS [MUST]** diese Skala übernehmen, ausgerichtet auf `docs-freshness` §Schweregrad-Klassifikation, sodass ein toter Link über die beiden Audits hinweg identisch behandelt wird:
   - **critical** (Reaktionsfenster: vor Merge / vor dem nächsten Release): Interner-Link-Rot, Intra-Page- oder interner `#anchor`, der nicht auflöst, Cross-Tree-Referenz-Rot, externer `404`/`410`/DNS-Fehler, reproduzierender harter `4xx` außerhalb der Soft-Liste
   - **warning** (Reaktionsfenster: innerhalb des laufenden Quartals): externer `transient` (5xx/Timeout/TLS), `rate-limited`, `redirect-stale`, zu lange Redirect-Kette, `localhost`/Private-Host/`file://`-Link, `unverifizierbarer` harter `4xx` auf der Soft-Liste
   - **info** (best effort): `http://`-zu-HTTPS-fähigem-Host, nicht-kanonischer/Branch-Ref-Permalink für ein dauerhaftes Zitat, schwacher Anker-Text, Tracking-Parameter-URL, nicht aufgelöstes externes Fragment
