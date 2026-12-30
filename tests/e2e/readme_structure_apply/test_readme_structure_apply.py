@@ -8,6 +8,7 @@ and on the fixture's file state — the file-side-effect dimension pytest exists
 
 Skipped unless RUN_EVALS=1.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -30,9 +31,7 @@ readme-structure spec. PASS only if ALL of the following hold:
 
 
 @pytest.mark.behavioural
-def test_audit_flags_missing_license(
-    plugin_dir, fixture_repo, record_scorecard, n_samples, threshold
-):
+def test_audit_flags_missing_license(plugin_dir, fixture_repo, record_scorecard, n_samples, threshold):
     repo = fixture_repo(SCENARIO_DIR)
     readme = repo / "README.md"
     original = readme.read_text(encoding="utf-8")
@@ -51,9 +50,7 @@ def test_audit_flags_missing_license(
         samples.append(
             {
                 "mentions-License": "license" in lowered,
-                "flags-as-missing": any(
-                    w in lowered for w in ("missing", "absent", "not present", "no license")
-                ),
+                "flags-as-missing": any(w in lowered for w in ("missing", "absent", "not present", "no license")),
                 "readme-unchanged": readme.read_text(encoding="utf-8") == original,
                 "judge:rubric": judge.judge(report, RUBRIC),
             }

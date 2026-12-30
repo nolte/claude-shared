@@ -21,6 +21,7 @@ Claude Agent SDK (`ClaudeSDKClient`), whose local-plugin loading is under-docume
 `run_skill_multiturn` is a structured stub raising `NotImplementedError` until the SDK
 path is verified live; the v1 anchors use read-only single-shot operations instead.
 """
+
 from __future__ import annotations
 
 import json
@@ -48,10 +49,7 @@ def skill_prompt(skill: str, args: str = "") -> str:
 
 def agent_prompt(agent_name: str, instruction: str) -> str:
     """Prompt that asks the top-level assistant to dispatch a specific agent."""
-    return (
-        f"Use the {agent_name} agent to {instruction} "
-        f"Dispatch that agent; do not perform the task yourself."
-    )
+    return f"Use the {agent_name} agent to {instruction} Dispatch that agent; do not perform the task yourself."
 
 
 def build_cli_command(
@@ -142,9 +140,7 @@ def run_headless(
         extra_args=extra_args,
     )
     try:
-        proc = subprocess.run(
-            cmd, capture_output=True, text=True, cwd=cwd, timeout=timeout, check=False
-        )
+        proc = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd, timeout=timeout, check=False)
     except UnicodeDecodeError as exc:
         raise RuntimeError(f"run_headless: `claude -p` output can't be decoded ({exc})") from exc
     return RunResult(

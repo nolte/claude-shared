@@ -60,18 +60,21 @@ class FakeGh:
 def history(workflow_id: int, runs: list[tuple[int, float]]) -> dict[tuple[str, ...], object]:
     """Routes for a workflow's successful runs: (run id, minutes from queueing to last job)."""
     routes: dict[tuple[str, ...], object] = {
-        ("api", f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow_id}/runs"
-                f"?status=success&per_page={w.ESTIMATE_WINDOW + 1}"):
-            {"workflow_runs": [{"id": rid, "created_at": T0, "updated_at": "2027-05-01T00:00:00Z"}
-                               for rid, _ in runs]},
+        (
+            "api",
+            f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow_id}/runs"
+            f"?status=success&per_page={w.ESTIMATE_WINDOW + 1}",
+        ): {"workflow_runs": [{"id": rid, "created_at": T0, "updated_at": "2027-05-01T00:00:00Z"} for rid, _ in runs]},
     }
     for rid, minutes in runs:
         routes[("api", f"repos/{{owner}}/{{repo}}/actions/runs/{rid}/jobs?per_page=100")] = {
-            "jobs": [{"completed_at": iso(minutes / 2)}, {"completed_at": iso(minutes)}]}
+            "jobs": [{"completed_at": iso(minutes / 2)}, {"completed_at": iso(minutes)}]
+        }
     return routes
 
 
 # --- estimate -----------------------------------------------------------------------------------
+
 
 def test_median_and_eta_formatting():
     assert w.median_seconds([]) is None
@@ -104,12 +107,17 @@ def test_estimator_without_history_is_none():
 
 # --- pull request -------------------------------------------------------------------------------
 
-def pr_routes(number: int, *, state="OPEN", merge_state="BLOCKED", draft=False, checks=(), required=(),
-              merge_commit="") -> dict[tuple[str, ...], object]:
+
+def pr_routes(
+    number: int, *, state="OPEN", merge_state="BLOCKED", draft=False, checks=(), required=(), merge_commit=""
+) -> dict[tuple[str, ...], object]:
     return {
-        ("pr", "view", str(number), "--json", "state,mergeStateStatus,mergeCommit,isDraft"):
-            {"state": state, "mergeStateStatus": merge_state, "isDraft": draft,
-             "mergeCommit": {"oid": merge_commit} if merge_commit else None},
+        ("pr", "view", str(number), "--json", "state,mergeStateStatus,mergeCommit,isDraft"): {
+            "state": state,
+            "mergeStateStatus": merge_state,
+            "isDraft": draft,
+            "mergeCommit": {"oid": merge_commit} if merge_commit else None,
+        },
         ("pr", "checks", str(number), "--json", "name,bucket,link"): list(checks),
         ("pr", "checks", str(number), "--required", "--json", "name,bucket"): list(required),
     }
@@ -142,20 +150,43 @@ def test_pending_without_history_says_no_estimate():
     assert line.endswith("next: ci finishes, no estimate available")
 
 
-@pytest.mark.parametrize(("kwargs", "line", "code_merged", "code_green"), [
-    (dict(state="MERGED", merge_state="UNKNOWN", merge_commit="abcdef1234567"),
-     "#5 merged as abcdef123; next: none", 0, 0),
-    (dict(state="CLOSED"), "#5 closed without merge; next: none", 1, 1),
-    (dict(checks=[check("test", "fail")], required=[{"name": "test", "bucket": "fail"}]),
-     "#5 required check failed: test; next: classify with workflow-health-triage", 1, 1),
-    (dict(merge_state="DIRTY"), "#5 merge conflict with develop; next: the operator resolves it", 1, 1),
-    (dict(merge_state="CLEAN", draft=True, checks=[check("test", "pass")]),
-     "#5 1/1 checks green; next: flip to ready", None, 0),
-    (dict(merge_state="BEHIND", checks=[check("test", "pass")]),
-     "#5 1/1 checks green; next: branch update onto develop", None, 0),
-    (dict(merge_state="UNSTABLE", checks=[check("test", "pass"), check("audit", "fail")]),
-     "#5 1/2 checks green, non-required red: audit; next: merge", None, 0),
-])
+@pytest.mark.parametrize(
+    ("kwargs", "line", "code_merged", "code_green"),
+    [
+        (
+            dict(state="MERGED", merge_state="UNKNOWN", merge_commit="abcdef1234567"),
+            "#5 merged as abcdef123; next: none",
+            0,
+            0,
+        ),
+        (dict(state="CLOSED"), "#5 closed without merge; next: none", 1, 1),
+        (
+            dict(checks=[check("test", "fail")], required=[{"name": "test", "bucket": "fail"}]),
+            "#5 required check failed: test; next: classify with workflow-health-triage",
+            1,
+            1,
+        ),
+        (dict(merge_state="DIRTY"), "#5 merge conflict with develop; next: the operator resolves it", 1, 1),
+        (
+            dict(merge_state="CLEAN", draft=True, checks=[check("test", "pass")]),
+            "#5 1/1 checks green; next: flip to ready",
+            None,
+            0,
+        ),
+        (
+            dict(merge_state="BEHIND", checks=[check("test", "pass")]),
+            "#5 1/1 checks green; next: branch update onto develop",
+            None,
+            0,
+        ),
+        (
+            dict(merge_state="UNSTABLE", checks=[check("test", "pass"), check("audit", "fail")]),
+            "#5 1/2 checks green, non-required red: audit; next: merge",
+            None,
+            0,
+        ),
+    ],
+)
 def test_pr_terminal_and_ready_states(kwargs, line, code_merged, code_green):
     gh = FakeGh(pr_routes(5, **kwargs))
     snap = w.read_pr(gh, 5)
@@ -177,8 +208,9 @@ def test_no_checks_reported_yet_is_waiting_not_green():
 def test_repo_without_required_checks_is_not_a_read_error():
     # gh 2.96 wording for --required when the branch has no required check.
     routes = pr_routes(5, merge_state="CLEAN", checks=[check("lint", "pass")])
-    routes[("pr", "checks", "5", "--required", "--json", "name,bucket")] = \
-        Exit(1, "", "no required checks reported on the 'feat/x' branch")
+    routes[("pr", "checks", "5", "--required", "--json", "name,bucket")] = Exit(
+        1, "", "no required checks reported on the 'feat/x' branch"
+    )
     gh = FakeGh(routes)
     snap = w.read_pr(gh, 5)
     assert w.describe_pr(snap, w.Estimator(gh), 0) == "#5 1/1 checks green; next: merge"
@@ -211,8 +243,10 @@ def test_cancelled_required_check_is_not_green():
 
 
 def test_merge_state_move_the_line_does_not_show_is_no_change():
-    keys = {w.read_pr(FakeGh(pr_routes(5, merge_state=ms, checks=[check("test", "pending")])), 5).key()
-            for ms in ("BLOCKED", "UNKNOWN", "UNSTABLE")}
+    keys = {
+        w.read_pr(FakeGh(pr_routes(5, merge_state=ms, checks=[check("test", "pending")])), 5).key()
+        for ms in ("BLOCKED", "UNKNOWN", "UNSTABLE")
+    }
     assert len(keys) == 1
     behind = w.read_pr(FakeGh(pr_routes(5, merge_state="BEHIND", checks=[check("test", "pending")])), 5).key()
     assert behind not in keys
@@ -239,6 +273,7 @@ def test_wrong_json_shape_is_a_read_error():
 
 
 # --- the loop: one line per change, none while the state holds ------------------------------------
+
 
 class Clock:
     def __init__(self):
@@ -269,8 +304,16 @@ def run_loop(sequence, decide=lambda s: 0 if s.key() == "done" else None, max_mi
             raise item
         return Snap(item)
 
-    code = w.watch(read, lambda s: f"line {s.key()}", decide, interval=60, max_minutes=max_minutes,
-                   out=lines.append, sleep=clock.sleep, clock=clock)
+    code = w.watch(
+        read,
+        lambda s: f"line {s.key()}",
+        decide,
+        interval=60,
+        max_minutes=max_minutes,
+        out=lines.append,
+        sleep=clock.sleep,
+        clock=clock,
+    )
     return code, lines
 
 
@@ -296,7 +339,9 @@ def test_cap_reached_returns_3_with_one_line():
 def test_persistent_read_failure_exits_2_after_error_limit():
     code, lines = run_loop([w.GhError("unable to expand placeholder in path")] * 10, decide=lambda s: None)
     assert code == 2
-    assert len(lines) == 1 and lines[0].startswith(f"cannot read the watched state ({w.ERROR_LIMIT} reads in a row failed")
+    assert len(lines) == 1 and lines[0].startswith(
+        f"cannot read the watched state ({w.ERROR_LIMIT} reads in a row failed"
+    )
 
 
 def test_describe_failure_prints_nothing_and_retries_next_read():
@@ -310,8 +355,16 @@ def test_describe_failure_prints_nothing_and_retries_next_read():
 
     states = iter(["a", "a", "done"])
     clock, lines = Clock(), []
-    code = w.watch(lambda: Snap(next(states)), describe, lambda s: 0 if s.key() == "done" else None,
-                   interval=60, max_minutes=60, out=lines.append, sleep=clock.sleep, clock=clock)
+    code = w.watch(
+        lambda: Snap(next(states)),
+        describe,
+        lambda s: 0 if s.key() == "done" else None,
+        interval=60,
+        max_minutes=60,
+        out=lines.append,
+        sleep=clock.sleep,
+        clock=clock,
+    )
     assert (code, lines) == (0, ["line a", "line done"])
 
 
@@ -330,8 +383,16 @@ def test_pr_loop_against_fake_gh_reports_each_transition_once():
         gh.routes = script.pop(0) if len(script) > 1 else script[0]
         return w.read_pr(gh, 5)
 
-    code = w.watch(read, lambda s: w.describe_pr(s, est, w.parse_time(iso(2))), lambda s: w.decide_pr(s, "merged"),
-                   interval=60, max_minutes=60, out=lines.append, sleep=clock.sleep, clock=clock)
+    code = w.watch(
+        read,
+        lambda s: w.describe_pr(s, est, w.parse_time(iso(2))),
+        lambda s: w.decide_pr(s, "merged"),
+        interval=60,
+        max_minutes=60,
+        out=lines.append,
+        sleep=clock.sleep,
+        clock=clock,
+    )
     assert code == 0
     assert lines == [
         "#5 0/1 checks green, 1 running (test); next: ci finishes, ~8 min",
@@ -344,17 +405,28 @@ def test_pr_loop_against_fake_gh_reports_each_transition_once():
 
 # --- dispatched workflow run --------------------------------------------------------------------
 
+
 def run_route(run_id: int, status: str, conclusion: str | None = None, started: str = T0, created: str = T0):
-    return {("api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}"):
-            {"name": "release-publish", "status": status, "conclusion": conclusion, "workflow_id": 9,
-             "created_at": created, "run_started_at": started, "html_url": "u"}}
+    return {
+        ("api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}"): {
+            "name": "release-publish",
+            "status": status,
+            "conclusion": conclusion,
+            "workflow_id": 9,
+            "created_at": created,
+            "run_started_at": started,
+            "html_url": "u",
+        }
+    }
 
 
 def test_run_queued_then_started_until_started():
     gh = FakeGh({**run_route(42, "queued"), **history(9, [(1, 6)])})
     snap = w.read_run(gh, 42)
-    assert w.describe_run(snap, w.Estimator(gh), w.parse_time(iso(1))) == \
-        "run 42 (release-publish) queued; next: start, ~5 min to completion"
+    assert (
+        w.describe_run(snap, w.Estimator(gh), w.parse_time(iso(1)))
+        == "run 42 (release-publish) queued; next: start, ~5 min to completion"
+    )
     assert w.decide_run(snap, "started") is None
     gh.routes.update(run_route(42, "in_progress", started=iso(1)))
     assert w.decide_run(w.read_run(gh, 42), "started") == 0
@@ -372,18 +444,26 @@ def test_run_cancelled_in_queue_is_superseded(jobs):
     gh = FakeGh({**run_route(42, "completed", "cancelled"), **jobs_route(42, jobs)})
     snap = w.read_run(gh, 42)
     assert not snap.started
-    assert w.describe_run(snap, w.Estimator(gh), 0) == \
-        "run 42 (release-publish) cancelled before it started (superseded); next: re-dispatch decision"
+    assert (
+        w.describe_run(snap, w.Estimator(gh), 0)
+        == "run 42 (release-publish) cancelled before it started (superseded); next: re-dispatch decision"
+    )
     assert w.decide_run(snap, "started") == 1
     assert w.decide_run(snap, "completed") == 1
 
 
 def test_run_cancelled_after_start_is_not_superseded():
-    gh = FakeGh({**run_route(42, "completed", "cancelled"),
-                 **jobs_route(42, [{"name": "publish", "steps": [{"name": "Set up job"}]}])})
+    gh = FakeGh(
+        {
+            **run_route(42, "completed", "cancelled"),
+            **jobs_route(42, [{"name": "publish", "steps": [{"name": "Set up job"}]}]),
+        }
+    )
     snap = w.read_run(gh, 42)
     assert snap.started
-    assert w.describe_run(snap, w.Estimator(gh), 0).endswith("completed: cancelled; next: classify with workflow-health-triage")
+    assert w.describe_run(snap, w.Estimator(gh), 0).endswith(
+        "completed: cancelled; next: classify with workflow-health-triage"
+    )
     assert w.decide_run(snap, "started") == 0  # it left the queue; the line carries the conclusion
     assert w.decide_run(snap, "completed") == 1
 
@@ -394,6 +474,7 @@ def test_run_completed_success_and_failure():
 
 
 # --- CLI ----------------------------------------------------------------------------------------
+
 
 def test_line_mode_prints_key_and_line_only_on_change(capsys):
     gh = FakeGh(pr_routes(5, merge_state="CLEAN", checks=[check("test", "pass")]))
@@ -424,7 +505,7 @@ def test_default_cap_fits_a_30_minute_background_monitor():
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MERGE_TRAIN = REPO_ROOT / "skills" / "backlog-delivery-orchestrate" / "scripts" / "merge-train.sh"
 
-FAKE_GH = r'''#!/usr/bin/env python3
+FAKE_GH = r"""#!/usr/bin/env python3
 import json, os, sys
 d = os.environ["FAKE_GH_DIR"]
 args = sys.argv[1:]
@@ -462,7 +543,7 @@ if args[:1] == ["api"] and "/actions/workflows/7/runs" in args[1]:
     out({"workflow_runs": []})
 sys.stderr.write("unrouted: " + " ".join(args) + "\n")
 sys.exit(1)
-'''
+"""
 
 
 def test_merge_train_prints_one_progress_line_per_state_change(tmp_path):
@@ -474,15 +555,24 @@ def test_merge_train_prints_one_progress_line_per_state_change(tmp_path):
     gh = bin_dir / "gh"
     gh.write_text(FAKE_GH)
     gh.chmod(0o755)
-    pending = {"state": "OPEN", "ms": "BLOCKED",
-               "checks": [{"name": "test", "bucket": "pending", "link": "https://x/actions/runs/900/job/1"}]}
+    pending = {
+        "state": "OPEN",
+        "ms": "BLOCKED",
+        "checks": [{"name": "test", "bucket": "pending", "link": "https://x/actions/runs/900/job/1"}],
+    }
     green = {"state": "OPEN", "ms": "CLEAN", "checks": [{"name": "test", "bucket": "pass", "link": ""}]}
     merged = {"state": "MERGED", "ms": "UNKNOWN", "checks": [{"name": "test", "bucket": "pass", "link": ""}]}
     (tmp_path / "states.json").write_text(json.dumps([pending, pending, pending, green, green, merged]))
-    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "FAKE_GH_DIR": str(tmp_path),
-           "TRAIN_POLL_SECONDS": "0", "TRAIN_MAX_MINUTES": "1"}
-    proc = subprocess.run(["bash", str(MERGE_TRAIN), "5"], cwd=REPO_ROOT, env=env, capture_output=True,
-                          text=True, timeout=60, check=False)
+    env = {
+        **os.environ,
+        "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+        "FAKE_GH_DIR": str(tmp_path),
+        "TRAIN_POLL_SECONDS": "0",
+        "TRAIN_MAX_MINUTES": "1",
+    }
+    proc = subprocess.run(
+        ["bash", str(MERGE_TRAIN), "5"], cwd=REPO_ROOT, env=env, capture_output=True, text=True, timeout=60, check=False
+    )
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout.splitlines() == [
         "train: head is #5 (feat/x)",

@@ -19,7 +19,9 @@ _spec.loader.exec_module(gate)
 
 def sbom(tmp_path, *ids):
     path = tmp_path / "sbom.cdx.json"
-    path.write_text(json.dumps({"components": [{"name": f"c{i}", "licenses": [{"license": {"id": x}}]} for i, x in enumerate(ids)]}))
+    path.write_text(
+        json.dumps({"components": [{"name": f"c{i}", "licenses": [{"license": {"id": x}}]} for i, x in enumerate(ids)]})
+    )
     return path
 
 
@@ -78,10 +80,19 @@ def test_committed_baseline_gives_every_entry_a_reason():
 # Each case leaves the gate through its own failure path (SystemExit with a
 # message naming the file), never an AttributeError/TypeError/KeyError traceback.
 
-@pytest.mark.parametrize("doc", [[1], "x", {"components": {"a": 1}}, {"components": [1]},
-                                 {"components": [{"licenses": {"id": "MIT"}}]},
-                                 {"components": [{"licenses": ["MIT"]}]},
-                                 {"components": [{"licenses": [{"license": "MIT"}]}]}])
+
+@pytest.mark.parametrize(
+    "doc",
+    [
+        [1],
+        "x",
+        {"components": {"a": 1}},
+        {"components": [1]},
+        {"components": [{"licenses": {"id": "MIT"}}]},
+        {"components": [{"licenses": ["MIT"]}]},
+        {"components": [{"licenses": [{"license": "MIT"}]}]},
+    ],
+)
 def test_malformed_sbom_shape_names_the_file(tmp_path, doc):
     path = tmp_path / "sbom.cdx.json"
     path.write_text(json.dumps(doc))
@@ -117,6 +128,7 @@ def test_prune_keeps_working_on_a_baseline_without_a_comment(tmp_path):
 
 # --- #819: an SBOM or baseline that isn't UTF-8 names the file and exits 2 -----
 # The docstring's contract: 2 = SBOM or baseline missing/unreadable.
+
 
 def test_sbom_that_is_not_utf8_names_the_file(tmp_path, capsys):
     path = tmp_path / "sbom.cdx.json"

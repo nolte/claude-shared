@@ -21,6 +21,7 @@ Reproduce the committed set: render each prompt document's "Rendered v1.1 asset"
 block with image_generate.py at the recorded seed, then run this with the
 recorded threshold.
 """
+
 import sys
 from collections import deque
 import numpy as np
@@ -90,8 +91,7 @@ def remove_background(in_path, clean_path, thresh):
     img = Image.open(in_path).convert("RGB")
     w, h = img.size
     flood = img.copy()
-    seeds = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1),
-             (w // 2, 0), (w // 2, h - 1), (0, h // 2), (w - 1, h // 2)]
+    seeds = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w // 2, 0), (w // 2, h - 1), (0, h // 2), (w - 1, h // 2)]
     for s in seeds:
         ImageDraw.floodfill(flood, s, SENTINEL, thresh=thresh)
     src = img.load()
@@ -111,19 +111,26 @@ def remove_background(in_path, clean_path, thresh):
     out = keep_largest_component(out)
     out.save(clean_path)
     pct = 100.0 * removed / (w * h)
-    print(f"  bg removed: {removed}/{w*h} px ({pct:.1f}%) -> {clean_path}")
+    print(f"  bg removed: {removed}/{w * h} px ({pct:.1f}%) -> {clean_path}")
     return pct
 
 
 def vectorise(clean_path, svg_path):
     vtracer.convert_image_to_svg_py(
-        clean_path, svg_path,
-        colormode="color", hierarchical="stacked",
-        filter_speckle=4, color_precision=6, corner_threshold=60,
-        length_threshold=4.0, max_iterations=10, splice_threshold=45,
+        clean_path,
+        svg_path,
+        colormode="color",
+        hierarchical="stacked",
+        filter_speckle=4,
+        color_precision=6,
+        corner_threshold=60,
+        length_threshold=4.0,
+        max_iterations=10,
+        splice_threshold=45,
         path_precision=3,
     )
     import os
+
     print(f"  svg: {svg_path} ({os.path.getsize(svg_path)} bytes)")
 
 

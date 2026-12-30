@@ -117,7 +117,9 @@ def job_runs(workflow: dict) -> list[tuple[list[str], bool]]:
         steps = job.get("steps")
         if not isinstance(steps, list):
             continue
-        texts = [strip_comments(step["run"]) for step in steps if isinstance(step, dict) and isinstance(step.get("run"), str)]
+        texts = [
+            strip_comments(step["run"]) for step in steps if isinstance(step, dict) and isinstance(step.get("run"), str)
+        ]
         result.append((texts, "draft" not in str(job.get("if", ""))))
     return result
 

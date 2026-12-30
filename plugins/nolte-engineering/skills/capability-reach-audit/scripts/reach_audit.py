@@ -74,6 +74,7 @@ Usage:
   python reach_audit.py --repo . --include-t2
   python reach_audit.py --repo . --check-migration
 """
+
 from __future__ import annotations
 
 import argparse
@@ -153,9 +154,7 @@ READ_CHUNK = 64 * 1024
 # Terminal, bidi, zero-width, and line-separator characters are stripped from
 # every string quoted in the report or on stderr: tool output and file names are
 # untrusted and must not reorder, hide, or forge report text.
-_CONTROL_CHARS = re.compile(
-    r"[\x00-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2060\u2066-\u2069\ufeff]"
-)
+_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2060\u2066-\u2069\ufeff]")
 _WHITESPACE_CONTROLS = re.compile(r"[\t\n\v\f\r]")
 # Markdown that could open a comment, a raw HTML block, or a link in a report cell.
 _MARKDOWN_SPECIALS = re.compile(r"([\\<>\[\]])")
@@ -559,8 +558,9 @@ class CommandResult:
     oversized: bool = False
 
 
-def run_command(argv: list[str], cwd: Path, timeout: float, max_stdout: int | None = None,
-                kill_on_overflow: bool = False) -> CommandResult:
+def run_command(
+    argv: list[str], cwd: Path, timeout: float, max_stdout: int | None = None, kill_on_overflow: bool = False
+) -> CommandResult:
     """Run ``argv`` without a shell, bounded in time and in the bytes it may emit.
 
     Output is read from pipes in chunks and never spooled to disk, so a runaway
@@ -582,7 +582,11 @@ def run_command(argv: list[str], cwd: Path, timeout: float, max_stdout: int | No
         max_stdout = MAX_OBSERVATION_BYTES
     try:
         proc = subprocess.Popen(  # noqa: S603 - argv list, no shell
-            argv, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            argv,
+            cwd=cwd,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             start_new_session=True,
         )
     except FileNotFoundError:
@@ -651,8 +655,9 @@ def run_command(argv: list[str], cwd: Path, timeout: float, max_stdout: int | No
         proc.stdout.close()
         proc.stderr.close()
     oversized = seen_stdout > max_stdout
-    return CommandResult(returncode, bytes(kept[out_fd][:max_stdout]), bytes(kept[err_fd]), error=error,
-                         oversized=oversized)
+    return CommandResult(
+        returncode, bytes(kept[out_fd][:max_stdout]), bytes(kept[err_fd]), error=error, oversized=oversized
+    )
 
 
 def _kill_group(proc: subprocess.Popen) -> None:
@@ -701,8 +706,11 @@ _GIT_ENV_KEPT = frozenset({"GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG
 
 def _git_env() -> dict[str, str]:
     """The environment for a git call: the caller's, without any GIT_* variable but the config-file choice."""
-    env = {key: value for key, value in os.environ.items()
-           if not key.upper().startswith("GIT_") or key.upper() in _GIT_ENV_KEPT}
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.upper().startswith("GIT_") or key.upper() in _GIT_ENV_KEPT
+    }
     env["GIT_NO_REPLACE_OBJECTS"] = "1"
     env["GIT_GRAFT_FILE"] = os.devnull
     return env
@@ -757,8 +765,9 @@ class Git:
             raise AuditError("`git` not found on PATH; the runner reads the target's history with it.") from exc
         except subprocess.TimeoutExpired as exc:
             raise AuditError(f"`git {safe_text(' '.join(args))}` timed out after {GIT_TIMEOUT_SECONDS}s.") from exc
-        return subprocess.CompletedProcess(res.args, res.returncode, res.stdout.decode("utf-8", "replace"),
-                                           res.stderr.decode("utf-8", "replace"))
+        return subprocess.CompletedProcess(
+            res.args, res.returncode, res.stdout.decode("utf-8", "replace"), res.stderr.decode("utf-8", "replace")
+        )
 
     def out(self, *args: str) -> str:
         res = self.run(*args)
@@ -831,8 +840,9 @@ class Git:
         if kind not in ("blob", "link"):
             if file.is_symlink() or file.is_file():
                 return True
-            return bool(self.out("--literal-pathspecs", "status", "--porcelain", "--untracked-files=no", "-z",
-                                 "--", path))
+            return bool(
+                self.out("--literal-pathspecs", "status", "--porcelain", "--untracked-files=no", "-z", "--", path)
+            )
         if not file.is_symlink() and not file.exists():
             tags = self.out("--literal-pathspecs", "ls-files", "-t", "-z", "--", path).split("\x00")
             return not any(line.startswith("S ") and line[2:] == path for line in tags)
@@ -868,8 +878,10 @@ class Git:
         except subprocess.TimeoutExpired as exc:
             raise AuditError(f"`git cat-file --filters` timed out after {GIT_TIMEOUT_SECONDS}s.") from exc
         if res.returncode != 0:
-            raise AuditError(f"`git cat-file --filters --path={safe_text(path)} {blob}` failed: "
-                             f"{safe_text(res.stderr.decode('utf-8', 'replace'))}")
+            raise AuditError(
+                f"`git cat-file --filters --path={safe_text(path)} {blob}` failed: "
+                f"{safe_text(res.stderr.decode('utf-8', 'replace'))}"
+            )
         return res.stdout
 
     def file_history(self, path: str) -> list[tuple[str, str]]:
@@ -941,9 +953,21 @@ class Git:
         """
         if path in self._file_logs:
             return list(self._file_logs[path])
-        raw = self.out("--literal-pathspecs", "log", "--follow", "--first-parent", "--no-merges", "--topo-order",
-                       "--no-show-signature",
-                       "--no-color", "--format=%H", "--name-status", "-z", "--", path)
+        raw = self.out(
+            "--literal-pathspecs",
+            "log",
+            "--follow",
+            "--first-parent",
+            "--no-merges",
+            "--topo-order",
+            "--no-show-signature",
+            "--no-color",
+            "--format=%H",
+            "--name-status",
+            "-z",
+            "--",
+            path,
+        )
         history: list[tuple[str, str, str, str]] = []
         tokens = raw.split("\x00")
         if tokens and tokens[-1] == "":
@@ -952,8 +976,9 @@ class Git:
         while i < len(tokens):
             commit = tokens[i].removeprefix("\n")
             if not _OBJECT_ID_RE.fullmatch(commit):
-                raise AuditError(f"unexpected `git log -z` token {safe_text(tokens[i])} "
-                                 f"in the history of {safe_text(path)}")
+                raise AuditError(
+                    f"unexpected `git log -z` token {safe_text(tokens[i])} in the history of {safe_text(path)}"
+                )
             i += 1
             records: list[list[str]] = []
             while i < len(tokens) and _NAME_STATUS_RE.match(tokens[i]):
@@ -961,7 +986,7 @@ class Git:
                 count = 2 if status_token[0] in "RC" else 1
                 if i + count >= len(tokens):
                     raise AuditError(f"truncated `git log -z` record in the history of {safe_text(path)}")
-                records.append([status_token, *tokens[i + 1:i + 1 + count]])
+                records.append([status_token, *tokens[i + 1 : i + 1 + count]])
                 i += 1 + count
             if not records:
                 history.append((commit, path, "", ""))
@@ -989,10 +1014,25 @@ class Git:
         commit before its parents, and literal pathspecs keep the directory name
         from being read as a pattern.
         """
-        return self.out("--literal-pathspecs", "log", "-z", "--no-follow", "--full-history", "--topo-order",
-                        "--diff-merges=separate", "--root", "--no-renames", "--raw", "--no-abbrev",
-                        "--no-show-signature", "--no-color", "--format=%x01%H %P", "HEAD", "--",
-                        PROBE_DIR.as_posix())
+        return self.out(
+            "--literal-pathspecs",
+            "log",
+            "-z",
+            "--no-follow",
+            "--full-history",
+            "--topo-order",
+            "--diff-merges=separate",
+            "--root",
+            "--no-renames",
+            "--raw",
+            "--no-abbrev",
+            "--no-show-signature",
+            "--no-color",
+            "--format=%x01%H %P",
+            "HEAD",
+            "--",
+            PROBE_DIR.as_posix(),
+        )
 
     def tree_entries(self, commit: str, directory: str) -> list[tuple[str, str, str, str]]:
         """``(mode, type, hash, path)`` of each entry directly under ``directory`` at ``commit``.
@@ -1006,8 +1046,9 @@ class Git:
             raise AuditError(f"refusing the revision {safe_text(commit)}")
         res = self.run("--literal-pathspecs", "ls-tree", "-z", commit, "--", directory.rstrip("/") + "/")
         if res.returncode != 0:
-            raise AuditError(f"`git ls-tree {safe_text(commit)} -- {safe_text(directory)}/` failed: "
-                             f"{safe_text(res.stderr)}")
+            raise AuditError(
+                f"`git ls-tree {safe_text(commit)} -- {safe_text(directory)}/` failed: {safe_text(res.stderr)}"
+            )
         entries = []
         for record in res.stdout.split("\x00"):
             meta, _, name = record.partition("\t")
@@ -1074,7 +1115,7 @@ class Git:
             if len(header) != 3 or header[0].decode("ascii", "replace") != blob or not header[2].isdigit():
                 raise AuditError(f"`git cat-file --batch` returned an unexpected record for {blob}")
             size = int(header[2])
-            yield blob, data[end + 1:end + 1 + size]
+            yield blob, data[end + 1 : end + 1 + size]
             pos = end + 1 + size + 1
 
     def _batch(self, args: list[str], ids: list[str]) -> bytes:
@@ -1121,11 +1162,25 @@ class Git:
         if (since or "").startswith("-") or until.startswith("-"):
             raise AuditError(f"refusing the revision range {safe_text(since)}..{safe_text(until)}")
         revisions = f"{since}..{until}" if since and self.is_ancestor_or_equal(since, until) else until
-        merges = self.out("--literal-pathspecs", "rev-list", "--first-parent", "--merges", revisions, "--",
-                          path).split()
-        raw = self.out("--literal-pathspecs", "log", "--no-follow", "--full-history", "--merges",
-                       "--no-show-signature", "--no-color", "--no-renames", "-c", "--name-only",
-                       "--format=%x00%H", revisions, "--", path)
+        merges = self.out(
+            "--literal-pathspecs", "rev-list", "--first-parent", "--merges", revisions, "--", path
+        ).split()
+        raw = self.out(
+            "--literal-pathspecs",
+            "log",
+            "--no-follow",
+            "--full-history",
+            "--merges",
+            "--no-show-signature",
+            "--no-color",
+            "--no-renames",
+            "-c",
+            "--name-only",
+            "--format=%x00%H",
+            revisions,
+            "--",
+            path,
+        )
         for block in raw.split("\x00")[1:]:
             lines = [ln for ln in block.splitlines() if ln.strip()]
             if len(lines) > 1 and lines[0].strip() not in merges:
@@ -1136,11 +1191,27 @@ class Git:
         """Merges reachable from ``until`` whose ``path`` differs from every parent."""
         if until.startswith("-"):
             raise AuditError(f"refusing the revision {safe_text(until)}")
-        raw = self.out("--literal-pathspecs", "log", "--no-follow", "--full-history", "--merges",
-                       "--no-show-signature", "--no-color", "--no-renames", "-c", "--name-only",
-                       "--format=%x00%H", until, "--", path)
-        return [lines[0].strip() for block in raw.split("\x00")[1:]
-                if len(lines := [ln for ln in block.splitlines() if ln.strip()]) > 1]
+        raw = self.out(
+            "--literal-pathspecs",
+            "log",
+            "--no-follow",
+            "--full-history",
+            "--merges",
+            "--no-show-signature",
+            "--no-color",
+            "--no-renames",
+            "-c",
+            "--name-only",
+            "--format=%x00%H",
+            until,
+            "--",
+            path,
+        )
+        return [
+            lines[0].strip()
+            for block in raw.split("\x00")[1:]
+            if len(lines := [ln for ln in block.splitlines() if ln.strip()]) > 1
+        ]
 
     def entry_at(self, commit: str, path: str) -> tuple[str, str] | None:
         """``(type, hash)`` of the tree entry ``path`` at ``commit``, or None when absent.
@@ -1465,15 +1536,19 @@ def _markdown_structure(lines: list[bytes]) -> tuple[list[tuple[int, int, str]],
             continue
         opener = _FENCE_RE.match(line)
         if fence is not None:
-            if opener and opener.group(1)[0] == fence[0] and len(opener.group(1)) >= fence[1] \
-                    and not opener.group(2).strip():
+            if (
+                opener
+                and opener.group(1)[0] == fence[0]
+                and len(opener.group(1)) >= fence[1]
+                and not opener.group(2).strip()
+            ):
                 fence = None
             continue
         if opener and not (opener.group(1)[0] == "`" and "`" in opener.group(2)):
             fence = (opener.group(1)[0], len(opener.group(1)))
             continue
         if _COMMENT_RE.match(line):
-            comment = "-->" not in line[line.index("<!--") + 4:]
+            comment = "-->" not in line[line.index("<!--") + 4 :]
             continue
         heading = _ATX_RE.match(line)
         if heading:
@@ -1508,7 +1583,7 @@ def find_sections(content: bytes, kind: str, locator: str) -> list[bytes]:
         for n, (index, level, token) in enumerate(headings):
             if token != locator:
                 continue
-            end = next((i for i, lvl, _ in headings[n + 1:] if lvl <= level), len(lines))
+            end = next((i for i, lvl, _ in headings[n + 1 :] if lvl <= level), len(lines))
             found.append(b"".join(lines[index:end]))
         return found
     if kind == "row":
@@ -1655,8 +1730,12 @@ def _anchor_key(doc: dict[str, Any]) -> object:
     return derived_from
 
 
-def probe_changes(git: Git, probe: Probe, yaml: Any, cut: frozenset[tuple[str, str]] = frozenset(),
-                  ) -> tuple[str | None, list[str], bool, list[tuple[str, str]], list[str], str | None]:
+def probe_changes(
+    git: Git,
+    probe: Probe,
+    yaml: Any,
+    cut: frozenset[tuple[str, str]] = frozenset(),
+) -> tuple[str | None, list[str], bool, list[tuple[str, str]], list[str], str | None]:
     """The probe's derivation baseline, the commits that touched it since, dirtiness,
     the revisions before the baseline, the merge commits that changed it since, and
     why its listed history does not reach its origin (or None).
@@ -1710,7 +1789,7 @@ def probe_changes(git: Git, probe: Probe, yaml: Any, cut: frozenset[tuple[str, s
     own, origin, gap = _own_log(git, probe, git.file_log(probe.file), yaml)
     kept = own
     if cut:
-        kept = own[:next((i for i, (c, p, _, _) in enumerate(own) if (c, p) in cut), len(own))]
+        kept = own[: next((i for i, (c, p, _, _) in enumerate(own) if (c, p) in cut), len(own))]
     if len(kept) < len(own):
         origin = None
     history = _without_deletions(git, kept, yaml)
@@ -1736,8 +1815,8 @@ def probe_changes(git: Git, probe: Probe, yaml: Any, cut: frozenset[tuple[str, s
         # fail closed as uncommitted.
         merges = [m for m, _ in _merges_changing(git, history[:1], "HEAD")]
         return history[0][0], [], dirty or not merges, [], merges, origin
-    merges = [m for m, _ in _merges_changing(git, history[:len(run)], "HEAD")]
-    return run[-1], run[:-1], dirty, history[len(run):], merges, origin
+    merges = [m for m, _ in _merges_changing(git, history[: len(run)], "HEAD")]
+    return run[-1], run[:-1], dirty, history[len(run) :], merges, origin
 
 
 def _without_deletions(git: Git, log: list[tuple[str, str, str, str]], yaml: Any) -> list[tuple[str, str]]:
@@ -1777,8 +1856,12 @@ def _without_deletions(git: Git, log: list[tuple[str, str, str, str]], yaml: Any
     return [(commit, path) for i, (commit, path, _, _) in enumerate(log) if i not in dropped]
 
 
-def _own_log(git: Git, probe: Probe, log: list[tuple[str, str, str, str]], yaml: Any,
-             ) -> tuple[list[tuple[str, str, str, str]], str | None, str | None]:
+def _own_log(
+    git: Git,
+    probe: Probe,
+    log: list[tuple[str, str, str, str]],
+    yaml: Any,
+) -> tuple[list[tuple[str, str, str, str]], str | None, str | None]:
     """The probe's own part of its followed ``log`` (Git.file_log()), why it does not reach its origin
     (or None), and which change to the probe the log misses (_unlisted_write(), or None).
 
@@ -1826,27 +1909,34 @@ def _own_log(git: Git, probe: Probe, log: list[tuple[str, str, str, str]], yaml:
         kept = git.blob_at(commit, source)
         if len(parents) != 1 or kept is None or kept != git.blob_at(parents[0], source):
             continue
-        own = log[:i + 1]
-        if not _ids_new_at(git, shared_probe_set_history(git, yaml), commit, probe.pid,
-                           {(c, p) for c, p, _, _ in own}):
+        own = log[: i + 1]
+        if not _ids_new_at(git, shared_probe_set_history(git, yaml), commit, probe.pid, {(c, p) for c, p, _, _ in own}):
             continue
         gap = _unlisted_write(git, shared_probe_set_history(git, yaml), probe, own, yaml)
         if gap:
             return log, None, gap
-        earlier = git.out("--literal-pathspecs", "rev-list", "-n", "1", "--full-history", parents[0], "--",
-                          path).strip()
+        earlier = git.out(
+            "--literal-pathspecs", "rev-list", "-n", "1", "--full-history", parents[0], "--", path
+        ).strip()
         if earlier:
-            return own, (f"the probe was created in {commit[:12]} as a copy of {safe_text(source)} at "
-                         f"{safe_text(path)}, which already held a file in {earlier[:12]}: git follows the copy "
-                         "instead of that path, so the path's earlier revisions are not in the listed history and "
-                         "can't be judged; derive the probe under a path no earlier file used"), None
+            return (
+                own,
+                (
+                    f"the probe was created in {commit[:12]} as a copy of {safe_text(source)} at "
+                    f"{safe_text(path)}, which already held a file in {earlier[:12]}: git follows the copy "
+                    "instead of that path, so the path's earlier revisions are not in the listed history and "
+                    "can't be judged; derive the probe under a path no earlier file used"
+                ),
+                None,
+            )
         return own, None, None
     gap = _unlisted_write(git, shared_probe_set_history(git, yaml), probe, log, yaml) if log else None
     return log, _origin_problem(*log[-1]) if log else None, gap
 
 
-def _unlisted_write(git: Git, history: "ProbeHistory", probe: Probe,
-                    own: list[tuple[str, str, str, str]], yaml: Any) -> str | None:
+def _unlisted_write(
+    git: Git, history: "ProbeHistory", probe: Probe, own: list[tuple[str, str, str, str]], yaml: Any
+) -> str | None:
     """Why the listed ``own`` revisions miss a change to the probe, or None.
 
     A write of a probe file under any id (ProbeHistory.writes, which reads
@@ -1894,8 +1984,9 @@ def _unlisted_write(git: Git, history: "ProbeHistory", probe: Probe,
     # the probe's oldest revision on that path, or a merge on a dropped line outside the span of a renamed
     # path. _merges_changing() searches only from the oldest listed revision of each path onward.
     judged = {(merge, path) for merge, path in _merges_changing(git, [(c, p) for c, p, _, _ in own], history.head)}
-    edited = {(merge, path) for path in {on for on, _ in segments}
-              for merge in git.merges_editing(history.head, path)} - judged
+    edited = {
+        (merge, path) for path in {on for on, _ in segments} for merge in git.merges_editing(history.head, path)
+    } - judged
     if own and _origin_problem(*own[-1]):
         # The origin finding already names the merge the probe came from: a merge before the oldest listed
         # revision is that origin, not a second gap.
@@ -1924,9 +2015,11 @@ def _unlisted_write(git: Git, history: "ProbeHistory", probe: Probe,
                 # on one it left before the merged line wrote there.
                 found = off and declares_own_id(commit, path)
             if found:
-                return (f"{commit[:12]} changed {safe_text(path)} under the id {safe_text(pid, 120)}, but the "
-                        "probe's history walk does not list it, so the listed history is incomplete and no "
-                        "derivation in it can be judged")
+                return (
+                    f"{commit[:12]} changed {safe_text(path)} under the id {safe_text(pid, 120)}, but the "
+                    "probe's history walk does not list it, so the listed history is incomplete and no "
+                    "derivation in it can be judged"
+                )
     return None
 
 
@@ -1991,9 +2084,11 @@ def _origin_problem(commit: str, path: str, status: str, source: str) -> str | N
         "D": "its deletion",
         "T": "a change of its type",
     }.get(status, "no change to it")
-    return (f"the probe's oldest listed revision {commit[:12]} does not create {safe_text(path)} but records {what}: "
-            "the probe's origin isn't in its listed history but in a merge the walk can't follow, and a "
-            "derivation recorded in a merge cannot be judged")
+    return (
+        f"the probe's oldest listed revision {commit[:12]} does not create {safe_text(path)} but records {what}: "
+        "the probe's origin isn't in its listed history but in a merge the walk can't follow, and a "
+        "derivation recorded in a merge cannot be judged"
+    )
 
 
 def _merge_origin(git: Git, path: str) -> str | None:
@@ -2014,9 +2109,11 @@ def _merge_origin(git: Git, path: str) -> str | None:
     where = f", and it was created inside merge {merges[-1][:12]}" if merges else ""
     if len(merges) > 1:
         where += f" and changed in {_merge_names(merges[:-1])}"
-    return (f"{safe_text(path)} is committed, but the probe's history walk lists no commit that creates it{where}: "
-            "the probe's origin isn't in its listed history but in a merge the walk can't follow, and a "
-            "derivation recorded in a merge cannot be judged")
+    return (
+        f"{safe_text(path)} is committed, but the probe's history walk lists no commit that creates it{where}: "
+        "the probe's origin isn't in its listed history but in a merge the walk can't follow, and a "
+        "derivation recorded in a merge cannot be judged"
+    )
 
 
 def _merges_changing(git: Git, revisions: list[tuple[str, str]], until: str) -> list[tuple[str, str]]:
@@ -2148,8 +2245,9 @@ def _run_length(git: Git, revisions: list[tuple[str, str]], yaml: Any) -> int:
     return span
 
 
-def _continuation_problem(git: Git, moved: str, baseline: str, earlier: list[tuple[str, str]], span: int,
-                          yaml: Any) -> str | None:
+def _continuation_problem(
+    git: Git, moved: str, baseline: str, earlier: list[tuple[str, str]], span: int, yaml: Any
+) -> str | None:
     """Why the move cannot build on the previous derivation, or None.
 
     Every move of a content or section anchor (a re-derivation, a
@@ -2170,22 +2268,35 @@ def _continuation_problem(git: Git, moved: str, baseline: str, earlier: list[tup
     """
     recording = earlier[span - 1]
     recording_doc = _probe_doc(git, recording, yaml)
-    changed = [c for c, path in earlier[:span - 1] if _probe_doc(git, (c, path), yaml) != recording_doc]
+    changed = [c for c, path in earlier[: span - 1] if _probe_doc(git, (c, path), yaml) != recording_doc]
     merges = [m for m, _ in _merges_changing(git, earlier[:span], baseline)]
     if changed or merges:
         names = [c[:12] for c in reversed(changed)] + ([_merge_names(merges)] if merges else [])
-        return (f"{moved}, but the probe changed in {', '.join(names)} "
-                f"after its previous derivation was recorded in {recording[0][:12]}")
+        return (
+            f"{moved}, but the probe changed in {', '.join(names)} "
+            f"after its previous derivation was recorded in {recording[0][:12]}"
+        )
     if span < len(earlier) and recording_doc is not None:
-        inner = _rebaseline_problem(git, str(recording_doc.get("derived_from")), recording[0], earlier[span:],
-                                    yaml, recording_doc, historical=True)
+        inner = _rebaseline_problem(
+            git,
+            str(recording_doc.get("derived_from")),
+            recording[0],
+            earlier[span:],
+            yaml,
+            recording_doc,
+            historical=True,
+        )
         if inner:
             return f"{moved}, but its previous derivation was no re-derivation either: {inner}"
     return None
 
 
-def _sections_as_found(git: Git, commit: str, rel: str, locators: list[tuple[str, str, str]],
-                       ) -> list[tuple[str, str, str]] | None:
+def _sections_as_found(
+    git: Git,
+    commit: str,
+    rel: str,
+    locators: list[tuple[str, str, str]],
+) -> list[tuple[str, str, str]] | None:
     """``locators`` with the digests of their sections at ``commit``, or None when one doesn't resolve once."""
     content = git.file_bytes(commit, rel)
     if content is None:
@@ -2201,8 +2312,10 @@ def _sections_as_found(git: Git, commit: str, rel: str, locators: list[tuple[str
 
 # The exit a probe has when its first revision recorded an anchor that can't be
 # proven there, nor read as that revision found the declaration.
-_ORIGIN_UNPROVEN = ("; the probe recorded it in its first revision, which every later move builds on, so no "
-                    "re-derivation heals it; supersede the probe")
+_ORIGIN_UNPROVEN = (
+    "; the probe recorded it in its first revision, which every later move builds on, so no "
+    "re-derivation heals it; supersede the probe"
+)
 
 
 class PriorAnchor(NamedTuple):
@@ -2236,8 +2349,17 @@ def _unchanged_in(git: Git, prev_df: str, prior: PriorAnchor, commit: str, path:
     return git.blob_at(commit, path) in prior.befores
 
 
-def _prior_anchor(git: Git, moved: str, prev_df: str, prior_doc: dict[str, Any], rel: str, recording: str,
-                  baseline: str, *, origin: bool = False) -> PriorAnchor:
+def _prior_anchor(
+    git: Git,
+    moved: str,
+    prev_df: str,
+    prior_doc: dict[str, Any],
+    rel: str,
+    recording: str,
+    baseline: str,
+    *,
+    origin: bool = False,
+) -> PriorAnchor:
     """Prove the previous anchor where it was recorded; say whether its content moved since.
 
     Returns a PriorAnchor. Every later comparison of the previously anchored
@@ -2279,13 +2401,18 @@ def _prior_anchor(git: Git, moved: str, prev_df: str, prior_doc: dict[str, Any],
         return PriorAnchor(None, recorded, git.blob_at(baseline, rel) not in befores, befores)
 
     if _is_section_anchor(prev_df):
-        sections = prior_doc.get("declaration", {}).get("sections") if isinstance(
-            prior_doc.get("declaration"), dict) else None
+        sections = (
+            prior_doc.get("declaration", {}).get("sections") if isinstance(prior_doc.get("declaration"), dict) else None
+        )
         why = _section_anchor_problem(prev_df, sections)
         shown = safe_text(prev_df[:12], 40)
         if why:
-            return PriorAnchor(f"{moved}, but the previous derived_from {shown} is no consistent section anchor "
-                               f"({why}), so no declaration change can be shown", None, False)
+            return PriorAnchor(
+                f"{moved}, but the previous derived_from {shown} is no consistent section anchor "
+                f"({why}), so no declaration change can be shown",
+                None,
+                False,
+            )
         locators = _locators(sections) or []
         if _section_mismatches(git, recording, rel, locators):
             found = _sections_as_found(git, recording, rel, locators) if origin else None
@@ -2295,23 +2422,30 @@ def _prior_anchor(git: Git, moved: str, prev_df: str, prior_doc: dict[str, Any],
                 # change is shown against.
                 prior = PriorAnchor(None, recorded, False, anchored=(found, locators))
                 return prior._replace(changed=not _unchanged_in(git, prev_df, prior, baseline, rel))
-            return unproven(f"{moved}, but the previous derived_from {shown} is not the content of its sections "
-                            f"of {safe_text(rel)} at {recording[:12]}, where it was recorded, so no declaration "
-                            "change can be shown")
-        return PriorAnchor(None, recorded, _sections_changed(git, baseline, rel, locators),
-                           anchored=(locators,))
+            return unproven(
+                f"{moved}, but the previous derived_from {shown} is not the content of its sections "
+                f"of {safe_text(rel)} at {recording[:12]}, where it was recorded, so no declaration "
+                "change can be shown"
+            )
+        return PriorAnchor(None, recorded, _sections_changed(git, baseline, rel, locators), anchored=(locators,))
     if _is_content_anchor(prev_df):
         if not _BLOB_ANCHOR_RE.match(prev_df):
-            return PriorAnchor(f"{moved}, but the previous derived_from is not a content anchor of the form "
-                               f"{BLOB_FORM}, so no declaration change can be shown", None, False)
-        before: str | None = prev_df[len(BLOB_PREFIX):]
+            return PriorAnchor(
+                f"{moved}, but the previous derived_from is not a content anchor of the form "
+                f"{BLOB_FORM}, so no declaration change can be shown",
+                None,
+                False,
+            )
+        before: str | None = prev_df[len(BLOB_PREFIX) :]
         if before != recorded:
             found_prior = as_found(before)
             if found_prior:
                 return found_prior
-            return unproven(f"{moved}, but the previous derived_from {safe_text(prev_df[:12], 40)} is not the "
-                            f"content of {safe_text(rel)} at {recording[:12]}, where it was recorded, so no "
-                            "declaration change can be shown")
+            return unproven(
+                f"{moved}, but the previous derived_from {safe_text(prev_df[:12], 40)} is not the "
+                f"content of {safe_text(rel)} at {recording[:12]}, where it was recorded, so no "
+                "declaration change can be shown"
+            )
     else:
         prev_commit = git.resolve_commit(prev_df)
         if prev_commit is None:
@@ -2319,24 +2453,32 @@ def _prior_anchor(git: Git, moved: str, prev_df: str, prior_doc: dict[str, Any],
             # commit that recorded it is still here: the declaration's content
             # there is what the derivation saw, and what a change is shown against.
             if recorded is None:
-                return unproven(f"{moved}, but the previous derived_from cannot be resolved to a commit and "
-                                f"{safe_text(rel)} did not exist at {recording[:12]}, where it was recorded, "
-                                "so no declaration change can be shown")
+                return unproven(
+                    f"{moved}, but the previous derived_from cannot be resolved to a commit and "
+                    f"{safe_text(rel)} did not exist at {recording[:12]}, where it was recorded, "
+                    "so no declaration change can be shown"
+                )
             before = recorded
         else:
             before = git.blob_at(prev_commit, rel)
             if before is None:
                 # Absent at both commits would "prove" any anchor for a path that
                 # holds no declaration at all.
-                return PriorAnchor(f"{moved}, but {safe_text(rel)} did not exist at the previous derived_from "
-                                   f"{prev_commit[:12]}, so no declaration change can be shown", None, False)
+                return PriorAnchor(
+                    f"{moved}, but {safe_text(rel)} did not exist at the previous derived_from "
+                    f"{prev_commit[:12]}, so no declaration change can be shown",
+                    None,
+                    False,
+                )
             if before != recorded:
                 found_prior = as_found(before)
                 if found_prior:
                     return found_prior
-                return unproven(f"{moved}, but the content of {safe_text(rel)} at the previous derived_from "
-                                f"{prev_commit[:12]} is not its content at {recording[:12]}, where it was "
-                                "recorded, so no declaration change can be shown")
+                return unproven(
+                    f"{moved}, but the content of {safe_text(rel)} at the previous derived_from "
+                    f"{prev_commit[:12]} is not its content at {recording[:12]}, where it was "
+                    "recorded, so no declaration change can be shown"
+                )
     return PriorAnchor(None, before, git.blob_at(baseline, rel) != before, frozenset({before}))
 
 
@@ -2345,9 +2487,18 @@ def _unchanged_since(prev_df: str, rel: str) -> str:
     return f"{what} did not change in between"
 
 
-def _content_rebaseline_problem(git: Git, moved: str, prev_df: str, new_df: str, baseline: str, rel: str,
-                                earlier: list[tuple[str, str]], yaml: Any, prior_doc: dict[str, Any],
-                                new_doc: dict[str, Any]) -> str | None:
+def _content_rebaseline_problem(
+    git: Git,
+    moved: str,
+    prev_df: str,
+    new_df: str,
+    baseline: str,
+    rel: str,
+    earlier: list[tuple[str, str]],
+    yaml: Any,
+    prior_doc: dict[str, Any],
+    new_doc: dict[str, Any],
+) -> str | None:
     """Why moving ``derived_from`` onto the content anchor ``new_df`` is no re-derivation.
 
     No commit named by either anchor has to exist, so a squash merge that dropped
@@ -2372,9 +2523,11 @@ def _content_rebaseline_problem(git: Git, moved: str, prev_df: str, new_df: str,
     new_rel = _repo_relative(raw_new) if isinstance(raw_new, str) and raw_new else None
     if new_rel is None:
         return f"{moved}, but a content anchor needs a declaration file inside the repository"
-    new_blob = new_df[len(BLOB_PREFIX):]
+    new_blob = new_df[len(BLOB_PREFIX) :]
     if git.blob_at(baseline, new_rel) != new_blob:
-        return f"{moved}, but {safe_text(new_df[:12], 40)} is not the content of {safe_text(new_rel)} at {baseline[:12]}"
+        return (
+            f"{moved}, but {safe_text(new_df[:12], 40)} is not the content of {safe_text(new_rel)} at {baseline[:12]}"
+        )
     span = _run_length(git, earlier, yaml)
     recording = earlier[span - 1][0]
     prior = _prior_anchor(git, moved, prev_df, prior_doc, rel, recording, baseline, origin=span == len(earlier))
@@ -2382,8 +2535,9 @@ def _content_rebaseline_problem(git: Git, moved: str, prev_df: str, new_df: str,
         return prior.problem
     changed = prior.changed
     if new_rel != rel and changed:
-        return _path_move_problem(git, moved, prev_df, new_df, prior, prior_doc, new_doc, baseline, recording,
-                                  rel, new_rel)
+        return _path_move_problem(
+            git, moved, prev_df, new_df, prior, prior_doc, new_doc, baseline, recording, rel, new_rel
+        )
     # `derive` re-stamps the approval on every run, a migration included.
     if _is_section_anchor(prev_df):
         relabel = (("derived_from",), ("approval",), ("declaration", "sections"))
@@ -2400,8 +2554,10 @@ def _content_rebaseline_problem(git: Git, moved: str, prev_df: str, new_df: str,
     # The move must answer to a change of what the new anchor anchors on, not
     # only of something the previous anchor happened to cite.
     if git.blob_at(recording, new_rel) == new_blob:
-        return (f"{moved}, but {safe_text(new_rel)} already held {safe_text(new_df[:12], 40)} when the previous "
-                f"derivation was recorded in {recording[:12]}, so re-pointing at it shows no declaration change")
+        return (
+            f"{moved}, but {safe_text(new_rel)} already held {safe_text(new_df[:12], 40)} when the previous "
+            f"derivation was recorded in {recording[:12]}, so re-pointing at it shows no declaration change"
+        )
     return None
 
 
@@ -2417,9 +2573,21 @@ def _moved_unchanged(git: Git, prev_df: str, prior: PriorAnchor, baseline: str, 
     return _unchanged_in(git, prev_df, prior, baseline, new_rel)
 
 
-def _path_move_problem(git: Git, moved: str, prev_df: str, new_df: str, prior: PriorAnchor,
-                       prior_doc: dict[str, Any], new_doc: dict[str, Any], baseline: str,
-                       recording: str, rel: str, new_rel: str, *, unanswered: str | None = None) -> str | None:
+def _path_move_problem(
+    git: Git,
+    moved: str,
+    prev_df: str,
+    new_df: str,
+    prior: PriorAnchor,
+    prior_doc: dict[str, Any],
+    new_doc: dict[str, Any],
+    baseline: str,
+    recording: str,
+    rel: str,
+    new_rel: str,
+    *,
+    unanswered: str | None = None,
+) -> str | None:
     """A move to another declaration path, where the old one changed or is gone: a pure move or a proven rename.
 
     The old path gone reads as a declaration change, and a re-derivation onto
@@ -2445,19 +2613,27 @@ def _path_move_problem(git: Git, moved: str, prev_df: str, new_df: str, prior: P
     the recording (None when something does).
     """
     if git.entry_at(baseline, rel) is not None or git.entry_at(recording, new_rel) is not None:
-        return (f"{moved}, but it also moved the declaration from {safe_text(rel)} to {safe_text(new_rel)}, "
-                f"and that is no rename: {safe_text(rel)} still exists at {baseline[:12]} or {safe_text(new_rel)} "
-                f"already existed at {recording[:12]}, where the previous derivation was recorded")
+        return (
+            f"{moved}, but it also moved the declaration from {safe_text(rel)} to {safe_text(new_rel)}, "
+            f"and that is no rename: {safe_text(rel)} still exists at {baseline[:12]} or {safe_text(new_rel)} "
+            f"already existed at {recording[:12]}, where the previous derivation was recorded"
+        )
     if _moved_unchanged(git, prev_df, prior, baseline, new_rel):
-        return (_scope_problem(moved, prev_df, new_df, prior, new_doc)
-                or _pure_move_problem(moved, prior_doc, new_doc, *_RE_ANCHOR))
-    if (prev_df != new_df and _rename_commit(git, baseline, recording, rel, new_rel) is not None
-            and _changed_at(git, prev_df, prior, baseline, new_rel)):
+        return _scope_problem(moved, prev_df, new_df, prior, new_doc) or _pure_move_problem(
+            moved, prior_doc, new_doc, *_RE_ANCHOR
+        )
+    if (
+        prev_df != new_df
+        and _rename_commit(git, baseline, recording, rel, new_rel) is not None
+        and _changed_at(git, prev_df, prior, baseline, new_rel)
+    ):
         return unanswered
-    return (f"{moved}, but it also moved the declaration from {safe_text(rel)} to {safe_text(new_rel)}, where "
-            "the previously anchored content is not; record the rename as a pure move first, then re-derive "
-            "(where the old content exists nowhere any more, restore the old file for that one commit, or "
-            "supersede the probe)")
+    return (
+        f"{moved}, but it also moved the declaration from {safe_text(rel)} to {safe_text(new_rel)}, where "
+        "the previously anchored content is not; record the rename as a pure move first, then re-derive "
+        "(where the old content exists nowhere any more, restore the old file for that one commit, or "
+        "supersede the probe)"
+    )
 
 
 def _rename_commit(git: Git, baseline: str, recording: str, rel: str, new_rel: str) -> str | None:
@@ -2476,8 +2652,22 @@ def _rename_commit(git: Git, baseline: str, recording: str, rel: str, new_rel: s
     """
     if baseline.startswith("-"):
         return None
-    res = git.run("--literal-pathspecs", "log", "-1", "--no-follow", "--full-history", "--topo-order", "--no-renames",
-                  "--diff-filter=D", "--no-show-signature", "--no-color", "--format=%H", baseline, "--", rel)
+    res = git.run(
+        "--literal-pathspecs",
+        "log",
+        "-1",
+        "--no-follow",
+        "--full-history",
+        "--topo-order",
+        "--no-renames",
+        "--diff-filter=D",
+        "--no-show-signature",
+        "--no-color",
+        "--format=%H",
+        baseline,
+        "--",
+        rel,
+    )
     commit = res.stdout.strip() if res.returncode == 0 else ""
     if not _OBJECT_ID_RE.match(commit):
         return None
@@ -2510,8 +2700,9 @@ def _changed_at(git: Git, prev_df: str, prior: PriorAnchor, baseline: str, new_r
 _RE_ANCHOR = (("derived_from",), ("declaration", "sections"))
 
 
-def _pure_move_problem(moved: str, prior_doc: dict[str, Any], new_doc: dict[str, Any],
-                       *also: tuple[str, ...]) -> str | None:
+def _pure_move_problem(
+    moved: str, prior_doc: dict[str, Any], new_doc: dict[str, Any], *also: tuple[str, ...]
+) -> str | None:
     """Same anchor, new declaration path: clean only when it changed nothing else.
 
     Like every move it is also held to the previous derivation (_continuation_problem).
@@ -2522,14 +2713,25 @@ def _pure_move_problem(moved: str, prior_doc: dict[str, Any], new_doc: dict[str,
     """
     pure_move = (("declaration", "path"), ("approval",), *also)
     if _without(new_doc, *pure_move) != _without(prior_doc, *pure_move):
-        return (f"{moved}, but the same commit changed the probe beyond declaration.path, "
-                "which a pure move of the declaration does not justify")
+        return (
+            f"{moved}, but the same commit changed the probe beyond declaration.path, "
+            "which a pure move of the declaration does not justify"
+        )
     return None
 
 
-def _section_rebaseline_problem(git: Git, moved: str, prev_df: str, new_df: str, baseline: str, rel: str,
-                                earlier: list[tuple[str, str]], yaml: Any, prior_doc: dict[str, Any],
-                                new_doc: dict[str, Any]) -> str | None:
+def _section_rebaseline_problem(
+    git: Git,
+    moved: str,
+    prev_df: str,
+    new_df: str,
+    baseline: str,
+    rel: str,
+    earlier: list[tuple[str, str]],
+    yaml: Any,
+    prior_doc: dict[str, Any],
+    new_doc: dict[str, Any],
+) -> str | None:
     """Why moving ``derived_from`` onto the section anchor ``new_df`` is no re-derivation.
 
     The same strength as a content anchor, per section: the new digests must be
@@ -2558,8 +2760,10 @@ def _section_rebaseline_problem(git: Git, moved: str, prev_df: str, new_df: str,
     locators = _locators(new_decl.get("sections")) or []
     mismatches = _section_mismatches(git, baseline, new_rel, locators)
     if mismatches:
-        return (f"{moved}, but the recorded sections are not the content of {safe_text(new_rel)} at "
-                f"{baseline[:12]}: {'; '.join(mismatches)}")
+        return (
+            f"{moved}, but the recorded sections are not the content of {safe_text(new_rel)} at "
+            f"{baseline[:12]}: {'; '.join(mismatches)}"
+        )
     span = _run_length(git, earlier, yaml)
     recording = earlier[span - 1][0]
     prior = _prior_anchor(git, moved, prev_df, prior_doc, rel, recording, baseline, origin=span == len(earlier))
@@ -2569,14 +2773,35 @@ def _section_rebaseline_problem(git: Git, moved: str, prev_df: str, new_df: str,
     if new_rel != rel and changed:
         # A renamed declaration continues the old one, so the new sections are
         # compared with the old path where the previous derivation was recorded.
-        unanswered = None if _sections_changed(git, recording, rel, locators) else (
-            f"{moved}, but none of the sections it now anchors on changed since the previous derivation "
-            f"was recorded in {recording[:12]}")
-        return _path_move_problem(git, moved, prev_df, new_df, prior, prior_doc, new_doc, baseline, recording,
-                                  rel, new_rel, unanswered=unanswered)
+        unanswered = (
+            None
+            if _sections_changed(git, recording, rel, locators)
+            else (
+                f"{moved}, but none of the sections it now anchors on changed since the previous derivation "
+                f"was recorded in {recording[:12]}"
+            )
+        )
+        return _path_move_problem(
+            git,
+            moved,
+            prev_df,
+            new_df,
+            prior,
+            prior_doc,
+            new_doc,
+            baseline,
+            recording,
+            rel,
+            new_rel,
+            unanswered=unanswered,
+        )
     relabel = (("derived_from",), ("approval",), ("declaration", "sections"))
-    if (not changed and new_rel == rel and _without(new_doc, *relabel) == _without(prior_doc, *relabel)
-            and (not _is_section_anchor(prev_df) or _heals_as_found(prior, locators))):
+    if (
+        not changed
+        and new_rel == rel
+        and _without(new_doc, *relabel) == _without(prior_doc, *relabel)
+        and (not _is_section_anchor(prev_df) or _heals_as_found(prior, locators))
+    ):
         return None  # a relabel: _rebaseline_problem holds it to the previous derivation
     if not changed:
         return f"{moved}, but {_unchanged_since(prev_df, rel)}"
@@ -2586,10 +2811,14 @@ def _section_rebaseline_problem(git: Git, moved: str, prev_df: str, new_df: str,
     # least one of its sections differs from the recording commit.
     if not _sections_changed(git, recording, new_rel, locators):
         if new_rel != rel:
-            return (f"{moved}, but {safe_text(new_rel)} already held these sections when the previous derivation "
-                    f"was recorded in {recording[:12]}, so re-pointing at it shows no declaration change")
-        return (f"{moved}, but none of the sections it now anchors on changed since the previous derivation "
-                f"was recorded in {recording[:12]}")
+            return (
+                f"{moved}, but {safe_text(new_rel)} already held these sections when the previous derivation "
+                f"was recorded in {recording[:12]}, so re-pointing at it shows no declaration change"
+            )
+        return (
+            f"{moved}, but none of the sections it now anchors on changed since the previous derivation "
+            f"was recorded in {recording[:12]}"
+        )
     return None
 
 
@@ -2620,8 +2849,10 @@ def _scope_problem(moved: str, prev_df: str, new_df: str, prior: PriorAnchor, ne
     def shown(keys: set[tuple[str, str]]) -> str:
         return safe_text(", ".join(f"{kind} {loc}" for kind, loc in sorted(keys)), 160)
 
-    return (f"{moved}, but the same commit changed which sections the probe anchors on ({shown(old)} to "
-            f"{shown(new)}), which a pure move of the declaration does not justify")
+    return (
+        f"{moved}, but the same commit changed which sections the probe anchors on ({shown(old)} to "
+        f"{shown(new)}), which a pure move of the declaration does not justify"
+    )
 
 
 def _heals_as_found(prior: PriorAnchor, locators: list[tuple[str, str, str]]) -> bool:
@@ -2650,14 +2881,21 @@ def _reconfirm_view(doc: dict[str, Any] | None) -> dict[str, Any]:
     view.pop("approval", None)
     declaration = view.get("declaration")
     if isinstance(declaration, dict) and isinstance(declaration.get("sections"), list):
-        declaration["sections"] = sorted(([{k: v for k, v in item.items() if k != "digest"} if isinstance(item, dict)
-                                           else item for item in declaration["sections"]]),
-                                         key=lambda item: json.dumps(item, sort_keys=True, default=str))
+        declaration["sections"] = sorted(
+            (
+                [
+                    {k: v for k, v in item.items() if k != "digest"} if isinstance(item, dict) else item
+                    for item in declaration["sections"]
+                ]
+            ),
+            key=lambda item: json.dumps(item, sort_keys=True, default=str),
+        )
     return view
 
 
-def _reconfirmation_problem(git: Git, moved: str, earlier: list[tuple[str, str]], yaml: Any,
-                            new_doc: dict[str, Any]) -> str | None:
+def _reconfirmation_problem(
+    git: Git, moved: str, earlier: list[tuple[str, str]], yaml: Any, new_doc: dict[str, Any]
+) -> str | None:
     """Why the baseline's re-confirmation is more than a re-approval of the previous derivation, or None.
 
     A re-confirmation (approval.mode reconfirmed) says the probe still holds
@@ -2678,14 +2916,24 @@ def _reconfirmation_problem(git: Git, moved: str, earlier: list[tuple[str, str]]
         elif old != new:
             changed.append(key)
     if changed:
-        return (f"{moved}, but a re-confirmation may change only derived_from, the section digests and approval, "
-                f"and it also changed {safe_text(', '.join(changed), 200)} against the derivation recorded in "
-                f"{recording[0][:12]}")
+        return (
+            f"{moved}, but a re-confirmation may change only derived_from, the section digests and approval, "
+            f"and it also changed {safe_text(', '.join(changed), 200)} against the derivation recorded in "
+            f"{recording[0][:12]}"
+        )
     return None
 
 
-def _rebaseline_problem(git: Git, new_df: str, baseline: str, earlier: list[tuple[str, str]], yaml: Any,
-                        new_doc: dict[str, Any], *, historical: bool = False) -> str | None:
+def _rebaseline_problem(
+    git: Git,
+    new_df: str,
+    baseline: str,
+    earlier: list[tuple[str, str]],
+    yaml: Any,
+    new_doc: dict[str, Any],
+    *,
+    historical: bool = False,
+) -> str | None:
     """Why the baseline commit's move of ``derived_from`` is no re-derivation, or None.
 
     Moving ``derived_from`` re-baselines the probe: every change of that commit
@@ -2727,24 +2975,31 @@ def _rebaseline_problem(git: Git, new_df: str, baseline: str, earlier: list[tupl
     prior_doc = _probe_doc(git, earlier[0], yaml)
     prev_df = prior_doc.get("derived_from") if prior_doc else None
     if not isinstance(prev_df, str) or not prev_df or prior_doc is None:
-        return (f"{moved} to {safe_text(new_df, 40)}, but the probe's previous revision "
-                f"({prior_commit[:12]}) carries no readable derived_from, so no declaration change can justify it")
+        return (
+            f"{moved} to {safe_text(new_df, 40)}, but the probe's previous revision "
+            f"({prior_commit[:12]}) carries no readable derived_from, so no declaration change can justify it"
+        )
     decl = prior_doc.get("declaration")
     decl = decl if isinstance(decl, dict) else {}
     new_decl = new_doc.get("declaration")
     if prev_df == new_df:
         # Only a content or section anchor gets here: its key includes declaration.path.
-        moved = (f"{baseline[:12]} moved the declaration of {safe_text(new_df[:12], 40)} "
-                 f"from {safe_text(decl.get('path'), 80)} to "
-                 f"{safe_text(new_decl.get('path') if isinstance(new_decl, dict) else None, 80)}")
+        moved = (
+            f"{baseline[:12]} moved the declaration of {safe_text(new_df[:12], 40)} "
+            f"from {safe_text(decl.get('path'), 80)} to "
+            f"{safe_text(new_decl.get('path') if isinstance(new_decl, dict) else None, 80)}"
+        )
     else:
         moved += f" from {safe_text(prev_df[:12], 40)} to {safe_text(new_df[:12], 40)}"
     key_moving = _key_moving_merges(git, baseline, earlier, yaml)
     if key_moving:
-        return (f"{moved}, but {_merge_names(key_moving)} changed derived_from after the previous derivation was "
-                f"recorded and before {baseline[:12]}, and a derivation recorded in a merge cannot be judged")
-    problem = _anchor_move_problem(git, moved, decl, prior_doc, prev_df, new_df, baseline, earlier, yaml, new_doc,
-                                   historical=historical)
+        return (
+            f"{moved}, but {_merge_names(key_moving)} changed derived_from after the previous derivation was "
+            f"recorded and before {baseline[:12]}, and a derivation recorded in a merge cannot be judged"
+        )
+    problem = _anchor_move_problem(
+        git, moved, decl, prior_doc, prev_df, new_df, baseline, earlier, yaml, new_doc, historical=historical
+    )
     if problem:
         return problem
     approval = new_doc.get("approval")
@@ -2755,8 +3010,13 @@ def _rebaseline_problem(git: Git, new_df: str, baseline: str, earlier: list[tupl
         problem = _reconfirmation_problem(git, moved, earlier, yaml, new_doc)
         if problem:
             return problem
-    if not (reconfirmed or decl.get("inherited_spec") or _is_content_anchor(new_df) or _is_section_anchor(new_df)
-            or len(baseline) == 40):
+    if not (
+        reconfirmed
+        or decl.get("inherited_spec")
+        or _is_content_anchor(new_df)
+        or _is_section_anchor(new_df)
+        or len(baseline) == 40
+    ):
         # A move onto a commit anchor keeps the pre-v1.1 rules in a SHA-256
         # repository. In a SHA-1 one it only gets here as a move a later move's
         # walk reached (_historical_commit_move_problem), held to the content rule.
@@ -2774,13 +3034,27 @@ def _key_moving_merges(git: Git, baseline: str, earlier: list[tuple[str, str]], 
     """
     key = _derived_from_of(git.show(*earlier[0]), yaml)
     span = _run_length(git, earlier, yaml)
-    return [merge for merge, path in _merges_changing(git, earlier[:span], baseline)
-            if _derived_from_of(git.show(merge, path), yaml) != key]
+    return [
+        merge
+        for merge, path in _merges_changing(git, earlier[:span], baseline)
+        if _derived_from_of(git.show(merge, path), yaml) != key
+    ]
 
 
-def _anchor_move_problem(git: Git, moved: str, decl: dict[str, Any], prior_doc: dict[str, Any], prev_df: str,
-                         new_df: str, baseline: str, earlier: list[tuple[str, str]], yaml: Any,
-                         new_doc: dict[str, Any], *, historical: bool = False) -> str | None:
+def _anchor_move_problem(
+    git: Git,
+    moved: str,
+    decl: dict[str, Any],
+    prior_doc: dict[str, Any],
+    prev_df: str,
+    new_df: str,
+    baseline: str,
+    earlier: list[tuple[str, str]],
+    yaml: Any,
+    new_doc: dict[str, Any],
+    *,
+    historical: bool = False,
+) -> str | None:
     """The anchor-specific half of _rebaseline_problem: did the anchored declaration change?
 
     A move between two commit anchors is a re-derivation when the previous
@@ -2797,10 +3071,12 @@ def _anchor_move_problem(git: Git, moved: str, decl: dict[str, Any], prior_doc: 
         # spec) would be proven by the old pin and judged later by the new kind's
         # rules, which neither side's check covers.
         if (decl.get("inherited_spec"), decl.get("hub")) != (new_decl.get("inherited_spec"), new_decl.get("hub")):
-            return (f"{moved}, but it also changed which declaration the probe anchors on "
-                    f"({safe_text(decl.get('inherited_spec') or decl.get('path'), 80)} to "
-                    f"{safe_text(new_decl.get('inherited_spec') or new_decl.get('path'), 80)}), "
-                    "which no re-derivation can show; derive a new probe instead")
+            return (
+                f"{moved}, but it also changed which declaration the probe anchors on "
+                f"({safe_text(decl.get('inherited_spec') or decl.get('path'), 80)} to "
+                f"{safe_text(new_decl.get('inherited_spec') or new_decl.get('path'), 80)}), "
+                "which no re-derivation can show; derive a new probe instead"
+            )
     if decl.get("inherited_spec"):
         before, _ = _pinned_ref(git.show(prior_commit, SPEC_CONFIG.as_posix()), decl, yaml)
         after, _ = _pinned_ref(git.show(baseline, SPEC_CONFIG.as_posix()), decl, yaml)
@@ -2812,11 +3088,13 @@ def _anchor_move_problem(git: Git, moved: str, decl: dict[str, Any], prior_doc: 
     if rel is None:
         return f"{moved} for an anchor outside the repository, whose change the runner cannot confirm"
     if _is_content_anchor(new_df):
-        return _content_rebaseline_problem(git, moved, prev_df, new_df, baseline, rel, earlier, yaml,
-                                           prior_doc, new_doc)
+        return _content_rebaseline_problem(
+            git, moved, prev_df, new_df, baseline, rel, earlier, yaml, prior_doc, new_doc
+        )
     if _is_section_anchor(new_df):
-        return _section_rebaseline_problem(git, moved, prev_df, new_df, baseline, rel, earlier, yaml,
-                                           prior_doc, new_doc)
+        return _section_rebaseline_problem(
+            git, moved, prev_df, new_df, baseline, rel, earlier, yaml, prior_doc, new_doc
+        )
     if _is_content_anchor(prev_df) or _is_section_anchor(prev_df):
         # A content or section anchor names no commit, so a move from it back onto
         # a commit anchor is refused, as before v1.2. The recording-commit fallback
@@ -2856,8 +3134,9 @@ def _anchor_move_problem(git: Git, moved: str, decl: dict[str, Any], prior_doc: 
         before = git.blob_at(recording, rel)
         befores = frozenset({before}) if before else frozenset()
     if len(baseline) == 40:
-        return _historical_commit_move_problem(git, moved, rel, before, befores, new_commit or baseline, baseline,
-                                               recording, prior_doc, new_doc)
+        return _historical_commit_move_problem(
+            git, moved, rel, before, befores, new_commit or baseline, baseline, recording, prior_doc, new_doc
+        )
     # SHA-256: the pre-v1.1 rules.
     if prev_commit is not None and new_commit is not None:
         last = git.last_commit(rel, new_commit)
@@ -2872,9 +3151,18 @@ def _anchor_move_problem(git: Git, moved: str, decl: dict[str, Any], prior_doc: 
     return f"{moved}, but {safe_text(rel)} did not change in between"
 
 
-def _historical_commit_move_problem(git: Git, moved: str, rel: str, before: str | None, befores: frozenset[str],
-                                   new_commit: str, baseline: str, recording: str, prior_doc: dict[str, Any],
-                                   new_doc: dict[str, Any]) -> str | None:
+def _historical_commit_move_problem(
+    git: Git,
+    moved: str,
+    rel: str,
+    before: str | None,
+    befores: frozenset[str],
+    new_commit: str,
+    baseline: str,
+    recording: str,
+    prior_doc: dict[str, Any],
+    new_doc: dict[str, Any],
+) -> str | None:
     """Why a SHA-1 repository's move onto a commit anchor, reached by a later move's walk, is no re-derivation.
 
     The move is held to what a content-anchor move is held to, or a lowering
@@ -2900,24 +3188,35 @@ def _historical_commit_move_problem(git: Git, moved: str, rel: str, before: str 
     new_rel = _repo_relative(raw) if isinstance(raw, str) and raw else None
     after = git.blob_at(new_commit, new_rel) if new_rel else None
     if before is None or after is None:
-        return f"{moved}, but the declaration is missing at one of the two anchors, so no declaration change can be shown"
+        return (
+            f"{moved}, but the declaration is missing at one of the two anchors, so no declaration change can be shown"
+        )
     if new_rel != rel:
-        if (after not in befores or git.entry_at(new_commit, rel) is not None
-                or git.entry_at(baseline, rel) is not None or git.entry_at(recording, new_rel) is not None
-                or git.blob_at(baseline, new_rel) not in befores):
-            return (f"{moved}, but it also moved the declaration from {safe_text(rel)} to {safe_text(raw, 80)}, "
-                    "and only a pure move of an unchanged declaration, the old path gone, can change its path")
+        if (
+            after not in befores
+            or git.entry_at(new_commit, rel) is not None
+            or git.entry_at(baseline, rel) is not None
+            or git.entry_at(recording, new_rel) is not None
+            or git.blob_at(baseline, new_rel) not in befores
+        ):
+            return (
+                f"{moved}, but it also moved the declaration from {safe_text(rel)} to {safe_text(raw, 80)}, "
+                "and only a pure move of an unchanged declaration, the old path gone, can change its path"
+            )
         return _pure_move_problem(moved, {**prior_doc, "derived_from": None}, {**new_doc, "derived_from": None})
     if after in befores:
         relabel = (("derived_from",), ("approval",))
         if _without(new_doc, *relabel) != _without(prior_doc, *relabel):
-            return (f"{moved}, but the content of {safe_text(rel)} did not change in between, and a "
-                    "re-anchoring may change nothing but derived_from and the approval")
+            return (
+                f"{moved}, but the content of {safe_text(rel)} did not change in between, and a "
+                "re-anchoring may change nothing but derived_from and the approval"
+            )
     return None
 
 
-def detect_change(repo: Path, git: Git, probe: Probe, yaml: Any,
-                  cut: frozenset[tuple[str, str]] = frozenset()) -> ChangeState:
+def detect_change(
+    repo: Path, git: Git, probe: Probe, yaml: Any, cut: frozenset[tuple[str, str]] = frozenset()
+) -> ChangeState:
     """Classify one valid probe's change state from the target's history (``cut``: see probe_changes)."""
     data = probe.data or {}
     derived_from = data["derived_from"]
@@ -2925,8 +3224,9 @@ def detect_change(repo: Path, git: Git, probe: Probe, yaml: Any,
     if baseline is None and origin:
         # Committed, but the walk lists no revision of it: created inside a merge
         # (_merge_origin), or a write the walk misses (_unlisted_write).
-        return ChangeState(STATE_WEAKENED, "; ".join([origin] + (["probe file has uncommitted changes"]
-                                                                  if dirty else [])))
+        return ChangeState(
+            STATE_WEAKENED, "; ".join([origin] + (["probe file has uncommitted changes"] if dirty else []))
+        )
     if baseline is None:
         return ChangeState(
             STATE_UNCOMMITTED,
@@ -2957,11 +3257,17 @@ def detect_change(repo: Path, git: Git, probe: Probe, yaml: Any,
     # an inconsistent section anchor, never silently as a file or commit anchor.
     section_anchored = _is_section_anchor(derived_from) or "sections" in declaration
     if section_anchored and "inherited_spec" in declaration:
-        return ChangeState(STATE_UNRESOLVED, f"derived_from {safe_text(derived_from[:21], 40)} is a section anchor, "
-                           "but an inherited spec is anchored by its pinned inherits[].ref")
+        return ChangeState(
+            STATE_UNRESOLVED,
+            f"derived_from {safe_text(derived_from[:21], 40)} is a section anchor, "
+            "but an inherited spec is anchored by its pinned inherits[].ref",
+        )
     if content_anchor and "inherited_spec" in declaration:
-        return ChangeState(STATE_UNRESOLVED, f"derived_from {safe_text(derived_from[:17], 40)} is a content anchor, "
-                           "but an inherited spec is anchored by its pinned inherits[].ref")
+        return ChangeState(
+            STATE_UNRESOLVED,
+            f"derived_from {safe_text(derived_from[:17], 40)} is a content anchor, "
+            "but an inherited spec is anchored by its pinned inherits[].ref",
+        )
     if "inherited_spec" in declaration:
         ref, why = _inherited_ref(repo, declaration, yaml)
         if ref is None:
@@ -2972,8 +3278,9 @@ def detect_change(repo: Path, git: Git, probe: Probe, yaml: Any,
         # held to the same rule: a pin HEAD doesn't carry proves nothing.
         config = SPEC_CONFIG.as_posix()
         if git.entry_at("HEAD", config) is None:
-            return ChangeState(STATE_UNRESOLVED, f"{config} is not committed, so the pinned ref of the inherited "
-                               "spec is unknown")
+            return ChangeState(
+                STATE_UNRESOLVED, f"{config} is not committed, so the pinned ref of the inherited spec is unknown"
+            )
         if git.is_dirty(config, checkout_form=True):
             return ChangeState(STATE_STALE, f"{REASON_STALE}: {config} has uncommitted changes")
         return ChangeState(STATE_CLEAN)
@@ -2983,11 +3290,17 @@ def detect_change(repo: Path, git: Git, probe: Probe, yaml: Any,
     if rel is None:
         where = f"anchor {raw_path!r} lies outside the repository" if raw_path else "anchor has no path"
         if section_anchored:
-            return ChangeState(STATE_UNRESOLVED, f"derived_from {safe_text(derived_from[:21], 40)} is a section "
-                               f"anchor, but {where}; a section anchor needs a declaration file inside the repository")
+            return ChangeState(
+                STATE_UNRESOLVED,
+                f"derived_from {safe_text(derived_from[:21], 40)} is a section "
+                f"anchor, but {where}; a section anchor needs a declaration file inside the repository",
+            )
         if content_anchor:
-            return ChangeState(STATE_UNRESOLVED, f"derived_from {safe_text(derived_from[:17], 40)} is a content anchor, "
-                               f"but {where}; a content anchor needs a declaration file inside the repository")
+            return ChangeState(
+                STATE_UNRESOLVED,
+                f"derived_from {safe_text(derived_from[:17], 40)} is a content anchor, "
+                f"but {where}; a content anchor needs a declaration file inside the repository",
+            )
         return ChangeState(STATE_UNMONITORED, f"{where}; change is not monitored, re-derive on request")
     if section_anchored:
         return _section_change(git, derived_from, declaration.get("sections"), rel)
@@ -3021,8 +3334,10 @@ def _content_change(git: Git, derived_from: str, rel: str) -> ChangeState:
     changed. An edit reverted to the anchored content reads as unchanged.
     """
     if not _BLOB_ANCHOR_RE.match(derived_from):
-        return ChangeState(STATE_UNRESOLVED,
-                           f"derived_from {safe_text(derived_from, 60)!r} is not a content anchor of the form {BLOB_FORM}")
+        return ChangeState(
+            STATE_UNRESOLVED,
+            f"derived_from {safe_text(derived_from, 60)!r} is not a content anchor of the form {BLOB_FORM}",
+        )
     if git.last_commit(rel) is None:
         return ChangeState(STATE_UNRESOLVED, f"declaration {rel} has no history in the target repository")
     if git.is_dirty(rel, checkout_form=True):
@@ -3033,8 +3348,10 @@ def _content_change(git: Git, derived_from: str, rel: str) -> ChangeState:
     if entry[0] != "blob":
         return ChangeState(STATE_STALE, f"{REASON_STALE}: {rel} is not a regular file at HEAD")
     current = entry[1]
-    if current != derived_from[len(BLOB_PREFIX):]:
-        return ChangeState(STATE_STALE, f"{REASON_STALE}: the content of {rel} at HEAD is no longer {derived_from[:17]}")
+    if current != derived_from[len(BLOB_PREFIX) :]:
+        return ChangeState(
+            STATE_STALE, f"{REASON_STALE}: the content of {rel} at HEAD is no longer {derived_from[:17]}"
+        )
     return ChangeState(STATE_CLEAN)
 
 
@@ -3114,7 +3431,9 @@ def classify(expected: dict[str, Any], observed: int | set[str]) -> Outcome:
         if observed > want:
             # More than was declared is no verdict about the declaration: the probe
             # measures something else, or the declaration is out of date.
-            return Outcome(NOT_PROBED, reach, f"observation {observed} exceeds the declared {want}; re-derive the probe")
+            return Outcome(
+                NOT_PROBED, reach, f"observation {observed} exceeds the declared {want}; re-derive the probe"
+            )
         if observed == want:
             return Outcome(REACHED, reach)
         if observed == 0:
@@ -3166,8 +3485,9 @@ def execute(repo: Path, data: dict[str, Any], env_timeout: float) -> tuple[Outco
                 return Outcome(NOT_PROBED, reason=f"environment target `{name}` failed ({status}){detail}"), notes
         observe = data["observe"]
         argv = observe["argv"]
-        res = run_command(argv, repo, observe.get("timeout_seconds", DEFAULT_OBSERVE_TIMEOUT_SECONDS),
-                          kill_on_overflow=True)
+        res = run_command(
+            argv, repo, observe.get("timeout_seconds", DEFAULT_OBSERVE_TIMEOUT_SECONDS), kill_on_overflow=True
+        )
         if res.oversized:
             return Outcome(NOT_PROBED, reason=f"observation exceeds {MAX_OBSERVATION_BYTES} bytes"), notes
         if res.returncode is None:
@@ -3200,8 +3520,11 @@ class Entry:
 def not_constructible_entry(item: Probe) -> Entry:
     """A manifest entry: not probed, never executed, no change detection."""
     if item.errors:
-        return Entry(item, ChangeState(STATE_INVALID), Outcome(
-            NOT_PROBED, reason="manifest entry fails the not-constructible schema: " + "; ".join(item.errors)))
+        return Entry(
+            item,
+            ChangeState(STATE_INVALID),
+            Outcome(NOT_PROBED, reason="manifest entry fails the not-constructible schema: " + "; ".join(item.errors)),
+        )
     data = item.data or {}
     reason = f"{REASON_NOT_CONSTRUCTIBLE}: {data['reason']}"
     if data.get("detail"):
@@ -3224,13 +3547,25 @@ def contradiction_entry(probe: Probe, listed: Probe) -> Entry:
     return Entry(probe, ChangeState(STATE_CONTRADICTION, why), Outcome(NOT_PROBED, reason=f"contradiction: {why}"))
 
 
-def evaluate(repo: Path, git: Git, probe: Probe, yaml: Any, include_t2: bool, env_timeout: float,
-             clock: Callable[[], datetime], change: ChangeState | None = None) -> Entry:
+def evaluate(
+    repo: Path,
+    git: Git,
+    probe: Probe,
+    yaml: Any,
+    include_t2: bool,
+    env_timeout: float,
+    clock: Callable[[], datetime],
+    change: ChangeState | None = None,
+) -> Entry:
     """Judge and, when it may run, execute one entry; ``change``: its change state when already known."""
     if not probe.constructible:
         return not_constructible_entry(probe)
     if probe.errors:
-        return Entry(probe, ChangeState(STATE_INVALID), Outcome(NOT_PROBED, reason=f"{REASON_INVALID_PROBE}: " + "; ".join(probe.errors)))
+        return Entry(
+            probe,
+            ChangeState(STATE_INVALID),
+            Outcome(NOT_PROBED, reason=f"{REASON_INVALID_PROBE}: " + "; ".join(probe.errors)),
+        )
     data = probe.data or {}
     if change is None:
         change = detect_change(repo, git, probe, yaml)
@@ -3243,7 +3578,9 @@ def evaluate(repo: Path, git: Git, probe: Probe, yaml: Any, include_t2: bool, en
     approved_digest = data["approval"].get("observation_digest")
     if approved_digest is not None and approved_digest != observation_digest(data):
         why = f"{REASON_DIGEST_MISMATCH}: the approval's observation_digest {approved_digest[:12]} does not match observe, environment and teardown as committed"
-        return Entry(probe, ChangeState(STATE_APPROVAL_MISMATCH, why), Outcome(NOT_PROBED, reason=REASON_DIGEST_MISMATCH))
+        return Entry(
+            probe, ChangeState(STATE_APPROVAL_MISMATCH, why), Outcome(NOT_PROBED, reason=REASON_DIGEST_MISMATCH)
+        )
     if data["tier"] == "T2" and not include_t2:
         return Entry(probe, change, Outcome(NOT_PROBED, reason=REASON_T2))
     executed_at = clock().strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -3316,8 +3653,13 @@ def _entry_key(data: dict[str, Any]) -> tuple[object, ...]:
     return tuple(declaration.get(k) for k in ("source", "location", "path", "inherited_spec", "hub"))
 
 
-def _lineage_problem(git: Git, claimant: str, history: list[tuple[str, str]], target: list[tuple[str, str]],
-                     doc_of: Callable[[tuple[str, str]], dict[str, Any] | None]) -> str | None:
+def _lineage_problem(
+    git: Git,
+    claimant: str,
+    history: list[tuple[str, str]],
+    target: list[tuple[str, str]],
+    doc_of: Callable[[tuple[str, str]], dict[str, Any] | None],
+) -> str | None:
     """Why ending ``history`` (the claimant's, uncut) before ``target``'s revisions would cut its own, or None.
 
     The cut is sound only one way: the claimant was created as a copy of the
@@ -3331,22 +3673,27 @@ def _lineage_problem(git: Git, claimant: str, history: list[tuple[str, str]], ta
     path, and its history holds the claimant's own revisions.
     """
     cut = set(target)
-    kept = history[:next((i for i, rev in enumerate(history) if rev in cut), len(history))]
+    kept = history[: next((i for i, rev in enumerate(history) if rev in cut), len(history))]
     if len(kept) == len(history):
         return None  # git pairs nothing: there is nothing to cut
-    descends = ("whose history git pairs with this probe's own revisions (it descends from this probe or "
-                "sits on its earlier path), so the record can't end this probe's history there")
+    descends = (
+        "whose history git pairs with this probe's own revisions (it descends from this probe or "
+        "sits on its earlier path), so the record can't end this probe's history there"
+    )
     if not kept:
         return descends
     own_paths = {path for _, path in kept}
     created, path = kept[-1]
     _, source = history[len(kept)]
     parents = git.out("rev-list", "--parents", "-n", "1", created).split()[1:]
-    if (len(parents) != 1 or any(p in own_paths for _, p in target)
-            or git.entry_at(parents[0], path) is not None
-            or git.blob_at(created, source) != git.blob_at(parents[0], source)):
+    if (
+        len(parents) != 1
+        or any(p in own_paths for _, p in target)
+        or git.entry_at(parents[0], path) is not None
+        or git.blob_at(created, source) != git.blob_at(parents[0], source)
+    ):
         return descends
-    for revision in history[len(kept):]:
+    for revision in history[len(kept) :]:
         doc = doc_of(revision)
         if doc is not None and doc.get("id") == claimant:
             return descends
@@ -3391,10 +3738,15 @@ def _supersede_note(old_id: str, old: dict[str, Any], new_id: str, new: dict[str
         removed = [v for v in before_values if v not in set(now_values)]
         members = f"; members added: {_members(added)}; removed: {_members(removed)}"
     else:
-        members = "".join(f"; {label} members: {_members(values)}"
-                          for label, values in (("new", now_values), ("old", before_values)) if values is not None)
-    return (f"Supersede {safe_text(old_id, 120)} by {safe_text(new_id, 120)}: now {now}; before {before}"
-            f"{members}; the replacement's approval is the only check of this change.")
+        members = "".join(
+            f"; {label} members: {_members(values)}"
+            for label, values in (("new", now_values), ("old", before_values))
+            if values is not None
+        )
+    return (
+        f"Supersede {safe_text(old_id, 120)} by {safe_text(new_id, 120)}: now {now}; before {before}"
+        f"{members}; the replacement's approval is the only check of this change."
+    )
 
 
 def _components(edges: dict[str, list[str]]) -> dict[str, int]:
@@ -3513,29 +3865,64 @@ def resolve_supersedes(repo: Path, git: Git, probes: list[Probe], listed: set[st
                 result.findings.append((probe, "supersedes lists the probe's own id"))
             elif other is None:
                 what = "a not-constructible manifest entry" if target in listed else "no valid probe file"
-                result.findings.append((probe, f"supersedes {shown}, which is {what} under "
-                                               f"{PROBE_DIR.as_posix()}/; keep the superseded probe file, it is "
-                                               "the record of what was replaced"))
+                result.findings.append(
+                    (
+                        probe,
+                        f"supersedes {shown}, which is {what} under "
+                        f"{PROBE_DIR.as_posix()}/; keep the superseded probe file, it is "
+                        "the record of what was replaced",
+                    )
+                )
             elif target in listed:
-                result.findings.append((probe, f"supersedes {shown}, which is also a not-constructible manifest "
-                                               "entry (a contradiction, reported as such)"))
+                result.findings.append(
+                    (
+                        probe,
+                        f"supersedes {shown}, which is also a not-constructible manifest "
+                        "entry (a contradiction, reported as such)",
+                    )
+                )
             elif component[target] == component[pid]:
-                result.findings.append((probe, f"supersedes {shown}, which leads back to it through supersedes "
-                                               "(a cycle); no record in the cycle takes effect"))
+                result.findings.append(
+                    (
+                        probe,
+                        f"supersedes {shown}, which leads back to it through supersedes "
+                        "(a cycle); no record in the cycle takes effect",
+                    )
+                )
             elif _entry_key(data) != _entry_key(other.data):
-                result.findings.append((probe, f"supersedes {shown}, which declares another entry "
-                                               "(declaration.source, location, path, inherited_spec or hub differ); "
-                                               "a replacement answers to the same declaration entry"))
+                result.findings.append(
+                    (
+                        probe,
+                        f"supersedes {shown}, which declares another entry "
+                        "(declaration.source, location, path, inherited_spec or hub differ); "
+                        "a replacement answers to the same declaration entry",
+                    )
+                )
             elif is_reconfirmed(data):
-                result.findings.append((probe, f"supersedes {shown} under approval.mode reconfirmed; a "
-                                               "replacement is a new derivation and is approved as one"))
+                result.findings.append(
+                    (
+                        probe,
+                        f"supersedes {shown} under approval.mode reconfirmed; a "
+                        "replacement is a new derivation and is approved as one",
+                    )
+                )
             elif data.get("tier") == TIER_T2 and other.data.get("tier") != TIER_T2:
-                result.findings.append((probe, f"supersedes {shown} at tier T2, but {shown} is "
-                                               f"{safe_text(other.data.get('tier'), 8)}; a default run withholds "
-                                               "T2, so the replacement would drop the entry from it"))
+                result.findings.append(
+                    (
+                        probe,
+                        f"supersedes {shown} at tier T2, but {shown} is "
+                        f"{safe_text(other.data.get('tier'), 8)}; a default run withholds "
+                        "T2, so the replacement would drop the entry from it",
+                    )
+                )
             elif (replaced := result.changes[target]).state != STATE_WEAKENED:
-                result.findings.append((probe, f"supersedes {shown}, which is {replaced.state}, not weakened; "
-                                               "only a weakened probe can be superseded, and it keeps running"))
+                result.findings.append(
+                    (
+                        probe,
+                        f"supersedes {shown}, which is {replaced.state}, not weakened; "
+                        "only a weakened probe can be superseded, and it keeps running",
+                    )
+                )
             elif lineage := _lineage_problem(git, pid, history(pid), history(target), doc_of):
                 result.findings.append((probe, f"supersedes {shown}, {lineage}"))
             else:
@@ -3574,8 +3961,10 @@ WHY_RECORD_INVALID = "its retirement record is invalid (see Findings), so it tak
 WHY_RECORD_UNAPPROVED = "its retirement record carries no approval, so it takes no effect"
 WHY_RECORD_UNCOMMITTED = "its retirement record is not committed, so it takes no effect"
 WHY_REMOVAL_UNCOMMITTED = "a retirement record can't account for a removal that is not committed"
-EXCHANGE_EXIT = ("a retirement record can't account for an exchange under the same id: give the replacement a "
-                 "new id and retire this one, or restore the earlier file and supersede it")
+EXCHANGE_EXIT = (
+    "a retirement record can't account for an exchange under the same id: give the replacement a "
+    "new id and retire this one, or restore the earlier file and supersede it"
+)
 
 
 @dataclass
@@ -3704,15 +4093,21 @@ def probe_set_history(git: Git, yaml: Any, head: str) -> ProbeHistory:
             i += 2
         else:
             i += 1
-    head_entries = [(mode, blob, path) for mode, kind, blob, path in git.tree_entries(head, PROBE_DIR.as_posix())
-                    if kind == "blob" and _probe_path(mode, path)]
+    head_entries = [
+        (mode, blob, path)
+        for mode, kind, blob, path in git.tree_entries(head, PROBE_DIR.as_posix())
+        if kind == "blob" and _probe_path(mode, path)
+    ]
 
     def present(mode: str, blob: str, path: str) -> bool:
         return not _ZERO_OBJECT.match(blob) and _probe_path(mode, path)
 
-    wanted = [blob for _, _, old_mode, new_mode, old, new, path in changes
-              for mode, blob in ((old_mode, old), (new_mode, new))
-              if present(mode, blob, path) and mode != _SYMLINK_MODE]
+    wanted = [
+        blob
+        for _, _, old_mode, new_mode, old, new, path in changes
+        for mode, blob in ((old_mode, old), (new_mode, new))
+        if present(mode, blob, path) and mode != _SYMLINK_MODE
+    ]
     wanted += [blob for mode, blob, _ in head_entries if mode != _SYMLINK_MODE]
     # Per blob the id its content declares, or None when the stem stands in; the
     # bytes themselves are dropped batch by batch.
@@ -3771,11 +4166,13 @@ def load_retired(repo: Path, yaml: Any, validator_cls: Any) -> RetiredManifest |
     try:
         data = load_yaml(yaml, read_inside(repo, path))
     except UnsafePathError as exc:
-        return RetiredManifest(rel, findings=[(FINDING_RETIRED_MANIFEST, "", f"refused and not read: {exc}")],
-                               readable=False)
+        return RetiredManifest(
+            rel, findings=[(FINDING_RETIRED_MANIFEST, "", f"refused and not read: {exc}")], readable=False
+        )
     except (yaml.YAMLError, UnicodeDecodeError, ValueError) as exc:
-        return RetiredManifest(rel, findings=[(FINDING_RETIRED_MANIFEST, "", f"not parseable as YAML: {safe_text(exc)}")],
-                               readable=False)
+        return RetiredManifest(
+            rel, findings=[(FINDING_RETIRED_MANIFEST, "", f"not parseable as YAML: {safe_text(exc)}")], readable=False
+        )
     per_entry: dict[int, list[str]] = {}
     document_errors: list[str] = []
     for err in sorted(validator_cls(RETIRED_SCHEMA).iter_errors(data), key=lambda e: list(e.absolute_path)):
@@ -3785,20 +4182,24 @@ def load_retired(repo: Path, yaml: Any, validator_cls: Any) -> RetiredManifest |
         else:
             document_errors.append(_schema_error_text(err))
     if document_errors:
-        return RetiredManifest(rel, findings=[(FINDING_RETIRED_MANIFEST, "", e) for e in document_errors],
-                               readable=False)
+        return RetiredManifest(
+            rel, findings=[(FINDING_RETIRED_MANIFEST, "", e) for e in document_errors], readable=False
+        )
     manifest = RetiredManifest(rel)
     seen: set[str] = set()
     for index, item in enumerate(data["entries"]):
         pid = item.get("id") if isinstance(item, dict) and isinstance(item.get("id"), str) else f"entries-{index}"
         if pid in seen:
-            manifest.findings.append((FINDING_RETIRED_INVALID, pid, "listed more than once; only the first record is read"))
+            manifest.findings.append(
+                (FINDING_RETIRED_INVALID, pid, "listed more than once; only the first record is read")
+            )
             continue
         seen.add(pid)
         if index in per_entry:
             manifest.invalid.add(pid)
-            manifest.findings.append((FINDING_RETIRED_INVALID, pid,
-                                      "fails the retirement schema: " + "; ".join(per_entry[index])))
+            manifest.findings.append(
+                (FINDING_RETIRED_INVALID, pid, "fails the retirement schema: " + "; ".join(per_entry[index]))
+            )
             continue
         manifest.records[pid] = item
     return manifest
@@ -3848,10 +4249,14 @@ class Retirement:
 
 def removed_entry(pid: str, path: str, reason: str) -> Entry:
     """A probe id that left the set: not probed, never executed, a finding."""
-    return Entry(Probe(path, {"id": pid}), ChangeState(STATE_REMOVED, reason), Outcome(NOT_PROBED, reason=f"removed: {reason}"))
+    return Entry(
+        Probe(path, {"id": pid}), ChangeState(STATE_REMOVED, reason), Outcome(NOT_PROBED, reason=f"removed: {reason}")
+    )
 
 
-def _exchange(git: Git, history: ProbeHistory, pid: str, holders: list[Probe]) -> tuple[Probe, str | None, set[str]] | None:
+def _exchange(
+    git: Git, history: ProbeHistory, pid: str, holders: list[Probe]
+) -> tuple[Probe, str | None, set[str]] | None:
     """The file that took ``pid`` over from another one, when ``pid`` was exchanged under the same id.
 
     A file carrying ``pid`` now keeps it as its own when every other committed
@@ -3894,9 +4299,15 @@ def _where(last: tuple[str, str, bool] | None) -> str:
     return f"it last existed in {safe_text(path)} at {commit}"
 
 
-def _retirement_problem(git: Git, history: ProbeHistory, manifest: RetiredManifest | None,
-                        records: dict[str, dict[str, Any]], committed: dict[str, Any], pid: str,
-                        yaml: Any) -> str | None:
+def _retirement_problem(
+    git: Git,
+    history: ProbeHistory,
+    manifest: RetiredManifest | None,
+    records: dict[str, dict[str, Any]],
+    committed: dict[str, Any],
+    pid: str,
+    yaml: Any,
+) -> str | None:
     """Why no retirement record takes effect for the removed ``pid``, or None when one does.
 
     A record takes effect only when it is schema-valid, approved, committed
@@ -3928,11 +4339,15 @@ def _retirement_problem(git: Git, history: ProbeHistory, manifest: RetiredManife
         before = cache[removal.carrier]
         if before is None:
             # Fail closed: the record may have been there already.
-            return (f"{RETIRED_PATH.as_posix()} can't be read at {removal.carrier[:12]}, before the removal in "
-                    f"{removal.commit[:12]}, so it can't be shown that the record postdates that removal")
+            return (
+                f"{RETIRED_PATH.as_posix()} can't be read at {removal.carrier[:12]}, before the removal in "
+                f"{removal.commit[:12]}, so it can't be shown that the record postdates that removal"
+            )
         if before.get(pid) == record:
-            return (f"its retirement record was already in {RETIRED_PATH.as_posix()} at {removal.carrier[:12]}, "
-                    f"before the removal in {removal.commit[:12]}, so it can't account for that removal")
+            return (
+                f"its retirement record was already in {RETIRED_PATH.as_posix()} at {removal.carrier[:12]}, "
+                f"before the removal in {removal.commit[:12]}, so it can't account for that removal"
+            )
     return None
 
 
@@ -3961,14 +4376,28 @@ def judge_removals(repo: Path, git: Git, probes: list[Probe], yaml: Any, validat
         for pid, record in manifest.records.items():
             if pid in holders:
                 files = ", ".join(safe_text(p.file) for p in holders[pid])
-                result.findings.append((FINDING_RETIRED_CONTRADICTION, pid, (
-                    f"the probe file {files} still carries this id; a retirement record accounts only for a probe "
-                    "that left the set, and an exchange under the same id can't be retired: the replacement takes "
-                    "a new id")))
+                result.findings.append(
+                    (
+                        FINDING_RETIRED_CONTRADICTION,
+                        pid,
+                        (
+                            f"the probe file {files} still carries this id; a retirement record accounts only for a probe "
+                            "that left the set, and an exchange under the same id can't be retired: the replacement takes "
+                            "a new id"
+                        ),
+                    )
+                )
             elif pid not in seen:
-                result.findings.append((FINDING_RETIRED_INVALID, pid, (
-                    f"no committed probe file under {PROBE_DIR.as_posix()}/ in the history of HEAD ever carried "
-                    "this id")))
+                result.findings.append(
+                    (
+                        FINDING_RETIRED_INVALID,
+                        pid,
+                        (
+                            f"no committed probe file under {PROBE_DIR.as_posix()}/ in the history of HEAD ever carried "
+                            "this id"
+                        ),
+                    )
+                )
             else:
                 records[pid] = record
     committed = (_records_at(git, "HEAD", yaml) or {}) if records else {}
@@ -3991,10 +4420,11 @@ def judge_removals(repo: Path, git: Git, probes: list[Probe], yaml: Any, validat
             continue
         holder, adopted, paths = exchange
         last = history.last(pid, paths)
-        since = (f"first carries it in {adopted[:12]}" if adopted else
-                 "holds no committed revision that carries it")
-        reason = (f"exchange under the same id: {_where(last)}, and {safe_text(holder.file)} carries it now, but "
-                  f"that file's own history {since}; {EXCHANGE_EXIT}")
+        since = f"first carries it in {adopted[:12]}" if adopted else "holds no committed revision that carries it"
+        reason = (
+            f"exchange under the same id: {_where(last)}, and {safe_text(holder.file)} carries it now, but "
+            f"that file's own history {since}; {EXCHANGE_EXIT}"
+        )
         result.entries.append(removed_entry(pid, last[1] if last else sorted(paths)[0], reason))
     return result
 
@@ -4087,8 +4517,10 @@ def _headline(not_probed: int, total: int, listed: int, manifest: Manifest | Non
             f"**Not probed: {not_probed} of {total} probes{gone}.** The not-constructible manifest is unreadable, "
             "so entries the derivation could not probe are not counted here."
         )
-    return (f"**Not probed: {not_probed} of {total} entries, {listed} of them not constructible"
-            f"{f', {removed} removed' if removed else ''}.**")
+    return (
+        f"**Not probed: {not_probed} of {total} entries, {listed} of them not constructible"
+        f"{f', {removed} removed' if removed else ''}.**"
+    )
 
 
 def _retired_provenance(retirement: Retirement | None) -> list[str]:
@@ -4100,7 +4532,9 @@ def _retired_provenance(retirement: Retirement | None) -> list[str]:
     if manifest is None:
         return [f"- No retirement manifest {where}: no probe id is retired."]
     if not manifest.readable:
-        return [f"- The retirement manifest {where} is present but unreadable (see Findings); no record in it takes effect."]
+        return [
+            f"- The retirement manifest {where} is present but unreadable (see Findings); no record in it takes effect."
+        ]
     fresh = sum(1 for _, _, new in retirement.retired if new)
     lines = [f"- Retired probe ids in {where}: {len(retirement.retired)}, {fresh} of them {NEW_SINCE_PREVIOUS}."]
     for pid, record, new in retirement.retired:
@@ -4114,14 +4548,22 @@ def _retired_provenance(retirement: Retirement | None) -> list[str]:
     return lines
 
 
-def render(repo: Path, head: str, entries: list[Entry], include_t2: bool, run_at: str, empty_reason: str | None,
-           manifest: Manifest | None = None, manifest_findings: list[str] | None = None,
-           supersede_findings: list[tuple[Probe, str]] | None = None,
-           supersede_notes: list[str] | None = None, retirement: Retirement | None = None) -> str:
+def render(
+    repo: Path,
+    head: str,
+    entries: list[Entry],
+    include_t2: bool,
+    run_at: str,
+    empty_reason: str | None,
+    manifest: Manifest | None = None,
+    manifest_findings: list[str] | None = None,
+    supersede_findings: list[tuple[Probe, str]] | None = None,
+    supersede_notes: list[str] | None = None,
+    retirement: Retirement | None = None,
+) -> str:
     lines = [f"# Capability reach audit — {repo.name}", ""]
     lines.append(
-        "<!-- Generated by reach_audit.py on every run; never edit by hand "
-        "(spec/project/capability-reach-audit/). -->"
+        "<!-- Generated by reach_audit.py on every run; never edit by hand (spec/project/capability-reach-audit/). -->"
     )
     lines.append("")
     total = len(entries)
@@ -4145,8 +4587,7 @@ def render(repo: Path, head: str, entries: list[Entry], include_t2: bool, run_at
     listed = total - len(probe_rows) - removed
     lines += [_headline(not_probed, total, listed, manifest, removed), ""]
     lines += ["## Provenance", ""]
-    gone = (f", plus {removed} removed probe id(s) that no effective retirement record accounts for"
-            if removed else "")
+    gone = f", plus {removed} removed probe id(s) that no effective retirement record accounts for" if removed else ""
     lines.append(
         f"- Audited set: the {len(probe_rows)} probe file(s) on disk under `{PROBE_DIR.as_posix()}/` plus "
         f"{listed} not-constructible manifest entr{'y' if listed == 1 else 'ies'}{gone}, {total} in all, at HEAD "
@@ -4160,7 +4601,9 @@ def render(repo: Path, head: str, entries: list[Entry], include_t2: bool, run_at
     lines.append(f"- Declaration sources covered by the probe set: {covered or 'none'}.")
     if uncovered:
         lines.append(f"- Declaration sources with no probe: {', '.join(uncovered)}. This audit can't speak about them.")
-    unprobeable = ", ".join(f"{s} ({n})" for s, n in _source_counts([e for e in entries if not e.probe.constructible]).items() if n)
+    unprobeable = ", ".join(
+        f"{s} ({n})" for s, n in _source_counts([e for e in entries if not e.probe.constructible]).items() if n
+    )
     if unprobeable:
         lines.append(f"- Declaration sources with not-constructible entries: {unprobeable}.")
     reconfirmed = [e.probe.pid for e in probe_rows if not e.probe.errors and is_reconfirmed(e.probe.data)]
@@ -4170,11 +4613,18 @@ def render(repo: Path, head: str, entries: list[Entry], include_t2: bool, run_at
     if superseded:
         lines.append(f"- {PROVENANCE_SUPERSEDED}: {len(superseded)} ({md_text(', '.join(superseded))}).")
     lines += [f"- {note}" for note in supersede_notes or []]  # built from safe_text and code spans
-    lines.append(f"- Tier T2: {'requested (--include-t2)' if include_t2 else 'not requested; every T2 probe is not probed'}.")
+    lines.append(
+        f"- Tier T2: {'requested (--include-t2)' if include_t2 else 'not requested; every T2 probe is not probed'}."
+    )
     lines.append(f"- Run at: {run_at} (UTC).")
     lines.append("")
 
-    lines += ["## Reach per tier", "", "| Tier | reached | partially reached | not reached | not probed |", "|---|---|---|---|---|"]
+    lines += [
+        "## Reach per tier",
+        "",
+        "| Tier | reached | partially reached | not reached | not probed |",
+        "|---|---|---|---|---|",
+    ]
     for tier in ("T0", "T1", "T2", "invalid", TIER_NONE, TIER_REMOVED):
         subset = [e for e in entries if _tier_bucket(e) == tier]
         if tier in ("invalid", TIER_NONE, TIER_REMOVED) and not subset:
@@ -4217,27 +4667,41 @@ def render(repo: Path, head: str, entries: list[Entry], include_t2: bool, run_at
     for e in entries:
         data = e.probe.data or {}
         decl = data.get("declaration") if isinstance(data.get("declaration"), dict) else {}
-        anchor = decl.get("path") or (f"inherited {decl['inherited_spec']}" if decl.get("inherited_spec") else "external")
+        anchor = decl.get("path") or (
+            f"inherited {decl['inherited_spec']}" if decl.get("inherited_spec") else "external"
+        )
         declaration = f"{decl.get('source', '?')}: {anchor} ({decl.get('location', '?')})" if decl else "—"
         observe = data.get("observe") if isinstance(data.get("observe"), dict) else {}
         argv = observe.get("argv") if isinstance(observe.get("argv"), list) else None
         measured = code_cell(shlex.join(str(a) for a in argv)) if argv else "—"
-        change = e.change.state + (f": {e.change.reason}" if e.change.reason and e.change.state in (STATE_UNMONITORED,) else "")
+        change = e.change.state + (
+            f": {e.change.reason}" if e.change.reason and e.change.state in (STATE_UNMONITORED,) else ""
+        )
         reason = "; ".join([r for r in [e.outcome.reason, *e.notes] if r])
         derived = str(data.get("derived_from", "—"))
         derived = derived[:12] if _SHA_RE.match(derived) else derived
         row = [
-            cell(e.probe.pid), e.outcome.cls, cell(e.outcome.reach), measured,
-            cell(data.get("tier", "—") if e.probe.constructible else "none"), e.executed_at or "not executed",
-            cell(derived), cell(change),
-            cell(declaration), cell(reason),
+            cell(e.probe.pid),
+            e.outcome.cls,
+            cell(e.outcome.reach),
+            measured,
+            cell(data.get("tier", "—") if e.probe.constructible else "none"),
+            e.executed_at or "not executed",
+            cell(derived),
+            cell(change),
+            cell(declaration),
+            cell(reason),
         ]
         lines.append("| " + " | ".join(row) + " |")
     return "\n".join(lines) + "\n"
 
 
-def run(repo_arg: str, include_t2: bool = False, env_timeout: float = DEFAULT_ENVIRONMENT_TIMEOUT_SECONDS,
-        clock: Callable[[], datetime] = _utc_now) -> tuple[int, Path]:
+def run(
+    repo_arg: str,
+    include_t2: bool = False,
+    env_timeout: float = DEFAULT_ENVIRONMENT_TIMEOUT_SECONDS,
+    clock: Callable[[], datetime] = _utc_now,
+) -> tuple[int, Path]:
     yaml, validator_cls = _load_dependencies()
     repo = require_local_working_copy(repo_arg)
     require_real_probe_dir(repo)
@@ -4259,8 +4723,10 @@ def run(repo_arg: str, include_t2: bool = False, env_timeout: float = DEFAULT_EN
         if not (repo / PROBE_DIR).is_dir():
             empty_reason = f"`{PROBE_DIR.as_posix()}/` does not exist in this repository."
         else:
-            empty_reason = (f"`{PROBE_DIR.as_posix()}/` holds no probe file (*.yml, *.yaml besides `{MANIFEST_NAME}` "
-                            f"and `{RETIRED_NAME}`).")
+            empty_reason = (
+                f"`{PROBE_DIR.as_posix()}/` holds no probe file (*.yml, *.yaml besides `{MANIFEST_NAME}` "
+                f"and `{RETIRED_NAME}`)."
+            )
 
     supersession = resolve_supersedes(repo, git, probes, set(listed), yaml)
     entries: list[Entry] = []
@@ -4270,9 +4736,14 @@ def run(repo_arg: str, include_t2: bool = False, env_timeout: float = DEFAULT_EN
             # Counted once, as not probed; the manifest row is folded into this one.
             entries.append(contradiction_entry(probe, twin))
         elif supersession.superseded(probe):
-            entries.append(superseded_entry(probe, supersession.changes[probe.pid],
-                                            supersession.replaced_by[probe.pid],
-                                            supersession.unmet.get(probe.pid)))
+            entries.append(
+                superseded_entry(
+                    probe,
+                    supersession.changes[probe.pid],
+                    supersession.replaced_by[probe.pid],
+                    supersession.unmet.get(probe.pid),
+                )
+            )
         else:
             known = supersession.changes.get(probe.pid) if supersession.probes.get(probe.pid) is probe else None
             entry = evaluate(repo, git, probe, yaml, include_t2, env_timeout, clock, known)
@@ -4281,12 +4752,27 @@ def run(repo_arg: str, include_t2: bool = False, env_timeout: float = DEFAULT_EN
             entries.append(entry)
     entries += [not_constructible_entry(item) for item in listed.values()]
     entries += retirement.entries
-    text = render(repo, head, entries, include_t2, run_at, empty_reason, manifest, manifest_findings,
-                  supersession.findings, supersession.notes, retirement)
+    text = render(
+        repo,
+        head,
+        entries,
+        include_t2,
+        run_at,
+        empty_reason,
+        manifest,
+        manifest_findings,
+        supersession.findings,
+        supersession.notes,
+        retirement,
+    )
     write_report(out, text)
 
-    if (manifest_findings or supersession.findings or retirement.findings
-            or any(e.change.state in FINDING_STATES for e in entries)):
+    if (
+        manifest_findings
+        or supersession.findings
+        or retirement.findings
+        or any(e.change.state in FINDING_STATES for e in entries)
+    ):
         return EXIT_FINDINGS, out
     if not probes:
         # Nothing was executed, whether or not the manifest lists entries.
@@ -4299,13 +4785,19 @@ def run(repo_arg: str, include_t2: bool = False, env_timeout: float = DEFAULT_EN
 # --------------------------------------------------------------------------- #
 # A move onto a commit anchor in a SHA-1 repository (_anchor_move_problem): unlike
 # every other weakening, re-deriving onto a content or section anchor heals it.
-REASON_COMMIT_MOVE = ("a move onto a commit anchor is never a re-derivation for a declaration inside the "
-                      "repository; re-derive it, which records a content or section anchor")
-ROUTE_STALE = ("reconfirm it after the diff (references/reconfirm-and-migrate.md §Re-confirmation) "
-               "or derive it again, then check again; a migration must not hide a declaration change")
-ROUTE_WEAKENED = ("not healable in place: neither a re-confirmation nor a migration clears it; "
-                  "keep it, derive and approve a replacement under a new id that lists it in supersedes "
-                  "(references/runner-exit-codes.md §Re-baseline rule)")
+REASON_COMMIT_MOVE = (
+    "a move onto a commit anchor is never a re-derivation for a declaration inside the "
+    "repository; re-derive it, which records a content or section anchor"
+)
+ROUTE_STALE = (
+    "reconfirm it after the diff (references/reconfirm-and-migrate.md §Re-confirmation) "
+    "or derive it again, then check again; a migration must not hide a declaration change"
+)
+ROUTE_WEAKENED = (
+    "not healable in place: neither a re-confirmation nor a migration clears it; "
+    "keep it, derive and approve a replacement under a new id that lists it in supersedes "
+    "(references/runner-exit-codes.md §Re-baseline rule)"
+)
 ROUTE_REDERIVE = "re-derive the entry (references/runner-exit-codes.md §Findings), then check again"
 ROUTE_OTHER = "resolve it as references/runner-exit-codes.md routes this reason, then check again"
 
@@ -4326,8 +4818,7 @@ def is_migration_candidate(probe: Probe) -> bool:
     return isinstance(path, str) and path.endswith(".md") and "sections" not in declaration
 
 
-def migration_state(repo: Path, git: Git, probe: Probe, yaml: Any,
-                    change: ChangeState | None = None) -> ChangeState:
+def migration_state(repo: Path, git: Git, probe: Probe, yaml: Any, change: ChangeState | None = None) -> ChangeState:
     """The candidate's state as ``run`` would judge it before executing; only clean may migrate.
 
     Reuses detect_change and the approval check of evaluate(), so this gate has
@@ -4359,12 +4850,15 @@ def check_migration(repo_arg: str) -> tuple[int, list[str]]:
     invalid_records: dict[str, list[str]] = {}
     for claimant, why in supersession.findings:
         invalid_records.setdefault(claimant.pid, []).append(why)
-    candidates = [p for p in probes if is_migration_candidate(p)
-                  and (p.pid in listed or not supersession.superseded(p))]
+    candidates = [
+        p for p in probes if is_migration_candidate(p) and (p.pid in listed or not supersession.superseded(p))
+    ]
     refused: list[str] = []
     if manifest is not None and not manifest.readable:
-        refused.append(f"refused {manifest.file}: invalid manifest: {safe_text('; '.join(manifest.errors))}; "
-                       f"route: {ROUTE_REDERIVE}")
+        refused.append(
+            f"refused {manifest.file}: invalid manifest: {safe_text('; '.join(manifest.errors))}; "
+            f"route: {ROUTE_REDERIVE}"
+        )
     migratable: list[str] = []
     for probe in candidates:
         if probe.pid in listed:
@@ -4374,14 +4868,24 @@ def check_migration(repo_arg: str) -> tuple[int, list[str]]:
         elif probe.pid in invalid_records and supersession.probes.get(probe.pid) is probe:
             state = ChangeState(FINDING_SUPERSEDE, "; ".join(invalid_records[probe.pid]))
         else:
-            state = migration_state(repo, git, probe, yaml, supersession.changes.get(probe.pid)
-                                    if supersession.probes.get(probe.pid) is probe else None)
+            state = migration_state(
+                repo,
+                git,
+                probe,
+                yaml,
+                supersession.changes.get(probe.pid) if supersession.probes.get(probe.pid) is probe else None,
+            )
         pid = safe_text(probe.pid, 120)
         if state.state == STATE_CLEAN:
             migratable.append(f"migratable {pid}")
             continue
-        route = {STATE_STALE: ROUTE_STALE, STATE_WEAKENED: ROUTE_WEAKENED, STATE_INVALID: ROUTE_REDERIVE,
-                 STATE_CONTRADICTION: ROUTE_REDERIVE, FINDING_SUPERSEDE: ROUTE_REDERIVE}.get(state.state, ROUTE_OTHER)
+        route = {
+            STATE_STALE: ROUTE_STALE,
+            STATE_WEAKENED: ROUTE_WEAKENED,
+            STATE_INVALID: ROUTE_REDERIVE,
+            STATE_CONTRADICTION: ROUTE_REDERIVE,
+            FINDING_SUPERSEDE: ROUTE_REDERIVE,
+        }.get(state.state, ROUTE_OTHER)
         if state.state == STATE_WEAKENED and (state.reason or "").endswith(REASON_COMMIT_MOVE):
             route = ROUTE_REDERIVE
         refused.append(f"refused {pid}: {state.state}: {safe_text(state.reason)}; route: {route}")
@@ -4398,8 +4902,12 @@ def build_parser() -> argparse.ArgumentParser:
         "3 no probe file (nothing executed), 4 report written with findings, 5 PyYAML/jsonschema missing, "
         "6 --check-migration refused: a migration candidate is not clean (nothing written).",
     )
-    parser.add_argument("--repo", required=True, help="Path to the local git working copy to audit (R13: no remote mode).")
-    parser.add_argument("--include-t2", action="store_true", help="Also execute T2 probes (full stack with seeded data).")
+    parser.add_argument(
+        "--repo", required=True, help="Path to the local git working copy to audit (R13: no remote mode)."
+    )
+    parser.add_argument(
+        "--include-t2", action="store_true", help="Also execute T2 probes (full stack with seeded data)."
+    )
     parser.add_argument(
         "--check-migration",
         action="store_true",
@@ -4444,7 +4952,7 @@ def main(argv: list[str] | None = None) -> int:
         EXIT_OK: "report written",
         EXIT_NO_PROBES: "no probe file, nothing executed; the report says so (not a clean result)",
         EXIT_FINDINGS: "report written with findings (weakened, invalid, removed, or unapproved-content probes, "
-                       "a manifest finding, an invalid supersedes record, or a retirement-manifest finding)",
+        "a manifest finding, an invalid supersedes record, or a retirement-manifest finding)",
     }
     print(f"reach_audit: {messages[code]}: {out}")
     return code

@@ -39,9 +39,7 @@ from pathlib import Path
 from tests.test_lock_file_header_guard import CONSTRAINT_LINE, ROOT, lock_files
 
 CONSTRAINT_OPTIONS = ("--constraint", "--constraints")
-REQUIREMENT = re.compile(
-    r"^(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?==(?P<version>[^\s;\\]+)"
-)
+REQUIREMENT = re.compile(r"^(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?==(?P<version>[^\s;\\]+)")
 HASH = re.compile(r"--hash=sha256:(?P<digest>[0-9a-fA-F]+)")
 
 Pins = dict[str, tuple[str, frozenset[str]]]
@@ -135,19 +133,13 @@ def constraint_problems(root: Path, use_git: bool = True) -> list[str]:
         if not constraints:
             continue
         lock_pins, ambiguous = parse_lock(text)
-        problems += [
-            f"{rel}: {name} is pinned twice with different values" for name in ambiguous
-        ]
+        problems += [f"{rel}: {name} is pinned twice with different values" for name in ambiguous]
         for constraint_rel in constraints:
             constraint = root / constraint_rel
             if not constraint.is_file():
-                problems.append(
-                    f"{rel}: constraint file {constraint_rel} named in the header doesn't exist"
-                )
+                problems.append(f"{rel}: constraint file {constraint_rel} named in the header doesn't exist")
                 continue
-            constraint_pins, constraint_ambiguous = parse_lock(
-                constraint.read_text(encoding="utf-8")
-            )
+            constraint_pins, constraint_ambiguous = parse_lock(constraint.read_text(encoding="utf-8"))
             # parse_lock keeps only the first of two differing pins; comparing
             # against it alone would pass a divergence on the second silently.
             problems += [
@@ -156,13 +148,9 @@ def constraint_problems(root: Path, use_git: bool = True) -> list[str]:
                 for name in constraint_ambiguous
             ]
             if not constraint_pins:
-                problems.append(
-                    f"{rel}: constraint file {constraint_rel} pins no package"
-                )
+                problems.append(f"{rel}: constraint file {constraint_rel} pins no package")
                 continue
-            problems += pin_divergences(
-                rel, lock_pins, constraint_rel, constraint_pins, command
-            )
+            problems += pin_divergences(rel, lock_pins, constraint_rel, constraint_pins, command)
     return problems
 
 
@@ -233,12 +221,7 @@ def test_guard_reports_a_divergent_hash_set(tmp_path):
 
 
 def test_guard_passes_a_consistent_pair(tmp_path):
-    assert (
-        _write_pair(
-            tmp_path, _entry("JSON-schema", "4.0", H2, H1) + _entry("other", "2.0", H3)
-        )
-        == []
-    )
+    assert _write_pair(tmp_path, _entry("JSON-schema", "4.0", H2, H1) + _entry("other", "2.0", H3)) == []
 
 
 def test_guard_reports_a_constraint_lock_with_a_double_pin(tmp_path):
@@ -257,25 +240,14 @@ def test_guard_reports_a_missing_constraint_file(tmp_path):
     _write_pair(tmp_path, _entry("json-schema", "4.0", H1, H2))
     (tmp_path / "base.lock.txt").unlink()
     problems = constraint_problems(tmp_path, use_git=False)
-    assert problems == [
-        "tools.lock.txt: constraint file base.lock.txt named in the header doesn't exist"
-    ]
+    assert problems == ["tools.lock.txt: constraint file base.lock.txt named in the header doesn't exist"]
 
 
 def test_pin_divergences_compares_directly():
     ours = {"pkg": ("1.0", frozenset({H1}))}
-    assert (
-        pin_divergences(
-            "a.lock.txt", ours, "b.lock.txt", {"pkg": ("1.0", frozenset({H1}))}, "cmd"
-        )
-        == []
-    )
-    reported = pin_divergences(
-        "a.lock.txt", ours, "b.lock.txt", {"pkg": ("2.0", frozenset({H1}))}, "cmd"
-    )
-    assert (
-        len(reported) == 1 and "pkg==1.0" in reported[0] and "pkg==2.0" in reported[0]
-    )
+    assert pin_divergences("a.lock.txt", ours, "b.lock.txt", {"pkg": ("1.0", frozenset({H1}))}, "cmd") == []
+    reported = pin_divergences("a.lock.txt", ours, "b.lock.txt", {"pkg": ("2.0", frozenset({H1}))}, "cmd")
+    assert len(reported) == 1 and "pkg==1.0" in reported[0] and "pkg==2.0" in reported[0]
 
 
 def test_parse_lock_normalises_names_and_collects_continuation_hashes():

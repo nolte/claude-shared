@@ -107,6 +107,7 @@ Not covered (check these by hand when deciding whether a new case is caught):
 - a caller-side handler: a helper without its own ``try`` is a member even when
   every caller catches ``UnicodeDecodeError``.
 """
+
 from __future__ import annotations
 
 import ast
@@ -277,8 +278,7 @@ ALLOWLIST: dict[Key, tuple[int, str]] = {
     ),
     (_IMAGE_GENERATE, "_api_error_detail", "decode[errors=]"): (
         1,
-        "lossy by design (errors='replace'): a provider error body is only sanitized and "
-        "quoted to the operator",
+        "lossy by design (errors='replace'): a provider error body is only sanitized and quoted to the operator",
     ),
     ("skills/pull-request-merge-order/scripts/merge_order.py", "_gh", "subprocess[errors=]"): (
         1,
@@ -299,8 +299,11 @@ ALLOWLIST: dict[Key, tuple[int, str]] = {
         1,
         "not a file open: `dashboard.open()` is WateringDashboardPage.open, a navigation method",
     ),
-    ("spec/project/behavior-driven-development/templates/steps/test_plant_watering_steps.py",
-     "open_dashboard", "open"): (
+    (
+        "spec/project/behavior-driven-development/templates/steps/test_plant_watering_steps.py",
+        "open_dashboard",
+        "open",
+    ): (
         1,
         "not a file open: `dashboard_page.open()` is the dashboard page object's navigation method",
     ),
@@ -365,16 +368,20 @@ def python_files(root: Path, use_git: bool = True) -> list[Path]:
             # Without the caller's GIT_* (a hook's GIT_DIR / GIT_INDEX_FILE, GIT_LITERAL_PATHSPECS,
             # GIT_GLOB_PATHSPECS): each would silently shrink or redirect the selection.
             env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-            listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", *PATHSPECS],
-                                    capture_output=True, timeout=60, env=env)
+            listed = subprocess.run(
+                ["git", "-C", str(root), "ls-files", "-z", "--", *PATHSPECS], capture_output=True, timeout=60, env=env
+            )
         except (OSError, subprocess.TimeoutExpired):
             listed = None
     if listed is not None and listed.returncode == 0:
         candidates = {root / rel for rel in listed.stdout.decode("utf-8").split("\0") if rel}
     else:
-        candidates = {p for p in root.rglob("*.py")
-                      if "__pycache__" not in p.parts
-                      and any(fnmatchcase(p.relative_to(root).as_posix(), spec) for spec in PATHSPECS)}
+        candidates = {
+            p
+            for p in root.rglob("*.py")
+            if "__pycache__" not in p.parts
+            and any(fnmatchcase(p.relative_to(root).as_posix(), spec) for spec in PATHSPECS)
+        }
     return sorted(p for p in candidates if p.is_file())
 
 
@@ -391,8 +398,12 @@ def _is_true(kw: ast.keyword | None) -> bool:
 
 
 def _is_sys_stdin(node: ast.AST) -> bool:
-    return (isinstance(node, ast.Attribute) and node.attr == "stdin"
-            and isinstance(node.value, ast.Name) and node.value.id == "sys")
+    return (
+        isinstance(node, ast.Attribute)
+        and node.attr == "stdin"
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "sys"
+    )
 
 
 def _reads_text(mode: ast.AST | None) -> bool:
@@ -475,8 +486,11 @@ def site_kind(call: ast.Call, aliases: dict[str, str] | None = None) -> str | No
     callee = _callee(f, aliases)
     if callee in SUBPROCESS_ALWAYS_TEXT:
         return "subprocess"
-    if callee is not None and callee.startswith("subprocess.") \
-            and callee.removeprefix("subprocess.") in SUBPROCESS_FUNCS:
+    if (
+        callee is not None
+        and callee.startswith("subprocess.")
+        and callee.removeprefix("subprocess.") in SUBPROCESS_FUNCS
+    ):
         return "subprocess" if any(_kw(call, k) is not None for k in SUBPROCESS_TEXT_KWARGS) else None
     if callee in BUILTIN_LIKE_OPENERS:
         return "open" if _reads_text(_mode_arg(call, 1)) else None
@@ -552,13 +566,11 @@ def find_sites(rel: str, source: str) -> list[Site]:
     # `aliases` resolve calls in the current scope; `outer` is what a nested
     # def / lambda / comprehension inherits (a class body's own imports reach
     # neither its methods nor its comprehensions).
-    def walk(node: ast.AST, qual: str, guarded: bool,
-             aliases: dict[str, str], outer: dict[str, str]) -> None:
+    def walk(node: ast.AST, qual: str, guarded: bool, aliases: dict[str, str], outer: dict[str, str]) -> None:
         for child in ast.iter_child_nodes(node):
             visit(child, qual, guarded, aliases, outer)
 
-    def visit(node: ast.AST, qual: str, guarded: bool,
-              aliases: dict[str, str], outer: dict[str, str]) -> None:
+    def visit(node: ast.AST, qual: str, guarded: bool, aliases: dict[str, str], outer: dict[str, str]) -> None:
         if isinstance(node, ast.Call):
             kind = site_kind(node, aliases)
             if kind is not None:
@@ -580,8 +592,12 @@ def find_sites(rel: str, source: str) -> list[Site]:
         if isinstance(node, _COMPREHENSIONS):
             first, *rest = node.generators
             visit(first.iter, qual, guarded, aliases, outer)  # evaluated in the enclosing scope
-            for part in (first.target, *first.ifs, *rest,
-                         *_nodes([getattr(node, f, None) for f in ("elt", "key", "value")])):
+            for part in (
+                first.target,
+                *first.ifs,
+                *rest,
+                *_nodes([getattr(node, f, None) for f in ("elt", "key", "value")]),
+            ):
                 visit(part, qual, guarded, outer, outer)
             return
         if isinstance(node, (ast.Try, getattr(ast, "TryStar", ast.Try))):
@@ -620,8 +636,7 @@ def evaluate(sites: list[Site], allowlist: dict[Key, tuple[int, str]]) -> list[s
 def test_every_decode_site_in_shipped_scripts_is_guarded_or_explicitly_listed():
     problems = evaluate(find_all_sites(ROOT), ALLOWLIST)
     assert not problems, (
-        "text decode in a shipped script without a UnicodeDecodeError handler (#819, #827):\n"
-        + "\n".join(problems)
+        "text decode in a shipped script without a UnicodeDecodeError handler (#819, #827):\n" + "\n".join(problems)
     )
 
 
@@ -663,19 +678,26 @@ def test_a_planted_unguarded_read_in_each_root_turns_the_guard_red(tmp_path, use
     if use_git:
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, env=env)
-        subprocess.run(["git", "-C", str(tmp_path), "-c", "core.excludesFile=", "add", "-A", "--force"],
-                       check=True, env=env)
+        subprocess.run(
+            ["git", "-C", str(tmp_path), "-c", "core.excludesFile=", "add", "-A", "--force"], check=True, env=env
+        )
     selected = {p.relative_to(tmp_path).as_posix() for p in python_files(tmp_path, use_git)}
     assert selected == set(_PLANTED_INSIDE)
     problems = evaluate(find_all_sites(tmp_path, use_git), {})
-    assert sorted(problems) == sorted(f"new member: {rel}:2 (plant, read_text): unguarded"
-                                      for rel in _PLANTED_INSIDE)
+    assert sorted(problems) == sorted(f"new member: {rel}:2 (plant, read_text): unguarded" for rel in _PLANTED_INSIDE)
 
 
-@pytest.mark.parametrize("rel", [
-    _BOOT_VERIFY, _IMAGE_GENERATE,
-    "evals/harness/judge.py", "evals/harness/runner.py", "evals/harness/scorecard.py", "evals/optimize.py",
-])
+@pytest.mark.parametrize(
+    "rel",
+    [
+        _BOOT_VERIFY,
+        _IMAGE_GENERATE,
+        "evals/harness/judge.py",
+        "evals/harness/runner.py",
+        "evals/harness/scorecard.py",
+        "evals/optimize.py",
+    ],
+)
 def test_removing_a_827_repair_turns_the_guard_red(rel):
     """Mutation in-suite: each file repaired for #827 is clean, and red once its handlers are renamed."""
     entries = {k: v for k, v in ALLOWLIST.items() if k[0] == rel}
@@ -689,6 +711,7 @@ def test_removing_a_827_repair_turns_the_guard_red(rel):
 
 # --- the predicate and the count rule, on synthetic sources --------------------
 
+
 def _kinds(source: str) -> list[tuple[str, str, bool, bool]]:
     return [(s.scope, s.kind, s.guarded, s.lossy) for s in find_sites("mod.py", source)]
 
@@ -701,16 +724,21 @@ def test_unguarded_read_is_flagged_and_guarded_one_is_not():
         "def in_tuple(p):\n    try:\n        return p.read_text(encoding='utf-8')\n"
         "    except (OSError, UnicodeDecodeError):\n        return None\n"
     )
-    assert _kinds(source) == [("bare", "read_text", False, False),
-                              ("guarded", "read_text", True, False),
-                              ("in_tuple", "read_text", True, False)]
+    assert _kinds(source) == [
+        ("bare", "read_text", False, False),
+        ("guarded", "read_text", True, False),
+        ("in_tuple", "read_text", True, False),
+    ]
 
 
 def test_wider_handlers_do_not_count_as_a_guard():
-    source = "".join(
-        f"def f{i}(p):\n    try:\n        return p.read_text()\n    except {exc}:\n        return None\n"
-        for i, exc in enumerate(("ValueError", "Exception", "BaseException", "OSError"))
-    ) + "def f9(p):\n    try:\n        return p.read_text()\n    except:\n        return None\n"
+    source = (
+        "".join(
+            f"def f{i}(p):\n    try:\n        return p.read_text()\n    except {exc}:\n        return None\n"
+            for i, exc in enumerate(("ValueError", "Exception", "BaseException", "OSError"))
+        )
+        + "def f9(p):\n    try:\n        return p.read_text()\n    except:\n        return None\n"
+    )
     sites = find_sites("mod.py", source)
     assert len(sites) == 5 and not any(s.guarded for s in sites)
 
@@ -726,10 +754,12 @@ def test_handler_must_enclose_the_site_in_its_body():
         "def nested_try(p):\n    try:\n        try:\n            p.read_text()\n"
         "        except OSError:\n            pass\n    except UnicodeDecodeError:\n        pass\n"
     )
-    assert _kinds(source) == [("in_handler", "read_text", False, False),
-                              ("in_else", "read_text", False, False),
-                              ("nested_def.inner", "read_text", False, False),
-                              ("nested_try", "read_text", True, False)]
+    assert _kinds(source) == [
+        ("in_handler", "read_text", False, False),
+        ("in_else", "read_text", False, False),
+        ("nested_def.inner", "read_text", False, False),
+        ("nested_try", "read_text", True, False),
+    ]
 
 
 def test_each_site_kind_is_recognised_and_non_sites_are_not():
@@ -790,7 +820,10 @@ def test_a_function_local_import_does_not_rebind_open_in_other_functions():
         "    def method(self, p):\n        return open(p)\n"
     )
     assert [(scope, k) for scope, k, _, _ in _kinds(source)] == [
-        ("compressed", "open"), ("plain", "open"), ("Holder.method", "open")]
+        ("compressed", "open"),
+        ("plain", "open"),
+        ("Holder.method", "open"),
+    ]
 
 
 def test_subprocess_text_mode_is_a_site_however_the_callee_is_named():
@@ -825,8 +858,10 @@ def test_the_non_file_opener_in_check_links_needs_its_explicit_entry():
 
 
 def test_lossy_decode_is_a_member_even_when_guarded():
-    source = ("def f(p):\n    try:\n        return p.read_text(encoding='utf-8', errors='replace')\n"
-              "    except UnicodeDecodeError:\n        return None\n")
+    source = (
+        "def f(p):\n    try:\n        return p.read_text(encoding='utf-8', errors='replace')\n"
+        "    except UnicodeDecodeError:\n        return None\n"
+    )
     (site,) = find_sites("mod.py", source)
     assert site.guarded and site.lossy and site.member
     assert evaluate([site], {}) == [f"new member: {site}"]
@@ -841,8 +876,10 @@ def test_count_rule_and_stale_entry_fail():
     key = ("mod.py", "f", "read_text")
     one = find_sites("mod.py", "def f(p):\n    return p.read_text()\n")
     two = find_sites("mod.py", "def f(p):\n    p.read_text()\n    return p.read_text()\n")
-    fixed = find_sites("mod.py", "def f(p):\n    try:\n        return p.read_text()\n"
-                                 "    except UnicodeDecodeError:\n        return None\n")
+    fixed = find_sites(
+        "mod.py",
+        "def f(p):\n    try:\n        return p.read_text()\n    except UnicodeDecodeError:\n        return None\n",
+    )
     entry = {key: (1, "reason")}
     assert evaluate(one, entry) == []
     assert "expects 1 site(s), matches 2" in evaluate(two, entry)[0]
@@ -863,13 +900,14 @@ def test_removing_a_repaired_handler_turns_the_guard_red(tmp_path):
 
 # --- #827: the scope walk ------------------------------------------------------
 
+
 def test_decorators_and_defaults_run_in_the_enclosing_scope():
     """Positive: a default / decorator / class keyword belongs to the enclosing scope, its imports and its try.
     Negative: the body stays in the inner scope, with the inner imports and no enclosing guard."""
     source = (
-        "def f(p=open('cfg')):\n"                     # builtin open, evaluated at module level
+        "def f(p=open('cfg')):\n"  # builtin open, evaluated at module level
         "    from gzip import open\n"
-        "    return open(p)\n"                         # gzip.open, binary: not a site
+        "    return open(p)\n"  # gzip.open, binary: not a site
         "def outer(p):\n"
         "    try:\n"
         "        @cache(p.read_text())\n"
@@ -897,17 +935,17 @@ def test_a_comprehension_in_a_class_body_does_not_see_the_class_imports():
     source = (
         "class Holder:\n"
         "    from gzip import open\n"
-        "    first = open(paths[0])\n"                 # gzip.open: not a site
-        "    lines = [x for x in open(cfg)]\n"         # first iterable, class scope: not a site
-        "    blobs = [open(p) for p in paths]\n"       # comprehension scope: builtin open
+        "    first = open(paths[0])\n"  # gzip.open: not a site
+        "    lines = [x for x in open(cfg)]\n"  # first iterable, class scope: not a site
+        "    blobs = [open(p) for p in paths]\n"  # comprehension scope: builtin open
         "    table = {k: open(k) for k in paths}\n"
         "def f(paths):\n"
         "    from gzip import open\n"
-        "    return [open(p) for p in paths]\n"        # a function's comprehension sees its imports
+        "    return [open(p) for p in paths]\n"  # a function's comprehension sees its imports
     )
-    assert [(scope, k, line) for (scope, k, *_), line in
-            zip(_kinds(source), [s.line for s in find_sites("mod.py", source)])] == [
-        ("Holder", "open", 5), ("Holder", "open", 6)]
+    assert [
+        (scope, k, line) for (scope, k, *_), line in zip(_kinds(source), [s.line for s in find_sites("mod.py", source)])
+    ] == [("Holder", "open", 5), ("Holder", "open", 6)]
 
 
 def test_the_later_of_two_import_bindings_wins():
@@ -915,7 +953,7 @@ def test_the_later_of_two_import_bindings_wins():
     a plain `import gzip` rebinds an earlier alias of the same name."""
     later_io = "from gzip import open\nfrom io import open\ndef f(p):\n    return open(p)\n"
     later_gzip = "from io import open\nfrom gzip import open\ndef f(p):\n    return open(p)\n"
-    rebound = ("from shutil import gzip\nimport gzip\ndef f(p):\n    return gzip.open(p)\n")
+    rebound = "from shutil import gzip\nimport gzip\ndef f(p):\n    return gzip.open(p)\n"
     assert _kinds(later_io) == [("f", "open", False, False)]
     assert _kinds(later_gzip) == []
     assert _kinds(rebound) == []  # gzip.open, binary by default
@@ -962,12 +1000,22 @@ def test_positional_errors_marks_decode_and_read_text_lossy():
         "    (raw or b'').decode('utf-8', 'replace')\n    blobs[0].decode('ascii', 'replace')\n"
     )
     assert [(k, lossy) for _, k, _, lossy in _kinds(source)] == [
-        ("decode", True), ("read_text", True), ("decode", False), ("read_text", False),
-        ("decode", False), ("decode", False), ("read_text", False), ("decode", True), ("decode", True)]
+        ("decode", True),
+        ("read_text", True),
+        ("decode", False),
+        ("read_text", False),
+        ("decode", False),
+        ("decode", False),
+        ("read_text", False),
+        ("decode", True),
+        ("decode", True),
+    ]
 
 
 def test_a_relative_import_unbinds_the_alias():
-    source = ("from subprocess import run\nfrom .compat import run\nimport subprocess\n"
-              "from .compat import subprocess\n"
-              "def f():\n    subprocess.run(['git'], encoding='utf-8')\n    run(['git'], text=True)\n")
+    source = (
+        "from subprocess import run\nfrom .compat import run\nimport subprocess\n"
+        "from .compat import subprocess\n"
+        "def f():\n    subprocess.run(['git'], encoding='utf-8')\n    run(['git'], text=True)\n"
+    )
     assert [(scope, k) for scope, k, _, _ in _kinds(source)] == [("f", "subprocess")] * 2

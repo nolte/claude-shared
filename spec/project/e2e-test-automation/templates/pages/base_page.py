@@ -58,47 +58,27 @@ class BasePage:
 
     # ── Waits (condition-based — never time.sleep in a test) ──────────────
 
-    def wait_for_element(
-        self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT
-    ) -> WebElement:
+    def wait_for_element(self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT) -> WebElement:
         """Wait until an element is present in the DOM and return it."""
-        return WebDriverWait(self.driver, timeout).until(
-            EC.presence_of_element_located(locator)
-        )
+        return WebDriverWait(self.driver, timeout).until(EC.presence_of_element_located(locator))
 
-    def wait_for_element_visible(
-        self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT
-    ) -> WebElement:
+    def wait_for_element_visible(self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT) -> WebElement:
         """Wait until an element is visible and return it."""
-        return WebDriverWait(self.driver, timeout).until(
-            EC.visibility_of_element_located(locator)
-        )
+        return WebDriverWait(self.driver, timeout).until(EC.visibility_of_element_located(locator))
 
-    def wait_for_element_clickable(
-        self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT
-    ) -> WebElement:
+    def wait_for_element_clickable(self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT) -> WebElement:
         """Wait until an element is clickable and return it."""
-        return WebDriverWait(self.driver, timeout).until(
-            EC.element_to_be_clickable(locator)
-        )
+        return WebDriverWait(self.driver, timeout).until(EC.element_to_be_clickable(locator))
 
-    def wait_for_element_hidden(
-        self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT
-    ) -> None:
+    def wait_for_element_hidden(self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT) -> None:
         """Wait until an element is no longer visible (e.g. a dialog fade-out)."""
-        WebDriverWait(self.driver, timeout).until(
-            EC.invisibility_of_element_located(locator)
-        )
+        WebDriverWait(self.driver, timeout).until(EC.invisibility_of_element_located(locator))
 
     def wait_for_loading_complete(self, timeout: int = DEFAULT_TIMEOUT) -> None:
         """Wait until the loading indicator disappears."""
-        WebDriverWait(self.driver, timeout).until(
-            EC.invisibility_of_element_located(LOADING_INDICATOR)
-        )
+        WebDriverWait(self.driver, timeout).until(EC.invisibility_of_element_located(LOADING_INDICATOR))
 
-    def wait_for_url_contains(
-        self, fragment: str, timeout: int = DEFAULT_TIMEOUT
-    ) -> None:
+    def wait_for_url_contains(self, fragment: str, timeout: int = DEFAULT_TIMEOUT) -> None:
         """Wait until the current URL contains *fragment*."""
         WebDriverWait(self.driver, timeout).until(EC.url_contains(fragment))
 
@@ -112,16 +92,12 @@ class BasePage:
         """Return all elements matching the given ``data-testid``."""
         return self.driver.find_elements(By.CSS_SELECTOR, f"[data-testid='{testid}']")
 
-    def get_text_stable(
-        self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT
-    ) -> str:
+    def get_text_stable(self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT) -> str:
         """Return text of *locator*, retrying on StaleElementReferenceException."""
         deadline = time.time() + timeout
         while True:
             try:
-                el = self.wait_for_element_visible(
-                    locator, timeout=min(5, max(1, int(deadline - time.time())))
-                )
+                el = self.wait_for_element_visible(locator, timeout=min(5, max(1, int(deadline - time.time()))))
                 return el.text
             except StaleElementReferenceException:
                 if time.time() >= deadline:
@@ -162,9 +138,7 @@ class BasePage:
             return
         # (2) Wait briefly — many selects close themselves after a pick.
         try:
-            WebDriverWait(self.driver, 1).until(
-                lambda d: len(d.find_elements(*option)) == 0
-            )
+            WebDriverWait(self.driver, 1).until(lambda d: len(d.find_elements(*option)) == 0)
             return
         except TimeoutException:
             pass
@@ -174,9 +148,7 @@ class BasePage:
         self.driver.find_element(By.TAG_NAME, "body").send_keys(Keys.ESCAPE)
         # (4) Wait until it is gone.
         try:
-            WebDriverWait(self.driver, timeout).until(
-                lambda d: len(d.find_elements(*option)) == 0
-            )
+            WebDriverWait(self.driver, timeout).until(lambda d: len(d.find_elements(*option)) == 0)
         except TimeoutException:
             pass
 
@@ -193,9 +165,7 @@ class BasePage:
         """
         last_error: Exception | None = None
         for _ in range(attempts):
-            self.driver.execute_script(
-                "arguments[0].scrollIntoView({block: 'center'});", element
-            )
+            self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", element)
             try:
                 element.click()
                 return
@@ -214,9 +184,7 @@ class BasePage:
             "the overlay/geometry or address a different target instead."
         ) from last_error
 
-    def clear_and_fill(
-        self, element: WebElement, value: str, timeout: int = 5
-    ) -> None:
+    def clear_and_fill(self, element: WebElement, value: str, timeout: int = 5) -> None:
         """Reliably clear an input, type a new value, and verify it stuck.
 
         Clears via the native value setter and dispatches input/change events
@@ -253,9 +221,7 @@ class BasePage:
         # Read back with bounded retries; fail loudly when the value never
         # arrives instead of letting the test assert against the old state.
         try:
-            WebDriverWait(self.driver, timeout).until(
-                lambda d: (element.get_attribute("value") or "") == value
-            )
+            WebDriverWait(self.driver, timeout).until(lambda d: (element.get_attribute("value") or "") == value)
         except TimeoutException as exc:
             actual = element.get_attribute("value") or ""
             raise AssertionError(

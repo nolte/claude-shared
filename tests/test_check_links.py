@@ -85,6 +85,7 @@ def test_server_errors_on_every_attempt_are_transient(scripted):
 
 # --- #819: a mkdocs.yml that isn't UTF-8 is named, exit 2, never a traceback ---
 
+
 def test_mkdocs_yml_that_is_not_utf8_is_an_internal_error_naming_it(tmp_path, capsys):
     (tmp_path / "mkdocs.yml").write_bytes(b"site_name: caf\xe9\ndocs_dir: docs\n")
     (tmp_path / "docs").mkdir()
@@ -96,29 +97,33 @@ def test_mkdocs_yml_that_is_not_utf8_is_an_internal_error_naming_it(tmp_path, ca
 
 # --- #820: every .linkcheck.toml value is type-checked, exit 2 naming the key ---
 
+
 def _config(tmp_path: Path, toml: str) -> Path:
     (tmp_path / ".linkcheck.toml").write_text(toml, encoding="utf-8")
     return tmp_path
 
 
-@pytest.mark.parametrize("toml, key", [
-    ('ignore = "https://flaky.example/*"\n', "ignore"),
-    ("ignore = [1]\n", "ignore"),
-    ('soft_403 = "x.com"\n', "soft_403"),
-    ('hand_maintained_trees = "handbook"\n', "hand_maintained_trees"),
-    ("hand_maintained_trees = [[\"spec\"]]\n", "hand_maintained_trees"),
-    ("timeout = []\n", "timeout"),
-    ('timeout = "10"\n', "timeout"),
-    ("timeout = true\n", "timeout"),
-    ("retries = 2.5\n", "retries"),
-    ("retries = false\n", "retries"),
-    ('concurrency = "8"\n', "concurrency"),
-    ("max_redirects = {}\n", "max_redirects"),
-    ("per_host_delay = true\n", "per_host_delay"),
-    ('cache_ttl = "1d"\n', "cache_ttl"),
-    ("fail_on = 1\n", "fail_on"),
-    ('fail_on = "warnings"\n', "fail_on"),
-])
+@pytest.mark.parametrize(
+    "toml, key",
+    [
+        ('ignore = "https://flaky.example/*"\n', "ignore"),
+        ("ignore = [1]\n", "ignore"),
+        ('soft_403 = "x.com"\n', "soft_403"),
+        ('hand_maintained_trees = "handbook"\n', "hand_maintained_trees"),
+        ('hand_maintained_trees = [["spec"]]\n', "hand_maintained_trees"),
+        ("timeout = []\n", "timeout"),
+        ('timeout = "10"\n', "timeout"),
+        ("timeout = true\n", "timeout"),
+        ("retries = 2.5\n", "retries"),
+        ("retries = false\n", "retries"),
+        ('concurrency = "8"\n', "concurrency"),
+        ("max_redirects = {}\n", "max_redirects"),
+        ("per_host_delay = true\n", "per_host_delay"),
+        ('cache_ttl = "1d"\n', "cache_ttl"),
+        ("fail_on = 1\n", "fail_on"),
+        ('fail_on = "warnings"\n', "fail_on"),
+    ],
+)
 def test_load_config_rejects_a_wrong_type_naming_the_file_and_key(tmp_path, toml, key):
     with pytest.raises(ValueError) as exc:
         check_links.load_config(_config(tmp_path, toml))
@@ -126,16 +131,19 @@ def test_load_config_rejects_a_wrong_type_naming_the_file_and_key(tmp_path, toml
     assert f"`{key}`" in str(exc.value)
 
 
-@pytest.mark.parametrize("toml, key", [
-    ("concurrency = 0\n", "concurrency"),
-    ("retries = -1\n", "retries"),
-    ("max_redirects = -1\n", "max_redirects"),
-    ("timeout = -5\n", "timeout"),
-    ("timeout = 0\n", "timeout"),
-    ("timeout = nan\n", "timeout"),
-    ("per_host_delay = -0.1\n", "per_host_delay"),
-    ("cache_ttl = inf\n", "cache_ttl"),
-])
+@pytest.mark.parametrize(
+    "toml, key",
+    [
+        ("concurrency = 0\n", "concurrency"),
+        ("retries = -1\n", "retries"),
+        ("max_redirects = -1\n", "max_redirects"),
+        ("timeout = -5\n", "timeout"),
+        ("timeout = 0\n", "timeout"),
+        ("timeout = nan\n", "timeout"),
+        ("per_host_delay = -0.1\n", "per_host_delay"),
+        ("cache_ttl = inf\n", "cache_ttl"),
+    ],
+)
 def test_load_config_rejects_a_number_out_of_range_naming_the_file_and_key(tmp_path, toml, key):
     with pytest.raises(ValueError) as exc:
         check_links.load_config(_config(tmp_path, toml))
@@ -144,22 +152,29 @@ def test_load_config_rejects_a_number_out_of_range_naming_the_file_and_key(tmp_p
 
 
 def test_load_config_accepts_the_lower_bounds(tmp_path):
-    cfg = check_links.load_config(_config(tmp_path, (
-        "concurrency = 1\nretries = 0\nmax_redirects = 0\n"
-        "timeout = 0.1\nper_host_delay = 0\ncache_ttl = 0\n"
-    )))
+    cfg = check_links.load_config(
+        _config(
+            tmp_path,
+            ("concurrency = 1\nretries = 0\nmax_redirects = 0\ntimeout = 0.1\nper_host_delay = 0\ncache_ttl = 0\n"),
+        )
+    )
     assert (cfg.concurrency, cfg.retries, cfg.max_redirects) == (1, 0, 0)
 
 
 def test_load_config_accepts_every_documented_value_unchanged(tmp_path):
-    cfg = check_links.load_config(_config(tmp_path, (
-        'ignore = ["https://flaky.example/*"]\n'
-        'soft_403 = ["dash.example"]\n'
-        'hand_maintained_trees = ["spec", "handbook"]\n'
-        "timeout = 4\nretries = 1\nconcurrency = 3\nmax_redirects = 2\n"
-        "per_host_delay = 0.5\ncache_ttl = 60\n"
-        'fail_on = "Warning"\n'
-    )))
+    cfg = check_links.load_config(
+        _config(
+            tmp_path,
+            (
+                'ignore = ["https://flaky.example/*"]\n'
+                'soft_403 = ["dash.example"]\n'
+                'hand_maintained_trees = ["spec", "handbook"]\n'
+                "timeout = 4\nretries = 1\nconcurrency = 3\nmax_redirects = 2\n"
+                "per_host_delay = 0.5\ncache_ttl = 60\n"
+                'fail_on = "Warning"\n'
+            ),
+        )
+    )
     assert cfg.ignore == ["https://flaky.example/*"]
     assert "dash.example" in cfg.soft_403 and "linkedin.com" in cfg.soft_403
     assert cfg.hand_maintained_trees == ("spec", "handbook")

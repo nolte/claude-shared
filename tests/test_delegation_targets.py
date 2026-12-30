@@ -186,8 +186,7 @@ def allowlist_violations(
             violations.append(f"{path} | {name}: planned skill now resolves; remove the entry")
         elif found[(path, name)] != count:
             violations.append(
-                f"{path} | {name}: allowlist states {count} unresolved references, the file has "
-                f"{found[(path, name)]}"
+                f"{path} | {name}: allowlist states {count} unresolved references, the file has {found[(path, name)]}"
             )
     return violations
 
@@ -221,7 +220,7 @@ def test_detector_flags_each_form_and_accepts_known_names():
         "Danach übernimmt die Skill `no-such-skill`.\n"
         "Ein künftiger Skill `no-such-skill` folgt.\n"
         "Skill `no-such-skill` runs next.\n"
-        'Call Skill("no-such-skill") or Skill(\'no-such-skill\').\n'
+        "Call Skill(\"no-such-skill\") or Skill('no-such-skill').\n"
     )
     assert unresolved(dead, CATALOG, BUILTINS) == [
         (1, "no-such-skill"),
@@ -340,15 +339,7 @@ def test_detector_does_not_join_across_a_paragraph_break():
 
 def test_detector_reports_a_reference_inside_a_fenced_block():
     # A code block is checked too: a multi-line `Skill(` call there is a delegation.
-    text = (
-        "Text.\n"
-        "\n"
-        "```python\n"
-        "Skill(\n"
-        '    skill="no-such-skill",\n'
-        ")\n"
-        "```\n"
-    )
+    text = 'Text.\n\n```python\nSkill(\n    skill="no-such-skill",\n)\n```\n'
     assert unresolved(text, CATALOG, BUILTINS) == [(4, "no-such-skill")]
 
 

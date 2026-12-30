@@ -58,7 +58,7 @@ LANG_FILE = re.compile(r"^[a-z]{2}$")
 FENCE = re.compile(r"^\s*(```|~~~)")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*(?:\{#[^}]*\})?\s*$")
 CODE_SPAN = re.compile(r"(`+)(?:(?!\1).)+?\1")
-QUOTES = {'"': '"', "„": "“\"”", "“": "”\""}
+QUOTES = {'"': '"', "„": '“"”', "“": '”"'}
 PARENTHETICAL = re.compile(r"\s*\([^()]*\)\s*$")
 REFERENCE = re.compile(
     r"`(?P<path>spec/[\w./-]+?)/?(?:[a-z]{2}\.md)?`"
@@ -199,7 +199,7 @@ def section_findings(corpus: Corpus, path: Path, rel: str) -> list[Finding]:
         spans = [m.span() for m in CODE_SPAN.finditer(line)]
         for sign in re.finditer("§", line):
             start = sign.start()
-            rest = line[start + 1:]
+            rest = line[start + 1 :]
             if any(a <= start < b for a, b in spans) or not rest.strip():
                 continue
             if re.match(r"\s\d", rest) or rest.startswith("`"):
@@ -213,8 +213,14 @@ def section_findings(corpus: Corpus, path: Path, rel: str) -> list[Finding]:
             contract = AC_CONTRACT.get(lang)
             named = normalize(cited)
             if contract and any(named.startswith(v) for v in AC_VARIANTS if v != contract.casefold()):
-                findings.append(Finding("heading-contract", rel, number,
-                                        f"cite the acceptance-criteria section as §{contract}, not §{cited.strip()[:40]!r}"))
+                findings.append(
+                    Finding(
+                        "heading-contract",
+                        rel,
+                        number,
+                        f"cite the acceptance-criteria section as §{contract}, not §{cited.strip()[:40]!r}",
+                    )
+                )
                 continue
             earlier = [d for d in (corpus.spec_dir(m) for m in REFERENCE.finditer(line[:start])) if d]
             candidates = [path.parent] + earlier[-1:]
@@ -222,18 +228,35 @@ def section_findings(corpus: Corpus, path: Path, rel: str) -> list[Finding]:
                 continue
             label = cited.strip()[:60]
             for other in (s for s in siblings if s != lang):
-                hit = next((c for c in reversed(candidates) if resolves(cited, corpus.headings(c / f"{other}.md"), quoted)), None)
+                hit = next(
+                    (c for c in reversed(candidates) if resolves(cited, corpus.headings(c / f"{other}.md"), quoted)),
+                    None,
+                )
                 if hit is None:
                     continue
                 target = hit.relative_to(corpus.repo).as_posix()
-                suggestion = counterpart(corpus.headings(hit / f"{other}.md"), corpus.headings(hit / f"{lang}.md"), cited, quoted)
+                suggestion = counterpart(
+                    corpus.headings(hit / f"{other}.md"), corpus.headings(hit / f"{lang}.md"), cited, quoted
+                )
                 hint = f"; the {lang} heading at that position is {suggestion!r}" if suggestion else ""
-                findings.append(Finding("section-other-language", rel, number,
-                                        f"§{label!r} resolves in {target}/{other}.md but not in {target}/{lang}.md{hint}"))
+                findings.append(
+                    Finding(
+                        "section-other-language",
+                        rel,
+                        number,
+                        f"§{label!r} resolves in {target}/{other}.md but not in {target}/{lang}.md{hint}",
+                    )
+                )
                 break
             else:
-                findings.append(Finding("section-unresolved", rel, number,
-                                        f"§{label!r} resolves in no language of {', '.join(c.relative_to(corpus.repo).as_posix() for c in candidates)}"))
+                findings.append(
+                    Finding(
+                        "section-unresolved",
+                        rel,
+                        number,
+                        f"§{label!r} resolves in no language of {', '.join(c.relative_to(corpus.repo).as_posix() for c in candidates)}",
+                    )
+                )
     return findings
 
 
@@ -242,7 +265,12 @@ def heading_findings(path: Path, rel: str) -> list[Finding]:
     if expected is None:
         return []
     return [
-        Finding("heading-contract", rel, number, f"use '## {expected}' for the acceptance-criteria heading, not {line.strip()!r}")
+        Finding(
+            "heading-contract",
+            rel,
+            number,
+            f"use '## {expected}' for the acceptance-criteria heading, not {line.strip()!r}",
+        )
         for number, line in markdown_lines(path)
         if line.startswith("## ") and line[3:].strip().casefold() in AC_VARIANTS and line[3:].strip() != expected
     ]
@@ -261,8 +289,14 @@ def path_findings(repo: Path, path: Path, rel: str) -> list[Finding]:
                 continue  # relative to the plugin root the file lives in
             moved = [p for p in plugins if (repo / "plugins" / p / cited).exists()]
             if moved:
-                findings.append(Finding("moved-artifact-path", rel, number,
-                                        f"`{match.group(1)}` no longer exists at the root; it lives at `plugins/{moved[0]}/{match.group(1)}`"))
+                findings.append(
+                    Finding(
+                        "moved-artifact-path",
+                        rel,
+                        number,
+                        f"`{match.group(1)}` no longer exists at the root; it lives at `plugins/{moved[0]}/{match.group(1)}`",
+                    )
+                )
     return findings
 
 
@@ -299,7 +333,9 @@ def check(repo: Path) -> list[Finding]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--report", action="store_true", help="also list references that resolve in no language (never fails)")
+    parser.add_argument(
+        "--report", action="store_true", help="also list references that resolve in no language (never fails)"
+    )
     parser.add_argument("--repo", type=Path, default=REPO, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if not (args.repo / "spec").is_dir():
@@ -315,11 +351,16 @@ def main(argv: list[str] | None = None) -> int:
         for finding in advisory:
             print(finding)
     if blocking:
-        print(f"\nSection references: {len(blocking)} blocking finding(s). "
-              "See spec/project/spec-readiness/en.md §Dimension 3.", file=sys.stderr)
+        print(
+            f"\nSection references: {len(blocking)} blocking finding(s). "
+            "See spec/project/spec-readiness/en.md §Dimension 3.",
+            file=sys.stderr,
+        )
         return 1
-    print(f"Section references: pass ({len(advisory)} unresolved in any language, advisory"
-          f"{'' if args.report else '; list them with --report'})")
+    print(
+        f"Section references: pass ({len(advisory)} unresolved in any language, advisory"
+        f"{'' if args.report else '; list them with --report'})"
+    )
     return 0
 
 

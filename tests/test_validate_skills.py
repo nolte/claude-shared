@@ -10,6 +10,7 @@
   The ≥5,000 band ships at Warning (BODY_TOKEN_CAP_SEVERITY) until the pre-existing
   over-cap skills are split; this test locks the band boundaries and the rule ids.
 """
+
 from __future__ import annotations
 
 import sys
@@ -28,6 +29,7 @@ def _rules(findings):
 
 
 # --- T1: strict-YAML parse gate -------------------------------------------
+
 
 def test_unquoted_colon_space_description_fails_yaml():
     # `Read-only: reports` — the colon-space makes the plain scalar a mapping.
@@ -61,6 +63,7 @@ def test_yaml_gate_noop_without_frontmatter():
 
 # --- T2: body token estimate ----------------------------------------------
 
+
 def test_body_below_warn_is_clean():
     body = "x" * (v.BODY_TOKEN_WARN * 4 - 40)  # ~ (WARN - 10) tokens
     assert v.check_body_token_estimate(body, "x/SKILL.md", "skill") == []
@@ -90,13 +93,12 @@ def test_cap_band_beats_warn_band():
 
 # --- Use-case-metadata field caps (mirror gen_catalog.py, the docs/links gate) ---
 
+
 def test_dont_use_when_situation_over_cap_flags_critical():
     # This is the exact class that reached the docs build past the fast validator.
     long = "y" * (v.DONT_USE_WHEN_SITUATION_MAX_LEN + 1)
     text = (
-        "---\nname: x\ndescription: ok\n"
-        f'dont_use_when:\n  - situation: "{long}"\n    alternative: other\n'
-        "---\nbody\n"
+        f'---\nname: x\ndescription: ok\ndont_use_when:\n  - situation: "{long}"\n    alternative: other\n---\nbody\n'
     )
     findings = v.check_use_case_field_lengths(text, "x/SKILL.md", "skill")
     assert len(findings) == 1
@@ -123,6 +125,7 @@ def test_use_when_over_length_flags_critical():
 
 # --- R-9 / F-8: per-plugin agent-description budget guardrail ---------------
 
+
 def test_description_budget_clean_at_frozen_baseline():
     # Every plugin with a recorded baseline sits at/under baseline+headroom, so
     # the gate is silent on the current tree (this is the durable-headroom claim).
@@ -148,6 +151,7 @@ def test_description_budget_ungated_dir_noops(monkeypatch):
 
 
 # --- WP-B6: 2026-07 audit guards ------------------------------------------
+
 
 def test_rationale_heading_missing_is_critical():
     findings = v.check_rationale_heading("# T\n\n## Other\n", "x/SKILL.md", "skill")
@@ -190,15 +194,15 @@ def test_description_headroom_info_band():
 
 
 def test_bash_justification_readonly_critical():
-    findings = v.check_bash_justification(
-        "Read, Bash", "Read-only scanner over the tree.", "# A\n\nbody\n", "x.md")
+    findings = v.check_bash_justification("Read, Bash", "Read-only scanner over the tree.", "# A\n\nbody\n", "x.md")
     assert _rules(findings) == {"agent-management.bash-justification-missing"}
     assert findings[0].severity == "Critical"
 
 
 def test_bash_justification_write_capable_warning_and_headings_pass():
     findings = v.check_bash_justification(
-        ["Read", "Write", "Bash"], "Drafts docs and runs checks.", "# A\n\nbody\n", "x.md")
+        ["Read", "Write", "Bash"], "Drafts docs and runs checks.", "# A\n\nbody\n", "x.md"
+    )
     assert findings and findings[0].severity == "Warning"
     ok_ro = "# A\n\n## Read-only Bash justification\n\n- `git log`\n"
     assert v.check_bash_justification("Read, Bash", "Read-only scanner.", ok_ro, "x.md") == []
@@ -214,46 +218,61 @@ def test_bash_justification_write_capable_warning_and_headings_pass():
 
 _HARNESS_CLAIM = (
     "# A\n\n- **Tool restriction is load-bearing:** read-only tools only (`Read`, `Bash`). "
-    "The absence of `Edit` and `Write` enforces the read-only requirement at the harness level.\n")
+    "The absence of `Edit` and `Write` enforces the read-only requirement at the harness level.\n"
+)
 
 
-@pytest.mark.parametrize("tools", [
-    "Read, Bash",
-    ["Read", "Edit"],
-    "Read, Write",
-    "Read, NotebookEdit",
-    ["Read", "mcp__github__create_issue"],
-])
+@pytest.mark.parametrize(
+    "tools",
+    [
+        "Read, Bash",
+        ["Read", "Edit"],
+        "Read, Write",
+        "Read, NotebookEdit",
+        ["Read", "mcp__github__create_issue"],
+    ],
+)
 def test_tool_enforcement_claim_with_write_capable_tool_is_critical(tools):
     findings = v.check_tool_enforcement_claim(tools, _HARNESS_CLAIM, "x.md")
     assert _rules(findings) == {"agent-management.tool-enforcement-claim"}
     assert findings[0].severity == "Critical"
 
 
-@pytest.mark.parametrize("claim", [
-    "the absence of `Edit` enforces it at the harness level.",
-    "the read-only contract is also enforced at the harness level.",
-    "so the harness enforces that it cannot mutate the tree.",
-    "Declaring `Read`, `Bash` only is read-only by tool-set construction.",
-    "a strict read-only surface (`Read, Bash`) enforces that run review never mutates anything.",
-    "a harness-level guarantee.",
-])
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "the absence of `Edit` enforces it at the harness level.",
+        "the read-only contract is also enforced at the harness level.",
+        "so the harness enforces that it cannot mutate the tree.",
+        "Declaring `Read`, `Bash` only is read-only by tool-set construction.",
+        "a strict read-only surface (`Read, Bash`) enforces that run review never mutates anything.",
+        "a harness-level guarantee.",
+    ],
+)
 def test_tool_enforcement_claim_vocabulary_each_phrase_fires(claim):
     findings = v.check_tool_enforcement_claim("Read, Bash", f"# A\n\n{claim}\n", "x.md")
     assert _rules(findings) == {"agent-management.tool-enforcement-claim"}
 
 
 def test_tool_enforcement_claim_holds_without_write_capable_tool():
-    tools = ["Read", "Grep", "Glob", "mcp__github__get_file_contents",
-             "mcp__github__list_issues", "mcp__github__issue_read"]
+    tools = [
+        "Read",
+        "Grep",
+        "Glob",
+        "mcp__github__get_file_contents",
+        "mcp__github__list_issues",
+        "mcp__github__issue_read",
+    ]
     assert v.check_tool_enforcement_claim(tools, _HARNESS_CLAIM, "x.md") == []
 
 
 def test_tool_enforcement_reworded_instruction_level_claim_passes():
-    body = ("# A\n\n- **Tool restriction is load-bearing:** `Read`, `Bash`, with no `Edit` or "
-            "`Write`. `Bash` can still write, so read-only holds by instruction "
-            "(§Read-only Bash justification), not by the tool set. Neither bound is a "
-            "harness guarantee.\n")
+    body = (
+        "# A\n\n- **Tool restriction is load-bearing:** `Read`, `Bash`, with no `Edit` or "
+        "`Write`. `Bash` can still write, so read-only holds by instruction "
+        "(§Read-only Bash justification), not by the tool set. Neither bound is a "
+        "harness guarantee.\n"
+    )
     assert v.check_tool_enforcement_claim("Read, Bash", body, "x.md") == []
 
 
@@ -262,19 +281,23 @@ def test_tool_enforcement_claim_inside_fence_is_ignored():
     assert v.check_tool_enforcement_claim("Read, Bash", body, "x.md") == []
 
 
-@pytest.mark.parametrize("tools_line", [
-    "tools: [Bash, mcp__github__get_file_contents]",
-    "tools: ['Read', \"Bash\"]",
-    "tools:\n  - Read\n  - Bash",
-    "tools: Read, Glob, Bash",
-])
+@pytest.mark.parametrize(
+    "tools_line",
+    [
+        "tools: [Bash, mcp__github__get_file_contents]",
+        "tools: ['Read', \"Bash\"]",
+        "tools:\n  - Read\n  - Bash",
+        "tools: Read, Glob, Bash",
+    ],
+)
 def test_check_agent_parses_every_tools_shape_and_flags_the_claim(tmp_path, tools_line):
     """End to end through `parse_frontmatter`: a flow list once yielded `[Bash`."""
     agent = tmp_path / "agents" / "x-scanner.md"
     agent.parent.mkdir()
     agent.write_text(
-        "---\nname: x-scanner\ndescription: \"Read-only scanner.\"\n" + tools_line
-        + "\n---\n" + _HARNESS_CLAIM, encoding="utf-8")
+        '---\nname: x-scanner\ndescription: "Read-only scanner."\n' + tools_line + "\n---\n" + _HARNESS_CLAIM,
+        encoding="utf-8",
+    )
     assert "Bash" in v.parse_frontmatter(agent.read_text())["tools"]
     rules = _rules(v.check_agent(agent))
     assert "agent-management.tool-enforcement-claim" in rules
@@ -312,8 +335,7 @@ def test_skill_claim_naming_write_capable_agent_is_critical(tools):
 
 def test_skill_claim_backed_by_read_only_agent_passes():
     body = "# S\n\n`x-reviewer` is read-only at the harness level.\n"
-    assert v.check_skill_tool_enforcement_claim(
-        body, "s.md", {"x-reviewer": ["Read", "Grep", "Glob"]}) == []
+    assert v.check_skill_tool_enforcement_claim(body, "s.md", {"x-reviewer": ["Read", "Grep", "Glob"]}) == []
     reworded = "# S\n\n- Never POST. The collector refuses these by instruction, not by tool set.\n"
     assert v.check_skill_tool_enforcement_claim(reworded, "s.md", {}) == []
 
@@ -321,8 +343,9 @@ def test_skill_claim_backed_by_read_only_agent_passes():
 def test_tool_enforcement_claim_absent_from_every_shipped_skill():
     paths = sorted((v.REPO / "skills").glob("*/SKILL.md")) + sorted(v.REPO.glob("plugins/*/skills/*/SKILL.md"))
     assert paths
-    offenders = [f.target for p in paths for f in v.check_skill(p)
-                 if f.rule == "skill-management.tool-enforcement-claim"]
+    offenders = [
+        f.target for p in paths for f in v.check_skill(p) if f.rule == "skill-management.tool-enforcement-claim"
+    ]
     assert offenders == []
 
 
@@ -330,8 +353,9 @@ def test_tool_enforcement_claim_absent_from_every_shipped_agent():
     """Selector-level guard: every agent the validator discovers, no opt-in list."""
     paths = sorted((v.REPO / "agents").glob("*.md")) + sorted(v.REPO.glob("plugins/*/agents/*.md"))
     assert paths
-    offenders = [f.target for p in paths for f in v.check_agent(p)
-                 if f.rule == "agent-management.tool-enforcement-claim"]
+    offenders = [
+        f.target for p in paths for f in v.check_agent(p) if f.rule == "agent-management.tool-enforcement-claim"
+    ]
     assert offenders == []
 
 
@@ -340,6 +364,7 @@ def test_tool_enforcement_claim_absent_from_every_shipped_agent():
 # pin the exact boundary each check turned out to need rather than only the happy
 # path: the plural lookahead, the fenced-code exclusion, and the difference
 # between a *declared* resume opt-out and silence.
+
 
 def test_operations_heading_singular_is_critical():
     body = "# T\n\n## Operation: `generate` (default)\n\nsteps\n"
@@ -409,6 +434,7 @@ def test_declared_resumable_false_is_an_opt_out_not_a_finding():
 # whole design, and inverting it would either break CI on 65 skills or leave
 # the gate permanently off.
 
+
 def _fresh_backlog():
     v.RPI_UNADOPTED.clear()
 
@@ -437,8 +463,7 @@ def test_rpi_backlog_silent_when_every_skill_adopted():
 
 def test_rpi_citation_without_tier_or_gate_is_critical():
     _fresh_backlog()
-    findings = v.check_rpi_binding(
-        "governed by spec/claude/research-plan-implement/", "x/SKILL.md", "skill")
+    findings = v.check_rpi_binding("governed by spec/claude/research-plan-implement/", "x/SKILL.md", "skill")
     assert _rules(findings) == {
         "skill-management.rpi-tier-missing",
         "skill-management.rpi-write-gate-missing",
@@ -450,15 +475,15 @@ def test_rpi_citation_without_tier_or_gate_is_critical():
 
 def test_rpi_citation_with_tier_and_gate_is_clean():
     _fresh_backlog()
-    body = ("per spec/claude/research-plan-implement/ this skill targets Tier 1; "
-            "the write gate is operation 3")
+    body = "per spec/claude/research-plan-implement/ this skill targets Tier 1; the write gate is operation 3"
     assert v.check_rpi_binding(body, "x/SKILL.md", "skill") == []
 
 
 def test_rpi_tier_range_satisfies_the_tier_rule():
     _fresh_backlog()
-    body = ("spec/claude/research-plan-implement/ — Tier 1 to Tier 2 depending on "
-            "scope; the write gate is the first patch")
+    body = (
+        "spec/claude/research-plan-implement/ — Tier 1 to Tier 2 depending on scope; the write gate is the first patch"
+    )
     assert v.check_rpi_binding(body, "x/SKILL.md", "skill") == []
 
 
@@ -476,7 +501,9 @@ def test_agent_reading_spec_without_fallback_counts_in_backlog(monkeypatch):
     monkeypatch.setattr(v, "SPEC_FALLBACK_UNSTATED", [])
     monkeypatch.setattr(v, "AGENTS_CHECKED", [])
     v.check_spec_fallback("Read `spec/project/test-tier-unit/` before reviewing.", "agents/a.md")
-    v.check_spec_fallback("Read `spec/project/x/` first; when the spec tree is absent, apply the inlined checklist.", "agents/b.md")
+    v.check_spec_fallback(
+        "Read `spec/project/x/` first; when the spec tree is absent, apply the inlined checklist.", "agents/b.md"
+    )
     v.check_spec_fallback("No spec input here.", "agents/c.md")
     [finding] = v.check_spec_fallback_backlog()
     assert finding.severity == "Info" and "1 of 3 agents" in finding.message
@@ -491,7 +518,9 @@ def test_spec_fallback_backlog_is_silent_when_every_agent_states_it(monkeypatch)
 def test_a_stray_absent_or_fallback_word_is_no_spec_fallback(monkeypatch):
     monkeypatch.setattr(v, "SPEC_FALLBACK_UNSTATED", [])
     monkeypatch.setattr(v, "AGENTS_CHECKED", [])
-    v.check_spec_fallback("Read `spec/project/x/` first. The absent `Write` tool is intentional; use gh as fallback.", "agents/d.md")
+    v.check_spec_fallback(
+        "Read `spec/project/x/` first. The absent `Write` tool is intentional; use gh as fallback.", "agents/d.md"
+    )
     [finding] = v.check_spec_fallback_backlog()
     assert "1 of 1 agents" in finding.message
 
@@ -608,10 +637,18 @@ def test_nested_agent_markdown_file_target_triggers_the_tree_scan(monkeypatch, t
 def test_agent_tree_scan_runs_once_for_several_file_targets(monkeypatch, tmp_path, capsys):
     (tmp_path / "agents" / "reviewer").mkdir(parents=True)
     (tmp_path / "agents" / "reviewer" / "notes.md").write_text("# Notes\n", encoding="utf-8")
-    assert _consumer_run(
-        monkeypatch, tmp_path, "agents/b.md", "---\nname: b\ndescription: Reports.\n---\n",
-        "agents/b.md", "agents/reviewer/notes.md", "agents/",
-    ) == 1
+    assert (
+        _consumer_run(
+            monkeypatch,
+            tmp_path,
+            "agents/b.md",
+            "---\nname: b\ndescription: Reports.\n---\n",
+            "agents/b.md",
+            "agents/reviewer/notes.md",
+            "agents/",
+        )
+        == 1
+    )
     out = capsys.readouterr().out
     assert out.count("agent-management.nested-companion-markdown") == 1
 
@@ -626,46 +663,53 @@ _STOPPING_SHAPES = {
     "verify-that-reachable": (
         "## Precondition\n\nBefore any operation, verify that "
         "`spec/project/audience-identification/<canonical_language>.md` is reachable in the "
-        "current project. If the spec is missing, stop and tell the user.\n"),
+        "current project. If the spec is missing, stop and tell the user.\n"
+    ),
     "bare-list-under-lead-in": (
         "## Precondition\n\nVerify that all three canonical spec files are reachable:\n\n"
         "- `spec/project/continuous-integration/<canonical_language>.md`\n\n"
-        "If any is missing, stop and say so.\n"),
+        "If any is missing, stop and say so.\n"
+    ),
     "is-present-stop-if-missing": (
         "## Preconditions\n\n2. `spec/project/spec-drift-audit/<canonical_language>.md` is "
-        "present — this is the governing spec; stop if missing.\n"),
+        "present — this is the governing spec; stop if missing.\n"
+    ),
     "carries-if-absent": (
         "## Preconditions\n\n- The current repository carries "
-        "`spec/project/feature/<canonical_language>.md`. If absent, stop.\n"),
+        "`spec/project/feature/<canonical_language>.md`. If absent, stop.\n"
+    ),
     "confirm-that-exists": (
         "## Preconditions\n\n2. Confirm that `spec/project/cookiecutter-template-authoring/` "
-        "exists in the caller's repository. If it is absent, stop and report.\n"),
+        "exists in the caller's repository. If it is absent, stop and report.\n"
+    ),
     "spec-claude-confirm": (
         "## Preconditions\n\n- Confirm `spec/claude/permission-allowlist/<canonical_language>.md` "
-        "is reachable. If missing, stop and report.\n"),
+        "is reachable. If missing, stop and report.\n"
+    ),
 }
 
 
 @pytest.mark.parametrize("shape", sorted(_STOPPING_SHAPES))
 @pytest.mark.parametrize("subdirectory_plugin", [False, True])
 def test_stop_on_missing_shipped_spec_without_fallback_fires(shape, subdirectory_plugin):
-    findings = v.check_spec_precondition_fallback(
-        _STOPPING_SHAPES[shape], "x/SKILL.md", subdirectory_plugin)
+    findings = v.check_spec_precondition_fallback(_STOPPING_SHAPES[shape], "x/SKILL.md", subdirectory_plugin)
     assert _rules(findings) == {_NO_FALLBACK}
     assert findings[0].severity == "Critical"
 
 
 def test_root_plugin_root_fallback_passes():
     body = _STOPPING_SHAPES["is-present-stop-if-missing"].replace(
-        "stop if missing", "else read `${CLAUDE_PLUGIN_ROOT}/spec/project/spec-drift-audit/en.md`; "
-        "stop if neither is reachable")
+        "stop if missing",
+        "else read `${CLAUDE_PLUGIN_ROOT}/spec/project/spec-drift-audit/en.md`; stop if neither is reachable",
+    )
     assert v.check_spec_precondition_fallback(body, "skills/x/SKILL.md", False) == []
 
 
 def test_installed_shared_plugin_fallback_passes_in_both_roots():
     body = _STOPPING_SHAPES["carries-if-absent"].replace(
-        "If absent, stop.", "When it doesn't, read it from the installed `nolte-shared` plugin. "
-        "If neither has it, stop.")
+        "If absent, stop.",
+        "When it doesn't, read it from the installed `nolte-shared` plugin. If neither has it, stop.",
+    )
     for nested in (False, True):
         assert v.check_spec_precondition_fallback(body, "x/SKILL.md", nested) == []
 
@@ -674,44 +718,50 @@ def test_plugin_root_spec_path_is_unresolvable_in_a_subdirectory_plugin():
     # plugins/<name>/ carries no spec/, so ${CLAUDE_PLUGIN_ROOT}/spec/ can't resolve there
     # and doesn't count as the fallback either.
     body = _STOPPING_SHAPES["carries-if-absent"].replace(
-        "If absent, stop.", "Else read `${CLAUDE_PLUGIN_ROOT}/spec/project/feature/en.md`. "
-        "If neither has it, stop.")
-    assert _rules(v.check_spec_precondition_fallback(body, "x/SKILL.md", True)) == {
-        _UNRESOLVABLE, _NO_FALLBACK}
+        "If absent, stop.", "Else read `${CLAUDE_PLUGIN_ROOT}/spec/project/feature/en.md`. If neither has it, stop."
+    )
+    assert _rules(v.check_spec_precondition_fallback(body, "x/SKILL.md", True)) == {_UNRESOLVABLE, _NO_FALLBACK}
 
 
 def test_deliberate_no_fallback_statement_passes():
     body = _STOPPING_SHAPES["confirm-that-exists"] + (
-        "The skill deliberately has no plugin-copy fallback: the caller's repo is the source.\n")
+        "The skill deliberately has no plugin-copy fallback: the caller's repo is the source.\n"
+    )
     assert v.check_spec_precondition_fallback(body, "x/SKILL.md", False) == []
 
 
 def test_spec_the_plugin_doesnt_ship_is_out_of_class():
     # A consumer's own spec has no plugin copy to fall back to; stopping is correct.
-    body = ("## Preconditions\n\n- Confirm `spec/project/no-such-local-topic/en.md` is "
-            "reachable. If missing, stop.\n")
+    body = "## Preconditions\n\n- Confirm `spec/project/no-such-local-topic/en.md` is reachable. If missing, stop.\n"
     assert v.check_spec_precondition_fallback(body, "x/SKILL.md", False) == []
 
 
 def test_citing_a_spec_without_a_stop_is_out_of_class():
-    body = ("## Precondition\n\nCreates a PR that conforms to "
-            "`spec/project/pull-request-workflow/<canonical_language>.md` when present; "
-            "otherwise the embedded baseline applies.\n")
+    body = (
+        "## Precondition\n\nCreates a PR that conforms to "
+        "`spec/project/pull-request-workflow/<canonical_language>.md` when present; "
+        "otherwise the embedded baseline applies.\n"
+    )
     assert v.check_spec_precondition_fallback(body, "x/SKILL.md", False) == []
 
 
 def test_unrelated_stop_beside_a_cited_spec_is_out_of_class():
     # The spec is cited, not presence-checked; the stop is about a project artefact.
-    body = ("## Preconditions\n\n- `project/sprints/` holds the shape declared by "
-            "`spec/project/sprint/`. When the directory is missing, stop and report.\n")
+    body = (
+        "## Preconditions\n\n- `project/sprints/` holds the shape declared by "
+        "`spec/project/sprint/`. When the directory is missing, stop and report.\n"
+    )
     assert v.check_spec_precondition_fallback(body, "x/SKILL.md", False) == []
 
 
-@pytest.mark.parametrize("rel, expected", [
-    ("plugins/nolte-planning/skills/feature-decompose/SKILL.md", True),
-    ("plugins/nolte-linux/skills/image-boot-verify/SKILL.md", True),
-    ("skills/audience-identify/SKILL.md", False),
-])
+@pytest.mark.parametrize(
+    "rel, expected",
+    [
+        ("plugins/nolte-planning/skills/feature-decompose/SKILL.md", True),
+        ("plugins/nolte-linux/skills/image-boot-verify/SKILL.md", True),
+        ("skills/audience-identify/SKILL.md", False),
+    ],
+)
 def test_subdirectory_plugin_classification(monkeypatch, tmp_path, rel, expected):
     monkeypatch.chdir(tmp_path)
     assert v._in_subdirectory_plugin(tmp_path / rel) is expected
@@ -720,13 +770,15 @@ def test_subdirectory_plugin_classification(monkeypatch, tmp_path, rel, expected
 def test_no_shipped_skill_stops_on_a_spec_without_a_fallback(monkeypatch):
     # The class sweep's regression guard over the real tree (#691).
     monkeypatch.chdir(v.REPO)
-    paths = sorted(v.REPO.glob("skills/*/SKILL.md")) + sorted(
-        v.REPO.glob("plugins/*/skills/*/SKILL.md"))
+    paths = sorted(v.REPO.glob("skills/*/SKILL.md")) + sorted(v.REPO.glob("plugins/*/skills/*/SKILL.md"))
     assert len(paths) > 50
     offenders = [
-        str(f) for p in paths
+        str(f)
+        for p in paths
         for f in v.check_spec_precondition_fallback(
-            v._split_body(p.read_text(encoding="utf-8")), str(p), v._in_subdirectory_plugin(p))]
+            v._split_body(p.read_text(encoding="utf-8")), str(p), v._in_subdirectory_plugin(p)
+        )
+    ]
     assert offenders == []
 
 
@@ -745,40 +797,48 @@ _WIDER_SHAPES = {
     "doesnt-exist": f"## Preconditions\n\n- If {_P} doesn't exist, stop.\n",
     "no-backticks": "## Preconditions\n\n- Verify spec/project/feature/en.md exists. If missing, stop.\n",
     "list-item-trailing-text": (
-        f"## Preconditions\n\nThese must exist:\n\n- {_P} (governing spec)\n\nIf any is missing, stop.\n"),
+        f"## Preconditions\n\nThese must exist:\n\n- {_P} (governing spec)\n\nIf any is missing, stop.\n"
+    ),
     "numbered-list": f"## Preconditions\n\nThese must exist:\n\n1. {_P}\n\nIf any is missing, stop.\n",
     "stop-in-subsection": f"## Preconditions\n\n- Verify {_P} exists.\n\n### Failure\n\nIf missing, stop.\n",
     "heading-in-code-fence": (
         f"## Preconditions\n\nThese must exist:\n\n- {_P}\n\n```bash\n## not a heading\nls spec/\n```\n\n"
-        "If any is missing, stop.\n"),
+        "If any is missing, stop.\n"
+    ),
     "fallback-in-other-section": (
         f"## Preconditions\n\n- Verify {_P} exists. If missing, stop.\n\n## Notes\n\n"
-        "Read it from the installed `nolte-shared` plugin.\n"),
+        "Read it from the installed `nolte-shared` plugin.\n"
+    ),
     "owner-mention-isnt-a-fallback": (
         f"## Preconditions\n\n- Verify {_P} exists. If missing, stop. "
-        "This skill is part of the `nolte-shared` plugin.\n"),
+        "This skill is part of the `nolte-shared` plugin.\n"
+    ),
 }
 
 
 @pytest.mark.parametrize("shape", sorted(_WIDER_SHAPES))
 @pytest.mark.parametrize("subdirectory_plugin", [False, True])
 def test_wider_stop_and_presence_forms_fire(shape, subdirectory_plugin):
-    findings = v.check_spec_precondition_fallback(
-        _WIDER_SHAPES[shape], "x/SKILL.md", subdirectory_plugin)
+    findings = v.check_spec_precondition_fallback(_WIDER_SHAPES[shape], "x/SKILL.md", subdirectory_plugin)
     assert _rules(findings) == {_NO_FALLBACK}
 
 
-@pytest.mark.parametrize("body", [
-    f"## Steps\n\nRead {_P} for the rules. Stop the server afterwards.\n",
-    f"## Preconditions\n\n- Verify {_P} exists. Stop the server afterwards.\n",
-    f"## Preconditions\n\n- Verify {_P} exists.\n- If `cookiecutter` is missing: stop and report.\n",
-])
+@pytest.mark.parametrize(
+    "body",
+    [
+        f"## Steps\n\nRead {_P} for the rules. Stop the server afterwards.\n",
+        f"## Preconditions\n\n- Verify {_P} exists. Stop the server afterwards.\n",
+        f"## Preconditions\n\n- Verify {_P} exists.\n- If `cookiecutter` is missing: stop and report.\n",
+    ],
+)
 def test_a_stop_not_bound_to_the_spec_check_is_silent(body):
     assert v.check_spec_precondition_fallback(body, "x/SKILL.md", False) == []
 
 
-@pytest.mark.parametrize("located", [
-    "via the `nolte-shared` plugin", "in the nolte-shared plugin", "from the installed `nolte-shared` plugin"])
+@pytest.mark.parametrize(
+    "located",
+    ["via the `nolte-shared` plugin", "in the nolte-shared plugin", "from the installed `nolte-shared` plugin"],
+)
 def test_located_shared_plugin_copy_counts_as_fallback(located):
     body = f"## Preconditions\n\n- Verify {_P} exists in the project or {located}. If neither, stop.\n"
     assert v.check_spec_precondition_fallback(body, "x/SKILL.md", True) == []
@@ -787,13 +847,13 @@ def test_located_shared_plugin_copy_counts_as_fallback(located):
 def test_check_is_inert_without_the_hub_spec_tree(monkeypatch, tmp_path):
     # A pip-installed validator has no spec/ beside it, so nothing counts as shipped.
     monkeypatch.setattr(v, "SHIPPED_SPEC", tmp_path / "spec")
-    assert v.check_spec_precondition_fallback(
-        _WIDER_SHAPES["must-exist"], "x/SKILL.md", False) == []
+    assert v.check_spec_precondition_fallback(_WIDER_SHAPES["must-exist"], "x/SKILL.md", False) == []
 
 
 # --- name form: `implement` is a mirrored action token (#696) ---------------
 # spec/claude/skill-agent-naming/ treats SKILL_ACTION_TOKENS as a surface mirror
 # of the portfolio's real tokens; `recipe-implement` (nolte-goose) is one.
+
 
 def test_implement_is_an_action_token():
     assert v.check_name_form("recipe-implement", "x/SKILL.md", "skill") == []
@@ -816,22 +876,23 @@ def test_unmirrored_trailing_token_still_suggests():
 # precondition for every plugin of this repository: the root plugin and each
 # plugins/<name>/ root resolve to this repository, which carries spec/.
 
+
 def _plugin_roots():
-    roots = [v.REPO] + sorted(
-        m.parent.parent for m in (v.REPO / "plugins").glob("*/.claude-plugin/plugin.json"))
+    roots = [v.REPO] + sorted(m.parent.parent for m in (v.REPO / "plugins").glob("*/.claude-plugin/plugin.json"))
     return roots
 
 
 def test_override_precondition_excludes_every_plugin_of_this_repository():
     import subprocess
+
     roots = _plugin_roots()
     assert len(roots) >= 2  # the root plugin plus at least one plugins/<name>/
     assert (v.REPO / "spec").is_dir()
     for root in roots:
         assert (root / ".claude-plugin" / "plugin.json").is_file()
         toplevel = subprocess.run(
-            ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
-            capture_output=True, text=True, check=True).stdout.strip()
+            ["git", "-C", str(root), "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True
+        ).stdout.strip()
         assert Path(toplevel).resolve() == v.REPO.resolve(), root
         assert (Path(toplevel) / "spec").is_dir(), root
 
@@ -855,16 +916,14 @@ def test_undecodable_skill_is_critical_and_siblings_still_validate(monkeypatch, 
     _write_bytes(tmp_path, "skills/foo-apply/SKILL.md", _UNDECODABLE)
     broken = "---\nname: zed-apply\ndescription: Read-only: reports things\n---\nbody\n"
     _write_bytes(tmp_path, "skills/zed-apply/SKILL.md", broken.encode("utf-8"))
-    assert _consumer_run(
-        monkeypatch, tmp_path, "skills/zed-apply/SKILL.md", broken, "skills/") == 1
+    assert _consumer_run(monkeypatch, tmp_path, "skills/zed-apply/SKILL.md", broken, "skills/") == 1
     out = capsys.readouterr().out
     unreadable = [line for line in out.splitlines() if "skill-management.unreadable" in line]
     assert len(unreadable) == 1
     assert unreadable[0].startswith("Critical")
     assert unreadable[0].split()[1] == "skills/foo-apply/SKILL.md"
     assert "position 36" in unreadable[0]
-    assert any("skills/zed-apply/SKILL.md" in line and "frontmatter-yaml-invalid" in line
-               for line in out.splitlines())
+    assert any("skills/zed-apply/SKILL.md" in line and "frontmatter-yaml-invalid" in line for line in out.splitlines())
 
 
 def test_undecodable_skill_yields_exactly_one_finding(monkeypatch, tmp_path):
@@ -872,7 +931,8 @@ def test_undecodable_skill_yields_exactly_one_finding(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     findings = v.check_skill(path)
     assert [(f.severity, f.target, f.rule) for f in findings] == [
-        ("Critical", "skills/foo-apply/SKILL.md", "skill-management.unreadable")]
+        ("Critical", "skills/foo-apply/SKILL.md", "skill-management.unreadable")
+    ]
 
 
 def test_undecodable_agent_is_critical(monkeypatch, tmp_path):
@@ -880,7 +940,8 @@ def test_undecodable_agent_is_critical(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     findings = v.check_agent(path)
     assert [(f.severity, f.target, f.rule) for f in findings] == [
-        ("Critical", "agents/foo-scanner.md", "agent-management.unreadable")]
+        ("Critical", "agents/foo-scanner.md", "agent-management.unreadable")
+    ]
     assert "position 36" in findings[0].message
 
 
@@ -901,7 +962,8 @@ def test_description_budget_flags_undecodable_agent(monkeypatch, tmp_path):
     _write_bytes(tmp_path, "agents/bar-reviewer.md", b"---\nname: bar-reviewer\ndescription: Reviews.\n---\n")
     findings = v.check_agent_description_budget(tmp_path / "agents")
     assert [(f.severity, f.target, f.rule) for f in findings] == [
-        ("Critical", "agents/foo-scanner.md", "agent-management.unreadable")]
+        ("Critical", "agents/foo-scanner.md", "agent-management.unreadable")
+    ]
 
 
 def test_edit_hook_surfaces_undecodable_skill_by_path(tmp_path):
@@ -910,13 +972,18 @@ def test_edit_hook_surfaces_undecodable_skill_by_path(tmp_path):
     # real one while the fixture lives outside this repository.
     import json
     import subprocess
+
     (tmp_path / "scripts").mkdir()
     (tmp_path / "scripts" / "validate_skills.py").symlink_to(SCRIPTS / "validate_skills.py")
     target = _write_bytes(tmp_path, "skills/foo-apply/SKILL.md", _UNDECODABLE)
     payload = json.dumps({"tool_name": "Edit", "tool_input": {"file_path": str(target)}})
     result = subprocess.run(
         [sys.executable, str(SCRIPTS / "validate_edited_artifact.py")],
-        input=payload, capture_output=True, text=True, timeout=60, cwd=tmp_path,
+        input=payload,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        cwd=tmp_path,
         env={**__import__("os").environ, "CLAUDE_PROJECT_DIR": str(tmp_path)},
     )
     assert result.returncode == 2
@@ -927,20 +994,19 @@ def test_edit_hook_surfaces_undecodable_skill_by_path(tmp_path):
 
 # --- #816: an unreadable artifact (OSError) is a per-file Critical, not a crash --
 
+
 def test_directory_named_skill_md_is_critical_and_siblings_still_validate(monkeypatch, tmp_path, capsys):
     (tmp_path / "skills" / "foo-apply" / "SKILL.md").mkdir(parents=True)
     broken = "---\nname: zed-apply\ndescription: Read-only: reports things\n---\nbody\n"
     _write_bytes(tmp_path, "skills/zed-apply/SKILL.md", broken.encode("utf-8"))
-    assert _consumer_run(
-        monkeypatch, tmp_path, "skills/zed-apply/SKILL.md", broken, "skills/") == 1
+    assert _consumer_run(monkeypatch, tmp_path, "skills/zed-apply/SKILL.md", broken, "skills/") == 1
     out = capsys.readouterr().out
     unreadable = [line for line in out.splitlines() if "skill-management.unreadable" in line]
     assert len(unreadable) == 1
     assert unreadable[0].startswith("Critical")
     assert unreadable[0].split()[1] == "skills/foo-apply/SKILL.md"
     assert "can't be read" in unreadable[0]
-    assert any("skills/zed-apply/SKILL.md" in line and "frontmatter-yaml-invalid" in line
-               for line in out.splitlines())
+    assert any("skills/zed-apply/SKILL.md" in line and "frontmatter-yaml-invalid" in line for line in out.splitlines())
 
 
 def test_unreadable_agent_is_critical(monkeypatch, tmp_path):
@@ -949,7 +1015,8 @@ def test_unreadable_agent_is_critical(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     findings = v.check_agent(path)
     assert [(f.severity, f.target, f.rule) for f in findings] == [
-        ("Critical", "agents/foo-scanner.md", "agent-management.unreadable")]
+        ("Critical", "agents/foo-scanner.md", "agent-management.unreadable")
+    ]
 
 
 def test_agent_tools_index_records_unreadable_agent_as_absent(tmp_path):

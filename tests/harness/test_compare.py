@@ -1,4 +1,5 @@
 """Unit tests for the baseline-vs-change scorecard diff (the regression engine)."""
+
 from __future__ import annotations
 
 import pytest
@@ -75,14 +76,19 @@ def test_main_exit_codes(tmp_path):
         (b"[]", "is not a JSON object"),
         (b'{"schema_version": 0}', "unsupported scorecard schema_version"),
         (b'{"schema_version": %d}' % SCHEMA_VERSION, "KeyError"),
-        (b'{"schema_version": %d, "model": "m", "generated": "t", "scenarios": [{"id": "s", '
-         b'"n_samples": "3", "pass_count": 1, "assertions": []}]}' % SCHEMA_VERSION, "TypeError"),
-        (b'{"schema_version": %d, "model": "m", "generated": "t", "scenarios": [{"id": ["s"], '
-         b'"n_samples": 3, "pass_count": 1, "assertions": []}]}' % SCHEMA_VERSION, "TypeError"),
+        (
+            b'{"schema_version": %d, "model": "m", "generated": "t", "scenarios": [{"id": "s", '
+            b'"n_samples": "3", "pass_count": 1, "assertions": []}]}' % SCHEMA_VERSION,
+            "TypeError",
+        ),
+        (
+            b'{"schema_version": %d, "model": "m", "generated": "t", "scenarios": [{"id": ["s"], '
+            b'"n_samples": 3, "pass_count": 1, "assertions": []}]}' % SCHEMA_VERSION,
+            "TypeError",
+        ),
         (None, "FileNotFoundError"),
     ],
-    ids=["not-utf8", "not-json", "not-object", "wrong-schema", "not-shaped", "not-typed", "unhashable-id",
-         "missing"],
+    ids=["not-utf8", "not-json", "not-object", "wrong-schema", "not-shaped", "not-typed", "unhashable-id", "missing"],
 )
 @pytest.mark.parametrize("broken", ["base", "head"])
 def test_main_unreadable_scorecard_is_not_a_regression(tmp_path, capsys, content, cause, broken):

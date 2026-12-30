@@ -138,9 +138,7 @@ class ProtocolGenerator:
 
     @staticmethod
     def _outcome_icon(outcome: str) -> str:
-        return {"passed": "PASS", "failed": "FAIL", "skipped": "SKIP"}.get(
-            outcome, outcome.upper()
-        )
+        return {"passed": "PASS", "failed": "FAIL", "skipped": "SKIP"}.get(outcome, outcome.upper())
 
     def generate(self, output_dir: Path) -> Path:
         """Write the protocol Markdown file and return its path."""
@@ -160,37 +158,39 @@ class ProtocolGenerator:
         device_info = os.environ.get("E2E_DEVICE", "desktop")
 
         lines: list[str] = []
-        date_str = (
-            f"{self.start_time:%Y-%m-%d %H:%M:%S} UTC" if self.start_time else "n/a"
-        )
+        date_str = f"{self.start_time:%Y-%m-%d %H:%M:%S} UTC" if self.start_time else "n/a"
 
         # ── Header & metadata ─────────────────────────────────────────────
-        lines.extend([
-            f"# E2E Test Protocol — {date_str}",
-            "",
-            "## Metadata",
-            "",
-            "| Field | Value |",
-            "|---|---|",
-            f"| **Date** | {date_str} |",
-            f"| **Commit** | `{git_commit}` |",
-            f"| **Branch** | {git_branch} |",
-            f"| **OS** | {os_info} |",
-            f"| **Browser** | {browser_info} |",
-            f"| **Device** | {device_info} |",
-            f"| **Python** | {python_version} |",
-            "",
-        ])
+        lines.extend(
+            [
+                f"# E2E Test Protocol — {date_str}",
+                "",
+                "## Metadata",
+                "",
+                "| Field | Value |",
+                "|---|---|",
+                f"| **Date** | {date_str} |",
+                f"| **Commit** | `{git_commit}` |",
+                f"| **Branch** | {git_branch} |",
+                f"| **OS** | {os_info} |",
+                f"| **Browser** | {browser_info} |",
+                f"| **Device** | {device_info} |",
+                f"| **Python** | {python_version} |",
+                "",
+            ]
+        )
 
         # ── Summary ───────────────────────────────────────────────────────
-        lines.extend([
-            "## Summary",
-            "",
-            "| Total | Passed | Failed | Skipped |",
-            "|-------|--------|--------|---------|",
-            f"| {total} | {passed} | {failed} | {skipped} |",
-            "",
-        ])
+        lines.extend(
+            [
+                "## Summary",
+                "",
+                "| Total | Passed | Failed | Skipped |",
+                "|-------|--------|--------|---------|",
+                f"| {total} | {passed} | {failed} | {skipped} |",
+                "",
+            ]
+        )
         if total > 0:
             lines.extend([f"Pass rate: **{passed / total * 100:.1f}%** ({passed}/{total})", ""])
 
@@ -201,12 +201,14 @@ class ProtocolGenerator:
             if rn:
                 req_seen[rn] = req_seen.get(rn, 0) + 1
         if req_seen:
-            lines.extend([
-                "## Covered requirements",
-                "",
-                "| Requirement | Spec | Test cases | Tests |",
-                "|-------------|------|-----------|-------|",
-            ])
+            lines.extend(
+                [
+                    "## Covered requirements",
+                    "",
+                    "| Requirement | Spec | Test cases | Tests |",
+                    "|-------------|------|-----------|-------|",
+                ]
+            )
             for rn in sorted(req_seen):
                 req_spec = _get_req_spec(rn)
                 tc_spec = _get_tc_spec(rn)
@@ -270,10 +272,12 @@ class ProtocolGenerator:
             summary += "*"
             lines.extend([summary, "", f"**File:** `{self._file_display(results[0].nodeid)}`", ""])
 
-            lines.extend([
-                "| Test | TC-ID | Result | Duration | Description |",
-                "|------|-------|--------|----------|-------------|",
-            ])
+            lines.extend(
+                [
+                    "| Test | TC-ID | Result | Duration | Description |",
+                    "|------|-------|--------|----------|-------------|",
+                ]
+            )
             for r in results:
                 tc_id = _extract_tc_id(r.docstring) if r.docstring else None
                 desc = r.docstring
@@ -286,10 +290,7 @@ class ProtocolGenerator:
                 )
             lines.append("")
 
-            class_shots = [
-                s for r in results for s in r.screenshots
-                if not s.filename.startswith("FAILURE_")
-            ]
+            class_shots = [s for r in results for s in r.screenshots if not s.filename.startswith("FAILURE_")]
             if class_shots:
                 lines.extend(["**Screenshots:**", ""])
                 for s in class_shots:
@@ -300,12 +301,14 @@ class ProtocolGenerator:
         if shots_dir.is_dir():
             all_shots = sorted(shots_dir.iterdir())
             if all_shots:
-                lines.extend([
-                    "## Screenshot gallery",
-                    "",
-                    "| No. | File | Description |",
-                    "|-----|------|-------------|",
-                ])
+                lines.extend(
+                    [
+                        "## Screenshot gallery",
+                        "",
+                        "| No. | File | Description |",
+                        "|-----|------|-------------|",
+                    ]
+                )
                 desc_map = {s.filename: s.description for r in self.results for s in r.screenshots}
                 for i, f in enumerate([f for f in all_shots if f.suffix.lower() == ".png"], 1):
                     desc = desc_map.get(f.name, f.stem.replace("_", " "))
@@ -320,9 +323,7 @@ class ProtocolGenerator:
 def _git(*args: str) -> str:
     """Run a git command and return stripped stdout, or 'n/a' on failure."""
     try:
-        result = subprocess.run(
-            ["git", *args], capture_output=True, text=True, timeout=5, check=False
-        )
+        result = subprocess.run(["git", *args], capture_output=True, text=True, timeout=5, check=False)
         return result.stdout.strip() or "n/a"
     except Exception:
         return "n/a"

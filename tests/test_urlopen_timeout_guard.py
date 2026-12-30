@@ -20,6 +20,7 @@ Boundary. The class is ``urlopen`` only: an ``OpenerDirector.open(...)`` call on
 ``build_opener`` result (``scripts/check_links.py``) or an ``http.client`` connection
 is not a site, and the guard checks that a timeout is passed, not its value.
 """
+
 from __future__ import annotations
 
 import ast
@@ -77,8 +78,7 @@ def test_every_shipped_urlopen_call_passes_a_timeout_keyword():
 
     assert sites_seen >= 1, "the scan found no urlopen call at all; the selector is broken"
     assert offenders == [], (
-        "urlopen called without an explicit timeout= keyword (unbounded socket wait):\n  "
-        + "\n  ".join(offenders)
+        "urlopen called without an explicit timeout= keyword (unbounded socket wait):\n  " + "\n  ".join(offenders)
     )
 
 
@@ -105,10 +105,6 @@ def test_positional_timeout_and_kwargs_splat_are_flagged():
 
 
 def test_planted_call_with_timeout_is_not_flagged():
-    snippet = (
-        "import urllib.request as ur\n"
-        "ur.urlopen(req, timeout=30)\n"
-        "urlopen(req, timeout=TIMEOUT)\n"
-    )
+    snippet = "import urllib.request as ur\nur.urlopen(req, timeout=30)\nurlopen(req, timeout=TIMEOUT)\n"
     assert urlopen_sites(snippet) == [(2, True), (3, True)]
     assert unbounded_sites(snippet) == []

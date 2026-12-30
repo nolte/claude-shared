@@ -1,4 +1,5 @@
 """scripts/vale_sync.py serialises concurrent `vale sync` runs (#770)."""
+
 from __future__ import annotations
 
 import os
@@ -48,8 +49,13 @@ def test_exit_status_of_vale_sync_is_passed_through(tmp_path):
 def test_missing_vale_is_a_clear_message_not_a_traceback(tmp_path):
     empty = tmp_path / "empty"
     empty.mkdir()
-    proc = subprocess.run([sys.executable, str(WRAPPER)], env={**os.environ, "PATH": str(empty)},
-                          capture_output=True, text=True, check=False)
+    proc = subprocess.run(
+        [sys.executable, str(WRAPPER)],
+        env={**os.environ, "PATH": str(empty)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     assert proc.returncode == 127
     assert "vale is not on PATH" in proc.stderr
     assert "Traceback" not in proc.stderr

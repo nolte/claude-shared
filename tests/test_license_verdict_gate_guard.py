@@ -154,21 +154,14 @@ def report_shape() -> str:
         f"{PRODUCER}: the Report shape section has {verdicts} `## Verdict` lines, expected one. "
         "Keep a single report template, so there's a single prescribed verdict form"
     )
-    found = re.findall(
-        r"^```text\n(.*?)^```$", "\n".join(lines) + "\n", re.MULTILINE | re.DOTALL
-    )
-    assert len(found) == 1, (
-        f"{PRODUCER}: the Report shape section has {len(found)} fenced `text` blocks, expected one"
-    )
+    found = re.findall(r"^```text\n(.*?)^```$", "\n".join(lines) + "\n", re.MULTILINE | re.DOTALL)
+    assert len(found) == 1, f"{PRODUCER}: the Report shape section has {len(found)} fenced `text` blocks, expected one"
     return found[0]
 
 
 def by_outcome(forms: list[str], where: str) -> dict[str, str]:
     """Map 'pass' and 'blocked' to their form; fails unless there's one of each."""
-    named = {
-        word: [form for form in forms if word in form.lower()]
-        for word in ("pass", "blocked")
-    }
+    named = {word: [form for form in forms if word in form.lower()] for word in ("pass", "blocked")}
     assert len(forms) == 2 and all(len(found) == 1 for found in named.values()), (
         f"{PRODUCER}: {where} has to spell one Pass and one Blocked verdict form, found {forms}"
     )
@@ -200,12 +193,7 @@ def gate_scripts() -> list[str]:
 
 
 def test_workflow_job_carries_the_mirrored_pipeline() -> None:
-    code = [
-        line
-        for script in gate_scripts()
-        for line in script.splitlines()
-        if not line.lstrip().startswith("#")
-    ]
+    code = [line for script in gate_scripts() for line in script.splitlines() if not line.lstrip().startswith("#")]
     assert any(PIPELINE in line for line in code), (
         f"{WORKFLOW}: job `{JOB}` no longer runs `{PIPELINE}`. If the gate changed on purpose, "
         f"update verdict_line/passes and the constants here, {PRODUCER} and {REFERENCE} with it"
@@ -240,9 +228,7 @@ UNBOLDED = "# License Check\n\n## Verdict\n\nPass. x\n"
 
 
 def needs_tools(*tools: str) -> pytest.MarkDecorator:
-    return pytest.mark.skipif(
-        not all(map(shutil.which, tools)), reason=f"needs {', '.join(tools)}"
-    )
+    return pytest.mark.skipif(not all(map(shutil.which, tools)), reason=f"needs {', '.join(tools)}")
 
 
 def write_records(root: Path, records: list[str]) -> None:
@@ -303,24 +289,15 @@ def test_report_shape_forms_match_the_gate() -> None:
     line = verdict_line(shape)
     assert line is not None, f"{PRODUCER}: Report shape has no line under `## Verdict`"
     placeholder = re.search(r"<([^<>|]+(?:\|[^<>|]+)+)>", line)
-    assert placeholder, (
-        f"{PRODUCER}: Report shape verdict line {line!r} has no `<a | b>` placeholder"
-    )
-    forms = by_outcome(
-        [form.strip() for form in placeholder[1].split("|")], "Report shape"
-    )
-    records = {
-        word: shape.replace(line, line.replace(placeholder[0], form))
-        for word, form in forms.items()
-    }
+    assert placeholder, f"{PRODUCER}: Report shape verdict line {line!r} has no `<a | b>` placeholder"
+    forms = by_outcome([form.strip() for form in placeholder[1].split("|")], "Report shape")
+    records = {word: shape.replace(line, line.replace(placeholder[0], form)) for word, form in forms.items()}
     assert_forms_match_gate(records, "Report shape")
 
 
 def test_operation_6_forms_match_the_gate() -> None:
     text = section(PRODUCER, r"6\. Gate result and CI")
-    forms = by_outcome(
-        re.findall(r"`([^`\n]*<one-line rationale>)`", text), "operation 6"
-    )
+    forms = by_outcome(re.findall(r"`([^`\n]*<one-line rationale>)`", text), "operation 6")
     records = {word: f"## Verdict\n\n{form}\n" for word, form in forms.items()}
     assert_forms_match_gate(records, "operation 6")
 
@@ -336,30 +313,20 @@ def test_preflight_names_the_gate_and_links_its_reference() -> None:
         f"{PREFLIGHT}: operation 3 has no `#### <n>. License verdict Pass` gate, so a dispatch the "
         f"`{JOB}` job of {WORKFLOW} refuses passes the pre-flight. Restore the gate"
     )
-    assert REFERENCE_LINK in gate[1], (
-        f"{PREFLIGHT}: the License verdict gate doesn't point at `{REFERENCE_LINK}`"
-    )
+    assert REFERENCE_LINK in gate[1], f"{PREFLIGHT}: the License verdict gate doesn't point at `{REFERENCE_LINK}`"
 
 
 def preflight_block() -> str:
     """The one bash block of the pre-flight's gate reference."""
-    assert (ROOT / REFERENCE).is_file(), (
-        f"{REFERENCE} is missing, but {PREFLIGHT} links it"
-    )
-    found = re.findall(
-        r"^```bash\n(.*?)^```$", read(REFERENCE), re.MULTILINE | re.DOTALL
-    )
-    assert len(found) == 1, (
-        f"{REFERENCE}: has {len(found)} bash blocks, expected the one that evaluates the gate"
-    )
+    assert (ROOT / REFERENCE).is_file(), f"{REFERENCE} is missing, but {PREFLIGHT} links it"
+    found = re.findall(r"^```bash\n(.*?)^```$", read(REFERENCE), re.MULTILINE | re.DOTALL)
+    assert len(found) == 1, f"{REFERENCE}: has {len(found)} bash blocks, expected the one that evaluates the gate"
     return found[0]
 
 
 def test_preflight_reference_carries_the_gate_expression() -> None:
     code = "\n".join(
-        re.sub(r"\s#.*", "", line)
-        for line in preflight_block().splitlines()
-        if not line.lstrip().startswith("#")
+        re.sub(r"\s#.*", "", line) for line in preflight_block().splitlines() if not line.lstrip().startswith("#")
     )
     commands = code.replace("\\\n", " ").splitlines()
     gate = [command for command in commands if f"awk '{AWK_PROGRAM}'" in command]
@@ -416,9 +383,7 @@ def write_tree(root: Path, workflow: str | None, records: list[str]) -> None:
         pytest.param("with-job", [BLOCKED, PASSING], None, "PASS", id="newest-passes"),
         pytest.param("with-job", [PASSING, BLOCKED], None, "FAIL", id="newest-blocked"),
         pytest.param("with-job", [PASSING, DELTA], None, "FAIL", id="newest-delta"),
-        pytest.param(
-            "with-job", [PASSING, UNBOLDED], None, "FAIL", id="newest-unbolded"
-        ),
+        pytest.param("with-job", [PASSING, UNBOLDED], None, "FAIL", id="newest-unbolded"),
         pytest.param("with-job", [], None, "FAIL", id="no-record"),
         pytest.param("single-quoted", [PASSING], None, "PASS", id="single-quoted-key"),
         pytest.param("double-quoted", [PASSING], None, "PASS", id="double-quoted-key"),
@@ -497,12 +462,8 @@ def test_preflight_block_predicts_the_job(
         )
 
 
-@pytest.mark.parametrize(
-    ("text", "line", "accepted"), [case[1:] for case in CASES], ids=CASE_IDS
-)
-def test_mirror_reads_the_expected_verdict(
-    text: str, line: str | None, accepted: bool
-) -> None:
+@pytest.mark.parametrize(("text", "line", "accepted"), [case[1:] for case in CASES], ids=CASE_IDS)
+def test_mirror_reads_the_expected_verdict(text: str, line: str | None, accepted: bool) -> None:
     assert (verdict_line(text), passes(text)) == (line, accepted)
 
 
@@ -511,9 +472,7 @@ def test_mirror_reads_the_expected_verdict(
 def test_mirror_agrees_with_the_shell_pipeline(tmp_path: Path, text: str) -> None:
     record = tmp_path / "license-2026-01-01.md"
     record.write_text(text, encoding="utf-8")
-    printed = subprocess.run(
-        ["awk", AWK_PROGRAM, str(record)], check=True, capture_output=True
-    ).stdout.decode("utf-8")
+    printed = subprocess.run(["awk", AWK_PROGRAM, str(record)], check=True, capture_output=True).stdout.decode("utf-8")
     line = verdict_line(text)
     assert printed == ("" if line is None else f"{line}\n")
 
@@ -523,7 +482,5 @@ def test_mirror_agrees_with_the_shell_pipeline(tmp_path: Path, text: str) -> Non
         capture_output=True,
         check=False,
     )
-    assert gate.returncode in (0, 1), (
-        f"the pipeline itself broke: {gate.stderr.decode()}"
-    )
+    assert gate.returncode in (0, 1), f"the pipeline itself broke: {gate.stderr.decode()}"
     assert (gate.returncode == 0) == passes(text)

@@ -1,4 +1,5 @@
 """Unit tests for the pure (token-free) parts of the headless runner."""
+
 from __future__ import annotations
 
 import pytest
@@ -25,16 +26,20 @@ def test_build_cli_command_shape():
 def test_build_cli_command_extra_args_are_opt_in():
     base = runner.build_cli_command("x", "/repo", allowed_tools=("Read",), permission_mode="plan", model="m")
     assert base[-2:] == ["--output-format", "json"]
-    cmd = runner.build_cli_command("x", "/repo", allowed_tools=("Read",), permission_mode="plan", model="m",
-                                   extra_args=("--setting-sources", "project"))
+    cmd = runner.build_cli_command(
+        "x",
+        "/repo",
+        allowed_tools=("Read",),
+        permission_mode="plan",
+        model="m",
+        extra_args=("--setting-sources", "project"),
+    )
     assert cmd == [*base, "--setting-sources", "project"]
 
 
 def test_build_cli_command_defaults_model_from_env(monkeypatch):
     monkeypatch.setenv("EVAL_MODEL", "claude-opus-4-7")
-    cmd = runner.build_cli_command(
-        "x", "/repo", allowed_tools=("Read",), permission_mode="plan"
-    )
+    cmd = runner.build_cli_command("x", "/repo", allowed_tools=("Read",), permission_mode="plan")
     assert cmd[cmd.index("--model") + 1] == "claude-opus-4-7"
 
 

@@ -35,9 +35,7 @@ class WateringDashboardPage(BasePage):
         return row.get_attribute("data-due") == "true"
 
     def record_watering(self, name: str) -> None:
-        self._visible(
-            (By.CSS_SELECTOR, f'[data-testid="water-{name}"]')
-        ).click()
+        self._visible((By.CSS_SELECTOR, f'[data-testid="water-{name}"]')).click()
 
     def next_reminder_days(self, name: str) -> int:
         row = self._visible(self._row(name))

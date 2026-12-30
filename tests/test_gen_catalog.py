@@ -18,9 +18,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location(
-    "gen_catalog", ROOT / "scripts" / "docs" / "gen_catalog.py"
-)
+_spec = importlib.util.spec_from_file_location("gen_catalog", ROOT / "scripts" / "docs" / "gen_catalog.py")
 gen_catalog = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = gen_catalog  # dataclasses resolve the defining module by name
 assert _spec.loader is not None
@@ -64,10 +62,7 @@ def isolated_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     plugin.mkdir(exist_ok=True)
     sources = tmp_path / "catalog-sources.yml"
     sources.write_text(
-        "sources:\n"
-        "  - name: test-plugin\n"
-        f"    local: {plugin}\n"
-        "    repo_url: https://example.invalid/repo\n",
+        f"sources:\n  - name: test-plugin\n    local: {plugin}\n    repo_url: https://example.invalid/repo\n",
         encoding="utf-8",
     )
     mkdocs = tmp_path / "mkdocs.yml"
@@ -193,9 +188,7 @@ def test_unreadable_sources_file_raises_catalog_error_naming_path(
 
 
 @pytest.mark.parametrize("text", ["- sources\n", "just a string\n", "42\n"])
-def test_non_mapping_sources_file_raises_catalog_error_naming_path(
-    isolated_config: Path, text: str
-) -> None:
+def test_non_mapping_sources_file_raises_catalog_error_naming_path(isolated_config: Path, text: str) -> None:
     gen_catalog.SOURCES_FILE.write_text(text, encoding="utf-8")
     with pytest.raises(gen_catalog.CatalogError, match="must be a mapping") as exc:
         gen_catalog.load_sources()
@@ -206,10 +199,13 @@ def test_non_mapping_sources_file_raises_catalog_error_naming_path(
 def test_non_string_source_field_raises_catalog_error_naming_path(
     isolated_config: Path, field: str, value: object
 ) -> None:
-    entry = {"name": "test-plugin", "local": str(isolated_config / "plugin"),
-             "repo_url": "https://example.invalid/repo", field: value}
-    gen_catalog.SOURCES_FILE.write_text(
-        gen_catalog.yaml.safe_dump({"sources": [entry]}), encoding="utf-8")
+    entry = {
+        "name": "test-plugin",
+        "local": str(isolated_config / "plugin"),
+        "repo_url": "https://example.invalid/repo",
+        field: value,
+    }
+    gen_catalog.SOURCES_FILE.write_text(gen_catalog.yaml.safe_dump({"sources": [entry]}), encoding="utf-8")
     with pytest.raises(gen_catalog.CatalogError, match=field) as exc:
         gen_catalog.load_sources()
     assert str(gen_catalog.SOURCES_FILE) in str(exc.value)
@@ -228,10 +224,13 @@ def test_non_list_sources_raises_catalog_error_naming_path(isolated_config: Path
 def test_malformed_optional_source_field_raises_catalog_error_naming_path(
     isolated_config: Path, field: str, value: object
 ) -> None:
-    entry = {"name": "test-plugin", "local": str(isolated_config / "plugin"),
-             "repo_url": "https://example.invalid/repo", field: value}
-    gen_catalog.SOURCES_FILE.write_text(
-        gen_catalog.yaml.safe_dump({"sources": [entry]}), encoding="utf-8")
+    entry = {
+        "name": "test-plugin",
+        "local": str(isolated_config / "plugin"),
+        "repo_url": "https://example.invalid/repo",
+        field: value,
+    }
+    gen_catalog.SOURCES_FILE.write_text(gen_catalog.yaml.safe_dump({"sources": [entry]}), encoding="utf-8")
     with pytest.raises(gen_catalog.CatalogError, match=field) as exc:
         gen_catalog.load_sources()
     assert str(gen_catalog.SOURCES_FILE) in str(exc.value)
@@ -244,6 +243,7 @@ def test_absent_optional_source_fields_keep_their_defaults(isolated_config: Path
 
 
 # --- #816: a frontmatter description that isn't a string names the file ------
+
 
 # Bare scalars (`42`, `true`) stay strings in this hand-rolled parser; only the
 # flow-list and block branches hand the value to yaml.safe_load.
@@ -260,8 +260,7 @@ def test_non_string_description_raises_catalog_error_naming_file_and_key(
         path = plugin / "agents" / "foo.md"
         extra = "distribution: plugin\n"
     path.parent.mkdir(parents=True)
-    path.write_text(f"---\nname: foo\ndescription: {description}\n{extra}phase: build\n---\nbody\n",
-                    encoding="utf-8")
+    path.write_text(f"---\nname: foo\ndescription: {description}\n{extra}phase: build\n---\nbody\n", encoding="utf-8")
     discover = gen_catalog.discover_skills if kind == "skill" else gen_catalog.discover_agents
     with pytest.raises(gen_catalog.CatalogError, match="'description' must be a string") as exc:
         discover(_source(plugin), ["en"])

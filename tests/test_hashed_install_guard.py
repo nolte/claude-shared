@@ -279,8 +279,18 @@ WRAPPERS: dict[str, tuple[str, frozenset[str], int]] = {
     "sudo": (
         "CDgpRrTtUu",
         frozenset(
-            {"--chdir", "--close-from", "--command-timeout", "--group", "--host",
-             "--other-user", "--prompt", "--role", "--type", "--user"}
+            {
+                "--chdir",
+                "--close-from",
+                "--command-timeout",
+                "--group",
+                "--host",
+                "--other-user",
+                "--prompt",
+                "--role",
+                "--type",
+                "--user",
+            }
         ),
         0,
     ),
@@ -339,14 +349,44 @@ UV_RUN_LOCKED = frozenset({"--locked", "--frozen"})
 # ``uv run`` options taking a separate value, so the scan for UV_RUN_WITH does
 # not stop at an option's value as if it were the command.
 UV_RUN_VALUE_OPTIONS = frozenset(
-    {"--cache-dir", "--color", "--config-file", "--config-setting", "-C",
-     "--default-index", "--directory", "--env-file", "--exclude-newer", "--extra",
-     "--extra-index-url", "--find-links", "-f", "--group", "--index",
-     "--index-strategy", "--index-url", "-i", "--keyring-provider", "--link-mode",
-     "--no-binary-package", "--no-build-package", "--no-group", "--only-group",
-     "--package", "--prerelease", "--project", "--python", "-p",
-     "--python-platform", "--refresh-package", "--reinstall-package",
-     "--resolution", "--upgrade-package", "-P", *UV_RUN_WITH}
+    {
+        "--cache-dir",
+        "--color",
+        "--config-file",
+        "--config-setting",
+        "-C",
+        "--default-index",
+        "--directory",
+        "--env-file",
+        "--exclude-newer",
+        "--extra",
+        "--extra-index-url",
+        "--find-links",
+        "-f",
+        "--group",
+        "--index",
+        "--index-strategy",
+        "--index-url",
+        "-i",
+        "--keyring-provider",
+        "--link-mode",
+        "--no-binary-package",
+        "--no-build-package",
+        "--no-group",
+        "--only-group",
+        "--package",
+        "--prerelease",
+        "--project",
+        "--python",
+        "-p",
+        "--python-platform",
+        "--refresh-package",
+        "--reinstall-package",
+        "--resolution",
+        "--upgrade-package",
+        "-P",
+        *UV_RUN_WITH,
+    }
 )
 
 
@@ -359,11 +399,7 @@ YAML_SUFFIXES = frozenset({".yml", ".yaml"})
 def _is_spec_template(rel: str) -> bool:
     """A ``*.yml``/``*.yaml`` path below ``spec/`` with a ``templates`` directory segment."""
     path = PurePosixPath(rel)
-    return (
-        path.parts[:1] == ("spec",)
-        and "templates" in path.parts[1:-1]
-        and path.suffix in YAML_SUFFIXES
-    )
+    return path.parts[:1] == ("spec",) and "templates" in path.parts[1:-1] and path.suffix in YAML_SUFFIXES
 
 
 def selected_files(root: Path = ROOT) -> list[str]:
@@ -455,8 +491,7 @@ def malformed_cmds(text: str) -> list[tuple[int, str]]:
                 if name == "cmds" and isinstance(value, yaml.SequenceNode):
                     for item in value.value:
                         if isinstance(item, yaml.MappingNode) and not any(
-                            isinstance(k, yaml.ScalarNode) and k.value in TASKFILE_CMD_KEYS
-                            for k, _ in item.value
+                            isinstance(k, yaml.ScalarNode) and k.value in TASKFILE_CMD_KEYS for k, _ in item.value
                         ):
                             found.append((item.start_mark.line + 1, _render(item)))
                 walk(value)
@@ -554,9 +589,7 @@ def logical_lines(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
         pending = None
         out.append((start, text))
         for ends in heredoc_terminators(shell_tokens(text, join=False)):
-            close = next(
-                (k for k in range(index, len(lines)) if lines[k][1].strip() in ends), None
-            )
+            close = next((k for k in range(index, len(lines)) if lines[k][1].strip() in ends), None)
             if close is None:
                 break
             index = close + 1
@@ -581,9 +614,7 @@ def simple_commands(line: str) -> list[list[str]]:
     plain = _commands(shell_tokens(line, join=False))
     seen = {" ".join(command) for command in plain if recognised(command)}
     return plain + [
-        command
-        for command in _commands(shell_tokens(line))
-        if command not in plain and " ".join(command) not in seen
+        command for command in _commands(shell_tokens(line)) if command not in plain and " ".join(command) not in seen
     ]
 
 
@@ -685,10 +716,7 @@ def _subcommand(args: list[str], subcommands: dict[str, str]) -> tuple[str, list
 
 
 def _installs_something(args: list[str]) -> bool:
-    return any(
-        not arg.startswith("-") or arg.split("=", 1)[0] in INSTALL_TARGET_OPTIONS
-        for arg in args
-    )
+    return any(not arg.startswith("-") or arg.split("=", 1)[0] in INSTALL_TARGET_OPTIONS for arg in args)
 
 
 def _python_module(rest: list[str]) -> tuple[str, list[str]] | None:
@@ -817,18 +845,13 @@ def recognised(tokens: list[str]) -> bool:
     """True for every install or runner command the predicate inspects, member or not."""
     tokens, _ = _strip_prefix(tokens)
     return bool(tokens) and (
-        _unlocked_runner(tokens) is not None
-        or _venv_upgrade_deps(tokens)
-        or _fetch(tokens) is not None
+        _unlocked_runner(tokens) is not None or _venv_upgrade_deps(tokens) or _fetch(tokens) is not None
     )
 
 
 def findings_in_text(rel: str, text: str) -> list[str]:
     """``file:line: reason: command`` for every class member in one selected file."""
-    problems = [
-        f"{rel}:{number}: cmds entry is not a command: {item}"
-        for number, item in malformed_cmds(text)
-    ]
+    problems = [f"{rel}:{number}: cmds entry is not a command: {item}" for number, item in malformed_cmds(text)]
     for node in command_scalars(text):
         for number, line in logical_lines(_scalar_lines(node)):
             for tokens in simple_commands(line):
@@ -863,11 +886,15 @@ def tracked_files(root: Path = ROOT) -> frozenset[str]:
     """Every path ``git`` tracks: what a CI checkout of the commit contains."""
     # Bytes decoded here, not ``text=True``: that would translate newlines
     # inside a NUL-separated path (#849, #850).
-    listed = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z"],
-        check=True,
-        capture_output=True,
-    ).stdout.decode("utf-8").split("\0")
+    listed = (
+        subprocess.run(
+            ["git", "-C", str(root), "ls-files", "-z"],
+            check=True,
+            capture_output=True,
+        )
+        .stdout.decode("utf-8")
+        .split("\0")
+    )
     return frozenset(rel for rel in listed if rel)
 
 
@@ -881,11 +908,7 @@ def requirement_inputs(text: str) -> list[tuple[int, str]]:
 
     def walk(node: yaml.Node | None) -> None:
         if isinstance(node, yaml.MappingNode):
-            keys = {
-                key.value: value
-                for key, value in node.value
-                if isinstance(key, yaml.ScalarNode)
-            }
+            keys = {key.value: value for key, value in node.value if isinstance(key, yaml.ScalarNode)}
             inputs = keys.get("with")
             if "uses" in keys and isinstance(inputs, yaml.MappingNode):
                 for key, value in inputs.value:
@@ -925,7 +948,7 @@ def _carries_hash(words: list[str]) -> bool:
     """True when `words` hold a well-formed ``--hash`` option."""
     for index, word in enumerate(words):
         if word.startswith("--hash="):
-            value = word[len("--hash="):]
+            value = word[len("--hash=") :]
         elif word == "--hash" and index + 1 < len(words):
             value = words[index + 1]
         else:
@@ -980,9 +1003,7 @@ def unhashed_requirement_lines(text: str) -> list[tuple[int, str]]:
     return found
 
 
-def requirement_input_findings(
-    rel: str, text: str, read: Callable[[str], str | None]
-) -> list[str]:
+def requirement_input_findings(rel: str, text: str, read: Callable[[str], str | None]) -> list[str]:
     """``file:line: reason`` for every requirement input that isn't a fully hashed file.
 
     `read` returns a tracked file's text, or None when the path isn't tracked.
@@ -993,17 +1014,14 @@ def requirement_input_findings(
     return problems
 
 
-def _input_findings(
-    rel: str, number: int, value: str, read: Callable[[str], str | None]
-) -> list[str]:
+def _input_findings(rel: str, number: int, value: str, read: Callable[[str], str | None]) -> list[str]:
     """Findings for one ``requirements`` input named at `rel`:`number`."""
     path = value[2:] if value.startswith("./") else value
     content = read(path)
     if content is None:
         return [f"{rel}:{number}: requirements input {value!r} is not a tracked file"]
     return [
-        f"{rel}:{number}: requirements input {path} has an unhashed "
-        f"requirement at {path}:{line}: {requirement}"
+        f"{rel}:{number}: requirements input {path} has an unhashed requirement at {path}:{line}: {requirement}"
         for line, requirement in unhashed_requirement_lines(content)
     ]
 
@@ -1041,11 +1059,15 @@ PRE_COMMIT_CONFIG = ".pre-commit-config.yaml"
 
 def pre_commit_config(root: Path = ROOT) -> str:
     """The tracked ``.pre-commit-config.yaml``; fails instead of passing when it is absent."""
-    listed = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-z", "--", PRE_COMMIT_CONFIG],
-        check=True,
-        capture_output=True,
-    ).stdout.decode("utf-8").split("\0")
+    listed = (
+        subprocess.run(
+            ["git", "-C", str(root), "ls-files", "-z", "--", PRE_COMMIT_CONFIG],
+            check=True,
+            capture_output=True,
+        )
+        .stdout.decode("utf-8")
+        .split("\0")
+    )
     assert PRE_COMMIT_CONFIG in listed, f"{PRE_COMMIT_CONFIG} is not tracked; the check has no subject"
     return (root / PRE_COMMIT_CONFIG).read_text(encoding="utf-8")
 
@@ -1057,11 +1079,7 @@ def additional_dependency_findings(rel: str, text: str) -> list[str]:
     def walk(node: yaml.Node | None) -> None:
         if isinstance(node, yaml.MappingNode):
             hook_id = next(
-                (
-                    _render(value)
-                    for key, value in node.value
-                    if isinstance(key, yaml.ScalarNode) and key.value == "id"
-                ),
+                (_render(value) for key, value in node.value if isinstance(key, yaml.ScalarNode) and key.value == "id"),
                 "<no id>",
             )
             for key, value in node.value:
@@ -1091,8 +1109,7 @@ def test_no_unhashed_install_in_bootstrap_ci_or_templates():
     problems = repository_findings()
     assert problems == [], (
         "unhashed package installs in the bootstrap, CI or a consumer template; "
-        "install from a hashed lock with --require-hashes (#904, #908, #910):\n"
-        + "\n".join(problems)
+        "install from a hashed lock with --require-hashes (#904, #908, #910):\n" + "\n".join(problems)
     )
 
 
@@ -1104,9 +1121,7 @@ def test_selector_reaches_the_taskfile_workflows_and_templates():
     assert ".github/workflows/audit-gates.yml" in files
     assert TEMPLATE_TASKFILE in files
     assert TEMPLATE_CI in files
-    assert all(
-        f == "Taskfile.yml" or f.startswith(".github/") or _is_spec_template(f) for f in files
-    )
+    assert all(f == "Taskfile.yml" or f.startswith(".github/") or _is_spec_template(f) for f in files)
 
 
 def test_spec_template_selector_shape():
@@ -1159,12 +1174,9 @@ tasks:
 
 def test_pre_908_install_task_is_red():
     assert findings_in_text("Taskfile.yml", PRE_908_TASKFILE) == [
-        "Taskfile.yml:10: installs without --require-hashes: "
-        ".venv/bin/python -m pip install --upgrade pip",
-        "Taskfile.yml:11: installs without --require-hashes: "
-        ".venv/bin/python -m pip install -r requirements.txt",
-        "Taskfile.yml:12: installs without --require-hashes: "
-        ".venv/bin/python -m pip install -r requirements-dev.txt",
+        "Taskfile.yml:10: installs without --require-hashes: .venv/bin/python -m pip install --upgrade pip",
+        "Taskfile.yml:11: installs without --require-hashes: .venv/bin/python -m pip install -r requirements.txt",
+        "Taskfile.yml:12: installs without --require-hashes: .venv/bin/python -m pip install -r requirements-dev.txt",
     ]
 
 
@@ -1219,32 +1231,33 @@ def _findings(run: str) -> list[str]:
 
 
 def test_hashed_installs_pass():
-    assert _findings(
-        "pip install --require-hashes -r requirements-dev.lock.txt\n"
-        "python3 -m pip install --quiet --require-hashes -r a.lock.txt\n"
-        "uv pip install --python .venv --require-hashes -r a.lock.txt\n"
-        ".sbom-venv/bin/pip install --quiet --require-hashes \\\n"
-        "  -r a.lock.txt \\\n"
-        "  -r b.lock.txt\n"
-        "pip --version\n"
-        "pip install\n"
-        "python3 scripts/pip install -r x.txt\n"
-    ) == []
+    assert (
+        _findings(
+            "pip install --require-hashes -r requirements-dev.lock.txt\n"
+            "python3 -m pip install --quiet --require-hashes -r a.lock.txt\n"
+            "uv pip install --python .venv --require-hashes -r a.lock.txt\n"
+            ".sbom-venv/bin/pip install --quiet --require-hashes \\\n"
+            "  -r a.lock.txt \\\n"
+            "  -r b.lock.txt\n"
+            "pip --version\n"
+            "pip install\n"
+            "python3 scripts/pip install -r x.txt\n"
+        )
+        == []
+    )
 
 
 def test_unhashed_requirement_file_is_flagged_with_its_line():
     problems = _findings("echo start\npip3 install -r requirements.txt\n")
     assert problems == [
-        ".github/workflows/x.yml:10: installs without --require-hashes: "
-        "pip3 install -r requirements.txt"
+        ".github/workflows/x.yml:10: installs without --require-hashes: pip3 install -r requirements.txt"
     ]
 
 
 def test_continuation_without_the_flag_is_flagged_at_its_first_line():
     problems = _findings("echo start\nuv pip install --python .venv \\\n  -r a.lock.txt\n")
     assert problems == [
-        ".github/workflows/x.yml:10: installs without --require-hashes: "
-        "uv pip install --python .venv -r a.lock.txt"
+        ".github/workflows/x.yml:10: installs without --require-hashes: uv pip install --python .venv -r a.lock.txt"
     ]
 
 
@@ -1257,23 +1270,15 @@ def test_package_args_upgrades_and_local_projects_are_flagged():
         "uv pip sync requirements.txt\n"
         "cd x && FOO=1 sudo python3.14 -I -m pip install yq\n"
     )
-    assert [p.split(": ", 1)[0] for p in problems] == [
-        f".github/workflows/x.yml:{n}" for n in range(9, 15)
-    ]
+    assert [p.split(": ", 1)[0] for p in problems] == [f".github/workflows/x.yml:{n}" for n in range(9, 15)]
 
 
 def test_unlocked_runners_are_flagged():
     problems = _findings(
-        "uvx ruff check .\n"
-        "uv tool run ruff\n"
-        "uv tool install pre-commit\n"
-        "pipx run cowsay\n"
-        "echo ok | uvx --from x y\n"
+        "uvx ruff check .\nuv tool run ruff\nuv tool install pre-commit\npipx run cowsay\necho ok | uvx --from x y\n"
     )
     assert len(problems) == 5
-    assert problems[0] == (
-        ".github/workflows/x.yml:9: uvx runs a package without a hashed lock: uvx ruff check ."
-    )
+    assert problems[0] == (".github/workflows/x.yml:9: uvx runs a package without a hashed lock: uvx ruff check .")
 
 
 EXPANSION_ONLY_UNHASHED = (
@@ -1289,15 +1294,11 @@ EXPANSION_ONLY_UNHASHED = (
 def test_expansion_only_programs_are_read_as_pip_or_interpreter():
     """#916: a program known only at run time is read as pip and as python."""
     assert _findings("".join(f"{line}\n" for line in EXPANSION_ONLY_UNHASHED)) == [
-        ".github/workflows/x.yml:9: installs without --require-hashes: "
-        "{{.PYTHON}} -m pip install -r requirements.txt",
-        ".github/workflows/x.yml:10: installs without --require-hashes: "
-        "{{.PIP}} install -r requirements.txt",
-        ".github/workflows/x.yml:11: installs without --require-hashes: "
-        "${PY} -m pip install x",
+        ".github/workflows/x.yml:9: installs without --require-hashes: {{.PYTHON}} -m pip install -r requirements.txt",
+        ".github/workflows/x.yml:10: installs without --require-hashes: {{.PIP}} install -r requirements.txt",
+        ".github/workflows/x.yml:11: installs without --require-hashes: ${PY} -m pip install x",
         ".github/workflows/x.yml:12: installs without --require-hashes: $PIP install x",
-        ".github/workflows/x.yml:13: installs without --require-hashes: "
-        "{{.VENV}}/bin/{{.PY}} -m pip install x",
+        ".github/workflows/x.yml:13: installs without --require-hashes: {{.VENV}}/bin/{{.PY}} -m pip install x",
         ".github/workflows/x.yml:14: downloads without --require-hashes: $PIP download x",
     ]
 
@@ -1312,18 +1313,14 @@ def test_expansion_only_programs_in_a_taskfile_are_red():
         "      - '\"${PY:-/usr/bin/python3}\" -I -m pip install x'\n"
     )
     assert findings_in_text(TEMPLATE_TASKFILE, taskfile) == [
-        f"{TEMPLATE_TASKFILE}:5: installs without --require-hashes: "
-        "{{.PYTHON}} -m pip install -r requirements.txt",
-        f"{TEMPLATE_TASKFILE}:6: installs without --require-hashes: "
-        "${PY:-/usr/bin/python3} -I -m pip install x",
+        f"{TEMPLATE_TASKFILE}:5: installs without --require-hashes: {{{{.PYTHON}}}} -m pip install -r requirements.txt",
+        f"{TEMPLATE_TASKFILE}:6: installs without --require-hashes: ${{PY:-/usr/bin/python3}} -I -m pip install x",
     ]
 
 
 def test_hashed_expansion_only_installs_pass_and_count_as_sites():
     hashed = [
-        line.replace(" install", " install --require-hashes", 1).replace(
-            " download", " download --require-hashes", 1
-        )
+        line.replace(" install", " install --require-hashes", 1).replace(" download", " download --require-hashes", 1)
         for line in EXPANSION_ONLY_UNHASHED
     ]
     run = "".join(f"{line}\n" for line in hashed)
@@ -1345,10 +1342,8 @@ def test_spaced_template_expressions_are_one_program():
         "      - '{{ .VENV | default \".venv\" }}/bin/pip install x'\n"
     )
     assert findings_in_text(TEMPLATE_TASKFILE, taskfile) == [
-        f"{TEMPLATE_TASKFILE}:5: installs without --require-hashes: "
-        "{{ .PYTHON }} -m pip install -r r.txt",
-        f"{TEMPLATE_TASKFILE}:7: installs without --require-hashes: "
-        "{{ .VENV | default .venv }}/bin/pip install x",
+        f"{TEMPLATE_TASKFILE}:5: installs without --require-hashes: {{{{ .PYTHON }}}} -m pip install -r r.txt",
+        f"{TEMPLATE_TASKFILE}:7: installs without --require-hashes: {{{{ .VENV | default .venv }}}}/bin/pip install x",
     ]
     assert _findings(
         "${{ steps.py.outputs.python-path }} -m pip install x\n"
@@ -1360,12 +1355,8 @@ def test_spaced_template_expressions_are_one_program():
 
 
 def test_unclosed_or_quoted_templates_are_not_joined():
-    assert shell_tokens("echo {{ x && pip install a") == [
-        "echo", "{{", "x", "&&", "pip", "install", "a"
-    ]
-    assert shell_tokens("echo '{{ .X }}' && pip install a") == [
-        "echo", "{{ .X }}", "&&", "pip", "install", "a"
-    ]
+    assert shell_tokens("echo {{ x && pip install a") == ["echo", "{{", "x", "&&", "pip", "install", "a"]
+    assert shell_tokens("echo '{{ .X }}' && pip install a") == ["echo", "{{ .X }}", "&&", "pip", "install", "a"]
     assert _findings("echo {{ x && pip install a\n") == [
         ".github/workflows/x.yml:9: installs without --require-hashes: pip install a"
     ]
@@ -1382,8 +1373,7 @@ SWALLOW_CASES = (
     "echo {{.A}}{{ ; pip install x ; echo }}",
 )
 SWALLOW_INTO_THE_INSTALL = (
-    ('pip install x --config-settings "k={{" ; echo "}}" --require-hashes',
-     "pip install x --config-settings k={{"),
+    ('pip install x --config-settings "k={{" ; echo "}}" --require-hashes', "pip install x --config-settings k={{"),
     ("echo {{ ; pip install x }}", "pip install x }}"),
     ("pip install x {{ ; true }} --require-hashes", "pip install x {{"),
 )
@@ -1398,16 +1388,14 @@ def test_the_template_join_swallows_no_command():
 
 def test_the_template_join_swallows_no_install_it_reaches_into():
     for run, command in SWALLOW_INTO_THE_INSTALL:
-        assert _findings(run + "\n") == [
-            f".github/workflows/x.yml:9: installs without --require-hashes: {command}"
-        ], run
+        assert _findings(run + "\n") == [f".github/workflows/x.yml:9: installs without --require-hashes: {command}"], (
+            run
+        )
 
 
 def test_both_readings_count_a_template_argument_once():
     run = "pip install --require-hashes -r {{ .LOCK }}\npip install {{ .PKG }}\n"
-    assert _findings(run) == [
-        ".github/workflows/x.yml:10: installs without --require-hashes: pip install {{ .PKG }}"
-    ]
+    assert _findings(run) == [".github/workflows/x.yml:10: installs without --require-hashes: pip install {{ .PKG }}"]
     assert len(install_sites(".github/workflows/x.yml", _workflow(run))) == 2
     hashed = "pip install --require-hashes -r a.lock.txt"
     twice = f"{hashed} && {hashed}\n"
@@ -1416,8 +1404,7 @@ def test_both_readings_count_a_template_argument_once():
 
 def test_expansion_only_venv_upgrade_deps_is_flagged():
     assert _findings("$PY -m venv --upgrade-deps .venv\n$PY -m venv .venv\n") == [
-        ".github/workflows/x.yml:9: venv --upgrade-deps fetches pip without hashes: "
-        "$PY -m venv --upgrade-deps .venv"
+        ".github/workflows/x.yml:9: venv --upgrade-deps fetches pip without hashes: $PY -m venv --upgrade-deps .venv"
     ]
 
 
@@ -1434,21 +1421,22 @@ def test_expansion_only_programs_without_a_fetch_are_not_read():
     assert _findings(run) == []
     # ``{{.TASK}} install`` is read as a bare ``pip install``: an install site
     # that fetches nothing, as a named ``pip install`` without arguments is.
-    assert install_sites(".github/workflows/x.yml", _workflow(run)) == [
-        (".github/workflows/x.yml", 10)
-    ]
+    assert install_sites(".github/workflows/x.yml", _workflow(run)) == [(".github/workflows/x.yml", 10)]
 
 
 def test_comments_prose_and_heredocs_are_not_flagged():
-    assert _findings(
-        "# pip install -r requirements.txt\n"
-        "echo done  # then uvx something\n"
-        "echo 'pip install -r quoted.txt'\n"
-        "cat <<'EOF' > notes.md\n"
-        "pip install -r heredoc-body.txt\n"
-        "uvx heredoc\n"
-        "EOF\n"
-    ) == []
+    assert (
+        _findings(
+            "# pip install -r requirements.txt\n"
+            "echo done  # then uvx something\n"
+            "echo 'pip install -r quoted.txt'\n"
+            "cat <<'EOF' > notes.md\n"
+            "pip install -r heredoc-body.txt\n"
+            "uvx heredoc\n"
+            "EOF\n"
+        )
+        == []
+    )
     taskfile = (
         "version: '3'\n"
         "tasks:\n"
@@ -1511,10 +1499,7 @@ def test_reserved_words_before_the_command_are_read():
 
 
 def test_reserved_words_alone_are_not_installs():
-    assert _findings(
-        "for pkg in pip install x; do echo \"$pkg\"; done\n"
-        "if [ -f x ]; then echo pip install x; fi\n"
-    ) == []
+    assert _findings('for pkg in pip install x; do echo "$pkg"; done\nif [ -f x ]; then echo pip install x; fi\n') == []
 
 
 def test_wrappers_with_options_and_operands_are_stripped():
@@ -1552,12 +1537,15 @@ def test_xargs_supplies_install_arguments_from_stdin():
 
 
 def test_wrapped_hashed_installs_pass():
-    assert _findings(
-        "sudo -H pip install --require-hashes -r a.lock.txt\n"
-        "timeout 60 python3 -m pip install --require-hashes -r a.lock.txt\n"
-        "command -v pip\n"
-        "env -i pip --version\n"
-    ) == []
+    assert (
+        _findings(
+            "sudo -H pip install --require-hashes -r a.lock.txt\n"
+            "timeout 60 python3 -m pip install --require-hashes -r a.lock.txt\n"
+            "command -v pip\n"
+            "env -i pip --version\n"
+        )
+        == []
+    )
 
 
 def test_only_a_real_heredoc_skips_lines():
@@ -1579,20 +1567,23 @@ def test_only_a_real_heredoc_skips_lines():
 
 
 def test_real_heredocs_still_skip_their_bodies():
-    assert _findings(
-        "cat <<-EOF > a\n"
-        "\tpip install dash-body\n"
-        "\tEOF\n"
-        'cat <<"Q" <<\\R\n'
-        "pip install first-body\n"
-        "Q\n"
-        "uvx second-body\n"
-        "R\n"
-        "x=$(cat <<EOF\n"
-        "pip install substitution-body\n"
-        "EOF\n"
-        ")\n"
-    ) == []
+    assert (
+        _findings(
+            "cat <<-EOF > a\n"
+            "\tpip install dash-body\n"
+            "\tEOF\n"
+            'cat <<"Q" <<\\R\n'
+            "pip install first-body\n"
+            "Q\n"
+            "uvx second-body\n"
+            "R\n"
+            "x=$(cat <<EOF\n"
+            "pip install substitution-body\n"
+            "EOF\n"
+            ")\n"
+        )
+        == []
+    )
     assert _flagged_lines("cat <<EOF\nbody\nEOF\npip install after\n") == [12]
 
 
@@ -1623,10 +1614,8 @@ def test_pip_download_and_wheel_fetch_like_install():
         "pip download --require-hashes -r a.lock.txt -d wheels\n"
     )
     assert problems == [
-        ".github/workflows/x.yml:9: downloads without --require-hashes: "
-        "pip download -r requirements.txt -d wheels",
-        ".github/workflows/x.yml:10: downloads without --require-hashes: "
-        "python3 -m pip wheel -w dist .",
+        ".github/workflows/x.yml:9: downloads without --require-hashes: pip download -r requirements.txt -d wheels",
+        ".github/workflows/x.yml:10: downloads without --require-hashes: python3 -m pip wheel -w dist .",
     ]
 
 
@@ -1641,11 +1630,14 @@ def test_interpreter_options_and_windows_launchers_are_read():
         "pip.exe install x\n"
     )
     assert _flagged_lines(run) == list(range(9, 16))
-    assert _findings(
-        "python -X utf8 -c 'import pip'\n"
-        "python -W ignore script.py -m pip install x\n"
-        "py -m pip install --require-hashes -r a.lock.txt\n"
-    ) == []
+    assert (
+        _findings(
+            "python -X utf8 -c 'import pip'\n"
+            "python -W ignore script.py -m pip install x\n"
+            "py -m pip install --require-hashes -r a.lock.txt\n"
+        )
+        == []
+    )
 
 
 def test_taskfile_status_and_preconditions_are_read():
@@ -1730,10 +1722,8 @@ def test_venv_upgrade_deps_is_flagged():
         "python3 -m venv .v\n"
         "python3 -m venv --help\n"
     ) == [
-        ".github/workflows/x.yml:9: venv --upgrade-deps fetches pip without hashes: "
-        "python3 -m venv --upgrade-deps .v",
-        ".github/workflows/x.yml:10: venv --upgrade-deps fetches pip without hashes: "
-        "python3 -m venv .v --upgrade-deps",
+        ".github/workflows/x.yml:9: venv --upgrade-deps fetches pip without hashes: python3 -m venv --upgrade-deps .v",
+        ".github/workflows/x.yml:10: venv --upgrade-deps fetches pip without hashes: python3 -m venv .v --upgrade-deps",
     ]
 
 
@@ -1751,39 +1741,43 @@ def test_function_bodies_backticks_and_redirections_are_read():
 
 
 def test_redirect_targets_are_not_packages():
-    assert _findings(
-        "pip install --help > /dev/null\n"
-        "pip --version 2>&1 | tee v.txt\n"
-        "pip install --require-hashes -r a.lock.txt >log 2>&1\n"
-        "echo 'see `pip install x` in the docs'\n"
-    ) == []
+    assert (
+        _findings(
+            "pip install --help > /dev/null\n"
+            "pip --version 2>&1 | tee v.txt\n"
+            "pip install --require-hashes -r a.lock.txt >log 2>&1\n"
+            "echo 'see `pip install x` in the docs'\n"
+        )
+        == []
+    )
 
 
 def test_more_unlocked_runners_are_flagged():
-    problems = _findings(
-        "pipx inject a b\n"
-        "pipx upgrade a\n"
-        "pipx upgrade-all\n"
-        "uv tool upgrade ruff\n"
-    )
-    assert _flagged_lines(
-        "pipx inject a b\npipx upgrade a\npipx upgrade-all\nuv tool upgrade ruff\n"
-    ) == [9, 10, 11, 12]
+    problems = _findings("pipx inject a b\npipx upgrade a\npipx upgrade-all\nuv tool upgrade ruff\n")
+    assert _flagged_lines("pipx inject a b\npipx upgrade a\npipx upgrade-all\nuv tool upgrade ruff\n") == [
+        9,
+        10,
+        11,
+        12,
+    ]
     assert problems[0].endswith("pipx inject runs a package without a hashed lock: pipx inject a b")
 
 
 def test_non_installs_stay_unflagged():
-    assert _findings(
-        "pip --version\n"
-        "pip list\n"
-        "pip show pip\n"
-        "pip freeze\n"
-        "pip install --help\n"
-        "echo do pip install x\n"
-        "xargs echo pip install\n"
-        "pipx list\n"
-        "uv tool list\n"
-    ) == []
+    assert (
+        _findings(
+            "pip --version\n"
+            "pip list\n"
+            "pip show pip\n"
+            "pip freeze\n"
+            "pip install --help\n"
+            "echo do pip install x\n"
+            "xargs echo pip install\n"
+            "pipx list\n"
+            "uv tool list\n"
+        )
+        == []
+    )
 
 
 # --- #911: requirement inputs and pre-commit hook dependencies ---------------------
@@ -1918,12 +1912,8 @@ def test_unhashed_requirement_lines_are_flagged_at_their_first_line():
 
 
 def test_includes_and_empty_requirement_files_are_flagged():
-    assert unhashed_requirement_lines("-r other.txt\na==1 --hash=sha256:aa\n") == [
-        (1, "-r other.txt")
-    ]
-    assert unhashed_requirement_lines("--editable=.\na==1 --hash=sha256:aa\n") == [
-        (1, "--editable=.")
-    ]
+    assert unhashed_requirement_lines("-r other.txt\na==1 --hash=sha256:aa\n") == [(1, "-r other.txt")]
+    assert unhashed_requirement_lines("--editable=.\na==1 --hash=sha256:aa\n") == [(1, "--editable=.")]
     assert unhashed_requirement_lines("# only a comment\n--index-url x\n") == [
         (0, "no requirement line, so pip never enables hash checking")
     ]
@@ -1934,9 +1924,7 @@ def test_untracked_or_templated_requirement_input_is_flagged():
     assert requirement_input_findings("x.yml", PRE_911_DOCS_WORKFLOW, files.get) == [
         "x.yml:5: requirements input 'docs/requirements.txt' is not a tracked file"
     ]
-    templated = PRE_911_DOCS_WORKFLOW.replace(
-        "docs/requirements.txt", "${{ inputs.requirements }}"
-    )
+    templated = PRE_911_DOCS_WORKFLOW.replace("docs/requirements.txt", "${{ inputs.requirements }}")
     assert requirement_input_findings("x.yml", templated, files.get) == [
         "x.yml:5: requirements input '${{ inputs.requirements }}' is not a tracked file"
     ]
@@ -1964,15 +1952,18 @@ def test_requirement_inputs_need_uses_and_are_read_on_steps_too():
 
 
 def test_pre_commit_without_dependencies_passes_and_any_declaration_is_flagged():
-    assert additional_dependency_findings(
-        "p.yaml",
-        "repos:\n"
-        "  - repo: local\n"
-        "    hooks:\n"
-        "      - id: a\n"
-        "        entry: python3 scripts/a.py\n"
-        "        language: system\n",
-    ) == []
+    assert (
+        additional_dependency_findings(
+            "p.yaml",
+            "repos:\n"
+            "  - repo: local\n"
+            "    hooks:\n"
+            "      - id: a\n"
+            "        entry: python3 scripts/a.py\n"
+            "        language: system\n",
+        )
+        == []
+    )
     assert additional_dependency_findings(
         "p.yaml",
         "repos:\n"
@@ -2009,11 +2000,7 @@ def _git_repo(root: Path, files: dict[str, str], tracked: list[str]) -> None:
 
 
 _TMP_WORKFLOW = (
-    "jobs:\n"
-    "  docs:\n"
-    "    uses: some/repo/.github/workflows/w.yaml@abc\n"
-    "    with:\n"
-    "      requirements: r.lock.txt\n"
+    "jobs:\n  docs:\n    uses: some/repo/.github/workflows/w.yaml@abc\n    with:\n      requirements: r.lock.txt\n"
 )
 
 
@@ -2036,8 +2023,7 @@ def test_repository_check_flags_a_tracked_unhashed_input(tmp_path: Path):
         tracked=[".github/workflows/d.yml", "r.lock.txt"],
     )
     assert repository_requirement_input_findings(tmp_path) == [
-        ".github/workflows/d.yml:5: requirements input r.lock.txt has an unhashed "
-        "requirement at r.lock.txt:1: a==1"
+        ".github/workflows/d.yml:5: requirements input r.lock.txt has an unhashed requirement at r.lock.txt:1: a==1"
     ]
 
 
@@ -2045,9 +2031,18 @@ def test_include_and_constraint_options_are_flagged_in_every_form():
     """M-1: attached short values and ``-c`` / ``--constraint`` count as includes."""
     hashed = "a==1 --hash=sha256:aa\n"
     for option in (
-        "-r other.txt", "-rother.txt", "--requirement=other.txt", "--requirement other.txt",
-        "-e .", "-e.", "--editable=.", "--editable .",
-        "-c c.txt", "-cc.txt", "--constraint=c.txt", "--constraint c.txt",
+        "-r other.txt",
+        "-rother.txt",
+        "--requirement=other.txt",
+        "--requirement other.txt",
+        "-e .",
+        "-e.",
+        "--editable=.",
+        "--editable .",
+        "-c c.txt",
+        "-cc.txt",
+        "--constraint=c.txt",
+        "--constraint c.txt",
     ):
         assert unhashed_requirement_lines(f"{option}\n{hashed}") == [(1, option)], option
     for option in ("--index-url https://x", "-i https://x", "--find-links x", "--no-binary :all:"):

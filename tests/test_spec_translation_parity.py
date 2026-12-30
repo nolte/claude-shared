@@ -77,6 +77,7 @@ the same section; a keyword the translation drops (predicate 4 is one-sided).
 The rule itself is spec/project/docs-multilingual-authoring/ §"Structural
 parity of the translation", applied to spec/ by the ``spec`` skill.
 """
+
 from __future__ import annotations
 
 import re
@@ -154,8 +155,9 @@ def outside_fences(text: str, mark_fences: bool = False) -> tuple[list[str], boo
                     lines.append("")
                 continue
             lines.append(line)
-        elif (match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence)
-              and not match.group(2).strip()):
+        elif (
+            match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence) and not match.group(2).strip()
+        ):
             fence = None
     return lines, fence is not None
 
@@ -197,8 +199,10 @@ def list_item_problem(want: list[Section], got: list[Section], canonical_name: s
     for number, (w, g) in enumerate(zip(want, got)):
         if (w.top_items, w.nested_items) != (g.top_items, g.nested_items):
             where = f'section #{number} "{w.title}"' if number else "the part before the first heading"
-            return (f"{where}: {g.top_items} top-level / {g.nested_items} nested list items, "
-                    f"{canonical_name} has {w.top_items} / {w.nested_items}")
+            return (
+                f"{where}: {g.top_items} top-level / {g.nested_items} nested list items, "
+                f"{canonical_name} has {w.top_items} / {w.nested_items}"
+            )
     return None
 
 
@@ -207,8 +211,9 @@ def spec_files(root: Path, spec_root: str, use_git: bool = True) -> set[str]:
     listed = None
     if use_git:
         try:
-            listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", spec_root],
-                                    capture_output=True, timeout=60)
+            listed = subprocess.run(
+                ["git", "-C", str(root), "ls-files", "-z", "--", spec_root], capture_output=True, timeout=60
+            )
         except (OSError, subprocess.TimeoutExpired):
             listed = None
     if listed is not None and listed.returncode == 0:
@@ -244,19 +249,25 @@ def parity_problem(root: Path, folder: str, canonical: str, lang: str) -> str | 
         items = list_item_problem(count_sections(want_text), count_sections(got_text), f"{canonical}.md")
         if items is None:
             return None
-        return (f"{folder}: {lang}.md {items}; "
-                f"sync {lang}.md from {canonical}.md via the spec skill "
-                f"(spec/project/docs-multilingual-authoring/ §Structural parity)")
+        return (
+            f"{folder}: {lang}.md {items}; "
+            f"sync {lang}.md from {canonical}.md via the spec skill "
+            f"(spec/project/docs-multilingual-authoring/ §Structural parity)"
+        )
     if want.headings != got.headings:
-        at = next((i for i, pair in enumerate(zip(want.headings, got.headings)) if pair[0] != pair[1]),
-                  min(len(want.headings), len(got.headings)))
+        at = next(
+            (i for i, pair in enumerate(zip(want.headings, got.headings)) if pair[0] != pair[1]),
+            min(len(want.headings), len(got.headings)),
+        )
         where = f"heading levels differ from heading #{at + 1}"
     else:
         where = "heading levels match"
-    return (f"{folder}: {lang}.md has {len(got.headings)} headings / {got.checkboxes} AC checkboxes, "
-            f"{canonical}.md has {len(want.headings)} / {want.checkboxes} ({where}); sync {lang}.md "
-            f"from {canonical}.md via the spec skill (spec/project/docs-multilingual-authoring/ "
-            f"§Structural parity)")
+    return (
+        f"{folder}: {lang}.md has {len(got.headings)} headings / {got.checkboxes} AC checkboxes, "
+        f"{canonical}.md has {len(want.headings)} / {want.checkboxes} ({where}); sync {lang}.md "
+        f"from {canonical}.md via the spec skill (spec/project/docs-multilingual-authoring/ "
+        f"§Structural parity)"
+    )
 
 
 CFG = load_config()
@@ -377,8 +388,11 @@ def _lists_pair(tmp_path: Path, de: str) -> str | None:
 
 def test_sections_count_top_level_and_nested_items():
     assert count_sections(LISTS) == [
-        Section("", 1, 0), Section("Title", 0, 0), Section("Requirements", 0, 0),
-        Section("Alpha", 2, 2), Section("Beta", 2, 1),
+        Section("", 1, 0),
+        Section("Title", 0, 0),
+        Section("Requirements", 0, 0),
+        Section("Alpha", 2, 2),
+        Section("Beta", 2, 1),
     ]
 
 
@@ -411,8 +425,9 @@ def test_bold_versus_plain_item_passes(tmp_path):
 
 
 def test_list_markers_inside_fences_do_not_count(tmp_path):
-    fenced = LISTS.replace("### Beta\n\n", "### Beta\n\n```text\n- not an item\n  - nor this\n```\n\n"
-                           "~~~\n* nor this\n~~~\n\n")
+    fenced = LISTS.replace(
+        "### Beta\n\n", "### Beta\n\n```text\n- not an item\n  - nor this\n```\n\n~~~\n* nor this\n~~~\n\n"
+    )
     assert count_sections(fenced)[-1] == Section("Beta", 2, 1)
     assert _lists_pair(tmp_path, fenced) is None
     # positive control: a list item outside a fence is counted and fails
@@ -422,8 +437,19 @@ def test_list_markers_inside_fences_do_not_count(tmp_path):
 
 # --- RFC 2119 keywords a translation states beyond its canonical (#852) -----------
 
-KEYWORDS = ("MUST NOT", "SHALL NOT", "SHOULD NOT", "NOT RECOMMENDED", "MUST", "SHALL", "SHOULD",
-            "REQUIRED", "RECOMMENDED", "MAY", "OPTIONAL")  # longest first: MUST NOT is not a MUST
+KEYWORDS = (
+    "MUST NOT",
+    "SHALL NOT",
+    "SHOULD NOT",
+    "NOT RECOMMENDED",
+    "MUST",
+    "SHALL",
+    "SHOULD",
+    "REQUIRED",
+    "RECOMMENDED",
+    "MAY",
+    "OPTIONAL",
+)  # longest first: MUST NOT is not a MUST
 _ALTERNATION = "|".join(re.escape(k) for k in KEYWORDS)
 CANONICAL_KEYWORD = re.compile(rf"(?<![\w\[\]])(?:{_ALTERNATION})(?![\w\[\]])")
 GLOSSED_KEYWORD = re.compile(rf"\[({_ALTERNATION})\]")
@@ -455,12 +481,13 @@ class KeywordExcess:
         return (self.folder, self.lang, self.title, self.keyword, self.got - self.want)
 
     def message(self) -> str:
-        where = (f'section #{self.number} "{self.title}"' if self.number
-                 else "the part before the first heading")
-        return (f"{self.folder}: {self.lang}.md {where} states [{self.keyword}] {self.got}x, "
-                f"the canonical states {self.keyword} {self.want}x; drop the keyword from the translation "
-                f"or add it to the canonical via the spec skill "
-                f"(spec/project/docs-multilingual-authoring/ §Structural parity)")
+        where = f'section #{self.number} "{self.title}"' if self.number else "the part before the first heading"
+        return (
+            f"{self.folder}: {self.lang}.md {where} states [{self.keyword}] {self.got}x, "
+            f"the canonical states {self.keyword} {self.want}x; drop the keyword from the translation "
+            f"or add it to the canonical via the spec skill "
+            f"(spec/project/docs-multilingual-authoring/ §Structural parity)"
+        )
 
 
 def strip_inline(line: str) -> str:
@@ -529,10 +556,12 @@ def keyword_excesses(root: Path, folder: str, canonical: str, lang: str) -> list
     titles = [s.title for s in count_sections(want_text)]
     want = keyword_counts(want_text, CANONICAL_KEYWORD)
     got = keyword_counts(got_text, GLOSSED_KEYWORD)
-    return [KeywordExcess(folder, lang, number, titles[number], keyword, count, w.get(keyword, 0))
-            for number, (w, g) in enumerate(zip(want, got, strict=True))
-            for keyword, count in sorted(g.items())
-            if count > w.get(keyword, 0)]
+    return [
+        KeywordExcess(folder, lang, number, titles[number], keyword, count, w.get(keyword, 0))
+        for number, (w, g) in enumerate(zip(want, got, strict=True))
+        for keyword, count in sorted(g.items())
+        if count > w.get(keyword, 0)
+    ]
 
 
 def allowlist_problems(found: list[KeywordExcess], allowlist: frozenset[AllowlistKey]) -> list[str]:
@@ -543,24 +572,33 @@ def allowlist_problems(found: list[KeywordExcess], allowlist: frozenset[Allowlis
     for excess in found:
         keys.setdefault(excess.key, []).append(excess)
     problems = [excess.message() for excess in found if excess.key not in allowlist]
-    problems += [f"{key[0]}: {key[1]}.md sections "
-                 f"{', '.join(f'#{e.number}' for e in shared)} share the allowlist key {key!r}; "
-                 f"an allowlist entry can't tell them apart, sync them via the spec skill"
-                 for key, shared in keys.items() if len(shared) > 1 and key in allowlist]
-    problems += [f"{folder}: {lang}.md section \"{title}\" no longer states [{keyword}] {excess}x beyond "
-                 f"the canonical; remove or correct {(folder, lang, title, keyword, excess)!r} in "
-                 f"KEYWORD_EXCESS_ALLOWLIST"
-                 for folder, lang, title, keyword, excess in sorted(allowlist - keys.keys())]
+    problems += [
+        f"{key[0]}: {key[1]}.md sections "
+        f"{', '.join(f'#{e.number}' for e in shared)} share the allowlist key {key!r}; "
+        f"an allowlist entry can't tell them apart, sync them via the spec skill"
+        for key, shared in keys.items()
+        if len(shared) > 1 and key in allowlist
+    ]
+    problems += [
+        f'{folder}: {lang}.md section "{title}" no longer states [{keyword}] {excess}x beyond '
+        f"the canonical; remove or correct {(folder, lang, title, keyword, excess)!r} in "
+        f"KEYWORD_EXCESS_ALLOWLIST"
+        for folder, lang, title, keyword, excess in sorted(allowlist - keys.keys())
+    ]
     return problems
 
 
-def keyword_problems(found: list[KeywordExcess], skipped: list[tuple[str, str]],
-                     allowlist: frozenset[AllowlistKey]) -> list[str]:
+def keyword_problems(
+    found: list[KeywordExcess], skipped: list[tuple[str, str]], allowlist: frozenset[AllowlistKey]
+) -> list[str]:
     """`allowlist_problems`, plus one message per (folder, lang) pair the keyword check skipped
     because its structure differs; allowlist entries of a skipped pair are not reported stale."""
     skipped_set = set(skipped)
-    problems = [f"{folder}: {lang}.md structure differs from the canonical; keyword check not run "
-                f"(see test_translation_matches_canonical_structure)" for folder, lang in skipped]
+    problems = [
+        f"{folder}: {lang}.md structure differs from the canonical; keyword check not run "
+        f"(see test_translation_matches_canonical_structure)"
+        for folder, lang in skipped
+    ]
     live = frozenset(entry for entry in allowlist if (entry[0], entry[1]) not in skipped_set)
     return problems + allowlist_problems(found, live)
 
@@ -619,8 +657,7 @@ def test_excess_gloss_is_detected_and_named(tmp_path):
 
 def test_issue_852_shape_is_detected(tmp_path):
     """en.md:60 had an imperative in bold, de.md:60 glossed `**MUSS [MUST]**`."""
-    de = KEYWORDS_DE.replace("**zähle die Ressource auf**",
-                             "**MUSS [MUST]** die Ressource aufgezählt werden")
+    de = KEYWORDS_DE.replace("**zähle die Ressource auf**", "**MUSS [MUST]** die Ressource aufgezählt werden")
     found = _keyword_pair(tmp_path, KEYWORDS_EN, de)
     assert [(e.number, e.keyword, e.got, e.want) for e in found] == [(2, "MUST", 2, 1)]
 
@@ -635,7 +672,8 @@ def test_must_not_is_not_a_must(tmp_path):
     found = _keyword_pair(tmp_path, KEYWORDS_EN, de)
     assert [(e.keyword, e.got, e.want) for e in found] == [("MUST", 2, 1)]
     assert keyword_counts("- **MUST NOT** x\n- NOT RECOMMENDED y\n", CANONICAL_KEYWORD) == [
-        {"MUST NOT": 1, "NOT RECOMMENDED": 1}]
+        {"MUST NOT": 1, "NOT RECOMMENDED": 1}
+    ]
 
 
 def test_keywords_in_code_spans_and_html_comments_are_ignored(tmp_path):
@@ -724,8 +762,10 @@ def test_structurally_broken_pair_is_reported_not_skipped():
     """A pair failing predicates 1 to 3 is named, and its allowlist entries are not called stale."""
     allowlist = frozenset({("spec/a", "de", "Alpha", "MUST", 1), ("spec/b", "de", "Beta", "MAY", 1)})
     problems = keyword_problems([], [("spec/a", "de")], allowlist)
-    assert problems[0] == ("spec/a: de.md structure differs from the canonical; keyword check not run "
-                           "(see test_translation_matches_canonical_structure)")
+    assert problems[0] == (
+        "spec/a: de.md structure differs from the canonical; keyword check not run "
+        "(see test_translation_matches_canonical_structure)"
+    )
     assert len(problems) == 2 and "remove or correct ('spec/b', 'de', 'Beta', 'MAY', 1)" in problems[1]
     assert not any("('spec/a'" in problem for problem in problems)
     assert keyword_problems([], [], frozenset()) == []
@@ -733,11 +773,13 @@ def test_structurally_broken_pair_is_reported_not_skipped():
 
 # --- a keyword wrapped across a soft line break (#856) ---------------------------
 
-WRAPPED_EN = KEYWORDS_EN.replace("- A client **MUST NOT** retry.\n",
-                                 "- A client **MUST\n  NOT** retry, and a server\n  **MAY** answer.\n")
-WRAPPED_DE = KEYWORDS_DE.replace("- Ein Client **DARF NICHT [MUST NOT]** wiederholen.\n",
-                                 "- Ein Client **DARF NICHT [MUST NOT]** wiederholen, ein Server\n"
-                                 "  **KANN [MAY]** antworten.\n")
+WRAPPED_EN = KEYWORDS_EN.replace(
+    "- A client **MUST NOT** retry.\n", "- A client **MUST\n  NOT** retry, and a server\n  **MAY** answer.\n"
+)
+WRAPPED_DE = KEYWORDS_DE.replace(
+    "- Ein Client **DARF NICHT [MUST NOT]** wiederholen.\n",
+    "- Ein Client **DARF NICHT [MUST NOT]** wiederholen, ein Server\n  **KANN [MAY]** antworten.\n",
+)
 
 
 def test_wrapped_canonical_keyword_counts_as_written(tmp_path):
@@ -754,23 +796,35 @@ def test_wrapped_canonical_keyword_counts_as_written(tmp_path):
 
 def test_wrapped_gloss_bracket_counts_as_written():
     assert keyword_counts("- Ein Client **DARF NICHT [MUST\n  NOT]** wiederholen.\n", GLOSSED_KEYWORD) == [
-        {"MUST NOT": 1}]
+        {"MUST NOT": 1}
+    ]
 
 
 def test_blocks_join_soft_breaks_but_not_items_paragraphs_or_tables():
-    text = ("# T\n\nA client MUST\nNOT retry.\n\n- one MUST\n- NOT two\n  MAY\n* three\n1. four\n"
-            "2) five\n\nMUST\n\nNOT\n| MUST |\n| NOT |\n")
+    text = (
+        "# T\n\nA client MUST\nNOT retry.\n\n- one MUST\n- NOT two\n  MAY\n* three\n1. four\n"
+        "2) five\n\nMUST\n\nNOT\n| MUST |\n| NOT |\n"
+    )
     assert [block for block, _ in blocks(text)] == [
-        "# T", "A client MUST NOT retry.", "- one MUST", "- NOT two MAY", "* three", "1. four", "2) five",
-        "MUST", "NOT", "| MUST |", "| NOT |"]
+        "# T",
+        "A client MUST NOT retry.",
+        "- one MUST",
+        "- NOT two MAY",
+        "* three",
+        "1. four",
+        "2) five",
+        "MUST",
+        "NOT",
+        "| MUST |",
+        "| NOT |",
+    ]
     assert [heading for _, heading in blocks(text)] == [True] + [False] * 10
     assert keyword_counts(text, CANONICAL_KEYWORD) == [{}, {"MUST NOT": 1, "MUST": 3, "MAY": 1}]
 
 
 def test_wrapped_excess_is_still_detected(tmp_path):
     """Joining doesn't swallow an excess: a wrapped gloss the canonical doesn't state fails."""
-    de = WRAPPED_DE.replace("ein Server\n  **KANN [MAY]** antworten.",
-                            "ein Server\n  **MUSS [MUST]** antworten.")
+    de = WRAPPED_DE.replace("ein Server\n  **KANN [MAY]** antworten.", "ein Server\n  **MUSS [MUST]** antworten.")
     found = _keyword_pair(tmp_path, WRAPPED_EN, de)
     assert [(e.keyword, e.got, e.want) for e in found] == [("MUST", 2, 1)]
 

@@ -88,11 +88,7 @@ def selected_files() -> list[Path]:
 
 def spaced_marker_hits(text: str) -> list[int]:
     """Return the 1-based line numbers in ``text`` that carry a spaced marker."""
-    return [
-        number
-        for number, line in enumerate(text.splitlines(), start=1)
-        if MARKER_SPACED.search(line)
-    ]
+    return [number for number, line in enumerate(text.splitlines(), start=1) if MARKER_SPACED.search(line)]
 
 
 def test_selector_lists_tracked_markdown_and_python() -> None:

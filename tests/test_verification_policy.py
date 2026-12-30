@@ -142,7 +142,9 @@ def test_manifest_schema_accepts_only_local_and_remote(manifest, valid):
     import jsonschema
     import yaml
 
-    schema = yaml.safe_load((ROOT / "portfolio/schemas/portfolio-manifest-v1.0.schema.yaml").read_text(encoding="utf-8"))
+    schema = yaml.safe_load(
+        (ROOT / "portfolio/schemas/portfolio-manifest-v1.0.schema.yaml").read_text(encoding="utf-8")
+    )
     errors = list(jsonschema.Draft202012Validator(schema).iter_errors(manifest))
     assert (not errors) is valid
 
@@ -154,14 +156,24 @@ def test_a_commented_out_command_is_not_coverage(tmp_path, capsys):
 
 
 def test_a_job_skipped_on_drafts_is_not_draft_coverage(tmp_path, capsys):
-    text = PR_CI.replace("    runs-on: ubuntu-latest\n", "    if: github.event.pull_request.draft == false\n    runs-on: ubuntu-latest\n", 1)
+    text = PR_CI.replace(
+        "    runs-on: ubuntu-latest\n",
+        "    if: github.event.pull_request.draft == false\n    runs-on: ubuntu-latest\n",
+        1,
+    )
     write(tmp_path, ".github/workflows/ci.yml", text)
     assert vp.main(["coverage", "--root", str(tmp_path), "task test"]) == 3
 
 
-@pytest.mark.parametrize("types, covered", [("[ready_for_review]", False), ("[opened, synchronize]", True), ("[synchronize]", True)])
+@pytest.mark.parametrize(
+    "types, covered", [("[ready_for_review]", False), ("[opened, synchronize]", True), ("[synchronize]", True)]
+)
 def test_pull_request_types_decide_draft_coverage(tmp_path, capsys, types, covered):
-    write(tmp_path, ".github/workflows/ci.yml", PR_CI.replace("  pull_request:\n", f"  pull_request:\n    types: {types}\n"))
+    write(
+        tmp_path,
+        ".github/workflows/ci.yml",
+        PR_CI.replace("  pull_request:\n", f"  pull_request:\n    types: {types}\n"),
+    )
     assert vp.main(["coverage", "--root", str(tmp_path), "task test"]) == (0 if covered else 3)
 
 

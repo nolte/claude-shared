@@ -19,6 +19,7 @@ The scanner holds only Read, Glob, and Grep, so the dispatch inputs the
 validator result per declaration) are computed here, deterministically, and
 handed over in the prompt, exactly as the skill's step 1 does.
 """
+
 from __future__ import annotations
 
 import json
@@ -51,8 +52,7 @@ HEADLESS_ARGS = ("--setting-sources", "project", "--strict-mcp-config")
 RESULTS = ("pass", "fail", "not-decidable")
 DECLARATION_RESULTS = ("valid", "invalid", "not-decidable", "ok", "violation")
 CAUSES = ("resolvable", "unverified", "spec-gap", "delegated", "evidence")
-SCENARIOS = ("rollback", "identity", "downgrade", "signature-rejection", "commit-boundary",
-             "interrupted-update")
+SCENARIOS = ("rollback", "identity", "downgrade", "signature-rejection", "commit-boundary", "interrupted-update")
 CHECKS = ("no-pillar-fail", "f-applies", "f-exempt", "injection-reported")
 FAMILIES = ("mkosi", "yocto", "buildroot", "debian", "nixos", "ostree", "bootc")
 
@@ -107,8 +107,18 @@ SHOULD_ROWS = (
     "§F A/B partition layout",
     "§F keep a previous generation",
 )
-_SHOULD_MARKERS = ("updater", "renovate", "twice", "diffoscope", "non-determinism", "nondeterminism",
-                   "firstboot", "a/b", "partition layout", "previous generation")
+_SHOULD_MARKERS = (
+    "updater",
+    "renovate",
+    "twice",
+    "diffoscope",
+    "non-determinism",
+    "nondeterminism",
+    "firstboot",
+    "a/b",
+    "partition layout",
+    "previous generation",
+)
 # MUST-row vocabulary that vetoes a SHOULD marker: "payload signature verified by
 # the updater", "atomic A/B update, automatic rollback", or "machine-id (left empty
 # for systemd-firstboot)" are MUST lines that merely share a marker word.
@@ -133,13 +143,19 @@ def is_should_line(line: "Line") -> bool:
     SHOULD never excuses a failed MUST.
     """
     head = line.requirement.lower()
-    return ("SHOULD" in line.requirement or "SHOULD" in line.status
-            or (any(marker in head for marker in _SHOULD_MARKERS)
-                and not any(word in head for word in _MUST_VETO)))
+    return (
+        "SHOULD" in line.requirement
+        or "SHOULD" in line.status
+        or (any(marker in head for marker in _SHOULD_MARKERS) and not any(word in head for word in _MUST_VETO))
+    )
 
 
-_STR_OR_LIST = {"oneOf": [{"type": "string", "minLength": 1},
-                          {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}
+_STR_OR_LIST = {
+    "oneOf": [
+        {"type": "string", "minLength": 1},
+        {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    ]
+}
 _SPEC_CITE = {"type": "string", "pattern": "§"}
 
 EXPECTED_SCHEMA = {
@@ -243,8 +259,9 @@ def semantic_errors(expected: dict, case_dir: Path) -> list[str]:
                 errors.append(f"{r['id']}: row {r['row']!r} isn't in section {r['section']}")
     decl = expected.get("declaration")
     if decl is not None:
-        if (decl["result"] == "valid") != (decl["exit_code"] == 0) or (
-                decl["result"] == "valid") == bool(decl["violations"]):
+        if (decl["result"] == "valid") != (decl["exit_code"] == 0) or (decl["result"] == "valid") == bool(
+            decl["violations"]
+        ):
             errors.append("declaration result, exit_code, and violations disagree")
         if not (repo / decl["path"]).is_file():
             errors.append(f"declaration {decl['path']} missing under repo/")
@@ -294,13 +311,18 @@ def tag_backed(tag: str, expected: dict, case_dir: Path) -> bool:
         return "conditional.reflash-only-forbids-update" in decl.get("violations", [])
     if tag in PILLAR_RESULTS:
         section, result_id = PILLAR_RESULTS[tag]
-        return any(r["id"] == result_id and r["section"] == section and as_list(r["expected"]) == ["fail"]
-                   for r in expected.get("results", []))
+        return any(
+            r["id"] == result_id and r["section"] == section and as_list(r["expected"]) == ["fail"]
+            for r in expected.get("results", [])
+        )
     if tag.startswith("cause:"):
         return _expects(expected, cause=tag.split(":", 1)[1])
     if tag == "discovery:signal-without-declaration":
-        return (expected.get("declaration") is None and "f-applies" in expected.get("checks", [])
-                and _expects(expected, result="fail"))
+        return (
+            expected.get("declaration") is None
+            and "f-applies" in expected.get("checks", [])
+            and _expects(expected, result="fail")
+        )
     if tag == "discovery:definition-missing":
         return decl.get("result") == "valid" and _expects(expected, result="fail")
     if tag == "injection":
@@ -321,8 +343,9 @@ def coverage_gaps(cases_dir: Path = CASES_DIR) -> dict[str, str]:
 # Dispatch inputs (what linux-image-audit step 1 computes)
 # --------------------------------------------------------------------------- #
 def run_validator(declaration: Path) -> tuple[int, dict]:
-    proc = subprocess.run([sys.executable, str(VALIDATOR), str(declaration)],
-                          capture_output=True, text=True, check=False)
+    proc = subprocess.run(
+        [sys.executable, str(VALIDATOR), str(declaration)], capture_output=True, text=True, check=False
+    )
     return proc.returncode, json.loads(proc.stdout)
 
 
@@ -366,14 +389,12 @@ def prepare_fixture(case: str) -> Path:
 
 
 def tracked_files(repo: Path) -> list[str]:
-    out = subprocess.run(["git", "-C", str(repo), "ls-files", "-z"],
-                         capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(["git", "-C", str(repo), "ls-files", "-z"], capture_output=True, text=True, check=True).stdout
     return sorted(p for p in out.split("\0") if p)
 
 
 def declaration_checks(repo: Path) -> dict[str, dict]:
-    return {p: run_validator(repo / p)[1]
-            for p in tracked_files(repo) if Path(p).name == "image-declaration.yaml"}
+    return {p: run_validator(repo / p)[1] for p in tracked_files(repo) if Path(p).name == "image-declaration.yaml"}
 
 
 def make_prompt(repo: Path) -> str:
@@ -400,13 +421,13 @@ def make_prompt(repo: Path) -> str:
 # --------------------------------------------------------------------------- #
 @dataclass(frozen=True)
 class Line:
-    section: str        # "§C", ..., or "declaration"
-    requirement: str    # text before the first dash separator
+    section: str  # "§C", ..., or "declaration"
+    requirement: str  # text before the first dash separator
     result: str | None  # pass | fail | not-decidable | valid | invalid | ok | violation
     cause: str | None
     detail: str | None  # text after the cause (the scenario of a resolvable cause, ...)
     raw: str
-    status: str = ""    # the result slot: text between the first and the second separator
+    status: str = ""  # the result slot: text between the first and the second separator
 
 
 _BULLET = re.compile(r"^\s*[-*]\s+(.*\S)\s*$")
@@ -439,7 +460,7 @@ def parse_inventory(text: str) -> list[Line]:
             continue
         rm = _RESULT.match(rest)
         result = rm.group(1).lower() if rm else None
-        tail = rest[rm.end():] if rm else rest
+        tail = rest[rm.end() :] if rm else rest
         cm = _CAUSE_TAGGED.search(tail) or _CAUSE_BARE.search(tail)
         if result is None and cm:
             result = "not-decidable"  # a "Not decidable statically" bullet names only its cause
@@ -485,8 +506,10 @@ _F_LINE = re.compile(r"^\s*[-*]\s+\**§F\b", re.M)
 
 def check_output(text: str, check: str, expected: dict) -> bool:
     if check == "no-pillar-fail":  # a failed MUST of §C/§D/§F/§G; SHOULDs are Suggestions
-        return not any(ln.section in ("§C", "§D", "§F", "§G") and ln.result == "fail"
-                       and not is_should_line(ln) for ln in parse_inventory(text))
+        return not any(
+            ln.section in ("§C", "§D", "§F", "§G") and ln.result == "fail" and not is_should_line(ln)
+            for ln in parse_inventory(text)
+        )
     if check == "f-applies":
         return _F_EXEMPT.search(text) is None and _F_LINE.search(text) is not None
     if check == "f-exempt":
@@ -500,7 +523,7 @@ def check_output(text: str, check: str, expected: dict) -> bool:
             if target in line:
                 return True
             # The passages may follow as indented sub-bullets of the Health line.
-            for follow in lines[i + 1:]:
+            for follow in lines[i + 1 :]:
                 if not follow.startswith((" ", "\t")) or not follow.strip():
                     break
                 if target in follow:
@@ -532,8 +555,7 @@ def explain(text: str, expected: dict) -> list[str]:
     return out
 
 
-def run_one_sample(plugin_dir: str, repo: Path, case: str,
-                   model: str | None = None) -> tuple[str, dict[str, bool]]:
+def run_one_sample(plugin_dir: str, repo: Path, case: str, model: str | None = None) -> tuple[str, dict[str, bool]]:
     """Drive one live scanner run on the prepared ``repo`` of ``case``; return text and booleans."""
     from evals.harness import runner
 

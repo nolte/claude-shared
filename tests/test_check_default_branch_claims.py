@@ -60,7 +60,8 @@ def allowlist_points_at_the_fixture(monkeypatch):
     """Point the shipped allowlist at the fixture's excused file."""
     entry = guard.ALLOWLIST[0]
     monkeypatch.setattr(
-        guard, "ALLOWLIST",
+        guard,
+        "ALLOWLIST",
         (guard.Allowed("skills/excused/references/scoping.md", entry.substring, entry.reason),),
     )
 
@@ -91,13 +92,16 @@ def test_a_claim_wrapped_across_two_lines_is_a_finding(repo):
     # Regression for the G6 selector failure: the line-by-line form of this
     # predicate missed every claim whose marker and branch literal sat on
     # different source lines. A sentence is not a line.
-    findings = prose(repo, """\
+    findings = prose(
+        repo,
+        """\
         # W
 
         GitHub's reference-closing autolink fires only on the repository's
         **default branch** (`main` under this branching model), so a squash-merge
         into `develop` leaves referenced tracking issues `OPEN`.
-        """)
+        """,
+    )
     assert claims(findings) == ["default-branch-claim"]
     assert findings[0].line == 3  # the unit's first line, not the literal's line
 
@@ -107,7 +111,10 @@ def test_a_marker_without_a_branch_literal_passes(repo):
 
 
 def test_a_branch_literal_without_a_marker_passes(repo):
-    assert prose(repo, "# W\n\nFeature branches are created off `origin/develop` and merged into `main` at release.\n") == []
+    assert (
+        prose(repo, "# W\n\nFeature branches are created off `origin/develop` and merged into `main` at release.\n")
+        == []
+    )
 
 
 def test_an_unbackticked_branch_word_is_not_a_claim(repo):
@@ -118,21 +125,30 @@ def test_an_unbackticked_branch_word_is_not_a_claim(repo):
 def test_a_claim_in_another_sentence_of_the_same_unit_does_not_leak(repo):
     # The marker and the literal must meet inside one sentence, or every long
     # paragraph mentioning both would be a finding.
-    assert prose(repo, """\
+    assert (
+        prose(
+            repo,
+            """\
         # W
 
         The default branch carries the autolink. Release promotion fast-forwards
         `main` from the integration branch.
-        """) == []
+        """,
+        )
+        == []
+    )
 
 
-@pytest.mark.parametrize("marker", [
-    "the repository's default branch is",
-    "the repository's default-branch setting names",
-    "der **Default-Branch** des Repositorys ist",
-    "under this branching model the default is",
-    "the branch it defaults to is",
-])
+@pytest.mark.parametrize(
+    "marker",
+    [
+        "the repository's default branch is",
+        "the repository's default-branch setting names",
+        "der **Default-Branch** des Repositorys ist",
+        "under this branching model the default is",
+        "the branch it defaults to is",
+    ],
+)
 def test_each_marker_form_is_recognised(repo, marker):
     assert claims(prose(repo, f"# W\n\nHere {marker} `main`.\n")) == ["default-branch-claim"]
 
@@ -145,13 +161,16 @@ def test_every_foreign_branch_name_is_recognised(repo, branch):
 def test_a_claim_inside_a_fenced_template_is_a_finding(repo):
     # An operator-visible `gh --comment` template states the claim to a reader who
     # never opens the file; its backticks are backslash-escaped to survive a shell.
-    findings = prose(repo, """\
+    findings = prose(
+        repo,
+        """\
         # W
 
         ```
         gh issue close <n> --comment "this repo's default is \\`main\\`, fast-forwarded from \\`develop\\`."
         ```
-        """)
+        """,
+    )
     assert claims(findings) == ["default-branch-claim"]
 
 
@@ -177,19 +196,25 @@ def test_a_missing_or_keyless_settings_file_is_a_usage_error(repo, capsys):
 # --------------------------------------------------------------------------- #
 # Scope
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("rel", [
-    ".audits/issue-orchestrate/652/analysis.md",
-    "docs/en/skills/nolte-shared/pull-request-merge.md",
-])
+@pytest.mark.parametrize(
+    "rel",
+    [
+        ".audits/issue-orchestrate/652/analysis.md",
+        "docs/en/skills/nolte-shared/pull-request-merge.md",
+    ],
+)
 def test_records_of_their_day_and_the_generated_catalog_are_out_of_scope(repo, rel):
     write(repo, rel, "# R\n\nThe repository's default branch is `main`.\n")
     assert guard.check(repo) == []
 
 
-@pytest.mark.parametrize("rel", [
-    "project/sprints/0007.md",
-    "project/mission.md",
-])
+@pytest.mark.parametrize(
+    "rel",
+    [
+        "project/sprints/0007.md",
+        "project/mission.md",
+    ],
+)
 def test_the_planning_tree_is_in_scope(repo, rel):
     """`project/` is live prose, not a dated record tree.
 
@@ -229,8 +254,11 @@ def test_a_stale_allowlist_entry_fails_the_run(repo):
 
 
 def test_an_entry_whose_sentence_changed_is_stale_rather_than_excusing(repo):
-    write(repo, "skills/excused/references/scoping.md",
-          "# S\n\nWhere a repository's default branch is `main`, the diff is inflated.\n")
+    write(
+        repo,
+        "skills/excused/references/scoping.md",
+        "# S\n\nWhere a repository's default branch is `main`, the diff is inflated.\n",
+    )
     assert sorted(claims(guard.check(repo))) == ["default-branch-claim", "stale-allowlist-entry"]
 
 
@@ -287,8 +315,11 @@ def _no_git(*args, **kwargs):
     raise FileNotFoundError("git")
 
 
-@pytest.mark.parametrize("content", [b"# Bad\n\ncaf\xe9\n", b"# Bad\n\nThe repository's default branch is `main`.\n"],
-                         ids=["undecodable-content", "decodable-claim"])
+@pytest.mark.parametrize(
+    "content",
+    [b"# Bad\n\ncaf\xe9\n", b"# Bad\n\nThe repository's default branch is `main`.\n"],
+    ids=["undecodable-content", "decodable-claim"],
+)
 def test_without_git_a_path_that_is_not_utf8_is_named_like_the_git_branch(repo, monkeypatch, content):
     monkeypatch.setattr(guard.subprocess, "run", _no_git)
     write(repo, "spec/project/workflow/en.md", "# W\n\nThe repository's default branch is `main`.\n")
@@ -317,7 +348,9 @@ def test_without_git_a_path_that_is_not_utf8_never_breaks_a_strict_stdout(repo):
     env.update({"PATH": str(repo / "no-bin"), "PYTHONIOENCODING": "utf-8:strict", "PYTHONDONTWRITEBYTECODE": "1"})
     proc = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "check_default_branch_claims.py"), "--repo", str(repo)],
-        capture_output=True, check=False, env=env,
+        capture_output=True,
+        check=False,
+        env=env,
     )
     assert b"Traceback" not in proc.stderr, proc.stderr
     findings = proc.stdout.splitlines()

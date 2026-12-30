@@ -97,6 +97,7 @@ by hand):
   themselves.
 - git invoked through a shell script, a Taskfile target or a non-Python file.
 """
+
 from __future__ import annotations
 
 import ast
@@ -111,20 +112,37 @@ EXCLUDED_TOP = {"tests"}
 # Fallback only (no git): segments that hold code this repository doesn't own.
 EXCLUDED_PARTS = {".git", ".venv", "venv", "node_modules", "site", "__pycache__", "build", "dist", ".tox"}
 
-PATH_TOKENS = frozenset({
-    "--name-status", "--name-only", "--porcelain", "ls-files", "ls-tree", "diff-tree", "--raw", "--numstat",
-})
+PATH_TOKENS = frozenset(
+    {
+        "--name-status",
+        "--name-only",
+        "--porcelain",
+        "ls-files",
+        "ls-tree",
+        "diff-tree",
+        "--raw",
+        "--numstat",
+    }
+)
 NUL_FLAG = "-z"
 Key = tuple[str, str, str]  # (path relative to ROOT, enclosing function, path token)
 
 # key -> (exact number of sites, reason it is safe)
-_NAMES_NEVER_READ = ("the output is only tested for whether a commit block lists any name; no name is read, "
-                     "so quoting can't change the result")
+_NAMES_NEVER_READ = (
+    "the output is only tested for whether a commit block lists any name; no name is read, "
+    "so quoting can't change the result"
+)
 ALLOWLIST: dict[Key, tuple[int, str]] = {
-    ("plugins/nolte-engineering/skills/capability-reach-audit/scripts/reach_audit.py", "merges_changing",
-     "--name-only"): (1, _NAMES_NEVER_READ),
-    ("plugins/nolte-engineering/skills/capability-reach-audit/scripts/reach_audit.py", "merges_editing",
-     "--name-only"): (1, _NAMES_NEVER_READ),
+    (
+        "plugins/nolte-engineering/skills/capability-reach-audit/scripts/reach_audit.py",
+        "merges_changing",
+        "--name-only",
+    ): (1, _NAMES_NEVER_READ),
+    (
+        "plugins/nolte-engineering/skills/capability-reach-audit/scripts/reach_audit.py",
+        "merges_editing",
+        "--name-only",
+    ): (1, _NAMES_NEVER_READ),
 }
 
 
@@ -152,8 +170,9 @@ def python_files(root: Path, use_git: bool = True) -> list[Path]:
     listed = None
     if use_git:
         try:
-            listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", "*.py"],
-                                    capture_output=True, timeout=60)
+            listed = subprocess.run(
+                ["git", "-C", str(root), "ls-files", "-z", "--", "*.py"], capture_output=True, timeout=60
+            )
         except (OSError, subprocess.TimeoutExpired):
             listed = None
     if listed is not None and listed.returncode == 0:
@@ -237,8 +256,10 @@ def evaluate(members: list[Member], allowlist: dict[Key, tuple[int, str]]) -> li
     problems = [str(m) for m in members if m.key not in allowlist]
     for key, (expected, _reason) in allowlist.items():
         if counts[key] != expected:
-            problems.append(f"allowlist entry {key} expects {expected} site(s), found {counts[key]}"
-                            + (" (stale: remove the entry)" if counts[key] == 0 else ""))
+            problems.append(
+                f"allowlist entry {key} expects {expected} site(s), found {counts[key]}"
+                + (" (stale: remove the entry)" if counts[key] == 0 else "")
+            )
     return problems
 
 
@@ -312,7 +333,8 @@ def test_guard_refuses_the_pre_849_file_log_verbatim(tmp_path):
         '        return self.run("log", "--follow", "--format=%x00%H", "--name-status", "--", path)\n'
     )
     assert [str(m) for m in _members_of(tmp_path, source, "scripts/reach_audit.py")] == [
-        "scripts/reach_audit.py:8 (file_log): `--name-status` without `-z`"]
+        "scripts/reach_audit.py:8 (file_log): `--name-status` without `-z`"
+    ]
 
 
 def test_guard_reads_a_call_that_spans_lines(tmp_path):
@@ -346,11 +368,14 @@ def test_guard_ignores_docstrings_and_fstring_message_text(tmp_path):
 
 
 def test_guard_refuses_the_pre_828_slug_rename_gate_verbatim(tmp_path):
-    source = ('def check_slug_rename_gate():\n'
-              '    out = _git("diff", "--cached", "--name-status", "-M", "--", "project/features/")\n')
+    source = (
+        "def check_slug_rename_gate():\n"
+        '    out = _git("diff", "--cached", "--name-status", "-M", "--", "project/features/")\n'
+    )
     members = _members_of(tmp_path, source, "scripts/validate_features.py")
     assert [str(m) for m in members] == [
-        "scripts/validate_features.py:2 (check_slug_rename_gate): `--name-status` without `-z`"]
+        "scripts/validate_features.py:2 (check_slug_rename_gate): `--name-status` without `-z`"
+    ]
     fixed = source.replace('_git("diff", ', '_git("diff", "-z", ')
     assert _members_of(tmp_path, fixed, "scripts/validate_features.py") == []
 
@@ -376,11 +401,13 @@ def test_a_second_site_under_an_allowlisted_key_fails(tmp_path):
     members = _members_of(tmp_path, 'def f():\n    run(["ls-files"])\n    run(["ls-files"])\n')
     allow = {("scripts/tool.py", "f", "ls-files"): (1, "synthetic")}
     assert evaluate(members, allow) == [
-        "allowlist entry ('scripts/tool.py', 'f', 'ls-files') expects 1 site(s), found 2"]
+        "allowlist entry ('scripts/tool.py', 'f', 'ls-files') expects 1 site(s), found 2"
+    ]
 
 
 def test_a_repaired_allowlisted_site_makes_its_entry_stale(tmp_path):
     members = _members_of(tmp_path, 'def f():\n    run(["ls-files", "-z"])\n')
     allow = {("scripts/tool.py", "f", "ls-files"): (1, "synthetic")}
     assert evaluate(members, allow) == [
-        "allowlist entry ('scripts/tool.py', 'f', 'ls-files') expects 1 site(s), found 0 (stale: remove the entry)"]
+        "allowlist entry ('scripts/tool.py', 'f', 'ls-files') expects 1 site(s), found 0 (stale: remove the entry)"
+    ]

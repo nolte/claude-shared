@@ -32,6 +32,7 @@ Usage:
       --declaration spec/req/REQ-025_Datenschutz-Betroffenenrechte.md \\
       --probe erasure=heading:3.1.1,row:AK-OS-07 --probe export=heading:3.5
 """
+
 from __future__ import annotations
 
 import argparse
@@ -73,8 +74,9 @@ def section_state(content: bytes | None, kind: str, locator: str) -> str:
 
 def replay(git: ra.Git, declaration: str, probes: list[tuple[str, list[Locator]]], rev: str) -> list[str]:
     """The replay's output lines; ``rev`` is a resolved commit."""
-    commits = git.out("--literal-pathspecs", "log", "--reverse", "--first-parent", "--format=%H", rev,
-                      "--", declaration).split()
+    commits = git.out(
+        "--literal-pathspecs", "log", "--reverse", "--first-parent", "--format=%H", rev, "--", declaration
+    ).split()
     if not commits:
         raise ra.AuditError(f"{ra.safe_text(declaration)} has no history at {rev[:12]}", code=ra.EXIT_USAGE)
     locators = list(dict.fromkeys(loc for _, locs in probes for loc in locs))
@@ -94,12 +96,18 @@ def replay(git: ra.Git, declaration: str, probes: list[tuple[str, list[Locator]]
             section_events = sum(1 for _, locs in probes if any(loc in changed for loc in locs))
             file_total += file_events
             section_total += section_events
-            named = ", ".join(
-                f"{kind}:{ra.safe_text(locator, 80)}" + ("" if ra._DIGEST_RE.match(states[(kind, locator)])
-                                                          else f" ({states[(kind, locator)]})")
-                for kind, locator in changed) or "none"
-            lines.append(f"{commit[:12]} file {'changed' if file_changed else 'unchanged'}; "
-                         f"sections changed: {named}; stale probes: file {file_events}, section {section_events}")
+            named = (
+                ", ".join(
+                    f"{kind}:{ra.safe_text(locator, 80)}"
+                    + ("" if ra._DIGEST_RE.match(states[(kind, locator)]) else f" ({states[(kind, locator)]})")
+                    for kind, locator in changed
+                )
+                or "none"
+            )
+            lines.append(
+                f"{commit[:12]} file {'changed' if file_changed else 'unchanged'}; "
+                f"sections changed: {named}; stale probes: file {file_events}, section {section_events}"
+            )
         previous = (blob, states)
     lines += [f"file-anchor stale events: {file_total}", f"section-anchor stale events: {section_total}"]
     return lines
@@ -111,10 +119,19 @@ def build_parser() -> argparse.ArgumentParser:
         epilog="Exit codes: 0 replay printed, 1 git failed, 2 usage error.",
     )
     parser.add_argument("--repo", required=True, help="Path to the local git working copy.")
-    parser.add_argument("--declaration", required=True, help="The Markdown declaration, relative to the repository root.")
-    parser.add_argument("--probe", action="append", required=True, metavar="NAME=KIND:LOCATOR[,...]",
-                        help="A probe and the locators it would anchor on; repeat per probe.")
-    parser.add_argument("--rev", default="HEAD", help="Replay the first-parent history up to this commit (default HEAD).")
+    parser.add_argument(
+        "--declaration", required=True, help="The Markdown declaration, relative to the repository root."
+    )
+    parser.add_argument(
+        "--probe",
+        action="append",
+        required=True,
+        metavar="NAME=KIND:LOCATOR[,...]",
+        help="A probe and the locators it would anchor on; repeat per probe.",
+    )
+    parser.add_argument(
+        "--rev", default="HEAD", help="Replay the first-parent history up to this commit (default HEAD)."
+    )
     return parser
 
 
@@ -133,7 +150,9 @@ def main(argv: list[str] | None = None) -> int:
         probes.append(probe)
     declaration = ra._repo_relative(args.declaration)
     if declaration is None:
-        sys.stderr.write(f"reach_replay: --declaration {ra.safe_text(args.declaration)!r} lies outside the repository.\n")
+        sys.stderr.write(
+            f"reach_replay: --declaration {ra.safe_text(args.declaration)!r} lies outside the repository.\n"
+        )
         return ra.EXIT_USAGE
     try:
         repo = ra.require_local_working_copy(args.repo)

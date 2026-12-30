@@ -5,6 +5,7 @@ spec/project/portfolio-inherited-spec-layer/ §"Drift detection" against
 synthetic local + inherited spec trees, so the CI-error MUST of §"Audit and CI
 integration" is verifiable without a real installed plugin.
 """
+
 from __future__ import annotations
 
 import json
@@ -23,8 +24,10 @@ import check_spec_inheritance as csi  # noqa: E402
 
 # --- builders --------------------------------------------------------------
 
-def make_spec(root: Path, key: str, *, lang="en", scope="local",
-              section: str | None = None, locked: bool = False, body: str = "") -> None:
+
+def make_spec(
+    root: Path, key: str, *, lang="en", scope="local", section: str | None = None, locked: bool = False, body: str = ""
+) -> None:
     d = root / key
     d.mkdir(parents=True, exist_ok=True)
     lines = [f"# {key}", "", "Status: draft"]
@@ -71,6 +74,7 @@ def codes(findings):
 
 
 # --- tests -----------------------------------------------------------------
+
 
 def test_no_config_is_warning_not_critical(tmp_path):
     findings = csi.run(tmp_path, None)
@@ -119,13 +123,23 @@ def test_locked_section_override_is_critical(tmp_path):
     ov_file = consumer / "spec" / "project" / "locked-rule" / "override.md"
     ov_file.parent.mkdir(parents=True, exist_ok=True)
     ov_file.write_text("## Invariants\n\n- **MUST** do it differently.\n", encoding="utf-8")
-    write_config(consumer, inherits=[{
-        "source": "nolte-shared", "ref": "v0.1.9",
-        "overrides": [{
-            "spec": "project/locked-rule", "section": "§Invariants",
-            "reason": "we differ", "local": "spec/project/locked-rule/override.md",
-        }],
-    }])
+    write_config(
+        consumer,
+        inherits=[
+            {
+                "source": "nolte-shared",
+                "ref": "v0.1.9",
+                "overrides": [
+                    {
+                        "spec": "project/locked-rule",
+                        "section": "§Invariants",
+                        "reason": "we differ",
+                        "local": "spec/project/locked-rule/override.md",
+                    }
+                ],
+            }
+        ],
+    )
     findings = csi.run(consumer, hub)
     assert "locked-section-override" in codes(findings)
     assert "Critical" in severities(findings)
@@ -137,13 +151,23 @@ def test_clean_override_no_critical(tmp_path):
     ov_file = consumer / "spec" / "project" / "branching-model" / "override.md"
     ov_file.parent.mkdir(parents=True, exist_ok=True)
     ov_file.write_text("## Branch roles\n\nTrunk-based.\n", encoding="utf-8")
-    write_config(consumer, inherits=[{
-        "source": "nolte-shared", "ref": "v0.1.9",
-        "overrides": [{
-            "spec": "project/branching-model", "section": "§Branch roles",
-            "reason": "trunk-based repo", "local": "spec/project/branching-model/override.md",
-        }],
-    }])
+    write_config(
+        consumer,
+        inherits=[
+            {
+                "source": "nolte-shared",
+                "ref": "v0.1.9",
+                "overrides": [
+                    {
+                        "spec": "project/branching-model",
+                        "section": "§Branch roles",
+                        "reason": "trunk-based repo",
+                        "local": "spec/project/branching-model/override.md",
+                    }
+                ],
+            }
+        ],
+    )
     findings = csi.run(consumer, hub)
     assert "Critical" not in severities(findings)
 
@@ -151,13 +175,23 @@ def test_clean_override_no_critical(tmp_path):
 def test_empty_reason_and_missing_file_are_warnings(tmp_path):
     hub = make_hub(tmp_path)
     consumer = tmp_path / "consumer"
-    write_config(consumer, inherits=[{
-        "source": "nolte-shared", "ref": "v0.1.9",
-        "overrides": [{
-            "spec": "project/branching-model", "section": "§Branch roles",
-            "reason": "", "local": "spec/project/branching-model/override.md",
-        }],
-    }])
+    write_config(
+        consumer,
+        inherits=[
+            {
+                "source": "nolte-shared",
+                "ref": "v0.1.9",
+                "overrides": [
+                    {
+                        "spec": "project/branching-model",
+                        "section": "§Branch roles",
+                        "reason": "",
+                        "local": "spec/project/branching-model/override.md",
+                    }
+                ],
+            }
+        ],
+    )
     findings = csi.run(consumer, hub)
     assert "empty-reason" in codes(findings)
     assert "missing-override-file" in codes(findings)
@@ -168,8 +202,7 @@ def test_ghost_reference_is_critical(tmp_path):
     hub = make_hub(tmp_path)
     consumer = tmp_path / "consumer"
     write_config(consumer, inherits=[{"source": "nolte-shared", "ref": "v0.1.9"}])
-    make_spec(consumer / "spec", "project/mine", scope="local",
-              body="See spec/project/does-not-exist/ for details.")
+    make_spec(consumer / "spec", "project/mine", scope="local", body="See spec/project/does-not-exist/ for details.")
     findings = csi.run(consumer, hub)
     assert "ghost-reference" in codes(findings)
     assert "Critical" in severities(findings)
@@ -179,8 +212,9 @@ def test_cross_ref_to_inherited_resolves(tmp_path):
     hub = make_hub(tmp_path)
     consumer = tmp_path / "consumer"
     write_config(consumer, inherits=[{"source": "nolte-shared", "ref": "v0.1.9"}])
-    make_spec(consumer / "spec", "project/mine", scope="local",
-              body="Follows spec/project/branching-model/ from the hub.")
+    make_spec(
+        consumer / "spec", "project/mine", scope="local", body="Follows spec/project/branching-model/ from the hub."
+    )
     findings = csi.run(consumer, hub)
     assert "ghost-reference" not in codes(findings)
 
@@ -224,13 +258,23 @@ def test_broken_override_ref_is_warning(tmp_path):
     ov = consumer / "spec" / "project" / "absent" / "override.md"
     ov.parent.mkdir(parents=True, exist_ok=True)
     ov.write_text("## X\n\nbody\n", encoding="utf-8")
-    write_config(consumer, inherits=[{
-        "source": "nolte-shared", "ref": "v0.1.9",
-        "overrides": [{
-            "spec": "project/absent", "section": "§X",
-            "reason": "n/a", "local": "spec/project/absent/override.md",
-        }],
-    }])
+    write_config(
+        consumer,
+        inherits=[
+            {
+                "source": "nolte-shared",
+                "ref": "v0.1.9",
+                "overrides": [
+                    {
+                        "spec": "project/absent",
+                        "section": "§X",
+                        "reason": "n/a",
+                        "local": "spec/project/absent/override.md",
+                    }
+                ],
+            }
+        ],
+    )
     findings = csi.run(consumer, hub)
     assert "broken-override-ref" in codes(findings)
     assert "Critical" not in severities(findings)
@@ -242,13 +286,23 @@ def test_stale_override_is_warning(tmp_path):
     ov = consumer / "spec" / "project" / "branching-model" / "override.md"
     ov.parent.mkdir(parents=True, exist_ok=True)
     ov.write_text("## Gone\n\nbody\n", encoding="utf-8")
-    write_config(consumer, inherits=[{
-        "source": "nolte-shared", "ref": "v0.1.9",
-        "overrides": [{
-            "spec": "project/branching-model", "section": "§Vanished Section",
-            "reason": "n/a", "local": "spec/project/branching-model/override.md",
-        }],
-    }])
+    write_config(
+        consumer,
+        inherits=[
+            {
+                "source": "nolte-shared",
+                "ref": "v0.1.9",
+                "overrides": [
+                    {
+                        "spec": "project/branching-model",
+                        "section": "§Vanished Section",
+                        "reason": "n/a",
+                        "local": "spec/project/branching-model/override.md",
+                    }
+                ],
+            }
+        ],
+    )
     findings = csi.run(consumer, hub)
     assert "stale-override" in codes(findings)
     assert "Critical" not in severities(findings)
@@ -272,13 +326,23 @@ def test_section_with_anchor_resolves(tmp_path):
     ov = consumer / "spec" / "project" / "anchored" / "override.md"
     ov.parent.mkdir(parents=True, exist_ok=True)
     ov.write_text("## Roles\n\nlocal\n", encoding="utf-8")
-    write_config(consumer, inherits=[{
-        "source": "nolte-shared", "ref": "v0.1.9",
-        "overrides": [{
-            "spec": "project/anchored", "section": "§Roles",
-            "reason": "differ", "local": "spec/project/anchored/override.md",
-        }],
-    }])
+    write_config(
+        consumer,
+        inherits=[
+            {
+                "source": "nolte-shared",
+                "ref": "v0.1.9",
+                "overrides": [
+                    {
+                        "spec": "project/anchored",
+                        "section": "§Roles",
+                        "reason": "differ",
+                        "local": "spec/project/anchored/override.md",
+                    }
+                ],
+            }
+        ],
+    )
     findings = csi.run(consumer, hub)
     assert "stale-override" not in codes(findings)
 
@@ -287,8 +351,7 @@ def test_schemas_reference_is_not_ghost(tmp_path):
     hub = make_hub(tmp_path)
     consumer = tmp_path / "consumer"
     write_config(consumer, inherits=[{"source": "nolte-shared", "ref": "v0.1.9"}])
-    make_spec(consumer / "spec", "project/mine", scope="local",
-              body="See spec/schemas/spec-config/ for the schema.")
+    make_spec(consumer / "spec", "project/mine", scope="local", body="See spec/schemas/spec-config/ for the schema.")
     findings = csi.run(consumer, hub)
     assert "ghost-reference" not in codes(findings)
 
@@ -367,6 +430,7 @@ def test_non_utf8_manifest_or_hub_config_exits_2_instead_of_a_silent_default(tmp
 # value is a Critical `malformed-config` finding (exit 1), never a silent default
 # and never a traceback.
 
+
 def _consumer_with_hub(tmp_path: Path) -> tuple[Path, Path]:
     hub = make_hub(tmp_path)
     consumer = tmp_path / "consumer"
@@ -376,18 +440,23 @@ def _consumer_with_hub(tmp_path: Path) -> tuple[Path, Path]:
 
 
 def _malformed(findings, needle: str) -> list:
-    return [f for f in findings
-            if f.rule == "malformed-config" and f.severity == "Critical"
-            and needle in f"{f.target} {f.message}"]
+    return [
+        f
+        for f in findings
+        if f.rule == "malformed-config" and f.severity == "Critical" and needle in f"{f.target} {f.message}"
+    ]
 
 
-@pytest.mark.parametrize("manifest, key", [
-    ("{bad", "plugin.json"),
-    ("[1]", "plugin.json"),
-    ('{"name": 5}', "name"),
-    ('{"name": ""}', "name"),
-    ('{"name": "  "}', "name"),
-])
+@pytest.mark.parametrize(
+    "manifest, key",
+    [
+        ("{bad", "plugin.json"),
+        ("[1]", "plugin.json"),
+        ('{"name": 5}', "name"),
+        ('{"name": ""}', "name"),
+        ('{"name": "  "}', "name"),
+    ],
+)
 def test_malformed_plugin_manifest_is_critical_not_a_silent_none(tmp_path, capsys, manifest, key):
     """A broken manifest must not switch the cyclic-inheritance check off."""
     consumer, hub = _consumer_with_hub(tmp_path)
@@ -402,16 +471,19 @@ def test_malformed_plugin_manifest_is_critical_not_a_silent_none(tmp_path, capsy
     assert "Traceback" not in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("config, key", [
-    ("a: [\n", ".spec-config.yml"),
-    ("- a\n", ".spec-config.yml"),
-    ("canonical_language: 5\n", "canonical_language"),
-    ("canonical_language: ''\n", "canonical_language"),
-    ("canonical_language:\n", "canonical_language"),
-    ("canonical_language: '  en'\n", "canonical_language"),
-    ("canonical_language: '*'\n", "canonical_language"),
-    ("canonical_language: ../x\n", "canonical_language"),
-])
+@pytest.mark.parametrize(
+    "config, key",
+    [
+        ("a: [\n", ".spec-config.yml"),
+        ("- a\n", ".spec-config.yml"),
+        ("canonical_language: 5\n", "canonical_language"),
+        ("canonical_language: ''\n", "canonical_language"),
+        ("canonical_language:\n", "canonical_language"),
+        ("canonical_language: '  en'\n", "canonical_language"),
+        ("canonical_language: '*'\n", "canonical_language"),
+        ("canonical_language: ../x\n", "canonical_language"),
+    ],
+)
 def test_malformed_hub_config_is_critical_not_a_silent_english(tmp_path, capsys, config, key):
     consumer, hub = _consumer_with_hub(tmp_path)
     cfg = hub / ".spec-config.yml"
@@ -424,25 +496,28 @@ def test_malformed_hub_config_is_critical_not_a_silent_english(tmp_path, capsys,
     assert "Traceback" not in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("extra, key", [
-    ({"canonical_language": None}, "canonical_language"),
-    ({"canonical_language": ""}, "canonical_language"),
-    ({"canonical_language": 5}, "canonical_language"),
-    ({"spec_root": 1}, "spec_root"),
-    ({"spec_root": ""}, "spec_root"),
-    ({"spec_root": None}, "spec_root"),
-    ({"spec_root": "/abs/spec"}, "spec_root"),
-    ({"canonical_language": "  en"}, "canonical_language"),
-    ({"canonical_language": "en "}, "canonical_language"),
-    ({"canonical_language": "../x"}, "canonical_language"),
-    ({"canonical_language": "*"}, "canonical_language"),
-    ({"canonical_language": "EN"}, "canonical_language"),
-    ({"canonical_language": "eng"}, "canonical_language"),
-    ({"canonical_language": "en\n"}, "canonical_language"),
-    ({"spec_root": "../x"}, "spec_root"),
-    ({"spec_root": "spec/../.."}, "spec_root"),
-    ({"spec_root": "missing-dir"}, "spec_root"),
-])
+@pytest.mark.parametrize(
+    "extra, key",
+    [
+        ({"canonical_language": None}, "canonical_language"),
+        ({"canonical_language": ""}, "canonical_language"),
+        ({"canonical_language": 5}, "canonical_language"),
+        ({"spec_root": 1}, "spec_root"),
+        ({"spec_root": ""}, "spec_root"),
+        ({"spec_root": None}, "spec_root"),
+        ({"spec_root": "/abs/spec"}, "spec_root"),
+        ({"canonical_language": "  en"}, "canonical_language"),
+        ({"canonical_language": "en "}, "canonical_language"),
+        ({"canonical_language": "../x"}, "canonical_language"),
+        ({"canonical_language": "*"}, "canonical_language"),
+        ({"canonical_language": "EN"}, "canonical_language"),
+        ({"canonical_language": "eng"}, "canonical_language"),
+        ({"canonical_language": "en\n"}, "canonical_language"),
+        ({"spec_root": "../x"}, "spec_root"),
+        ({"spec_root": "spec/../.."}, "spec_root"),
+        ({"spec_root": "missing-dir"}, "spec_root"),
+    ],
+)
 def test_malformed_consumer_config_value_is_critical(tmp_path, capsys, extra, key):
     consumer = tmp_path / "consumer"
     (consumer / "spec").mkdir(parents=True)
@@ -464,7 +539,8 @@ def test_absent_keys_keep_their_defaults(tmp_path):
     consumer = tmp_path / "consumer"
     (consumer / "spec").mkdir(parents=True)
     (consumer / "spec" / ".spec-config.yml").write_text(
-        yaml.safe_dump({"inherits": [{"source": "nolte-shared", "ref": "v0.1.9"}]}), encoding="utf-8")
+        yaml.safe_dump({"inherits": [{"source": "nolte-shared", "ref": "v0.1.9"}]}), encoding="utf-8"
+    )
     (consumer / ".claude-plugin").mkdir()
     (consumer / ".claude-plugin" / "plugin.json").write_text("{}", encoding="utf-8")
     make_spec(consumer / "spec", "project/branching-model", scope="local", section="Branch roles")

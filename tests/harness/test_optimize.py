@@ -1,4 +1,5 @@
 """Unit tests for the optimiser's pure accept/revert and early-stop logic (no LLM calls)."""
+
 from __future__ import annotations
 
 from evals.optimize import decide, should_stop

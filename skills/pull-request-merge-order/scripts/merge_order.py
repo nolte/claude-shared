@@ -18,6 +18,7 @@ it back as `--edge`.
 
 Exit codes: 0 success, 2 usage or environment error.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -100,8 +101,9 @@ def required_checks(number: int) -> list[dict[str, Any]]:
     if proc.returncode in (0, 1, 8) and proc.stdout.strip():
         checks = _json_list(args, proc)
         # `order` reads name and bucket per check; any other shape is an unknown state.
-        if not all(isinstance(c, dict) and isinstance(c.get("name"), str)
-                   and c.get("bucket") in CHECK_BUCKETS for c in checks):
+        if not all(
+            isinstance(c, dict) and isinstance(c.get("name"), str) and c.get("bucket") in CHECK_BUCKETS for c in checks
+        ):
             raise _fail(args, proc)
         return checks
     if proc.returncode == 1 and any(m in proc.stderr for m in NO_CHECKS_MESSAGES):
@@ -151,10 +153,16 @@ def blockers(pr: dict[str, Any]) -> list[str]:
     # reason the snapshot doesn't show (a ruleset, a missing signature, or a required check
     # that hasn't registered yet: `gh pr checks --required` lists only reported checks, so a
     # partial list looks complete right after a push). It must not lead.
-    if (not reasons and pr.get("mergeStateStatus") == "BLOCKED"
-            and not any(c.get("bucket") in ("pending", "cancel") for c in pr.get("requiredChecks", []))):
-        hint = ("required checks not collected; run collect" if "requiredChecks" not in pr
-                else "a required check may not be reported yet; re-run collect")
+    if (
+        not reasons
+        and pr.get("mergeStateStatus") == "BLOCKED"
+        and not any(c.get("bucket") in ("pending", "cancel") for c in pr.get("requiredChecks", []))
+    ):
+        hint = (
+            "required checks not collected; run collect"
+            if "requiredChecks" not in pr
+            else "a required check may not be reported yet; re-run collect"
+        )
         reasons.append(f"blocked, cause unknown ({hint})")
     return reasons
 
@@ -180,7 +188,8 @@ def order(snapshot: dict[str, Any], edges: list[tuple[int, int]] | None = None) 
     dep_edges: set[tuple[int, int]] = set()
     out_of_scope = [
         {"number": n, "title": pr.get("title", ""), "base": pr.get("baseRefName")}
-        for n, pr in prs.items() if n not in in_scope
+        for n, pr in prs.items()
+        if n not in in_scope
     ]
 
     for a, b in edges or []:
@@ -192,8 +201,8 @@ def order(snapshot: dict[str, Any], edges: list[tuple[int, int]] | None = None) 
             warnings.append(f"edge #{a}->#{b} ignored: both PRs must be open and in scope")
 
     proposed = sorted(
-        {(m, n) for n, pr in in_scope.items() for m in _mentions(pr.get("body") or "")
-         if m in in_scope and m != n} - dep_edges
+        {(m, n) for n, pr in in_scope.items() for m in _mentions(pr.get("body") or "") if m in in_scope and m != n}
+        - dep_edges
     )
 
     blocked = {n: blockers(pr) for n, pr in in_scope.items()}
@@ -203,7 +212,9 @@ def order(snapshot: dict[str, Any], edges: list[tuple[int, int]] | None = None) 
     for n in sorted(orderable):
         pr = in_scope[n]
         if (pr.get("changedFiles") or 0) > len(files[n]):
-            warnings.append(f"#{n}: file list truncated ({len(files[n])} of {pr['changedFiles']}); overlap may be missed")
+            warnings.append(
+                f"#{n}: file list truncated ({len(files[n])} of {pr['changedFiles']}); overlap may be missed"
+            )
 
     preds: dict[int, set[int]] = {n: set() for n in in_scope}
     succs: dict[int, set[int]] = {n: set() for n in in_scope}
@@ -259,18 +270,21 @@ def order(snapshot: dict[str, Any], edges: list[tuple[int, int]] | None = None) 
     rows = []
     for i, n in enumerate(sequence):
         pr = in_scope[n]
-        rows.append({
-            "position": i + 1,
-            "number": n,
-            "title": pr.get("title", ""),
-            "readiness": readiness(pr)[1],
-            "bot": is_bot(pr),
-            "rule": _deciding_rule(n, sequence[i + 1] if i + 1 < len(sequence) else None, rank, preds),
-        })
+        rows.append(
+            {
+                "position": i + 1,
+                "number": n,
+                "title": pr.get("title", ""),
+                "readiness": readiness(pr)[1],
+                "bot": is_bot(pr),
+                "rule": _deciding_rule(n, sequence[i + 1] if i + 1 < len(sequence) else None, rank, preds),
+            }
+        )
 
     not_mergeable = [
         {"number": n, "title": in_scope[n].get("title", ""), "reasons": blocked[n]}
-        for n in sorted(blocked) if blocked[n]
+        for n in sorted(blocked)
+        if blocked[n]
     ]
     return {
         "head": sequence[0] if sequence else None,
@@ -366,15 +380,19 @@ def render(result: dict[str, Any]) -> str:
     lines.append(f"Head: #{result['head']}" if result["head"] else "Head: none")
     if result["not_mergeable"]:
         lines.append("\nNot mergeable now:")
-        lines += [f"- #{r['number']} {_text(r['title'])}: {_text('; '.join(r['reasons']))}" for r in result["not_mergeable"]]
+        lines += [
+            f"- #{r['number']} {_text(r['title'])}: {_text('; '.join(r['reasons']))}" for r in result["not_mergeable"]
+        ]
     if result["out_of_scope"]:
         lines.append("\nOut of scope (base isn't develop; a stacked PR enters once it is retargeted to develop):")
         lines += [f"- #{r['number']} {_text(r['title'])} (base {_text(r['base'])})" for r in result["out_of_scope"]]
     if result["applied_edges"]:
         lines.append("\nApplied dependency edges: " + ", ".join(result["applied_edges"]))
     if result["proposed_edges"]:
-        lines.append("\nProposed edges from PR bodies (not applied; confirm with --edge A:B): "
-                     + ", ".join(result["proposed_edges"]))
+        lines.append(
+            "\nProposed edges from PR bodies (not applied; confirm with --edge A:B): "
+            + ", ".join(result["proposed_edges"])
+        )
     for w in result["warnings"]:
         lines.append(f"\nWarning: {w}")
     return "\n".join(lines) + "\n"

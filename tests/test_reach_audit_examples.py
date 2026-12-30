@@ -24,6 +24,7 @@ target's commands. Beside it, a ``gh`` shim of the same shape answers ``gh run
 list`` with gh's argv, exit codes and JSON, from a run-history file instead of
 the network.
 """
+
 from __future__ import annotations
 
 import json
@@ -53,7 +54,9 @@ DEFECT = {
     "data-export-populated.yml": (set(), ra.NOT_REACHED, "0/23 collections and edges populated"),
     "erasure-finalisation.yml": (0, ra.NOT_REACHED, "0/52 checks passed (26 erased, 26 redacted)"),
     "personal-data-inventories.yml": (
-        {"export-manifest"}, ra.PARTIAL, "1/2 declared inventories matching the executing one",
+        {"export-manifest"},
+        ra.PARTIAL,
+        "1/2 declared inventories matching the executing one",
     ),
 }
 TIERS = {
@@ -111,11 +114,7 @@ def test_the_example_directory_holds_exactly_the_five_rows():
     """Exactly five probe files ship. Only probe suffixes count: the directory also
     holds the manifest example and the evaluation scenarios in Markdown, which are
     not rows. A sixth probe file still fails this test (checked by adding one)."""
-    probes = sorted(
-        p.name
-        for p in EXAMPLES.iterdir()
-        if p.suffix in ra.PROBE_SUFFIXES and p.name != ra.MANIFEST_NAME
-    )
+    probes = sorted(p.name for p in EXAMPLES.iterdir() if p.suffix in ra.PROBE_SUFFIXES and p.name != ra.MANIFEST_NAME)
     assert probes == NAMES
 
 
@@ -177,7 +176,9 @@ def test_export_example_keeps_fifteen_collections_and_eight_edges_apart():
     values = example("data-export-populated.yml")["expected"]["values"]
     assert sum(v.startswith("collection/") for v in values) == 15
     assert sum(v.startswith("edge/") for v in values) == 8
-    outcome = ra.classify(example("data-export-populated.yml")["expected"], {v for v in values if v.startswith("edge/")})
+    outcome = ra.classify(
+        example("data-export-populated.yml")["expected"], {v for v in values if v.startswith("edge/")}
+    )
     assert (outcome.cls, outcome.reach) == (ra.PARTIAL, "8/23 collections and edges populated")
     assert "collection/auth_providers" in outcome.reason
 
@@ -252,8 +253,9 @@ def test_T0_scan_lane_failing_gh_is_not_probed_never_zero_runs(tmp_path, gh_shim
     target.write(SCAN_DECL, "on:\n  push:\n    branches: [develop]\n")
     target.commit("declare the lane")
     pid = derive(target, "scan-lane-runs.yml", approve=True)
-    gh_shim.write_text(json.dumps([{"workflowName": "backend.yml", "event": "push", "headBranch": "develop",
-                                    "conclusion": "success"}]))
+    gh_shim.write_text(
+        json.dumps([{"workflowName": "backend.yml", "event": "push", "headBranch": "develop", "conclusion": "success"}])
+    )
     _, report = run_main(target)
     row = row_of(report, pid)
     assert row[1] == ra.NOT_PROBED

@@ -16,6 +16,7 @@ skipping, and xfail/xpass results are untouched (they are not skips). Without th
 variable nothing changes. Collection-time skips (``pytest.skip(allow_module_level=True)``,
 ``importorskip``) are not covered; the suite has none.
 """
+
 from __future__ import annotations
 
 import os
@@ -101,9 +102,7 @@ def _scorecard_collector():
     yield results
     if not results:
         return
-    out = Path(
-        os.environ.get("EVAL_SCORECARD", str(REPO_ROOT / "evals" / "out" / "scorecard.json"))
-    )
+    out = Path(os.environ.get("EVAL_SCORECARD", str(REPO_ROOT / "evals" / "out" / "scorecard.json")))
     out.parent.mkdir(parents=True, exist_ok=True)
     Scorecard.build(results, model=runner.eval_model()).write(out)
 
