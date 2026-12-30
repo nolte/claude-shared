@@ -33,7 +33,7 @@ Every repository in the portfolio runs lint, type-check, and test commands in so
 
 ### Invocation contract
 - **MUST** run the gate identically from a local workstation and from CI—no environment branching that makes one stricter than the other
-- **MUST** honour Taskfile targets when they exist; direct tool invocation is a fallback for repositories without a Taskfile, not a bypass of project-specific ignore lists
+- **MUST** honour Taskfile targets when they exist; direct tool invocation is a fallback for a repository without a Taskfile or a category that no Taskfile target covers, not a bypass of project-specific ignore lists
 - **MUST NOT** apply repository-local ignore rules (lint exclusions, coverage thresholds) that aren't declared in the repository's own configs; the gate runs the tools as the repository has configured them
 - **SHOULD** run the three categories in parallel when the ecosystem permits it; sequential fallback is acceptable when a category produces inputs another category consumes (rare in practice)
 
@@ -111,7 +111,7 @@ The stronger form of this rule is a workflow-level sufficiency check that detect
 - [ ] No tier is counted as enforced on the strength of a lane that reports outside the required set or runs under `continue-on-error`
 - [ ] No exemption covers a tier that runs a check the repository relies on to block a defect class; where such a check sits in an unstable tier, it has its own required lane instead
 - [ ] Every exemption's take-back condition names an issue or a condition a reader other than its author can evaluate
-- [ ] The skill `plugins/nolte-engineering/skills/quality-gate/` invokes the repository's Taskfile targets wherever they exist and invokes tools directly in a repository without a Taskfile; on either path it applies no lint exclusion or coverage threshold the repository's own configs don't declare, and it bypasses none they do declare
+- [ ] The skill `plugins/nolte-engineering/skills/quality-gate/` invokes the repository's Taskfile targets wherever they exist and invokes tools directly only in a repository without a Taskfile or for a category that no Taskfile target covers; on either path it applies no lint exclusion or coverage threshold the repository's own configs don't declare, and it bypasses none they do declare
 
 ## Open Questions
 _None at this time._

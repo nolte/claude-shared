@@ -144,8 +144,8 @@ Failure modes that **MUST** be surfaced instead of silently succeeding:
 - If `git rev-parse v0.11.0` exits non-zero, route to step 7
   (cancellation) — do **not** proceed to step 5.
 - If the marketplace probe finds no `0.11.0` entry, route to step 7.
-- If the resolved tag commit doesn't match (or isn't reachable from)
-  `last_commit`, refuse closure verbatim per
+- If the resolved tag commit is neither `last_commit` nor a descendant of
+  it, refuse closure verbatim per
   `spec/project/release-artifact/` §Validation at sprint closure.
 - If the operator's chain decision is not recorded verbatim in
   `## Review notes`, the close fails the

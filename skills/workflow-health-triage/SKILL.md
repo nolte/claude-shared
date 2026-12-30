@@ -73,7 +73,7 @@ Walk the table top-down and stop at the first match. The rows are ordered by spe
 |---|---|
 | Push rejected with `refusing to allow a GitHub App to create or update workflow ... without 'workflows' permission` | `infra` — **evaluate this row first.** Both the `defect` row (the rejection names a workflow file the diff modified) and the `secret drift` row (it is a 403) would otherwise capture it, and neither is right: it is a deterministic platform constraint, not a repository defect and not an expired credential |
 | Failing step references a file the head commit's diff modified | `defect` |
-| Re-run of the same `headSha` would produce green (no infra signal, no code change in the failing step's surface, no recurrence) | `flake` |
+| Re-run of the same `headSha` would produce green (no infra signal, no code change in the failing step's surface, no recurrence) | `flake`; until one re-run has shown it, record it as suspected |
 | HTTP 5xx, rate-limit, registry-unreachable, GitHub status incident | `infra` |
 | `uses:` pin in the workflow points to a `nolte/gh-plumbing` (or other reusable) release, and a newer release exists with the relevant fix; the remediation bumps the commit digest and its trailing tag comment together, never to a bare tag | `stale pin` |
 | Token, deploy key, or OIDC trust expired or rotated; failure references `401`, `403`, `expired`, `unauthorized` | `secret drift` |
@@ -82,7 +82,7 @@ Walk the table top-down and stop at the first match. The rows are ordered by spe
 
 Confirm the chosen class with the user before proceeding—at minimum for `defect`, `flake`, and `secret drift`, where misclassification has the highest cost. Apply the classification by writing it to a scratch note that becomes the seed of the fix PR's Risk / rollout notes.
 
-**Hard:** never call `gh run rerun <id>` more than once before a recorded classification exists; repeated blind re-runs are drift per `spec/project/workflow-health/` §Triage before remediation.
+**Hard:** never call `gh run rerun <id>` before a classification is recorded, and only once for a suspected `flake`; repeated blind re-runs are drift per `spec/project/workflow-health/` §Triage before remediation.
 
 ### 3. Dispatch the most specialised available agent
 
@@ -130,7 +130,7 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 
 ## Hard rules
 
-- **Never** re-run a failed required workflow run more than once before a recorded triage classification exists; the spec calls repeated blind re-runs drift.
+- **Never** re-run a failed workflow run before a triage classification is recorded, or more than once on a suspected `flake`; the spec calls repeated blind re-runs drift.
 - **Never** classify a failure as `flake` without reproducible evidence (re-run of the same `headSha` returned green and no infra signal explains the first failure), nor when its message recurs across runs or branches.
 - **Never** mask a failure: don't propose `continue-on-error: true` on a required job, don't propose removing a check from the required-checks set in `.github/settings.yml` without a tracking Issue, don't propose repointing a `nolte/gh-plumbing` pin from its release digest to a bare tag or a branch.
 - **Never** bypass branch protection on the fix PR; `enforce_admins: true` on `develop` has no exception path.

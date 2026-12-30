@@ -33,7 +33,7 @@ Jedes Repository im Portfolio führt Lint-, Typprüfungs- und Testkommandos in i
 
 ### Invocation-Vertrag
 - **MUSS [MUST]** das Gate identisch vom lokalen Arbeitsplatz und aus CI ausführen — keine Umgebungs-Verzweigung, die eins strenger macht als das andere
-- **MUSS [MUST]** Taskfile-Targets respektieren, wenn sie existieren; direkter Werkzeugaufruf ist ein Fallback für Repositories ohne Taskfile, keine Umgehung projektspezifischer Ignore-Listen
+- **MUSS [MUST]** Taskfile-Targets respektieren, wenn sie existieren; direkter Werkzeugaufruf ist ein Fallback für ein Repository ohne Taskfile oder eine Kategorie, die kein Taskfile-Target abdeckt, keine Umgehung projektspezifischer Ignore-Listen
 - **DARF NICHT [MUST NOT]** repository-lokale Ignore-Regeln (Lint-Ausschlüsse, Coverage-Schwellen) anwenden, die nicht in den eigenen Configs des Repositorys deklariert sind; das Gate führt die Werkzeuge so aus, wie sie das Repository konfiguriert hat
 - **SOLLTE [SHOULD]** die drei Kategorien parallel ausführen, wenn das Ökosystem es zulässt; sequentieller Fallback ist akzeptabel, wenn eine Kategorie Eingaben liefert, die eine andere konsumiert (in der Praxis selten)
 
@@ -111,7 +111,7 @@ Die stärkere Form dieser Regel ist eine Vollständigkeitsprüfung auf Workflow-
 - [ ] Keine Stufe gilt als erzwungen aufgrund einer Lane, die außerhalb der erforderlichen Menge berichtet oder unter `continue-on-error` läuft
 - [ ] Keine Ausnahme deckt eine Stufe ab, die einen Check ausführt, auf den sich das Repository zum Blockieren einer Defektklasse verlässt; sitzt ein solcher Check in einer instabilen Stufe, bekommt er stattdessen eine eigene erforderliche Lane
 - [ ] Die Rücknahmebedingung jeder Ausnahme benennt ein Issue oder eine Bedingung, die auch andere als ihre Autorin auswerten können
-- [ ] Der Skill `plugins/nolte-engineering/skills/quality-gate/` ruft die Taskfile-Targets des Repositorys überall auf, wo sie existieren, und ruft Werkzeuge in einem Repository ohne Taskfile direkt auf; auf beiden Wegen wendet er keinen Lint-Ausschluss und keine Coverage-Schwelle an, die die eigenen Configs des Repositorys nicht deklarieren, und umgeht keine, die sie deklarieren
+- [ ] Der Skill `plugins/nolte-engineering/skills/quality-gate/` ruft die Taskfile-Targets des Repositorys überall auf, wo sie existieren, und ruft Werkzeuge nur in einem Repository ohne Taskfile oder für eine Kategorie, die kein Taskfile-Target abdeckt, direkt auf; auf beiden Wegen wendet er keinen Lint-Ausschluss und keine Coverage-Schwelle an, die die eigenen Configs des Repositorys nicht deklarieren, und umgeht keine, die sie deklarieren
 
 ## Offene Fragen
 _Derzeit keine._
