@@ -49,10 +49,9 @@ tasks:
       §Python development: dependencies live in a project-local venv, never
       system-wide. Installs the script/test toolchain (it covers the evals set)
       from the hashed lock requirements-dev.lock.txt with --require-hashes, as
-      CI does (.github/workflows/ci.yml). requirements.txt (runtime
-      placeholder) is still installed independently — no -r chaining — and also
-      with --require-hashes, so a runtime pin that lands without a hashed lock
-      fails closed instead of installing unverified. No pip self-upgrade: the
+      CI does (.github/workflows/ci.yml). The runtime set is installed
+      independently, with no -r chaining, from its own hashed lock
+      requirements.lock.txt. No pip self-upgrade: the
       venv's bundled pip supports hash checking, and an unhashed upgrade is the
       very install this task avoids (#908). Both installs also pass
       --only-binary :all:, so a package without a wheel aborts the install
@@ -61,7 +60,7 @@ tasks:
       toolchain has its own install set in docs/requirements.txt.
     cmds:
       - python3 -m venv .venv
-      - '.venv/bin/python -m pip install --require-hashes --only-binary :all: -r requirements.txt'
+      - '.venv/bin/python -m pip install --require-hashes --only-binary :all: -r requirements.lock.txt'
       - '.venv/bin/python -m pip install --require-hashes --only-binary :all: -r requirements-dev.lock.txt'
       - 'echo "Virtual environment ready: source .venv/bin/activate"'
 
@@ -181,7 +180,7 @@ tasks:
       reproduce a finding without dispatching the skill. Mirrors the cve-scan
       job in .github/workflows/audit-gates.yml: pip-audit comes from the hashed
       requirements-audit.lock.txt in a throwaway .audit-venv (removed afterwards,
-      also on failure), and scans the same three sets as CI. Non-zero exit means
+      also on failure), and scans the same sets as CI. Non-zero exit means
       at least one advisory matched. Requires uv; no global install and no
       pollution of the working environment.
     cmds:
@@ -199,9 +198,9 @@ tasks:
       # The resolution can build sdists, i.e. run third-party build code on this
       # machine with the developer's rights; that is accepted for the audit's purpose.
       - .audit-venv/bin/pip-audit --progress-spinner=off -r requirements.txt -r requirements-dev.txt -r docs/requirements.txt -r evals/requirements-dev.txt -r evals/requirements-eval.txt
-      # requirements-sbom.lock.txt is compiled against the three project locks, so the
-      # four resolve together.
-      - .audit-venv/bin/pip-audit --progress-spinner=off -r requirements-dev.lock.txt -r docs/requirements.lock.txt -r evals/requirements-dev.lock.txt -r requirements-sbom.lock.txt
+      # requirements-sbom.lock.txt is compiled against the project locks, and
+      # requirements.lock.txt pins the same PyYAML, so all of them resolve together.
+      - .audit-venv/bin/pip-audit --progress-spinner=off -r requirements.lock.txt -r requirements-dev.lock.txt -r docs/requirements.lock.txt -r evals/requirements-dev.lock.txt -r requirements-sbom.lock.txt
       # The scanner's own lock isn't compiled against the project locks: its own run.
       - .audit-venv/bin/pip-audit --progress-spinner=off -r requirements-audit.lock.txt
 
@@ -217,9 +216,9 @@ tasks:
       # Same install set as .github/workflows/audit-gates.yml, cyclonedx-bom included:
       # the gate fails on stale identifiers, so a local SBOM that omits the
       # generator's own dependencies would report CI-valid entries as stale.
-      # requirements-sbom.lock.txt (cyclonedx-bom) is compiled against the three
-      # project locks, so one hashed install takes all four.
-      - uv pip install --python .sbom-venv --require-hashes -r docs/requirements.lock.txt -r evals/requirements-dev.lock.txt -r requirements-dev.lock.txt -r requirements-sbom.lock.txt
+      # requirements-sbom.lock.txt (cyclonedx-bom) is compiled against the
+      # project locks, so one hashed install takes them all.
+      - uv pip install --python .sbom-venv --require-hashes -r requirements.lock.txt -r docs/requirements.lock.txt -r evals/requirements-dev.lock.txt -r requirements-dev.lock.txt -r requirements-sbom.lock.txt
       - .sbom-venv/bin/cyclonedx-py environment .sbom-venv -o sbom.cdx.json
       - 'echo "CycloneDX SBOM (with licenses) written to sbom.cdx.json"'
 

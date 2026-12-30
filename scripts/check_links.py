@@ -732,7 +732,7 @@ def probe_all(links: list[Link], cfg: Config) -> list[Finding]:
     probe_urls = [
         u
         for u in by_url
-        if not (urllib.parse.urlsplit(u).hostname or "").lower() in LOCAL_HOSTS and not u.lower().startswith("file:")
+        if (urllib.parse.urlsplit(u).hostname or "").lower() not in LOCAL_HOSTS and not u.lower().startswith("file:")
     ]
     with concurrent.futures.ThreadPoolExecutor(max_workers=cfg.concurrency) as ex:
         for url, (sev, cls, reason) in ex.map(throttled_probe, probe_urls):

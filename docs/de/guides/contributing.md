@@ -30,7 +30,7 @@ Erstmalige Bootstrap-Sequenz, einmal nach dem Klonen auszuführen:
 task setup   # legt .venv aus dem gehashten Lock an, installiert dann die pre-commit-Hooks
 ```
 
-`task setup` ruft `task install` auf, das die projektlokale `.venv` aus `requirements-dev.lock.txt` mit `--require-hashes` aufbaut, einschließlich der Test-Suite-Abhängigkeiten (pytest); ein separater `pip install`-Schritt ist nicht nötig.
+`task setup` ruft `task install` auf, das die projektlokale `.venv` aus `requirements-dev.lock.txt` mit `--require-hashes` aufbaut, einschließlich der Test-Suite-Abhängigkeiten (pytest) und des Python-Linters (`ruff`); ein separater `pip install`-Schritt ist nicht nötig.
 
 Die Tasks rufen `python3` und `pre-commit` aus dem `PATH` auf; aktiviere die venv deshalb in jeder neuen Shell, bevor du sie ausführst:
 

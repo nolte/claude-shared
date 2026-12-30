@@ -13,10 +13,11 @@
     // their source manifests. Left on, it bumps a pin inside a lock without
     // re-running `uv pip compile`, or bumps a manifest the lock doesn't follow.
     // pip-compile owns both; pip_requirements keeps the unlocked manifests
-    // (requirements.txt, evals/requirements-eval.txt, spec templates).
+    // (evals/requirements-eval.txt, spec templates).
     {
       matchManagers: ['pip_requirements'],
       matchFileNames: [
+        'requirements.txt',
         'requirements-dev.txt',
         'requirements-audit.txt',
         'requirements-sbom.txt',

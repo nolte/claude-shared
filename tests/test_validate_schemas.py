@@ -94,12 +94,14 @@ def test_described_but_typeless_property_fails(tmp_path):
         "    description: The widget's unique name.\n", "    description: The widget's unique name.\n", 1
     )
     lines = text.split("\n")
-    idx = next(i for i, l in enumerate(lines) if l.strip() == "description: The widget's unique name.")
+    idx = next(i for i, line in enumerate(lines) if line.strip() == "description: The widget's unique name.")
     prop_indent = len(lines[idx]) - len(lines[idx].lstrip())
     kept = [
-        l
-        for i, l in enumerate(lines)
-        if not (l.strip().startswith("type:") and len(l) - len(l.lstrip()) == prop_indent and abs(i - idx) <= 3)
+        line
+        for i, line in enumerate(lines)
+        if not (
+            line.strip().startswith("type:") and len(line) - len(line.lstrip()) == prop_indent and abs(i - idx) <= 3
+        )
     ]
     assert len(kept) == len(lines) - 1, "fixture no longer has a typed, described property to strip"
     write_schema(root, "\n".join(kept))

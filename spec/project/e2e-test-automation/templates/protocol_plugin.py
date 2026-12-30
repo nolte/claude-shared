@@ -26,7 +26,7 @@ import platform
 import re
 import subprocess
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 # ── Spec resolution (configurable) ───────────────────────────────────────────
@@ -235,7 +235,7 @@ class ProtocolGenerator:
                     if req_spec:
                         lines.append(f"- **Requirement:** [{req_num} {req_spec[1]}]({req_spec[0]})")
                 error_msg = r.message.replace("\n", "\n  ") if r.message else "n/a"
-                lines.extend([f"- **Error:**", f"  ```", f"  {error_msg[:500]}", f"  ```"])
+                lines.extend(["- **Error:**", "  ```", f"  {error_msg[:500]}", "  ```"])
                 for s in [s for s in r.screenshots if s.filename.startswith("FAILURE_")]:
                     lines.append(f"- **Screenshot:** ![{s.description}](screenshots/{s.filename})")
                 lines.append("")

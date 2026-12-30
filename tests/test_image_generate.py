@@ -10,11 +10,19 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
+import signal
+import socket
+import stat as stat_module
+import subprocess
 import sys
+import threading
 import urllib.error
+import urllib.request
 from email import policy
 from email.parser import BytesParser
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import BytesIO
 from pathlib import Path
 from unittest import mock
@@ -462,7 +470,6 @@ def test_gemini_seed_adds_only_the_requested_config(state, gemini_env):
 # Inline spans for other programs (`claude --plugin-dir .`) are not checked.
 # The defined set comes from build_parser(), so aliases count.
 # --------------------------------------------------------------------------- #
-import subprocess
 
 REPO = Path(__file__).resolve().parent.parent
 TOOL_DOC_GLOBS = (
@@ -905,7 +912,6 @@ def test_klein_gate_uses_the_named_registry_key(state):
 #                  truncated before it reaches stderr or the sidecar, while the
 #                  provider's own wording stays visible.
 # --------------------------------------------------------------------------- #
-import os
 
 ESC = "\x1b"
 
@@ -1093,8 +1099,6 @@ def test_safe_text_strips_c0_and_c1_but_keeps_the_words():
 #   SEC-004 -- the control-character class covers the Unicode bidirectional
 #              overrides and isolates, not only C0/DEL/C1.
 # --------------------------------------------------------------------------- #
-import signal
-import stat as stat_module
 
 RLO = "‮"  # RIGHT-TO-LEFT OVERRIDE
 PDI = "⁩"  # POP DIRECTIONAL ISOLATE
@@ -1217,10 +1221,6 @@ def test_safe_text_strips_bidi_overrides_and_isolates():
 # real server, so these tests run two loopback ``http.server`` instances: the first
 # answers with a redirect to the second, the second records everything it receives.
 # --------------------------------------------------------------------------- #
-import socket
-import threading
-import urllib.request
-from http.server import BaseHTTPRequestHandler, HTTPServer
 
 SECRET = "SECRET-TOKEN-must-not-travel"
 

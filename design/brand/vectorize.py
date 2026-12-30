@@ -14,6 +14,7 @@ A lower threshold is needed in dark mode (charcoal background vs. dark figure
 parts); see the per-asset thresholds recorded in the prompt documents.
 
 Deps (install on demand; not declared in requirements):
+    python3 -m venv ~/.venvs/mascot && . ~/.venvs/mascot/bin/activate
     pip install Pillow numpy vtracer
 Usage:
     python3 design/brand/vectorize.py <render.png> <clean.png> <out.svg> [thresh]

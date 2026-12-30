@@ -4,12 +4,13 @@
 # This repository ships a Claude Code plugin (skills, agents, specs, docs), not
 # a published Python library: its Python surface is the repository's own
 # tooling (frontmatter/schema validators under scripts/, the docs catalog/
-# portfolio generators, and the eval-harness tests). The repository itself has
-# no runtime dependencies — requirements.txt is a documented placeholder (per
-# §Requirements file format) and the script toolchain lives in
-# requirements-dev.txt. The one declared package dependency, PyYAML, belongs to
-# the `validate-skills` console script below: without it the strict-YAML
-# frontmatter checks would silently degrade to no-ops. Run everything inside a project-local virtual
+# portfolio generators, and the eval-harness tests). The script toolchain lives
+# in requirements-dev.txt. The one runtime dependency, PyYAML, belongs to the
+# `validate-skills` console script below: without it the strict-YAML frontmatter
+# checks would silently degrade to no-ops. It's declared twice on purpose:
+# requirements.txt pins it for this repository, and [project.dependencies] names
+# it for consumers, where pre-commit installs the package from its metadata
+# (tests/test_runtime_dependency_declarations.py keeps the two in agreement). Run everything inside a project-local virtual
 # environment (`task install`), never against system Python.
 #
 # The one installable piece is scripts/validate_skills.py, packaged as the
@@ -57,6 +58,12 @@ packages = []
 line-length = 120
 target-version = "py310"
 extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+# Pinned, so a ruff bump can't switch new rules on by itself. F841 stays on for
+# tests: it reports a captured pre-state that no assertion reads
+# (spec/project/test-falsifiability/ §"Detection: Static criteria").
+select = ["E4", "E7", "E9", "F"]
 
 [tool.pytest.ini_options]
 # Migrated from the former pytest.ini so there is a single tooling-config source
