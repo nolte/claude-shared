@@ -51,7 +51,7 @@ probability. A requirement is `confirmed` only after an explicit teach-back.
 - **R1** — WHEN R-13 records the coverage rule, the work SHALL cite the existing rule in
   `spec/project/spec-readiness/en.md:55-57` (at least one testable acceptance criterion per requirement
   bullet, no per-MUST quota) and SHALL keep that bar, except for the MAY exemption (R3) and the
-  reasoned-exception form (R4) that R5 adds. Both depart from `:55` as written today, which reads "every
+  reasoned-exception form (R4) that R5 adds, and the same-spec condition (R9) added on 2026-12-30. R3 and R4 depart from `:55` as written today, which reads "every
   Requirement" and so includes MAY bullets and offers no exception. The spec says "per Requirement", and
   Q2 settled the reading "per requirement bullet"; R5 SHALL record that reading in the spec too. Together
   with R5, this satisfies #893's acceptance item "decision recorded in the spec corpus".
@@ -90,7 +90,7 @@ probability. A requirement is `confirmed` only after an explicit teach-back.
   - _dimension_: `non_functional` · _status_: `confirmed` · _source_: full-set teach-back, confirmed 2026-12-13
 - **R9** — A requirement bullet SHALL count as covered only by an acceptance criterion in the same spec. WHEN a
   bullet obliges the reader to follow another spec, the spec SHALL carry a criterion of its own that tests the
-  adherence; a criterion in the other spec covers nothing here. The tranche B pull request SHALL write this into
+  adherence, or a reasoned exception per R4; a criterion in the other spec covers nothing here. The tranche B pull request SHALL write this into
   `spec/project/spec-readiness/` (en and de) and align `spec-readiness-reviewer` with it.
   - _dimension_: `domain_objects` · _status_: `confirmed` · _source_: operator decision 2026-12-30 "Nein, nur eigene"
 - **R10** — The sweep SHALL also cover two specs that no tranche listed: `spec/project/spec-readiness/` in tranche B

@@ -1,7 +1,7 @@
 ---
-number: 0008
-status: planned
-started: null
+number: 8
+status: active
+started: 2026-12-30
 ended: null
 value_statement: "Anyone who uses one of the 12 tranche-B specs as a gate finds, for every obligation it states, a criterion in the same spec that tests it, or the stated reason why none can."
 artifact_ref: null
@@ -20,7 +20,7 @@ The operator chose tranche B first. By a rough count it has the fewest obligatio
 
 ## Features
 
-- [F-24](`../features/spec-ac-coverage-tranche-b.md`) — status: ready
+- [F-24](../features/spec-ac-coverage-tranche-b.md) — status: in_progress
 
 ## Out of scope
 

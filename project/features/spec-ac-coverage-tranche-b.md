@@ -1,7 +1,7 @@
 ---
 id: F-24
 title: Tranche B acceptance-criterion coverage closed
-status: ready
+status: in_progress
 roadmap_item: R-13
 sprint: 8
 created: 2026-12-13
@@ -84,13 +84,13 @@ The feature also settles a question F-22 left open: whether a criterion in anoth
 - [ ] **acceptance-2** The same run reports no stale-restatement Warning on a bullet the sweep added a criterion for or sharpened, so no new or changed criterion states a different rule than its bullet.
 - [ ] **acceptance-3** Each tranche-B spec keeps the same requirement bullets and acceptance-criterion checkboxes in English and German.
 - [ ] **acceptance-4** Every reasoned exception left in a tranche-B spec uses the F-22 form and states its reason.
-- [ ] **acceptance-5** `spec/project/spec-readiness/` in English and German and the comment in `skills/spec/templates/spec.template.md` state that only a criterion in the same spec covers a bullet.
+- [ ] **acceptance-5** `spec/project/spec-readiness/` in English and German and the comment in `skills/spec/templates/spec.template.md` state that only a criterion in the same spec covers a bullet; the spec also says that for an inherited spec this means the effective spec, overrides included.
 - [ ] **acceptance-6** A `spec-readiness-reviewer` run over a spec with a MUST bullet and a SHOULD bullet that only a criterion in another spec tests reports a coverage Warning on each.
 - [ ] **acceptance-7** A `spec-readiness-reviewer` run over `spec/project/spec-readiness/` reports no stale-restatement Warning.
 
 ## Test hooks
 
-- **acceptance-1** — manual: dispatch `spec-readiness-reviewer` over the tranche-B spec list; count coverage Warnings outside reasoned exceptions — pending
+- **acceptance-1** — manual: dispatch the changed `spec-readiness-reviewer` over the tranche-B spec list; count coverage Warnings outside reasoned exceptions — pending
 - **acceptance-2** — manual: the same run; count stale-restatement Warnings on bullets the sweep touched — pending
 - **acceptance-3** — `tests/test_spec_translation_parity.py` — pending
 - **acceptance-4** — manual: read each exception in the tranche-B specs, and confirm the list posted on #893 matches them — pending
@@ -113,7 +113,7 @@ Re-run on 2026-12-30 (`agent_version: feature-consistency-reviewer@ad542bc3`) af
 - **drift → `spec/project/feature/en.md`**: the first draft of acceptance-5 held two checks. Split into acceptance-5 and acceptance-6.
 - **drift → `spec/project/sprint/en.md`**: the feature lacked its sprint and verifier fields. Set with the sprint assignment.
 - **drift → this feature**: the stale-restatement risk contradicted the criterion on `spec/project/spec-readiness/`. The risk now names the exception.
-- **prior-art → `spec/project/portfolio-inherited-spec-layer/en.md`**: a consumer can override one section of an inherited spec from a separate file (`:95`, `:110`), so the rule has to say that "same spec" means the effective spec.
+- **prior-art → `spec/project/portfolio-inherited-spec-layer/en.md`**: a consumer can override one section of an inherited spec from a separate file (`:95`, `:110`), so the rule has to say that "same spec" means the effective spec. Added to acceptance-5.
 
 ## Risks
 
