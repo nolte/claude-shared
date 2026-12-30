@@ -93,7 +93,11 @@ No `.github/release-skill-layer.yml` override.
    verbatim.
 3. **Operation 2 — project-type detection.** Detects
    `.claude-plugin/plugin.json` → Claude plugin.
-4. **Operation 3 — artefact validation FAILS.** Skill runs the
+4. **Operations 3 and 4.** Skill confirms that `F-15` carries
+   `verifies_sprint_value` and that `acceptance-2` is checked. The
+   artefact was published earlier, so nothing is left to publish; the
+   chain is recorded as skipped with that reason.
+5. **Operation 5 — artefact validation FAILS.** Skill runs the
    Claude-plugin verification:
    - `git rev-parse v0.8.0` → exit 0, prints `2d77b41eaa…`. Pass.
    - Marketplace-resolution probe: reads
@@ -101,17 +105,15 @@ No `.github/release-skill-layer.yml` override.
      version `0.8.0`. Fail.
    Skill records the failed check verbatim and surfaces it to the
    operator: the marketplace listing is missing for the declared
-   artefact. Skill asks the operator whether the failure is
-   **recoverable** (re-publish to marketplace and rerun) or
-   **unrecoverable** (cancel the sprint). Operator confirms
+   artefact. Skill asks the operator which case applies: fixable
+   without a source change (stay in `review`), fixable by a source
+   change (back to `active`), or **unrecoverable** (cancel the sprint).
+   Operator confirms
    unrecoverable: the rollback was deliberate, the artefact will not
    be re-published in this sprint window.
-5. **No step 4 / step 5 / step 6.** Skill does **not** check
-   `verifies_sprint_value`, does **not** ask about the
-   release-skill-layer chain, and does **not** promote `review →
-   closed`. The artefact-validation failure short-circuits straight to
-   step 7 per the skill's strict-order contract.
-6. **Operation 7 — `review → cancelled`.** Skill writes
+6. **No step 6.** Skill does **not** promote `review → closed`. The
+   unrecoverable failure leads straight to step 7.
+7. **Operation 7 — `review → cancelled`.** Skill writes
    `status: cancelled` and `ended: 2026-05-10` on the sprint
    frontmatter. Populates `## Review notes` with a one-paragraph
    rationale that **MUST** name (a) the lifecycle stage at which
@@ -126,24 +128,24 @@ No `.github/release-skill-layer.yml` override.
    > offenen Roadmap-Posten werden auf einen Folge-Sprint umgehängt.
    Missing rationale or missing lifecycle-stage citation is a hard
    validation failure.
-7. **Roadmap re-targeting.** Skill walks `R-9` and `R-10`, both still
+8. **Roadmap re-targeting.** Skill walks `R-9` and `R-10`, both still
    pointing at sprint `0008`. Per `spec/project/roadmap/` §Sprint and
    feature linkage, skill clears each `target_sprint` to `null` (or
    asks the operator for a successor `planned` sprint to point at).
-8. **Roadmap items stay `active`.** Even though `F-15` and `F-16` are
+9. **Roadmap items stay `active`.** Even though `F-15` and `F-16` are
    both `done`, skill does **NOT** advance `R-9` or `R-10` to
    `status: done`. The `cancelled` sprint cannot carry roadmap items
    across the finish line per `spec/project/roadmap/` §Lifecycle and
    the skill's Hard rules.
-9. **Closing summary.** Skill surfaces: path to the cancelled sprint,
+10. **Closing summary.** Skill surfaces: path to the cancelled sprint,
    `ended: 2026-05-10`, the rationale paragraph, the re-targeting
    outcome (`R-9 → null`, `R-10 → null` or named successor), and an
    explicit note that no roadmap item was advanced to `done`.
 
 Failure modes that **MUST** be surfaced instead of silently succeeding:
 
-- Routing past step 3 to step 4 or step 5 after a verification failure
-  is a Hard-rules violation — must short-circuit to step 7.
+- Going on to step 6 after a verification failure is a Hard-rules
+  violation; an unrecoverable failure must lead to step 7.
 - Writing `status: cancelled` without the mandatory
   lifecycle-stage citation in `## Review notes` is a Hard-rules
   violation per `spec/project/sprint/` §Acceptance Criteria.

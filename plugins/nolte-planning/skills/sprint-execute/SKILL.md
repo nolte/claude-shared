@@ -109,7 +109,7 @@ The following requests are **out of scope** for this skill:
 - `active → review` and any subsequent transition — owned by `sprint-review`.
 - Cancelling a sprint at any stage — `sprint-review` writes the cancellation rationale per `spec/project/sprint/` §Hobby-scale variability.
 - Mutating `value_statement` on a sprint that's already `active` — refuse and hand back. The field is frozen after activation per `spec/project/sprint/` §Roadmap and feature linkage; the recovery path is `cancelled` plus a fresh sprint, owned by `sprint-review`.
-- Mutating `roadmap_items` or `artifact_ref` on a sprint that's already `active` — refuse and hand back. `roadmap_items` may be edited only while `planned` (per `sprint-plan`); `artifact_ref` is `sprint-review`'s authority at closure.
+- Mutating `roadmap_items` or `artifact_ref` on a sprint that's already `active` — refuse and hand back. `roadmap_items` may be edited only while `planned` (per `sprint-plan`); `artifact_ref` is `sprint-review`'s authority, which writes it at the move to `review`.
 
 When the user asks for any of the above, stop and surface the correct skill to invoke instead.
 
@@ -119,6 +119,7 @@ When the user asks for any of the above, stop and surface the correct skill to i
 - **`last_commit` is updated only when a feature reaches `done`.** A feature transitioning `ready → in_progress` doesn't bump `last_commit`; a sprint mid-progress can have a stale `last_commit` between feature completions, and until the merge when the feature was marked `done` in its own pull request. Don't read `last_commit` as "most recent commit on this branch" — read it as "commit on the integration branch that carries the sprint's last delivered change."
 - **The `## Features` body list and the `features` frontmatter array are kept in lockstep by operation 4.** Mutating only one surface is a partial-write failure mode; `sprint-execute` refuses partial mutations and the operator has to update both atomically.
 - **Acceptance criteria and test hooks are gated separately** for the `in_progress → done` transition. Operation 3 confirms both: every acceptance-criterion checkbox is checked AND every test hook reports `passing` or `skipped`. A test hook still in `pending` blocks the transition even when the criteria are visually checked off.
+- **A sprint that `sprint-review` returned to `active` is worked on like any other.** Its `Returned to active:` line names the fix; add the fix as a feature (operation 4) so that its `done` transition moves `last_commit` onto the fix.
 - **A sprint of carry-overs only doesn't auto-start.** Its features are already `in_progress`, so the user must ask to start the sprint (operation 1); the lowest-numbered and at-most-one-active refusals still apply.
 - **Roadmap-item promotion to `status: active`** is a side effect of the first feature transitioning to `in_progress` for that roadmap item. The skill writes the promotion silently (no operator dialogue), but the operator should be aware that a `proposed` roadmap item flips to `active` the first time a tied feature starts work.
 
@@ -140,7 +141,7 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 - **Never** mark a feature `done` while any acceptance-criterion checkbox is unchecked or any test-hook status is `pending` or `failing`.
 - **Never** write a feature status transition without first reading the feature's current on-disk `status` and verifying it is the legal predecessor (`ready → in_progress`, `in_progress → done`). A carry-over keeping `in_progress` across sprints is not a transition and needs no deviation record. A jump from any other state (for example `draft → done`) is refused, whatever the conversation claims the state to be; an operator-decided deviation requires a dated deviation record in the feature's `## Consistency notes` before the write (F-17/F-18 precedent, #498).
 - **Never** write `last_commit` on a sprint as a side effect of anything other than a feature in that sprint reaching `done`; the write owed after the merge belongs to that transition. **Never** write a commit that isn't on the integration branch. The field's only canonical writer is operation 3.
-- **Never** transition a sprint past `active` from this skill. `active → review`, `review → closed`, `review → cancelled`, and the cancellation paths from any earlier state are `sprint-review`'s authority.
+- **Never** transition a sprint past `active` from this skill. `active → review`, `review → closed`, `review → active`, `review → cancelled`, and the cancellation paths from any earlier state are `sprint-review`'s authority.
 - **Never** alter `value_statement` on an `active` sprint. If reality has shifted, the sprint must be cancelled and rescheduled per `spec/project/sprint/` §Roadmap and feature linkage.
 - When `spec/project/sprint/` or `spec/project/feature/` disagrees with this skill, the spec wins. Propose updating this skill rather than silently diverging.
 

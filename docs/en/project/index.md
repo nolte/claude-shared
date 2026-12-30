@@ -78,10 +78,12 @@ Invoked exclusively by `feature-decompose`, never directly by the operator. Read
 
 ## Optional release chain at sprint closure
 
-At sprint closure, `sprint-review` may optionally chain into two existing skills (operator-opt-in, never automatic):
+While a sprint is in `review`, `sprint-review` may optionally chain into two existing skills (operator-opt-in, never automatic):
 
 - `release-notes-curate`: augments the open `release-drafter` draft with project-type-specific sections.
 - `release-publish-trigger`: validates the pre-publish gates and dispatches `release-publish.yml` via `gh workflow run`.
+
+The publish comes first, then the validation of the published artefact, then `closed`. When a check fails and a source change can fix it, the sprint goes back to `active`.
 
 The chain decision (chained or skipped) **MUST** be recorded verbatim in `## Review notes` regardless of which way it falls.
 

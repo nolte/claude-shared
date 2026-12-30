@@ -78,10 +78,12 @@ Wird ausschließlich von `feature-decompose` aufgerufen, niemals direkt vom Oper
 
 ## Optionale Release-Chain am Sprint-Ende
 
-`sprint-review` kann am Sprint-Abschluss optional in zwei bestehende Skills chainen — operator-opt-in, niemals automatisch:
+Solange ein Sprint in `review` ist, kann `sprint-review` optional in zwei bestehende Skills chainen — operator-opt-in, niemals automatisch:
 
 - `release-notes-curate` — reichert den offenen `release-drafter`-Draft mit projekt-typ-spezifischen Sections an.
 - `release-publish-trigger` — validiert die Pre-Publish-Gates und löst `release-publish.yml` per `gh workflow run` aus.
+
+Zuerst wird veröffentlicht, dann das veröffentlichte Artefakt validiert, danach folgt `closed`. Scheitert eine Prüfung und eine Quellcode-Änderung kann das beheben, geht der Sprint nach `active` zurück.
 
 Die Chain-Entscheidung (chained oder skipped) **MUSS** wortgetreu in `## Review notes` festgehalten werden — egal in welche Richtung.
 

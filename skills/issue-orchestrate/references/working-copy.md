@@ -34,6 +34,13 @@ git worktree add -b <branch> "${NOLTE_WORKTREE_ROOT:-$HOME/repos/.worktrees}/$re
 Write `$HOME`, not `~`: a tilde inside double quotes isn't expanded. The fallback seeds
 no plan stub, so write `.resume/<slug>/plan.md` yourself when the run needs one.
 
+**Plan or checkpoint.** Per `spec/project/parallel-working-copies/` §Lifecycle: Plan
+before work, this run's checkpoint may stand in for the plan file, and the stub may stay
+unfilled, when this session carries the work from the first edit to the pull request.
+Before the first content edit, the checkpoint then names the branch, the worktree path,
+the approved goal, the work steps, and the current state. Fill in the plan file before
+another session takes over.
+
 **When `task worktree:add` itself fails** after `detect=0`, don't retry blindly; the
 helper may have stopped after creating something. Check first:
 

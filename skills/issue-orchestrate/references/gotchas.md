@@ -39,7 +39,8 @@ environment facts the executing agent would otherwise get wrong.
   the ones under review; when they aren't, dispatch a review agent with the worktree
   path and `--repo <owner>/<name>` stated explicitly.
 - **A worktree-isolated agent is a sanctioned alternative, and it costs you resume.**
-  The default is a fresh top-level session in the worktree. You **MAY** instead run
+  The default is a top-level session: a fresh one in the worktree, or this one when its
+  checkpoint stands in for the plan (`references/working-copy.md`). You **MAY** instead run
   the processing as `Agent(..., isolation: "worktree")` taking the issue id as its
   parameter, per `spec/project/issue-orchestration/` §Working-copy isolation. If you
   do, root it under `${NOLTE_WORKTREE_ROOT:-~/repos/.worktrees}/<repo>/agents/` and
