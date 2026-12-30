@@ -118,7 +118,7 @@ Eine eng umrissene Menge von **Editorial- und Dokumentations-Audit-Specs** seria
 
 - **MUSS [MUST]** aus jeder Review-Spec referenziert werden, die einen Plan produziert (`skill-review`, `agent-review` und jeder künftige Review-Typ) — die Review-Spec besitzt die Kriterien, diese Spec besitzt die Artefakt-Form
 - **DARF NICHT [MUST NOT]** als Ausgabe eines **datierten periodischen oder akkumulierenden Audit-Records** verwendet werden. Ein solcher Record folgt Dateiname, Struktur und Lebenszyklus, die seine eigene Spec festlegt, und nutzt die Vier-Sektionen-Struktur und das Severity-Vokabular dieser Spec überall dort, wo die eigene Spec keine eigene Struktur festlegt. Die Frontmatter-, No-Timestamp- und Ein-Plan-pro-Ziel-Regeln dieser Spec gelten für ihn **nicht**, und ebenso wenig ihre Lösch-bei-Abschluss-Regel: Ein Record bleibt nach der Bearbeitung auf der Platte, sofern seine eigene Spec keinen Abschluss durch Entfernen festlegt, wie `skills-agents-sweep` es tut:
-  - `spec-drift-audit` — `.audits/spec-drift/<YYYY>-Q<n>.md`
+  - `spec-drift-audit` — `.audits/spec-drift/<YYYY>-Q<n>.md`, bei einem Teil-Audit wahlweise `<YYYY>-Q<n>-<topic>.md`
   - `portfolio-inflight-management` — `.audits/portfolio-inflight/<YYYY-MM-DD>.md`
   - `portfolio-management` — `.audits/portfolio/<YYYY-MM-DD>.md`
   - `docs-freshness` — `.audits/docs-freshness/<YYYY>-Q<n>.md`

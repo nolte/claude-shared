@@ -117,7 +117,7 @@ Leser: Spec-Autor:innen, die die Stufen-Specs auf diesem Fundament schreiben; Sk
 
 - **MUSS [MUST]** Testdaten je Test isolieren, sodass kein Test von den Rückständen eines anderen abhängt; geteilte veränderliche Fixtures über Tests hinweg sind verboten.
 - **SOLLTE [SHOULD]** ephemere, programmatisch geseedete Daten bevorzugen (z. B. Per-Test-Factories, ephemere Container auf der Integrationsstufe) gegenüber geteilten langlebigen Fixtures.
-- **MUSS [MUST]** externe echte Ressourcen (Datenbanken, Message-Broker) auf die schmale Integrationsstufe begrenzen und deterministisch abbauen.
+- **MUSS [MUST]** externe echte Ressourcen (Datenbanken, Message-Broker) auf die Integrationsstufe, schmal oder breit, und die Stufen darüber begrenzen, nie auf eine Stufe darunter, und deterministisch abbauen.
 
 ### Coverage und Suite-Qualitätsmetriken
 
@@ -178,7 +178,7 @@ Leser: Spec-Autor:innen, die die Stufen-Specs auf diesem Fundament schreiben; Sk
 - [ ] Kein Test synchronisiert mit einer festen Zeitverzögerung (`sleep`); jeder Wait ist zustandsbasiert
 - [ ] Kein Test hängt von der Ausführungsreihenfolge oder den Rückständen eines anderen Tests ab, und kein veränderlicher Zustand und keine veränderliche Fixture wird über Tests hinweg geteilt
 - [ ] Jeder Test baut seinen eigenen Zustand auf und ab, sodass die Suite auch parallel besteht, und Testdaten sind ephemer und programmatisch geseedet statt in geteilten langlebigen Fixtures gehalten; oder die Abweichung und ihr Grund sind festgehalten
-- [ ] Echte externe Ressourcen (Datenbanken, Message-Broker) kommen nur auf der schmalen Integrationsstufe vor und werden deterministisch abgebaut
+- [ ] Echte externe Ressourcen (Datenbanken, Message-Broker) kommen nur auf der Integrationsstufe, schmal oder breit, und den Stufen darüber vor und werden deterministisch abgebaut
 - [ ] Kein fester Coverage-Prozentsatz ist als Ziel gesetzt, und kein Pull Request wird allein an einer Coverage-Prozentschwelle als primärem Qualitätssignal gegatet; eine Coverage-Lücke wird mit der Entscheidung beantwortet, ob das Risiko einen Test wert ist
 - [ ] Wo die Toolchain es unterstützt, wird der Mutationsscore als stärkeres Suite-Qualitätssignal verwendet, oder die Abweichung und ihr Grund sind festgehalten
 - [ ] Ein Fehlschlag in einer schnellen Stufe, die das Projekt hat (Static Analysis, Unit, Component, schmale Integration, Contract), blockiert den Pull Request

@@ -84,7 +84,7 @@ Parse the sprint's `artifact_ref` (string or list of strings) per the detected p
 - Claude plugin → `git rev-parse <plugin-version-tag>` plus a marketplace-resolution probe (read `.claude-plugin/marketplace.json` at HEAD and confirm the plugin version is listed)
 - HACS integration → `git rev-parse <tag>` plus a `manifest.json` `version`-field equality check at the artefact's commit
 
-Then confirm: the resolved artefact's commit (when applicable) **MUST** equal the sprint's `last_commit` frontmatter field or be reachable from it. A missing or null `last_commit` blocks closure; surface the failure verbatim.
+Then confirm: the resolved artefact's commit (when applicable) **MUST** equal the sprint's `last_commit` frontmatter field or descend from it (`git merge-base --is-ancestor <last_commit> <artefact-commit>`). A missing or null `last_commit` blocks closure; surface the failure verbatim.
 
 A bare commit SHA as `artifact_ref` is rejected unless the project explicitly opts in via `.github/release-skill-layer.yml`.
 
@@ -122,7 +122,7 @@ The recording is mandatory; a sprint that closes without a recorded operator dec
 
 1. Set `status: closed` and `ended: <today's ISO date>` on the sprint's frontmatter.
 2. Populate `## Review notes` with: the verification transcript from step 3 (commands and outcomes), the verifying feature's full location (`features/<slug>.md` plus the `acceptance-<n>` ID) per `spec/project/sprint/` §Value-delivery contract, the operator's release-skill-layer chain decision from step 5, every carry-over removed from this sprint while `in_progress` (a `Carry-over: <feature-id> — open: acceptance-<n>, …` line per `spec/project/sprint/` §Roadmap and feature linkage; keep an entry `sprint-execute` already wrote at removal, add a missing one now, using the sprint file's git history to find removed features), and any cross-references to out-of-band artefacts published during the sprint (per `spec/project/release-artifact/` §Out-of-band artefacts).
-3. If the sprint's roadmap items each have every feature `done`, advance their `status` to `done` per `spec/project/roadmap/` §Lifecycle. A roadmap item whose pending features fall outside the sprint stays `active` until a successor sprint closes.
+3. If the sprint's roadmap items each have every feature `done`, or `cancelled` with its rationale, and at least one `done`, advance their `status` to `done` per `spec/project/roadmap/` §Lifecycle. A roadmap item whose pending features fall outside the sprint stays `active` until a successor sprint closes.
 4. **Surface unconsumed blog-trigger deferrals.** Per `spec/project/blog-author-trigger/` §Deferral artefact (SHOULD: the source consumer's `sprint-review` surfaces unconsumed deferrals at sprint close so they don't accumulate silently), scan `project/blog-triggers/*.yml` for entries with `status: deferred`. List each by `feature-slug` plus its `deferral_reason` and `deferred_at`, so the operator can revisit them (re-invoke `blog-author-trigger` to author / update, or leave deferred). This is a read-only surfacing step; sprint-review never consumes or mutates the deferral artefact (only a later trigger run sets `status: consumed`). When the directory is absent or holds no `deferred` entry, note "no unconsumed blog-trigger deferrals" and move on.
 5. Surface the closed sprint summary to the user: path, ended date, the artefact reference, the verifying feature, the chain decision.
 

@@ -117,7 +117,7 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 
 - **MUST** isolate test data per test so that no test depends on the residue of another; shared mutable fixtures across tests are forbidden.
 - **SHOULD** prefer ephemeral, programmatically seeded data (for example, per-test factories, ephemeral containers at the integration tier) over shared long-lived fixtures.
-- **MUST** scope external real resources (databases, message brokers) to the narrow-integration tier and tear them down deterministically.
+- **MUST** scope external real resources (databases, message brokers) to the integration tier, narrow or broad, and the tiers above it, never to a tier below it, and tear them down deterministically.
 
 ### Coverage and suite-quality metrics
 
@@ -178,7 +178,7 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 - [ ] No test synchronises with a fixed time delay (`sleep`); every wait is condition-based
 - [ ] No test depends on the execution order or the residue of another test, and no mutable state or fixture is shared across tests
 - [ ] Each test sets up and tears down its own state, so the suite also passes in parallel, and test data is ephemeral and programmatically seeded rather than held in shared long-lived fixtures; or the deviation and its reason are recorded
-- [ ] Real external resources (databases, message brokers) appear only at the narrow-integration tier and are torn down deterministically
+- [ ] Real external resources (databases, message brokers) appear only at the integration tier, narrow or broad, and the tiers above it, and are torn down deterministically
 - [ ] No fixed coverage percentage is set as a target, and no pull request is gated solely on a coverage percentage threshold as the primary quality signal; a coverage gap is answered with the decision whether the risk is worth a test
 - [ ] Where the toolchain supports it, mutation score is used as the stronger suite-quality signal, or the deviation and its reason are recorded
 - [ ] A failure in any fast tier the project has (static analysis, unit, component, narrow integration, contract) blocks the pull request

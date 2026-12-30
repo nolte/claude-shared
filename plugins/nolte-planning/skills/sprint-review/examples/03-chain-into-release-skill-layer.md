@@ -139,7 +139,8 @@ required status check on `develop` is currently SUCCESS. No
    `acceptance-2`), and the **verbatim** chain decision from step 6
    (both downstream invocations with their captured URLs).
 8. **Roadmap-item lifecycle.** If every feature owned by `R-19` is
-   `done` and falls inside this sprint, skill flips `R-19` to
+   `done` (or `cancelled` with its rationale, with at least one `done`)
+   and falls inside this sprint, skill flips `R-19` to
    `status: done` per `spec/project/roadmap/` §Lifecycle.
 9. **Closing summary.** Skill surfaces: path to the closed sprint,
    `ended: 2026-05-10`, `artifact_ref: v1.4.0`, the verifying feature

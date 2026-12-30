@@ -87,7 +87,7 @@ Under `verification: remote` the heavy tiers run here, on the draft, and never l
 
 - **All green** → proceed to step 5.
 - **At least one pending** → default behavior is to report the pending checks and stop; the user reruns the skill once checks complete. In **wait mode**, start the background watcher from `references/wait-mode.md` (`watch.py pr <number> --until green`) and act on its exit; on the cap, report the still-pending checks as in the default path.
-- **At least one failed** → don't flip draft and don't merge, even in wait mode. Hand off to the `workflow-health-triage` skill (which implements `spec/project/workflow-health/<canonical_language>.md`): classify the failure (`defect` / `flake` / `infra` / `stale pin` / `secret drift` / `other`) and route the fix through a separate PR. Never retry the merge by re-running failed checks blindly—that's drift per the workflow-health spec.
+- **At least one failed** → don't flip draft and don't merge, even in wait mode. Hand off to the `workflow-health-triage` skill (which implements `spec/project/workflow-health/<canonical_language>.md`): classify the failure (`defect` / `flake` / `infra` / `stale pin` / `secret drift` / `other`); a recorded `flake` (suspected included) or `infra` may be re-run once, everything else routes the fix through a separate PR. Never retry the merge by re-running failed checks blindly—that's drift per the workflow-health spec.
 - **A red check on the head commit that isn't required** → before step 5, classify it via `workflow-health-triage`, or show the same check red on `develop` too, and report the result. "Not required" isn't a classification; a `defect` the PR introduces blocks like a failed required check.
 
 ### 5. Flip draft → ready

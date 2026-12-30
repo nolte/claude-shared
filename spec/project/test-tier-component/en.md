@@ -9,7 +9,7 @@ The component tier sits **between unit and integration** in the pyramid defined 
 "Component test" names two distinct things depending on what the component is, and a tool-agnostic spec must treat both:
 
 - a **frontend component test** renders a UI component and drives it as a user would, asserting on the observable output (the rendered DOM / accessibility tree);
-- a **service / backend component test** drives a single service through its own external interface (its API), with all external services, third-party APIs, and often the datastore replaced by doubles at the process boundary.
+- a **service / backend component test** drives a single service through its own external interface (its API), with all external services, third-party APIs, and the datastore replaced by doubles at the process boundary.
 
 This spec is the per-tier realisation of the foundation's **invariant shape** for the component tier. It fills every field that shape mandates and adds the tier-specific substance: the two flavours, the assert-observable-output rule for frontend, the service-through-its-own-interface model for backend, the in-process/out-of-process realism-versus-speed axis, and the boundary doubles.
 
@@ -71,7 +71,7 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 
 ### Service component tests: The service through its own interface
 
-- **MUST** define a service component test as one that **drives a single service through its own external interface (its API)** from a consumer's perspective, with all external collaborators (other services, third-party APIs, and often the datastore) replaced by test doubles at the process boundary [R10].
+- **MUST** define a service component test as one that **drives a single service through its own external interface (its API)** from a consumer's perspective, with all external collaborators (other services, third-party APIs, and the datastore) replaced by test doubles at the process boundary [R10].
 - **MUST** use the component's **own internal interfaces only to configure or probe** the test double environment (seed data, set up stub responses), not to bypass the service's public contract under test [R10].
 - **SHOULD** use **service virtualization** (a stub of upstream services that returns canned, configurable responses at the network or in-memory boundary) to isolate the service from its real external dependencies [R12].
 
@@ -84,7 +84,7 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 
 ### Isolation and permitted test doubles
 
-- **MUST** keep **real**: the component's own code and its internal wiring; **MUST** double: every external collaborator (other services, third-party APIs, network, and—where realism doesn't require it—the datastore), using the foundation's **Meszaros vocabulary** (dummy, fake, stub, spy, mock) and stating which kind each double is [R1], [R11].
+- **MUST** keep **real**: the component's own code and its internal wiring; **MUST** double: every external collaborator (other services, third-party APIs, network, and the datastore), using the foundation's **Meszaros vocabulary** (dummy, fake, stub, spy, mock) and stating which kind each double is [R1], [R11].
 - **MAY** use a **fake** (for example an in-memory datastore) in place of a real store when the store isn't the realism the test needs; a test that requires the **real** store crosses into the Integration tier [R3], [R11].
 - **MUST** apply the foundation's fidelity rule [R1] to the doubles standing at this tier's component boundary, exemption included, rather than restating it. The `MAY` above is what makes an unfaithful double easy to reach for at this tier: it permits an in-memory store precisely where the store isn't the realism the test needs, and a fake that accepts a write the real store would reject on a constraint turns the whole component test into a claim about a system that can't exist. That permission covers the store's setup cost and speed, never its **refusals**. Where the divergence can't be closed, it **MUST** be named in the double itself [R1]; the resulting failure mode is citable as `T9` per [R16].
 
