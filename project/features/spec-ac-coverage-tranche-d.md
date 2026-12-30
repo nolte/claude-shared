@@ -1,11 +1,11 @@
 ---
 id: F-26
 title: Tranche D acceptance-criterion coverage closed
-status: in_progress
+status: done
 roadmap_item: R-13
 sprint: 9
 created: 2026-12-13
-ended: null
+ended: 2026-12-30
 verifies_sprint_value: acceptance-1
 consistency_check:
   performed_at: 2026-12-13
@@ -60,17 +60,17 @@ The sweep applies the rule F-22 records and re-measures each spec's gaps against
 
 ## Acceptance criteria
 
-- [ ] **acceptance-1** A `spec-readiness-reviewer` run over the 12 tranche-D specs reports no Requirement-to-acceptance-criterion coverage Warning, except for bullets carrying a reasoned exception in the F-22 form.
-- [ ] **acceptance-2** The same run reports no stale-restatement Warning on a bullet the sweep added a criterion for or sharpened, so no new or changed criterion states a different rule than its bullet.
-- [ ] **acceptance-3** Each tranche-D spec keeps the same requirement bullets and acceptance-criterion checkboxes in English and German.
-- [ ] **acceptance-4** Every reasoned exception left in a tranche-D spec uses the F-22 form and states its reason.
+- [x] **acceptance-1** A `spec-readiness-reviewer` run over the 12 tranche-D specs reports no Requirement-to-acceptance-criterion coverage Warning, except for bullets carrying a reasoned exception in the F-22 form.
+- [x] **acceptance-2** The same run reports no stale-restatement Warning on a bullet the sweep added a criterion for or sharpened, so no new or changed criterion states a different rule than its bullet.
+- [x] **acceptance-3** Each tranche-D spec keeps the same requirement bullets and acceptance-criterion checkboxes in English and German.
+- [x] **acceptance-4** Every reasoned exception left in a tranche-D spec uses the F-22 form and states its reason.
 
 ## Test hooks
 
-- **acceptance-1** — manual: dispatch `spec-readiness-reviewer` over the tranche-D spec list; count coverage Warnings outside reasoned exceptions — pending
-- **acceptance-2** — manual: the same run; count stale-restatement Warnings on bullets the sweep touched — pending
-- **acceptance-3** — `tests/test_spec_translation_parity.py` — pending
-- **acceptance-4** — manual: read each exception in the tranche-D specs, and confirm the list posted on #893 matches them — pending
+- **acceptance-1** — manual: dispatch `spec-readiness-reviewer` over the tranche-D spec list; count coverage Warnings outside reasoned exceptions. Run 2026-12-30 through `claude -p --agent`, each spec last measured on its final English text: no coverage Warning in any of the 12 specs, no exceptions — passing
+- **acceptance-2** — manual: the same run; count stale-restatement Warnings on bullets the sweep touched. Run 2026-12-30: earlier runs reported some, each was corrected, and the last run on every spec reported none — passing
+- **acceptance-3** — `tests/test_spec_translation_parity.py` — passing
+- **acceptance-4** — manual: read each exception in the tranche-D specs, and confirm the list posted on #893 matches them. Read on 2026-12-30: no tranche-D spec carries an exception — passing
 
 ## Consistency notes
 
@@ -92,7 +92,7 @@ Re-run on 2026-12-30 (`agent_version: feature-consistency-reviewer@2185d850`) af
 - Depends on F-22: the exception form and the MAY exemption have to be in `spec/project/spec-readiness/` before this sweep starts.
 - Depends on F-24: the rule that only a criterion in the same spec covers a bullet (requirement R9) has to be there too.
 - Sharpening a bullet's wording can change its meaning without anyone noticing. Each sharpening is named in the pull request so a reviewer can check it.
-- The measurement also found existing criteria that differ from their requirement. The sweep aligns the criterion with the requirement where that needs no decision, and reports the rest. One of these stays an open question for the operator: in `spec/project/workflow-health/` the criterion accepts an open issue with a named owner for a failure class with three recurrences, and the requirement doesn't. The operator allowed such a deferral on 2026-12-30 for `spec/project/continuous-improvement/` only.
+- The measurement also found existing criteria that differ from their requirement. The sweep aligns the criterion with the requirement where that needs no decision, and reports the rest. The rest are open questions for the operator, named in the pull request: requirements that conflict with each other or with a shipped skill, which the sweep leaves as they are, and one criterion. In `spec/project/workflow-health/` the criterion accepted an open issue with a named owner for a failure class with three recurrences, and the requirement doesn't. The sweep removed that route from the criterion, so the spec is now stricter than `spec/project/continuous-improvement/`, where the operator allowed such a deferral on 2026-12-30.
 - `spec/project/spec-drift-audit/en.md:34` asks for a partial drift audit of a spec whose acceptance criteria change. This sweep doesn't run one, because it only measures specs against themselves; the audit for tranches B and D is still due.
 - Size: 12 specs in two languages in one pull request may be hard to review. A measurement on 2026-12-30 (`spec-readiness-reviewer` on `develop` at `2185d850`, partly tested bullets counted as gaps) found 293 of 510 obligation bullets without a criterion that fully tests them, so criteria are grouped where one text can test several bullets.
 

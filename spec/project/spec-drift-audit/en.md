@@ -59,11 +59,20 @@ Readers: auditors running the recurring spec-versus-implementation reconciliatio
 - **MUST** defer cross-repository, portfolio-wide aggregation to `spec/portfolio/portfolio-management` (the centralized, quarterly + on-demand portfolio audit that runs from `claude-shared`, never via cron); this spec stays repo-local and the two **MUST NOT** be conflated
 
 ## Acceptance Criteria
-- [ ] The repository contains a traceable audit history of git-tracked `.audits/spec-drift/<YYYY>-Q<n>.md` files with at least one full-scope audit per calendar quarter since this spec was introduced—or a documented exception stating why a given quarter was skipped
-- [ ] The most recent audit entry covers every spec under `spec/<topic>/<slug>/` whose `## Requirements` or `## Acceptance Criteria` section is non-empty, or explicitly lists which specs were omitted and why
-- [ ] No `fail` finding from the most recent audit sits in the repository without a documented decision (adjust implementation / adjust spec / open question)
-- [ ] Every significant spec change (new MUST rule or modified acceptance criterion) has a thematically matching partial audit recorded in its follow-up merge or a follow-up PR
+- [ ] The repository contains a traceable audit history of git-tracked `.audits/spec-drift/<YYYY>-Q<n>.md` files with at least one full-scope audit per calendar quarter since this spec was introduced; the result of every other audit, partial ones included, is in such a file too
+- [ ] The most recent audit entry covers every spec under `spec/<topic>/<slug>/` whose `## Requirements` or `## Acceptance Criteria` section is non-empty, drafts included, plus the inheritance drift class: the findings of the `spec` skill's local-vs-inherited drift check where `spec/.spec-config.yml` carries `inherits:`, and those of `scripts/check_spec_inheritance.py` in the hub. Only an audit with a narrow trigger covers less, and its entry records the narrowing
+- [ ] Every `fail` finding in the audit history has a documented decision (adjust implementation / adjust spec / open question) and was addressed within the documented response window, critical findings immediately and others at the latest by the next quarter; none is deferred without an end date, and none drops out of the next audit without a decision
+- [ ] Every significant spec change (new MUST rule, modified acceptance criterion, or shift in scope boundaries) has a thematically matching partial audit recorded at the latest in the follow-up merge after the spec update
 - [ ] Audit entries name the exact Git revision of the audited repository state and the tools used, so the audit can be reproduced
+- [ ] The scope recorded for a full-scope audit covers source code, configuration files, documentation, and workflows plus hooks, as far as the repository has them
+- [ ] The spec coupling of every newly introduced skill or agent is checked in the audit cycle of its introduction, or the reason for postponing the check is recorded
+- [ ] An operator started every audit locally in the repository it covers; no cron-triggered central run starts this audit, and none of its entries aggregates findings across repositories, which `spec/portfolio/portfolio-management` does
+- [ ] Every acceptance criterion of an audited spec has the outcome `pass`, `fail`, `blocked`, or `not-applicable` in the audit entry, `not-applicable` with a reason, and the results of manual checks are recorded in the same structure as those of tools
+- [ ] The audit runs its automatable parts through a skill or workflow, with `project-structure-apply` and `vocab-drift-audit` among the partial auditors, and its entry notes that each of the two covers only one slice of the surface; otherwise the entry records the reason for deviating
+- [ ] A finding that occurs a second time at the same location is addressed with a structural fix (an automated check, a stricter pre-commit rule, a spec clarification), or the reason for another one-off fix is recorded
+- [ ] Every audit artifact has the sections `## Scope`, `## Summary`, `## Findings`, and `## Processing log` in that order and with those exact headings, rates its findings only as `Critical`, `Warning`, `Suggestion`, or `Info`, and records the date, trigger, scope, tools executed, per-criterion results, and decisions taken
+- [ ] No audit entry counts as the continuous health check of `spec/project/workflow-health/`, and no CI triage under that spec counts as a drift audit
+- [ ] Every change that resolves an audit finding reached the repository through the regular pull-request process, and no audit entry is cited as grounds for bypassing another spec
 
 ## Open Questions
 _None at this time._
