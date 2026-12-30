@@ -135,7 +135,7 @@ Before auditing:
 - …
 
 ### Requirement ↔ AC coverage gaps
-- `<slug>` Requirement at <section>:<line> has no matching Acceptance Criterion
+- `<slug>` <MUST | MUST NOT | SHOULD | SHOULD NOT> bullet at <section>:<line> has no Acceptance Criterion that tests it
 - `<slug>` Acceptance Criterion at <line> is orphan (ties to no Requirement or Goal)
 - `<slug>` Acceptance Criterion at <line> states a different rule than the Requirement it traces to (stale restatement)
 - …
@@ -162,6 +162,10 @@ Before auditing:
 - `<slug>` has no Non-Goals section and the scope language is broad
 - …
 
+### Coverage exceptions
+- `<slug>` bullet at <section>:<line> — "<reason>"
+- …
+
 ### Infrastructure-dependent ACs
 - `<slug>` AC at <line> names `<tool/skill>` which isn't shipped in the portfolio yet
 - …
@@ -175,7 +179,7 @@ Before auditing:
 
 ## Caller follow-ups
 - Resolve every `Critical` finding before the affected spec is promoted out of draft.
-- For `Warning`-class coverage gaps, add the missing Acceptance Criteria or rewrite the Requirement to match the AC that's already there.
+- For `Warning`-class coverage gaps, add an Acceptance Criterion that tests the bullet, or sharpen the bullet's wording without changing its meaning; only when neither works, end the bullet with `(coverage exception: <reason>)`.
 - For unclear-audience findings, add a one-line "readers:" hint near the Context paragraph or invoke `audience-identify` when the module has no audience artifact.
 - For recurring findings, consider a spec revision rather than another targeted fix.
 ```
@@ -263,7 +267,11 @@ If the spec's module has an `audience-identify` artifact (typically `spec/target
 
 For each spec:
 
-- **Requirement ↔ Acceptance-Criterion coverage:** every Requirement (typically a MUST/SHOULD/MAY bullet in the Requirements section) must map to at least one Acceptance Criterion that's testable. A Requirement is covered when an AC exercises the same subject with a verifiable check. Missing AC → `Warning`.
+- **Requirement ↔ Acceptance-Criterion coverage** (per `spec/project/spec-readiness/` §"Dimension 3—Domain completeness"): the unit is each requirement bullet that states a MUST, MUST NOT, SHOULD, or SHOULD NOT, not the section it sits in. Classify every bullet in this order:
+  1. Its only RFC-2119 keyword is MAY → exempt; report nothing.
+  2. At least one AC's text tests its behaviour (measurable outcome, observable state, or enforceable gate) → covered. One AC may cover several bullets when its text tests each. A roll-up reference such as `(rolls up §C)` covers nothing on its own; the AC's text has to test the bullet.
+  3. It ends with `(coverage exception: <reason>)` and the reason says why nothing can test it → `Info`, quoting the reason. A missing reason, or one that only postpones the AC ("to be added later"), isn't an exception.
+  4. Anything else → coverage `Warning` naming the bullet's line.
 - **Orphan Acceptance Criteria:** every AC (a `- [ ]` line under Acceptance Criteria) must trace back to a Requirement or a Goal. Orphan AC → `Warning`.
 - **Stale restatement:** for every AC that *does* trace to a Requirement, read the two against each other. An AC that contradicts the Requirement, widens it, or carries an exception it doesn't → `Warning`. A **narrower** AC is not a finding — narrowing a general rule into a testable instance is what an AC is for — and an AC tracing to a Goal is out of scope, since a Goal carries no rule to compare against. This is a semantic comparison of the paired statements, not a verb-strength check, so Phase 2's no-prose-contradiction rule doesn't apply: the RFC-2119 verb sits on the Requirement side. It's the residue of an edit that reached the Requirement and not what restates it, so read the exception clauses especially closely — "(X excepted)" on one side and nothing on the other is the typical shape.
 - **Open Question load-bearing classification:** for each OQ, decide whether implementation can proceed responsibly without an answer. Heuristics for "load-bearing":
