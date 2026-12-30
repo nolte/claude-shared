@@ -26,7 +26,7 @@ The operator chose tranche D second. Its specs govern the delivery steps that ev
 
 - Tranches A and C of R-13 (F-23, F-25); they go into later sprints, and #893 stays open for them.
 - The carry-over F-19 of R-12 (open: acceptance-2), which waits for a real unclassified red check.
-- Changes to what a tranche-D requirement demands. The sweep aligns a criterion that differs from its requirement with the requirement, not the other way round; one exception, `spec/project/workflow-health/`, follows an operator decision (F-26).
+- Changes to what a tranche-D requirement demands. The sweep aligns a criterion that differs from its requirement with the requirement, not the other way round.
 
 ## Review notes
 
