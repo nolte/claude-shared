@@ -210,7 +210,7 @@ Per `release-notes-audience-analysis` §Acceptance Criteria, every configured
 `release-drafter` category must trace back to at least one audience here:
 
 The configured categories are inherited from
-`nolte/gh-plumbing:.github/commons-release-drafter.yml` (🚀 Features /
+`nolte/gh-plumbing:.github/commons-release-drafter-v8.yml` (🚀 Features /
 🐛 Bug Fixes / 🧰 Maintenance, all rendered under the template's `## Changes`
 heading). This table maps exactly those categories — reconciled 2026-07-25
 against the shared config and the shipped releases v0.1.1…v0.1.11 (2026-Q3

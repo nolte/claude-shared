@@ -100,7 +100,7 @@ These quality findings are advisory: they sharpen what authors should aim for an
 - **MUST NOT** follow more than a bounded redirect chain (default 5 hops); a longer chain is a `warning`
 
 ### Severity classification
-- **MUST** adopt this scale, aligned with `docs-freshness` §Severity so a dead link is treated identically across the two audits:
+- **MUST** adopt this scale, aligned with `docs-freshness` §Severity classification so a dead link is treated identically across the two audits:
   - **critical** (response window: before merge / before the next release): internal-link rot, intra-page or internal `#anchor` that doesn't resolve, cross-tree reference rot, external `404`/`410`/DNS-failure, reproducing hard `4xx` off the soft list
   - **warning** (response window: within the current quarter): external `transient` (5xx/timeout/TLS), `rate-limited`, `redirect-stale`, over-long redirect chain, `localhost`/private-host/`file://` link, `unverifiable` hard `4xx` on the soft list
   - **info** (best effort): `http://`-to-HTTPS-capable-host, non-canonical/branch-ref permalink for a durable citation, weak anchor text, tracking-parameter URL, unresolved external fragment

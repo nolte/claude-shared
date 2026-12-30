@@ -115,7 +115,7 @@ Render exactly these five sections, in this order, with these exact headings:
 - Predicate: <the property that describes the defect class, stated so it can be run>
 - Hits: <integer>
 - Repaired: <integer>
-- Guard: <path or required-check context that holds the rest, or `none` plus a reason>
+- Guard: <path or required-check context that holds the rest, or `none` plus the reason and what to watch for>
 <!-- Audit-triggered remediation PRs additionally add, per continuous-improvement §Traceability:
 Originating source: <named finding source + link>
 Dispatched specialist: <display-name> (subagent_type: <plugin>:<agent> | skill: <name>) — or "no matching specialist existed — generalist handled" -->

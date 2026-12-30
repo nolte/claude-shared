@@ -69,7 +69,8 @@ When the run closes a defect, decide before the pull request opens whether the f
 leaves a mechanical guard refusing the class (G1) that enumerates the class, not the
 reported sites (G3), whose selector is as wide as the property it asserts (G6), and that
 asserts nothing the fix didn't repair (G7), per `spec/project/defect-class-guards/`.
-Where none is possible, the deliverable is a note in the issue saying why. A guard too
+Where none is possible, the deliverable is a note in the pull request's `Guard` field
+saying why, and what a reader should watch for instead. A guard too
 large for this change becomes its own referenced issue, never a pull-request-body
 intention, which is lost at merge. Record the decision in the `fix` pull request's
 `## Class sweep` section and run the predicate; never estimate it.

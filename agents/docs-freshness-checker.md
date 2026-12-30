@@ -231,7 +231,7 @@ Only run when at least two language trees exist.
 
 - Compute the relative-path set per tree (strip the leading `docs/<lang>/`).
 - **Missing-in-other** findings: paths present in one tree but absent in the others.
-- **Content staleness spot-check** on the N most recently modified files per tree (N=5 by default):
+- **Content staleness spot-check** on the N most recently modified files per tree (N=5 by default), skipping every page whose `last_updated` is the literal `generated` (its generator's own check covers it):
   - `git log -1 --format=%ai -- <file>` for both sides.
   - If the delta between language counterparts exceeds 30 days, flag as `stale: <lang-A> updated YYYY-MM-DD, <lang-B> updated YYYY-MM-DD`, unless the newer side's commits since then changed wording only (`git log -p`), which `spec/project/docs-multilingual-authoring/` allows in one language.
   - Also compare file sizes; a delta greater than 2× suggests one side lags behind content-wise.

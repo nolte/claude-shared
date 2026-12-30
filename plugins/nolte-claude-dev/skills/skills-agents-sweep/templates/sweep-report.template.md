@@ -242,7 +242,7 @@ Sorted by effort times impact (strategy: mechanical sweeps first, structural cha
 
 | # | Spec PR | Content | Effort | Impact |
 |---|---|---|---|---|
-| W3.1 | `feat(spec): <description>` | <!-- spec path and change --> | | |
+| W3.1 | `docs(spec): <description>` | <!-- spec path and change --> | | |
 
 ### Wave 4 — Structural new artefacts (gap-closing)
 

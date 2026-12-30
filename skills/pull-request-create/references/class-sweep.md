@@ -14,20 +14,20 @@ A fix that repairs the site where a defect was found and says nothing about the 
 - Predicate: <the property that describes the class, stated so it can be run>
 - Hits: <integer>
 - Repaired: <integer>
-- Guard: <path or required-check context that holds the rest, or `none` plus a reason>
+- Guard: <path or required-check context that holds the rest, or `none` plus the reason and what to watch for>
 ```
 
 1. **Predicate.** Ask what property describes the class this defect belongs to, then turn the answer into something runnable: a grep pattern, an AST query, a lint rule, a named check. Refuse a restatement of the bug. "Tenant handling" isn't a predicate. "Every route handler that reads a tenant id from the request body" is. Where a guard already exists for this class, reuse the guard's own selector verbatim, so the sweep and the guard can't drift apart.
 2. **Hits.** Run the predicate against the working copy and count the matches. Never write a number that wasn't measured. An unmeasured count renders identically to a measured one and so reads as evidence while being a guess, which is worse than leaving the work undone visibly.
 3. **Repaired.** Count the sites this PR actually repairs. When it's below `Hits`, add one line under the four fields naming which remaining sites are out of scope and why, and ask the user whether to file them as issues before the PR opens. Under `spec/project/issue-orchestration/` §"Verification and traceability" an orchestrated run **MUST** first repair, in the same change, every remaining site that meets the finding-triage conditions (a) to (c), and file only the rest as issues.
-4. **Guard.** Name what stops the class from recurring: the path of a check, a required-status-check context, or the literal `none` plus the reason none is possible. A `fix` whose class has one member and can't recur still states that, in those words.
+4. **Guard.** Name what stops the class from recurring: the path of a check, a required-status-check context, or the literal `none` plus the reason none is possible and what a reader should watch for instead. This field is the note `spec/project/defect-class-guards/` G1 asks for. A `fix` whose class has one member and can't recur still states that, in those words.
 
 ## Checklist before `gh pr create`
 
 - [ ] `## Class sweep` is present, after all five required sections.
 - [ ] `Predicate` is runnable, and it was actually run in this session.
 - [ ] `Hits` and `Repaired` are integers, and `Hits` is the measured count.
-- [ ] `Guard` names a path or a required-check context, or is `none` with a reason.
+- [ ] `Guard` names a path or a required-check context, or is `none` with the reason and what to watch for.
 - [ ] When `Repaired` is below `Hits`, the out-of-scope remainder is named below the fields.
 
 ## What the check enforces

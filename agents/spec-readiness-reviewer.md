@@ -279,7 +279,7 @@ For each spec:
   - The OQ blocks a downstream artifact (a file layout, a tool invocation shape, a workflow step)
   - The OQ invalidates an Acceptance Criterion if answered one way vs another
 
-  A load-bearing OQ in a draft spec under a pre-promotion run is `Critical`. In a quarterly audit of a long-standing draft, it's still `Critical` — drafts can't stay drafts forever on a load-bearing question.
+  A load-bearing OQ in a draft spec under a pre-promotion run is `Critical`. In every other run, the quarterly audit of a draft included, it's `Warning`; list it there under `## Warning` and say that it blocks promotion.
 - **Ghost references:** for each cross-spec reference in the spec body, verify the target path exists. `spec/project/foo/` missing → `Critical`. Path exists but the implied section doesn't → `Critical`.
 - **Goal without matching Requirement:** a Goal that the Requirements section never operationalises → `Warning`.
 - **Ambiguous scope with no Non-Goals:** when the spec's domain is broad and the Non-Goals section is absent or empty → `Info`.

@@ -235,8 +235,8 @@ Before declaring a package done, apply the corpus-grep and publication-hold rule
 `references/measurement-discipline.md`.
 
 **When the run closes a defect, what its class leaves behind is a closing condition**
-per `spec/project/defect-class-guards/`: a guard refusing the class, or a note in the
-issue saying why none is possible, decided before the PR opens and recorded in the `fix`
+per `spec/project/defect-class-guards/`: a guard refusing the class, or a `Guard` note
+saying why none is possible, decided before the PR opens and recorded in the `fix`
 PR's `## Class sweep` with the predicate run, never estimated. Read
 `references/finding-triage.md` §"The class guard and the sweep remainder" for the guard
 properties and the remainder's triage.

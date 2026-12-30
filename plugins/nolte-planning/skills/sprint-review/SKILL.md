@@ -1,12 +1,13 @@
 ---
 name: sprint-review
-description: Closes an active sprint per the project sprint spec, validating the deployable artefact and recording the value-delivery audit trail. Invoke when the user asks to close a sprint, review a sprint, finish a sprint, ship a sprint, or wrap a sprint. Also handles equivalent German-language requests. Promotes `active → review`, confirms the named `verifies_sprint_value` acceptance criterion is checked, optionally chains into `release-notes-curate` and `release-publish-trigger` (operator-opt-in, recorded verbatim in `## Review notes`), validates `artifact_ref` per the release-artifact spec's per-project-type rules, then promotes `review → closed`. On a failed validation, returns to `active` or falls back to `review → cancelled`. Supports resume on re-invocation per `spec/claude/resumable-work/`.
+description: Closes an active sprint, or cancels a planned or active one, per the project sprint spec, validating the deployable artefact and recording the value-delivery audit trail. Invoke when the user asks to close a sprint, review a sprint, finish a sprint, ship, wrap, or cancel a sprint. Also handles equivalent German-language requests. Promotes `active → review`, confirms the named `verifies_sprint_value` acceptance criterion is checked, optionally chains into `release-notes-curate` and `release-publish-trigger` (operator-opt-in, recorded verbatim in `## Review notes`), validates `artifact_ref` per the release-artifact spec's per-project-type rules, then promotes `review → closed`. On a failed validation, returns to `active` or falls back to `review → cancelled`. Supports resume on re-invocation per `spec/claude/resumable-work/`.
 tags: [scaffolding, release]
 phase: close-release
 summary: "Closes an active sprint per the sprint spec: validates the deployable artefact and records the value-delivery audit trail."
 summary_de: "Schließt einen aktiven Sprint gemäß Sprint-Spec: validiert das Deploy-Artefakt und protokolliert den Value-Delivery-Audit-Trail."
 use_when:
   - "you want to close, finish, or ship an active sprint"
+  - "you want to cancel a planned, active, or review sprint"
   - "you want to validate the sprint's artifact_ref against the release-artifact spec"
   - "you want the optional chain into release-notes-curate and release-publish-trigger"
 dont_use_when:
@@ -39,7 +40,7 @@ Detect the user's language and respond in it. Sprint markdown content (including
 
 ## Preconditions
 
-Before mutating the sprint or dispatching any chained skill, confirm:
+Before mutating the sprint or dispatching any chained skill, confirm (a cancellation needs only the first two bullets and a `planned`, `active`, or `review` sprint; go straight to step 7):
 
 - Current working directory is inside a git repository with `project/sprints/` populated.
 - The user has named the sprint to close (or there's exactly one `active` sprint—use that one and confirm with the user before mutating).

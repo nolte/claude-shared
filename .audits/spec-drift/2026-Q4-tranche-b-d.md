@@ -1710,6 +1710,87 @@ No finding blocks a release. Suggested decisions when the audit was created: 98 
 - **Specialist:** skill: nolte-shared:spec
 - **Resolved:** 2026-12-30, by the pull request that carries this entry
 
+### F13 — No-guard notes stand in the PR, not the issue
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-30; the `Guard` field of the pull request suffices as the note; it names the reason and what to watch for.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F30 — Test-cycle capabilities ignore the E2E stabilization exit rules
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-30; the test cycle and the result analysis take on the E2E exit rule and the skip and `xpass` counts, for runs with E2E cases only.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F65 — No drift audit, partial audit or coverage review during Q4 2026
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-30; a full-scope audit may be pulled forward with a recorded reason; the quarter after the covered one needs its own. The full audit of 2027-Q1 is due in January 2027.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F67 — Quarterly readiness run skips unchanged drafts
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-30; every draft spec stays in the quarterly run; the reminder now asks for it, and `.audits/spec-readiness/2026-Q4-remaining-drafts.md` covers the drafts left out this quarter.
+- **Specialist:** no matching specialist exists — generalist handled
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F73 — sprint-review preconditions block its own cancellation path
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-30; `sprint-review` limits its closing preconditions to the closing path.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F83 — Suite-shape record is required, open and unimplemented
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-30; the test-strategy record is mandatory only on deviation, at `project/test-strategy.md`; this repository has one.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F92 — Template author body restates the hook contract
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-30; the agent refers to the spec's hook contract instead of restating it.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F95 — Audit doesn't honour recorded reasons for advisory deviations
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-30; a deviation is recorded as a comment with a reason above the instruction; mandatory pillars can't be waived.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F100 — Agents use cd plus git instead of git -C
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-30; both forms are allowed when the `cd` stands in the same command and stops the rest on failure.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F105 — Spec changes with skill edits are typed docs(spec)
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-30; a spec change is `docs(spec)`, a new skill capability `feat`, a repaired defect `fix`.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F114 — Agent rates quarterly load-bearing questions Critical, spec does not
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-30; a load-bearing open question is Critical only on promotion and a Warning in every other run.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### Decided, not yet implemented
+
+The operator also decided F14, F35, F42, F44, F102, and F118 on 2026-12-30 (all adjust-impl); each gets its entry with the change that implements it.
+
 The other findings have no decision yet.
 
 ## Processing log
@@ -1719,3 +1800,5 @@ The other findings have no decision yet.
 - 2026-12-30 — F15, F17, F37, F43, F47, F49, F62 — resolved — verified: merged pull requests #957 and #958 on develop
 - 2026-12-30 — F20, F31, F55, F72 — adjust-spec — verified: operator decision, specs changed in both languages with acceptance criteria
 - 2026-12-30 — F57, F70 — adjust-impl — verified: `sprint-review` and its examples re-read against the changed specs
+- 2026-12-30 — F13, F65, F83, F95, F100, F105, F114 — adjust-spec — verified: operator decision, specs changed in both languages with acceptance criteria
+- 2026-12-30 — F30, F67, F73, F92 — adjust-impl — verified: each finding re-read against its sources before the edit

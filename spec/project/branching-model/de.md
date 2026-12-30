@@ -15,7 +15,7 @@ Leser: Beitragende und KI-Agenten, die den `develop`-/Feature-Branch-Fluss bearb
 - Branch-Rollen sind für Menschen und KI-Agenten, die das Repository lesen, eindeutig
 
 ## Nicht-Ziele
-- Tag-Namensschema (von der release-drafter-Konfiguration abgedeckt; die Portfolio-Konvention ist der `v`-präfixierte SemVer-Tag, zum Beispiel `v1.2.3`, zentral in `nolte/gh-plumbing:.github/commons-release-drafter.yml` gesetzt)
+- Tag-Namensschema (von der release-drafter-Konfiguration abgedeckt; die Portfolio-Konvention ist der `v`-präfixierte SemVer-Tag, zum Beispiel `v1.2.3`, zentral in `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml` gesetzt)
 - Changelog-Erzeugung (von release-drafter abgedeckt)
 - Veröffentlichung in externen Registries (HACS, PyPI, Container-Registries)
 - Inhalt projektweiter Taskfile-/CI-Targets (durch die project-structure-Spec abgedeckt)
@@ -29,7 +29,7 @@ Leser: Beitragende und KI-Agenten, die den `develop`-/Feature-Branch-Fluss bearb
 - **MUSS [MUST]** Feature-Branches mit einem der Präfixe `feat/`, `fix/`, `chore/`, `docs/` oder `exp/` benennen und in ihrem Pull Request auf `develop` zielen; diese Präfixe sind identisch mit den in PR-Titeln verwendeten Conventional-Commits-Types, sodass Branch-Name und Commit-Type ohne Übersetzung zueinander passen; ein nach `spec/project/pull-request-workflow/` §PR-Rahmenbedingungen freigegebener Dependency-Bot legt Branches nach seinem eigenen Namensschema an und fällt nicht unter diese Regel
 - **SOLLTE [SHOULD]** den `exp/`-Präfix für experimentelle oder iterations-scoped Arbeit reservieren, die lose verwandte Exploration bündelt; ein `exp/`-Branch hat eine explizit begrenzte Lebensdauer, und sein Merge wird als Wegwerf-Integration behandelt, nicht als stabile Feature-, Fix-, Chore- oder Dokumentationsänderung
 - **SOLLTE [SHOULD]** `exp/`-Branches entweder mit einem Kalenderwochen-Marker (`exp/YYYY-WW-<thema>`, zum Beispiel `exp/2026-W17-skill-agent-split`) oder einem monoton steigenden Zähler (`exp/NNN-<thema>`, zum Beispiel `exp/003-skill-agent-split`) benennen, damit Iterationen sich chronologisch sortieren; der Thema-Teil folgt derselben Kebab-Case-Regel wie jeder andere Branch-Präfix
-- **SOLLTE [SHOULD]** `exp`-PR-Titel aus den benutzerseitigen Release Notes ausschließen — entweder durch Mapping auf eine versteckte Kategorie in `.github/release-drafter.yml` (direkt oder über die `nolte/gh-plumbing:.github/commons-release-drafter.yml`-Extension) oder indem der `exp`-Type komplett aus den konfigurierten Kategorien herausgehalten wird; experimentelle Arbeit ist kein ausgeliefertes Feature und darf nicht als solches erscheinen
+- **SOLLTE [SHOULD]** `exp`-PR-Titel aus den benutzerseitigen Release Notes ausschließen — entweder durch Mapping auf eine versteckte Kategorie in `.github/release-drafter.yml` (direkt oder über die `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml`-Extension) oder indem der `exp`-Type komplett aus den konfigurierten Kategorien herausgehalten wird; experimentelle Arbeit ist kein ausgeliefertes Feature und darf nicht als solches erscheinen
 
 ### Branch-Protection
 - **MUSS [MUST]** alle Branch-Protection-Regeln als Code in `.github/settings.yml` deklarieren (direkt oder über `_extends: nolte/gh-plumbing:.github/commons-settings.yml`) und über die [Probot-Settings-App](https://probot.github.io/apps/settings/) synchronisieren; Protection-Regeln **DÜRFEN NICHT [MUST NOT]** ad-hoc über die GitHub-UI konfiguriert werden

@@ -117,7 +117,7 @@ The content comes from a dedicated research pass on 2026-08-19 across the Sigsto
 ## References
 
 - Sources retrieved 2026-08-19.
-- `spec/project/continuous-delivery/`: the delivery discipline whose §C provenance rule and §F securing-stage matrix this spec makes concrete for OCI artifacts
+- `spec/project/continuous-delivery/`: the delivery discipline whose §C provenance rule and §D securing-stage matrix this spec makes concrete for OCI artifacts
 - `spec/project/github-actions-best-practices/`: workflow hardening and §H platform attestations, which §A and §C build on without restating
 - `spec/project/dockerfile-best-practices/`: the build artifact contract, including the `org.opencontainers.image.source` label §E relies on
 - `spec/project/kubernetes-deployment-best-practices/`: the runtime digest-pinning and pull-secret rules §B and §E reference
