@@ -4,7 +4,7 @@ status: closed
 started: 2026-05-28
 ended: 2026-05-28
 value_statement: "Consumers of the nolte-shared plugin can install a published release that was cut end-to-end through this repo's own release pipeline, without any manual gh release steps."
-artifact_ref: "nolte-shared@0.1.3"
+artifact_ref: "nolte-shared@0.1.4"
 last_commit: c2e47eeab7aa40cf7fff429e05e3f77697627fff
 roadmap_items: [R-2]
 features: [F-2]
@@ -27,6 +27,10 @@ Deliver to consumers of the `nolte-shared` plugin a published, non-draft release
 ## Review notes
 
 Closed on 2026-05-28 following the `sprint-review` flow. The sprint traversed `planned` to `closed` in a single operator session; `started` and `ended` therefore carry the same date.
+
+### Correction of 2026-12-30
+
+`artifact_ref` moved from `nolte-shared@0.1.3` to `nolte-shared@0.1.4`. The sprint was closed under a reading of the release-artifact rule that had the direction reversed; the corrected rule asks that the release contains `last_commit`. `c2e47ee` delivers `acceptance-2` of F-2, so it stays, and `v0.1.4` (`419bf08`, published 2026-05-29 by `github-actions[bot]`) is the first release that contains it (`git merge-base --is-ancestor c2e47ee v0.1.4`). The value statement was already proven by the publish of `v0.1.3`. The sections below record the closure as it was made.
 
 ### Artefact validation
 
