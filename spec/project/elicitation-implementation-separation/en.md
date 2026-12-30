@@ -173,11 +173,20 @@ starts.
 - [ ] When the mode is chosen, the four steps are present and ordered: a dedicated
   elicitation working copy, a requirements-only pull request, a tracking issue
   referencing the merged document, and specialist implementation
-- [ ] The step-2 pull request contains only the requirements document
-  (`project/requirements/<slug>.md`) and no implementation change
-- [ ] The step-3 tracking issue carries a commit-stable permalink to the merged
-  requirements document, a title/description, a specialist/approach pointer, and the
-  doc-currency charge
+- [ ] The elicitation working copy delivers only the requirements document
+  (`project/requirements/<slug>.md`) and holds no implementation change; the step-2
+  pull request contains only that document and is merged into `develop` through
+  `spec/project/pull-request-workflow/` before any implementation begins
+- [ ] The merged requirements document carries the `U_gate` / confidence record of
+  `spec/project/requirements-elicitation/`, or the deviation and its reason are recorded
+- [ ] The step-3 tracking issue is in the repo that owns the artefact to be
+  implemented, even when elicitation happened elsewhere, and carries a permalink to the
+  merged requirements document pinned to the merge commit, a title/description, a
+  specialist/approach pointer, and the doc-currency charge
+- [ ] When a suitable specialist exists, the step-4 implementation is performed by that
+  specialist and not by the elicitor, and the specialist derives the changes from the
+  merged requirements document; who implements when none exists is left open under
+  §Scope of choosing the mode, and deferred mechanics, and isn't judged here
 - [ ] The step-4 implementation pull request updates every affected doc/spec in the
   same pull request, and the reviewer confirms this as part of approval
 - [ ] The spec references `issue-orchestration` as complementary (not competing) and

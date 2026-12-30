@@ -135,7 +135,7 @@ Before auditing:
 - …
 
 ### Requirement ↔ AC coverage gaps
-- `<slug>` <MUST | MUST NOT | SHOULD | SHOULD NOT> bullet at <section>:<line> has no Acceptance Criterion that tests it
+- `<slug>` <MUST | MUST NOT | SHOULD | SHOULD NOT> bullet at <section>:<line> has no Acceptance Criterion in the same spec that tests it
 - `<slug>` Acceptance Criterion at <line> is orphan (ties to no Requirement or Goal)
 - `<slug>` Acceptance Criterion at <line> states a different rule than the Requirement it traces to (stale restatement)
 - …
@@ -179,7 +179,7 @@ Before auditing:
 
 ## Caller follow-ups
 - Resolve every `Critical` finding before the affected spec is promoted out of draft.
-- For `Warning`-class coverage gaps, add an Acceptance Criterion that tests the bullet, or sharpen the bullet's wording without changing its meaning; only when neither works, end the bullet's own text, before any sub-bullets, with `(coverage exception: <reason>)`.
+- For `Warning`-class coverage gaps, add an Acceptance Criterion to the same spec that tests the bullet, or sharpen the bullet's wording without changing its meaning; only when neither works, end the bullet's own text, before any sub-bullets, with `(coverage exception: <reason>)`.
 - For unclear-audience findings, add a one-line "readers:" hint near the Context paragraph or invoke `audience-identify` when the module has no audience artifact.
 - For recurring findings, consider a spec revision rather than another targeted fix.
 ```
@@ -270,7 +270,7 @@ For each spec:
 - **Requirement ↔ Acceptance-Criterion coverage** (per `spec/project/spec-readiness/` §"Dimension 3—Domain completeness"): the unit is each requirement bullet that states a MUST, MUST NOT, SHOULD, or SHOULD NOT, not the section it sits in. Classify every bullet in this order:
   1. It states no MUST, MUST NOT, SHOULD, or SHOULD NOT of its own (only MAY, no keyword, or a keyword it merely quotes or cites) → out of this check; report nothing. A sub-bullet with its own keyword is its own unit; one without belongs to its parent.
   2. Its own text, before any sub-bullets, ends with `(coverage exception: <reason>)` and the reason says why nothing can test it → `Info`, quoting the reason; if an AC tests the bullet anyway, say the exception is obsolete. A missing reason, or one that only postpones the AC ("to be added later"), voids the exception; continue with step 3.
-  3. At least one AC's text tests its behaviour (measurable outcome, observable state, or enforceable gate) → covered. One AC may cover several bullets when its text tests each. A roll-up reference such as `(rolls up §C)` covers nothing on its own; the AC's text has to test the bullet. In a bullet that also states a MAY, only the obligation needs testing.
+  3. At least one AC in the same spec has text that tests its behaviour (measurable outcome, observable state, or enforceable gate) → covered. One AC may cover several bullets when its text tests each. A roll-up reference such as `(rolls up §C)` covers nothing on its own; the AC's text has to test the bullet. An AC in another spec covers nothing here, even when the bullet points at that spec; for an inherited spec, judge the effective spec, overrides included (`spec/project/portfolio-inherited-spec-layer/`). In a bullet that also states a MAY, only the obligation needs testing.
   4. Any other bullet stating one of the four keywords → coverage `Warning` naming the bullet's line.
 - **Orphan Acceptance Criteria:** every AC (a `- [ ]` line under Acceptance Criteria) must trace back to a Requirement or a Goal. Orphan AC → `Warning`.
 - **Stale restatement:** for every AC that *does* trace to a Requirement, read the two against each other. An AC that contradicts the Requirement, widens it, or carries an exception it doesn't → `Warning`. A **narrower** AC is not a finding — narrowing a general rule into a testable instance is what an AC is for — and an AC tracing to a Goal is out of scope, since a Goal carries no rule to compare against. This is a semantic comparison of the paired statements, not a verb-strength check, so Phase 2's no-prose-contradiction rule doesn't apply: the RFC-2119 verb sits on the Requirement side. It's the residue of an edit that reached the Requirement and not what restates it, so read the exception clauses especially closely — "(X excepted)" on one side and nothing on the other is the typical shape.

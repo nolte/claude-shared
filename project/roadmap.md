@@ -228,6 +228,6 @@ Apply the corpus rule for how MUST and SHOULD bullets map to acceptance criteria
 
 - [x] F-22 — Spec-readiness coverage rule names the bullet reading, the MAY exemption, and reasoned exceptions
 - [ ] F-23 — Tranche A acceptance-criterion coverage closed
-- [ ] F-24 — Tranche B acceptance-criterion coverage closed
+- [x] F-24 — Tranche B acceptance-criterion coverage closed
 - [ ] F-25 — Tranche C acceptance-criterion coverage closed
 - [ ] F-26 — Tranche D acceptance-criterion coverage closed
