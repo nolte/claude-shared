@@ -40,8 +40,8 @@ branches:
         # spec/project/quality-gate/ §"Enforced lane per tier": every tier the
         # local gate runs needs at least one required lane here, and where a
         # context name doesn't say which tier it runs, the declaration says it.
-        # `task check` composes lint + test + check:links; `docs` and `pr-lint`
-        # are the additional declared categories.
+        # `task check` composes lint + test + check:links; `docs`, `pr-lint`, and
+        # the two audit gates are the additional declared categories.
         contexts:
           - lint # tier: lint — `task lint` (pre-commit across all files, incl. Vale prose and section references)
           - test # tier: tests — `task test` (skill/agent frontmatter validation + pytest under tests/)
@@ -49,6 +49,8 @@ branches:
           - links # tier: link validation — `task check:links` (offline internal + cross-tree slice)
           - pr-lint # tier: pull-request prose — scripts/check_prose.py (Vale on the title)
           - pr-body / PR Lint # tier: pull-request structure — nolte/gh-plumbing reusable-pr-lint.yaml (five sections, class sweep on `fix`, spec anchor, audit traceability)
+          - cve-scan # tier: supply-chain scan — audit-gates.yml (pip-audit); reports on every PR, scans when a dependency file changed
+          - license-drift # tier: supply-chain scan — audit-gates.yml (scripts/check_licenses.py); reports on every PR, scans when a relevant file changed
       enforce_admins: true
       restrictions: null
   # Release tags `v*` are protected by the repository ruleset

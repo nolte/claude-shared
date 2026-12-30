@@ -524,7 +524,7 @@ def test_overflowing_float_is_invalid(tmp_path, capsys):
     [PASS_V12, FAIL_V12, NOT_RUN_V12, FAIL_NO_REPORT_V12],
     ids=["pass", "fail", "not-run", "fail-without-report"],
 )
-def test_v12_examples_are_valid(tmp_path, capsys, example):
+def test_v12_protocol_examples_are_valid(tmp_path, capsys, example):
     # The validator picks v1.2 from schema_version alone: no code change needed.
     code, payload = _run_protocol(tmp_path, example, capsys)
     assert code == 0, payload

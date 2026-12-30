@@ -9,8 +9,8 @@ uses ``--constraint=`` files only for ordering; it links locks for recompilation
 solely through ``-r`` requirement files. A Renovate bump of a package shared by
 both trees therefore recompiles the constraint lock but not the constrained one,
 the package ends up with two different pins, and the combined hashed install
-fails. The audit-gates jobs aren't required checks, so such a PR could merge;
-the required ``test`` check runs this guard.
+fails there with a resolver message. This guard runs in the required ``test``
+check and names the package, both pins, and the command to re-run.
 
 Selector (G6). Every ``*.lock.txt`` the repository tracks (the same
 ``git ls-files`` selector as ``test_lock_file_header_guard.py``) whose header

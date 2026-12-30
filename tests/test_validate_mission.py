@@ -84,9 +84,9 @@ def test_revision_before_stabilisation_needs_no_rationale():
 def test_historical_revision_01575fa_is_caught():
     import subprocess
 
-    show = lambda ref: subprocess.run(
-        ["git", "show", f"{ref}:project/mission.md"], cwd=v.REPO, capture_output=True, text=True
-    )
+    def show(ref):
+        return subprocess.run(["git", "show", f"{ref}:project/mission.md"], cwd=v.REPO, capture_output=True, text=True)
+
     before, after = show("01575fa^"), show("01575fa")
     if before.returncode or after.returncode:
         import pytest

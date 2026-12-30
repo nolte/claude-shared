@@ -942,7 +942,7 @@ def render_page(
     summary_rendered = _apply_inline_cross_linking(summary_text, artifact, link_index, warnings)
     lines.append(f"> {summary_rendered}")
     if translation_pending:
-        lines.append(f">")
+        lines.append(">")
         lines.append(f"> _{chrome['translation_pending_badge']}_")
     lines.append("")
 

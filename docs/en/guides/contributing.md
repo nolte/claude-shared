@@ -30,7 +30,7 @@ First-time bootstrap sequence, run once after cloning:
 task setup   # creates .venv from the hashed lock, then installs the pre-commit hooks
 ```
 
-`task setup` runs `task install`, which builds the project-local `.venv` from `requirements-dev.lock.txt` with `--require-hashes`, the test-suite dependencies (pytest) included; no separate `pip install` step is needed.
+`task setup` runs `task install`, which builds the project-local `.venv` from `requirements-dev.lock.txt` with `--require-hashes`, the test-suite dependencies (pytest) and the Python linter (`ruff`) included; no separate `pip install` step is needed.
 
 The tasks call `python3` and `pre-commit` from `PATH`, so activate the venv in each new shell before running them:
 

@@ -29,6 +29,43 @@ repos:
         always_run: true
         pass_filenames: false
 
+      # Reports, never blocks: the finding belongs to the machine, not to the
+      # commit. `verbose` because pre-commit hides the output of a passing hook.
+      - id: report-nested-worktrees
+        name: report worktrees nested in the primary checkout
+        entry: scripts/report_nested_worktrees.sh
+        language: system
+        always_run: true
+        pass_filenames: false
+        verbose: true
+
+      # Python linter and formatter (spec/project/project-structure/ §Top-level
+      # files). `python3 -m ruff` comes from the hashed dev lock like every other
+      # hook here, so no remote hook installs it unhashed; Renovate bumps the pin
+      # in requirements-dev.txt.
+      - id: ruff-check
+        name: ruff (lint)
+        entry: python3 -m ruff check --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+
+      - id: ruff-format
+        name: ruff (format)
+        entry: python3 -m ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+
+      # Advisory (T8 of spec/project/test-falsifiability/): exits 0 on a finding.
+      - id: check-assertion-free-tests
+        name: tests without an assertion (advisory)
+        entry: python3 scripts/check_assertion_free_tests.py
+        language: system
+        files: '^tests/.*\.py$|^scripts/check_assertion_free_tests\.py$'
+        pass_filenames: false
+        verbose: true
+
       # `--yes` is load-bearing, not noise: without it `task` stops at the remote
       # include with `Taskfile … not trusted by user` and exits 104 — before the
       # task's own `vale sync` step runs. The hook then never reaches Vale, and

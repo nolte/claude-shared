@@ -74,7 +74,7 @@ peripheral). Mark a whole category as `none — <reason>` when it does not apply
 
 ### Operators
 
-- **GitHub Actions CI for this repo** — _id_: `ci-operator` · _category_: operator · _track_: `developer-docs` · _surface_: workflows under `.github/workflows/` (in particular `ci.yml` with `lint`/`test`/`docs` as required checks on `develop`), plus the release/automerge/`main` fast-forward infrastructure inherited from `nolte/gh-plumbing` · _expects_: reproducible runs; stable Task targets (`task lint`/`test`/`docs`); no flaky checks blocking `develop` · _status_: `assumed` · _criticality_: primary
+- **GitHub Actions CI for this repo** — _id_: `ci-operator` · _category_: operator · _track_: `developer-docs` · _surface_: workflows under `.github/workflows/` (in particular `ci.yml`; `.github/settings.yml` lists the required checks on `develop`), plus the release/automerge/`main` fast-forward infrastructure inherited from `nolte/gh-plumbing` · _expects_: reproducible runs; stable Task targets (`task lint`/`test`/`docs`); no flaky checks blocking `develop` · _status_: `assumed` · _criticality_: primary
   - Open questions: none
 
 ### Contributors / maintainers

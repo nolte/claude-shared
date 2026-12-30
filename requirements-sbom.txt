@@ -3,8 +3,8 @@
 # spec/project/license-check/. Compiled into requirements-sbom.lock.txt with
 # --generate-hashes, so both install it with --require-hashes (#904).
 #
-# The generator shares one virtualenv with the three project locks
-# (requirements-dev.lock.txt, docs/requirements.lock.txt,
+# The generator shares one virtualenv with the project locks
+# (requirements.lock.txt, requirements-dev.lock.txt, docs/requirements.lock.txt,
 # evals/requirements-dev.lock.txt) and lands in the SBOM it writes. The lock is
 # therefore compiled with those locks as --constraint=, so every package they
 # share resolves to exactly the project-lock pin.

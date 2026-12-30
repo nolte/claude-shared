@@ -1787,9 +1787,47 @@ No finding blocks a release. Suggested decisions when the audit was created: 98 
 - **Specialist:** skill: nolte-shared:spec
 - **Resolved:** 2026-12-30, by the pull request that carries this entry
 
-### Decided, not yet implemented
+### F14 — cve-scan and license-drift guards cannot block a merge
 
-The operator also decided F14, F35, F42, F44, F102, and F118 on 2026-12-30 (all adjust-impl); each gets its entry with the change that implements it.
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-30; both jobs are required checks; the path filter is gone and each job decides its relevance itself.
+- **Specialist:** no matching specialist exists — generalist handled
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F35 — CI installs Python dependencies without a virtual environment
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-30; CI installs into a project-local `.venv`; the hint in `vectorize.py` uses a virtual environment too.
+- **Specialist:** no matching specialist exists — generalist handled
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F42 — No Python linter or formatter in pre-commit
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-30; `ruff check` and `ruff format` run in pre-commit and CI from the hashed dev lock; the format run landed first as #961.
+- **Specialist:** no matching specialist exists — generalist handled
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F44 — Runtime dependency PyYAML only in pyproject.toml
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-30; `PyYAML` stands in `requirements.txt` with a hashed lock and in `pyproject.toml`; the spec allows that for an installable package, and a test compares both.
+- **Specialist:** no matching specialist exists — generalist handled
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F102 — Local exclude file hides nested worktrees from git status
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-30; a hook reports nested worktrees from `git worktree list`; a local exclude entry is allowed, a `.gitignore` entry isn't. The hook is a script of its own, because `guard-primary-checkout` ends early in linked worktrees.
+- **Specialist:** no matching specialist exists — generalist handled
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
+
+### F118 — No Python static or mutation checks and no recorded deviation
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-30; `F841` is on for tests, an advisory check lists tests without an assertion, and `project/test-strategy.md` records why there is no mutation testing.
+- **Specialist:** no matching specialist exists — generalist handled
+- **Resolved:** 2026-12-30, by the pull request that carries this entry
 
 The other findings have no decision yet.
 
@@ -1802,3 +1840,4 @@ The other findings have no decision yet.
 - 2026-12-30 — F57, F70 — adjust-impl — verified: `sprint-review` and its examples re-read against the changed specs
 - 2026-12-30 — F13, F65, F83, F95, F100, F105, F114 — adjust-spec — verified: operator decision, specs changed in both languages with acceptance criteria
 - 2026-12-30 — F30, F67, F73, F92 — adjust-impl — verified: each finding re-read against its sources before the edit
+- 2026-12-30 — F14, F35, F42, F44, F102, F118 — implemented — verified: tests, local gate runs, and an independent review
