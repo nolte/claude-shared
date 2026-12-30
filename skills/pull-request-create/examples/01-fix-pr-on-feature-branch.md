@@ -53,7 +53,7 @@ No open PR exists for this branch yet.
    `git diff origin/develop...HEAD`. The working tree is clean, so the
    skill proceeds without prompting for stash/commit/abort.
 3. **Branch freshness verified.** `git merge-base --is-ancestor
-   origin/develop HEAD` exits `0`; no rebase or merge is required and
+   origin/develop HEAD` exits `0`; no rebase is required and
    no force-push prompt is shown.
 4. **Title derived from the `fix/` prefix.** Conventional-Commits type
    `fix`, scope `pull-request-create` (well-known skill area), summary

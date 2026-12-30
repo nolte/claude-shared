@@ -50,10 +50,10 @@ Detect the user's language from their message and respond in it. The audit artif
 
 ### `audit` (default, read-only)
 
-1. **Dispatch the read-only scan agent.** Dispatch `dockerfile-audit-scanner` (Agent) for the detection pass: it discovers every Dockerfile, evaluates the mandatory OCI labels against the final stage (crediting CI-side injection in `.github/workflows/`), checks the four mandatory pillars, runs hadolint, checks the GHCR index-annotation wiring (the `index-annotation-wiring` finding: `present` / `MISSING` / `n/a-not-ghcr-published`), and returns a structured per-Dockerfile findings inventory. Wait for its inventory before triaging.
+1. **Dispatch the read-only scan agent.** Dispatch `dockerfile-audit-scanner` (Agent) for the detection pass: it discovers every Dockerfile, evaluates the mandatory OCI labels against the final stage and the local stages it inherits from through `FROM` (crediting CI-side injection in `.github/workflows/`), checks the four mandatory pillars, runs hadolint, checks the GHCR index-annotation wiring (the `index-annotation-wiring` finding: `present` / `MISSING` / `n/a-not-ghcr-published`), and returns a structured per-Dockerfile findings inventory. Wait for its inventory before triaging.
 
 2. **Apply the hard-fail policy.** Per `spec/project/dockerfile-best-practices/`, mark a Dockerfile **fail** when any of these is true; otherwise **pass** (advisory findings never flip a pass to fail):
-   - Any of the six mandatory OCI core labels (`source`, `title`, `description`, `version`, `revision`, `created`) is present in **neither** the final stage **nor** CI injection. A label that is a static literal, `ARG`-wired, or CI-injected counts as present. Do **not** hard-fail a required label the scanner credited to CI (`docker/metadata-action` / `docker build --label`).
+   - Any of the six mandatory OCI core labels (`source`, `title`, `description`, `version`, `revision`, `created`) is present in **neither** the final stage and its `FROM` parents **nor** CI injection. A label that is a static literal, `ARG`-wired, inherited, or CI-injected counts as present. Do **not** hard-fail a required label the scanner credited to CI (`docker/metadata-action` / `docker build --label`). When the scanner notes `external base not inspected`, keep the failure, print the note, and say that the external base may already carry the label (`docker inspect` shows it).
    - The final stage has **no** non-root numeric `USER` — either because no `USER` instruction exists at all (the check beyond hadolint `DL3002`) or because the effective user is root. A bootc image (named by an `image-declaration.yaml` with `image.toolchain: bootc`, or with a final stage labelled `containers.bootc 1`) is exempt: the scanner reports `N/A (bootc)`, which never fails the Dockerfile.
    - A secret is introduced into a layer of any stage, discarded ones included (secret via `ARG`/`ENV`, or a credential file `COPY`ed in).
    - A `FROM` base image is not pinned by **tag + digest** (floats on `:latest`, an untagged image, or a tag with no digest).
@@ -129,7 +129,7 @@ Git revision: <sha>
 
 ## Gotchas
 
-- **A `LABEL` in a non-final stage is a false positive.** In a multi-stage build only the final (publishing) stage's labels ship; a `LABEL` reachable only through `COPY --from=` is discarded from the output image. Always evaluate the mandatory labels against the final stage the scanner identified, never against an earlier build stage.
+- **A `LABEL` in a stage the final one only copies from is a false positive.** In a multi-stage build only the labels of the final (publishing) stage and of the stages it inherits from through `FROM` ship; a `LABEL` reachable only through `COPY --from=` is discarded from the output image. Always evaluate the mandatory labels against the final stage and the `FROM` parents the scanner identified, never against another build stage.
 - **A required label absent from the Dockerfile is not automatically a failure.** When CI wires the labels (`docker/metadata-action` → `docker/build-push-action`, or `docker build --label`), the requirement is satisfied and the label legitimately lives outside the Dockerfile. Only hard-fail when the label is present in neither the Dockerfile nor CI. Report a CI-credited label as `pass` with a note.
 - **hadolint `DL3002` does not catch a never-set `USER`.** `DL3002` flags only a *last* `USER` of root; an image that never sets `USER` runs as root and is a hard failure the audit must assert statically, independent of any `DL3002` finding.
 - **hadolint's rule set drifts, so pin the version.** The `DL3005`/`DL3017`/`DL3031` rules were removed upstream; a floating hadolint gives non-reproducible audits. Record the pin and the version actually run, or the installed version when it differs from the pin and wasn't run, and remember its default `--failure-threshold` is `info` (Info findings already fail a default run).
@@ -145,7 +145,7 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 
 - **Never** write to a Dockerfile in `audit` mode. `apply` runs only when the caller explicitly asks, and confirms before writing each file.
 - **Never** hard-fail a required OCI label that the scanner demonstrably credited to CI injection; it is present, just outside the Dockerfile.
-- **Never** evaluate the mandatory labels against a non-final build stage.
+- **Never** evaluate the mandatory labels against a stage outside the final stage's `FROM` ancestry.
 - **Never** hard-code a `version`, `revision`, or `created` literal on `apply`; wire them through `ARG` for build-time substitution.
 - **Never** append a duplicate `LABEL` block on `apply`; merge the missing keys into the existing final-stage block (later key wins, custom labels preserved).
 - **Never** promote an advisory (SHOULD) finding to a hard fail, and never demote a mandatory pillar to advisory, without a spec change.
