@@ -1,11 +1,11 @@
 ---
 id: F-22
 title: Spec-readiness coverage rule names the bullet reading, the MAY exemption, and reasoned exceptions
-status: in_progress
+status: done
 roadmap_item: R-13
 sprint: 7
 created: 2026-12-13
-ended: null
+ended: 2026-12-30
 verifies_sprint_value: acceptance-3
 consistency_check:
   performed_at: 2026-12-13
@@ -36,23 +36,23 @@ A spec author and the `spec-readiness-reviewer` agent read the same coverage rul
 
 ## Acceptance criteria
 
-- [ ] **acceptance-1** `spec/project/spec-readiness/en.md` and `de.md` §Dimension 3 state that the coverage unit is each MUST, MUST NOT, SHOULD, and SHOULD NOT requirement bullet, that MAY bullets are exempt, and that a rollup reference covers a bullet only when the criterion's text tests it; the section no longer contradicts this with a per-Requirement-not-per-MUST bar, and states that one criterion may cover several bullets when its text tests each.
-- [ ] **acceptance-2** The same section defines one reasoned-exception form for a bullet that can't be made testable, including the stated reason, adds the severity the reviewer reports for it to §Severity scale, and says how it differs from a waiver recorded in the audit artifact.
-- [ ] **acceptance-3** A `spec-readiness-reviewer` run over a spec with one uncovered MAY bullet, one bullet carrying the reasoned-exception form, and one uncovered MUST bullet reports exactly one Requirement-to-acceptance-criterion coverage Warning, and it names the MUST bullet.
-- [ ] **acceptance-4** A `spec-readiness-reviewer` run over a spec with an uncovered MUST or SHOULD bullet that carries no exception still reports it as a coverage Warning.
-- [ ] **acceptance-5** The English and German files keep the same requirement bullets and acceptance-criterion checkboxes.
-- [ ] **acceptance-6** `spec/project/spec-readiness/` carries acceptance criteria that test the MAY exemption, the reasoned-exception form, and the rollup condition, so a readiness run over `spec/project/spec-readiness/` itself reports no coverage Warning for them.
-- [ ] **acceptance-7** The rollup comment in `skills/spec/templates/spec.template.md` states that a criterion covers a rolled-up requirement only when its text tests it.
+- [x] **acceptance-1** `spec/project/spec-readiness/en.md` and `de.md` §Dimension 3 state that the coverage unit is each MUST, MUST NOT, SHOULD, and SHOULD NOT requirement bullet, that MAY bullets are exempt, and that a rollup reference covers a bullet only when the criterion's text tests it; the section no longer contradicts this with a per-Requirement-not-per-MUST bar, and states that one criterion may cover several bullets when its text tests each.
+- [x] **acceptance-2** The same section defines one reasoned-exception form for a bullet that can't be made testable, including the stated reason, adds the severity the reviewer reports for it to §Severity scale, and says how it differs from a waiver recorded in the audit artifact.
+- [x] **acceptance-3** A `spec-readiness-reviewer` run over a spec with one uncovered MAY bullet, one bullet carrying the reasoned-exception form, and one uncovered MUST bullet reports exactly one Requirement-to-acceptance-criterion coverage Warning, and it names the MUST bullet.
+- [x] **acceptance-4** A `spec-readiness-reviewer` run over a spec with an uncovered MUST or SHOULD bullet that carries no exception still reports it as a coverage Warning.
+- [x] **acceptance-5** The English and German files keep the same requirement bullets and acceptance-criterion checkboxes.
+- [x] **acceptance-6** `spec/project/spec-readiness/` carries acceptance criteria that test the MAY exemption, the reasoned-exception form, and the rollup condition, so a readiness run over `spec/project/spec-readiness/` itself reports no coverage Warning for them.
+- [x] **acceptance-7** The rollup comment in `skills/spec/templates/spec.template.md` states that a criterion covers a rolled-up requirement only when its text tests it.
 
 ## Test hooks
 
-- **acceptance-1** — manual: read §Dimension 3 in `spec/project/spec-readiness/en.md` and `de.md` — pending
-- **acceptance-2** — manual: read the exception form and its severity in both languages — pending
-- **acceptance-3** — manual: dispatch `spec-readiness-reviewer` on a spec with one uncovered MAY bullet, one reasoned exception, and one uncovered MUST bullet; confirm exactly one coverage Warning, on the MUST bullet — pending
-- **acceptance-4** — manual: dispatch `spec-readiness-reviewer` on a spec with one uncovered MUST bullet and one uncovered SHOULD bullet; confirm a coverage Warning on each — pending
-- **acceptance-5** — `tests/test_spec_translation_parity.py` — pending
-- **acceptance-6** — manual: dispatch `spec-readiness-reviewer` over `spec/project/spec-readiness/`; confirm no coverage Warning for the new bullets — pending
-- **acceptance-7** — manual: read the rollup comment in `skills/spec/templates/spec.template.md` — pending
+- **acceptance-1** — manual: read §Dimension 3 in `spec/project/spec-readiness/en.md` and `de.md`. Read on 2026-12-30 by an independent review agent, both languages — passing
+- **acceptance-2** — manual: read the exception form and its severity in both languages. Read on 2026-12-30 by an independent review agent, both languages — passing
+- **acceptance-3** — manual: dispatch `spec-readiness-reviewer` on a spec with one uncovered MAY bullet, one reasoned exception, and one uncovered MUST bullet; confirm exactly one coverage Warning, on the MUST bullet. Run 2026-12-30 with the changed agent through `claude -p --agent`: one coverage Warning, on the MUST bullet; the exception reported as Info, no coverage finding on the MAY bullet — passing
+- **acceptance-4** — manual: dispatch `spec-readiness-reviewer` on a spec with one uncovered MUST bullet and one uncovered SHOULD bullet; confirm a coverage Warning on each. Run 2026-12-30: a Warning on the MUST bullet, on the SHOULD bullet, and on a SHOULD bullet whose exception only postpones the criterion — passing
+- **acceptance-5** — `tests/test_spec_translation_parity.py` — passing
+- **acceptance-6** — manual: dispatch `spec-readiness-reviewer` over `spec/project/spec-readiness/`; confirm no coverage Warning for the new bullets. Run 2026-12-30: no coverage Warning on the new bullets; the run also found 30 older coverage gaps and 2 stale restatements in the same spec, reported on #893 — passing
+- **acceptance-7** — manual: read the rollup comment in `skills/spec/templates/spec.template.md`. Read on 2026-12-30 by an independent review agent — passing
 
 ## Consistency notes
 

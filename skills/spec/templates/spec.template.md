@@ -32,6 +32,7 @@ Status: draft
 ## Acceptance Criteria
 <!-- Testable, checkable conditions. A reviewer should be able to mark each as done/not done. -->
 <!-- When these roll several requirements together, say so — every requirement stays normative on its own. -->
+<!-- A criterion covers a rolled-up requirement only when its text tests it; a bare "(rolls up §C)" covers nothing. -->
 - [ ]
 
 ## References

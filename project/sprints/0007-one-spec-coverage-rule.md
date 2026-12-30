@@ -5,7 +5,7 @@ started: 2026-12-30
 ended: null
 value_statement: "Spec authors and the readiness reviewer apply one coverage rule: every MUST and SHOULD bullet needs a criterion that tests it, MAY bullets are exempt, and an untestable bullet carries a reasoned exception the reviewer recognises."
 artifact_ref: null
-last_commit: null
+last_commit: 48c2993cff4f71277d13d0a9e9bb6854bf7e1123
 roadmap_items: [R-13]
 features: [F-22]
 ---
@@ -18,7 +18,7 @@ The verifying acceptance criterion is `F-22:acceptance-3`: a `spec-readiness-rev
 
 ## Features
 
-- [F-22](`../features/spec-readiness-coverage-rule.md`) — status: in_progress
+- [F-22](`../features/spec-readiness-coverage-rule.md`) — status: done
 
 ## Out of scope
 
