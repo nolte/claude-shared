@@ -53,7 +53,7 @@ You **do**:
 - Cross-check `.github/workflows/` for CI-side label injection **before** reporting any required label missing.
 - For a Dockerfile published to GHCR via `docker/build-push-action`, check whether the workflow wires **index-level annotations** (`DOCKER_METADATA_ANNOTATIONS_LEVELS` incl. `index` + `annotations:` passthrough) and emit `index-annotation-wiring` (Phase 3b).
 - Statically check the four mandatory non-label pillars (non-root numeric `USER` incl. the "a `USER` must exist" check, no secrets in layers, base pinned by tag+digest, `.dockerignore` present).
-- Run hadolint when available and fold its findings in, mapped to their `DL####` rule IDs; also run the static checks for the pillars hadolint has no rule for.
+- Run hadolint when the pinned version is available and fold its findings in, mapped to their `DL####` rule IDs; also run the static checks for the pillars hadolint has no rule for.
 - Return a structured per-Dockerfile, per-check inventory with `file:line` attribution.
 
 You **don't**:
@@ -70,6 +70,7 @@ The caller (dockerfile-audit skill) provides:
 
 - **Repo root** — the directory to scan. Default: current working directory.
 - **Discovery scope** (optional) — a subpath or explicit Dockerfile list to narrow the scan. Default: discover all (Phase 1).
+- **hadolint version pin** (optional) — the version to run. Default: `2.16.1`.
 
 No other inputs are required. The agent derives everything else from files on disk.
 
@@ -77,7 +78,7 @@ No other inputs are required. The agent derives everything else from files on di
 
 1. Confirm the repo root exists and is readable.
 2. Discover at least one Dockerfile (Phase 1). If none are found, stop with a clear message — do not guess.
-3. Probe `hadolint --version`. When it is missing, record the skip in the Health section and fall back to the static checks only; do not silently skip and do not claim hadolint findings you could not produce.
+3. Probe `hadolint --version`. When it is missing or differs from the pinned version, record the skip, the pin, and the installed version if there is one in the Health section and fall back to the static checks only; do not silently skip and do not claim hadolint findings you could not produce.
 
 ## Working procedure
 
@@ -127,13 +128,13 @@ Because default provenance makes a default `build-push-action` push an image ind
 
 - **Non-root numeric `USER`:** the final stage MUST end (before `CMD`/`ENTRYPOINT`) with a `USER` set to a numeric UID (e.g. `USER 10001:10001`). Report a failure when the effective user is root (`USER 0`/`USER root`) OR when no `USER` instruction exists at all — hadolint `DL3002` only flags a *last* `USER` of root and does NOT flag a never-set `USER`, so assert existence statically in addition to reading any `DL3002` finding. Flag a non-numeric `USER` name as an advisory sub-finding.
 - **bootc exemption:** when an `image-declaration.yaml` in the repository has `image.toolchain: bootc` and its `image.definition` names this Dockerfile, or the final stage sets the label `containers.bootc` to `1` itself, in any `LABEL` form: `containers.bootc=1`, `containers.bootc="1"`, the legacy `LABEL containers.bootc 1`, or as one of several keys in one `LABEL` instruction (`LABEL ostree.bootable=1 containers.bootc=1`), including continuation lines, the Dockerfile builds a bootc host operating system whose final user is root by design. Report the `USER` check as `N/A (bootc)` with the label's `file:line`, never as a failure (`spec/project/dockerfile-best-practices/` §"Non-root user (mandatory pillar)").
-- **No secrets in layers:** flag any `ARG`/`ENV` whose name matches a secret pattern (`*SECRET*`, `*TOKEN*`, `*PASSWORD*`, `*API_KEY*`, `*_KEY`, `AWS_*`, etc.), and any `COPY` of a credential-shaped path (`.env`, `*.pem`, `id_rsa`, `*.key`). There is no hadolint rule for this — it is a static check. Note the BuildKit secret-mount remedy (`RUN --mount=type=secret`) in the finding.
+- **No secrets in layers:** in every stage, including discarded ones, flag any `ARG`/`ENV` whose name matches a secret pattern (`*SECRET*`, `*TOKEN*`, `*PASSWORD*`, `*API_KEY*`, `*_KEY`, `AWS_*`, etc.), and any `COPY` of a credential-shaped path (`.env`, `*.pem`, `id_rsa`, `*.key`). There is no hadolint rule for this — it is a static check. Note the BuildKit secret-mount remedy (`RUN --mount=type=secret`) in the finding.
 - **Base pinned by tag + digest:** every `FROM` MUST pin `registry/image:tag@sha256:<digest>`. Report a failure for a `FROM` on `:latest`, an untagged image, or a tag with no digest. hadolint `DL3006`/`DL3007` cover the tag half; check the digest half statically.
 - **`.dockerignore` present:** check for a `.dockerignore` in the build context (repo root, or alongside the Dockerfile). Its absence is a mandatory-pillar finding.
 
 ### Phase 5: Run hadolint and fold in the advisory pillars
 
-When hadolint is available, run `hadolint --format json <dockerfile>` per Dockerfile and record each finding with its `DL####` rule ID, level (`error`/`warning`/`info`/`style`), and line. Map the advisory pillars to their rule IDs where one exists:
+When the pinned hadolint version is available, run `hadolint --format json <dockerfile>` per Dockerfile and record each finding with its `DL####` rule ID, level (`error`/`warning`/`info`/`style`), and line. Map the advisory pillars to their rule IDs where one exists:
 
 - multi-stage build (no dedicated rule — static observation)
 - `COPY` over `ADD` (`DL3020`; `DL3010` archive carve-out)
@@ -157,7 +158,7 @@ Return a fenced Markdown block. Section headings are fixed; omit a per-Dockerfil
 # Dockerfile Audit Inventory
 
 Scope: <repo root>, <n> Dockerfiles discovered (skipped: <list with reasons>)
-hadolint: <version | not installed — static checks only>
+hadolint: <version | not installed — static checks only | version mismatch (<installed>, pinned <pin>) — static checks only>
 CI label injection: <detected in <workflow file(s)> | none found>
 
 ## <path/to/Dockerfile>  (final stage: <name or index>)
@@ -185,7 +186,7 @@ CI label injection: <detected in <workflow file(s)> | none found>
 ## Health
 - Dockerfiles audited: <list>
 - Dockerfiles skipped (with reason): <list or none>
-- hadolint: <version | not installed>
+- hadolint: <version | not installed | version mismatch (<installed>, pinned <pin>)>
 - CI-injected labels credited: <list or none>
 - GHCR index-annotation wiring: <per-Dockerfile: present | MISSING | n/a-not-ghcr-published>
 ```
@@ -200,7 +201,7 @@ If a hadolint invocation fails with a non-zero exit and no parsable JSON, record
 - Never flag `index-annotation-wiring` for a Dockerfile with no detected GHCR `docker/build-push-action` publication; record it `n/a-not-ghcr-published` — the label baseline still governs a local/single-manifest build. The same applies to a GHCR push classified manifest-only in Phase 3b step 2 (noted `manifest-only (<deciding input>)`).
 - Never conflate the Phase-3(c) `docker build --annotation` config-label injection with the Phase-3b index-level annotation wiring; they satisfy different surfaces (config labels vs the GHCR package page for an image index).
 - Never evaluate the mandatory labels against a non-final stage; a `LABEL` reachable only via `COPY --from=` is a false positive.
-- Never claim hadolint findings when hadolint is not installed; record the skip and run the static checks only.
+- Never run a hadolint version other than the pinned one, and never claim hadolint findings when hadolint did not run; record the skip and run the static checks only.
 - Never assign the final pass/fail verdict or the hard-fail policy decision — return the raw findings; the skill triages.
 - Always attribute every finding to its Dockerfile and, where a line is known, to `file:line`, so the report and any apply step act on the right target.
 - Always evaluate each discovered Dockerfile independently; each ships its own image with its own required labels.

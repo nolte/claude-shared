@@ -48,6 +48,7 @@ Leser: Spec-Autoren, die die Schwester-Test-Specs schreiben; Skill- und Agent-Au
 - Der normative Kern **MUSS [MUST]** stufen-neutral bleiben: Ein BDD-Szenario **KANN [MAY]** einen Unit-, Component-, Integration- oder End-to-End-Test treiben, und diese Spec **DARF NICHT [MUST NOT]** eine Stufe für den Kern annehmen. Die Stufenplatzierung bleibt Sache des Stufenmodells [R5] (niedrigste Stufe, die Vertrauen gibt).
 - End-to-End **MUSS [MUST]** als primärer Anwendungsfall behandelt werden (siehe *BDD auf End-to-End-Tests*), aber ein konsumierendes Projekt **KANN [MAY]** die Disziplin auf jeder Stufe anwenden, ohne die E2E-spezifischen Anforderungen zu übernehmen.
 - Alles, was das Referenzprofil liefert (Gherkin-Syntax, Feature-Datei-Layout, Step-Bindungs-Beispiele, die Cucumber-Familie), ist illustrativ und **KANN [MAY]** von einem Projekt auf einem anderen Stack vollständig ersetzt werden, sofern der bindende Kern weiter gilt.
+- Die Nicht-Ziele **MÜSSEN [MUST]** `test-cycle-case-determination`, `test-case-derivation`, `e2e-test-automation` und `testability-identifiers` verlinken und benennen, was jede davon verantwortet
 
 ### Kollaborative Ermittlung
 
@@ -135,7 +136,7 @@ Dieses Profil macht den tool-neutralen Kern mit **Gherkin** und der **Cucumber-F
 - [ ] Jeder Feature- und Szenariotitel benennt das Verhalten; ein Titel, der nur seine Steps wiederholt, schlägt im Review fehl
 - [ ] Jeder Domänenbegriff in einem Szenario hat dieselbe Bedeutung wie in der Anforderung, auf die das Szenario zurückverweist, und wie im Code, ein Nicht-Programmierer-Stakeholder kann das Szenario lesen und bestätigen, und ein Begriff, der der Domäne fehlte, wurde in der Ermittlung vereinbart statt vom Szenario eingeführt
 - [ ] Das Szenario-Set läuft gegen das System, und ein Szenario schlägt fehl, wenn das beschriebene Verhalten nicht mehr gilt
-- [ ] Eine Verhaltensänderung aktualisiert die Szenarien, die das Verhalten beschreiben, im Gleichschritt oder zieht sie zurück, und kein Szenario ist ohne festgehaltenen Grund deaktiviert oder übersprungen
+- [ ] Eine Verhaltensänderung aktualisiert die Szenarien, die das Verhalten beschreiben, im Gleichschritt oder zieht sie zurück; keines davon bleibt mit dem alten Verhalten grün oder ist ohne festgehaltenen Grund deaktiviert oder übersprungen
 - [ ] Dokumentations-Prosa verlinkt ein Szenario, statt seine Aussage zu wiederholen, oder der Grund für die Wiederholung ist festgehalten
 - [ ] Jede Step-Definition übersetzt ihren Step nur in eine Aktion gegen das System oder bei E2E in einen Page-Object-Aufruf und hält keine fachliche Logik; ein Domänen-Step, den mehrere Features verwenden, hat genau eine Implementierung, und gemeinsames Setup und Hilfslogik leben in der Step-/Support-Ebene
 - [ ] Die Szenariodatei enthält keine Assertion-Logik, die Bindung jedes Then-Steps führt die Assertion aus, und keine Bindung benennt einen rohen Selektor oder bedient die Oberfläche anders als über die Ebene, die Selektoren und Low-Level-Interaktion besitzt
