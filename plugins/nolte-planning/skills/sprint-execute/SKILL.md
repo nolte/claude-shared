@@ -81,7 +81,7 @@ Steps:
 
 Triggered when the user asks to mark a feature done.
 
-**Owed `last_commit` write.** When the feature is already `done` and its pull request has merged since, when the user asks to update the sprint's last commit, or when `sprint-review` hands back for the field, run only steps 4 and 5; steps 1–3 and 6 don't apply. Allowed while the sprint is `active` or `review`.
+**Owed `last_commit` write.** When a feature of the sprint is already `done`, its pull request has merged since, and `last_commit` doesn't contain that merge yet, run only steps 4 and 5; steps 1–3 and 6 don't apply. A request to update the sprint's last commit, or a hand-back from `sprint-review`, triggers this too, under the same conditions. The sprint must still be `active`.
 
 Steps:
 
