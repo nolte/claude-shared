@@ -1,11 +1,11 @@
 ---
 number: 8
-status: active
+status: closed
 started: 2026-12-30
-ended: null
+ended: 2026-12-30
 value_statement: "Anyone who uses one of the 12 tranche-B specs as a gate finds, for every obligation it states, a criterion in the same spec that tests it, or the stated reason why none can."
-artifact_ref: null
-last_commit: 77211232a1c17e3aa4a3db29736014cba7e9e887
+artifact_ref: "nolte-shared@1.0.2"
+last_commit: 2185d850b460f7df1877ae1ae4c66c652890959b
 roadmap_items: [R-13]
 features: [F-24]
 ---
@@ -30,4 +30,25 @@ The operator chose tranche B first. By a rough count it has the fewest obligatio
 
 ## Review notes
 
-_Populated by `sprint-review` at closure._
+Closed 2026-12-30 by `sprint-review`, through `active → review → closed`. The sprint's only feature, F-24, is `done` (#945, `7b42bbcf`) and shipped in release **v1.0.2**, together with a small follow-up for findings the sweep left open (#947, `a8a7b310`).
+
+**Value verification.** Verifier: `features/spec-ac-coverage-tranche-b.md` (F-24), `verifies_sprint_value: acceptance-1`, checked. In the last `spec-readiness-reviewer` run on each of the 12 specs before #945, no obligation bullet lacked a testing criterion, and no spec needed a coverage exception. #947 changed five of these specs after that run. They were measured again: one new gap in `e2e-test-automation` was closed in the same pull request, and the re-run reported no gap.
+
+**Artefact validation (Claude plugin).**
+
+- `git rev-parse 'v1.0.2^{commit}'` → `2185d850b460f7df1877ae1ae4c66c652890959b`, exit 0 (equals `last_commit`).
+- `gh release view v1.0.2 --json isDraft,publishedAt` → `{"isDraft":false,"publishedAt":"2026-12-30T13:48:16Z"}`, exit 0.
+- Marketplace resolution: `.claude-plugin/marketplace.json` `metadata.version` = 1.0.2, and all six `plugin.json` files read 1.0.2 at the tag.
+- `git merge-base --is-ancestor 7b42bbcf v1.0.2` → exit 0: the release contains F-24.
+
+`last_commit` names the release commit `chore(release): v1.0.2` (#948), for the reason recorded in sprint 0007.
+
+**Release-skill-layer chain.** Chained. The operator approved the whole chain in one decision on 2026-12-30: `release-notes-curate` (project-context block in the v1.0.2 notes) and `release-publish-trigger`. Both ran while the sprint was still `active`, because the artefact didn't exist until the publish. Run 52762889408 published <https://github.com/nolte/claude-shared/releases/tag/v1.0.2>, and `main` was refreshed to the tag.
+
+**Carry-overs.** None.
+
+**Roadmap.** R-13 stays `active`: F-23, F-25, and F-26 are open. The operator chose tranche D (F-26) next.
+
+**What the next sweeps can use.** One pull request for 12 specs stayed reviewable, but needed several review rounds. The reviewer isn't deterministic: repeated runs on the same text flagged different borderline criteria. A new criterion most often went wrong by dropping a condition its requirement states.
+
+**Blog-trigger deferrals.** Unconsumed: `spec-ac-coverage-tranche-b` (F-24) and `spec-readiness-coverage-rule` (F-22), both deferred on 2026-12-30 until all four tranches are done, and `visible-waiting-status-lines` (F-20, deferred 2026-12-10).
