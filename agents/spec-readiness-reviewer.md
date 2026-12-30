@@ -163,7 +163,7 @@ Before auditing:
 - …
 
 ### Coverage exceptions
-- `<slug>` bullet at <section>:<line> — "<reason>"
+- `<slug>` bullet at <section>:<line> — "<reason>"<"; obsolete, AC at <line> tests it" when one does>
 - …
 
 ### Infrastructure-dependent ACs
@@ -179,7 +179,7 @@ Before auditing:
 
 ## Caller follow-ups
 - Resolve every `Critical` finding before the affected spec is promoted out of draft.
-- For `Warning`-class coverage gaps, add an Acceptance Criterion that tests the bullet, or sharpen the bullet's wording without changing its meaning; only when neither works, end the bullet with `(coverage exception: <reason>)`.
+- For `Warning`-class coverage gaps, add an Acceptance Criterion that tests the bullet, or sharpen the bullet's wording without changing its meaning; only when neither works, end the bullet's own text, before any sub-bullets, with `(coverage exception: <reason>)`.
 - For unclear-audience findings, add a one-line "readers:" hint near the Context paragraph or invoke `audience-identify` when the module has no audience artifact.
 - For recurring findings, consider a spec revision rather than another targeted fix.
 ```
