@@ -146,7 +146,7 @@ A responsive UI renders different chrome, DOM shapes, and geometry per breakpoin
 
 - [ ] Every test creates the entities it mutates or whose sub-state it depends on, with collision-free unique identifiers, and its result doesn't depend on which other test files ran, in which order, or on which parallel worker
 - [ ] A read-only test whose shared seed data can legitimately be absent creates the data itself when it's missing instead of skipping; a self-provisioning helper skips, with the reason, only when an expected domain reason rules the creation out, and fails loudly when the creation itself fails
-- [ ] The suite documents its global-mutable-state inventory and serializes exactly the mutating/asserting test files against each other, nothing more
+- [ ] The suite documents its global-mutable-state inventory and serializes exactly the test files that mutate or assert on the same global state against each other, nothing more
 - [ ] Every test that's stable in isolated repetition but fails under the parallel suite has a recorded isolation experiment (N consecutive single-file runs against the same stack) and is investigated as cross-test interference, not labelled a flake
 - [ ] Concurrency defects found under parallel runs are classified as application defects and fixed in the application, not absorbed by the test layer; the fix includes a regression test at the lowest tier that can express the race, or the reason for leaving it out is recorded
 - [ ] No test or page object sends an unguarded `ESC`-to-body dismissal; menu/overlay dismissal goes through the shared guarded helper, which returns at once when the popover is gone, waits briefly for it to close on its own, sends `ESC` only while it's verifiably open, and then waits for it to be gone
