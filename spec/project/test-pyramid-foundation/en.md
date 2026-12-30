@@ -172,14 +172,14 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 - [ ] The arrangement-fidelity rule is applied at every tier, including one whose per-tier spec doesn't mention it, and neither a per-tier spec nor §"Test-double taxonomy" restates the rule or its exemption
 - [ ] Tier specs and reviews name a double by one of the five Meszaros categories (dummy, fake, stub, spy, mock) in the meaning this spec defines
 - [ ] Every per-tier spec states whether it expects state or behaviour verification, and a review flags over-used behaviour verification (over-mocking) as the smell that couples tests to implementation
-- [ ] No cross-cutting dimension (performance, a11y, security SAST/DAST, mutation, visual regression, exploratory) appears as a pyramid level, and a spec for one names the functional tiers it attaches to, those listed for it in this spec, and redefines none of them; exploratory and manual testing is recorded and gates nothing
+- [ ] No cross-cutting dimension (performance, a11y, security SAST/DAST, mutation, visual regression, exploratory) appears as a pyramid level, and a spec for one names the functional tiers it attaches to, which are those this spec lists for the dimension where it lists any, and redefines none of them; exploratory and manual testing is recorded and gates nothing
 - [ ] Repeated runs of a test on the same input give the same result, whatever the execution order, wall-clock time, network conditions, or concurrent runs
 - [ ] Every known flaky test is excluded from the gating signal and tracked as a defect; none is left to fail intermittently or silently re-run
 - [ ] No test synchronises with a fixed time delay (`sleep`); every wait is condition-based
 - [ ] No test depends on the execution order or the residue of another test, and no mutable state or fixture is shared across tests
 - [ ] Each test sets up and tears down its own state, so the suite also passes in parallel, and test data is ephemeral and programmatically seeded rather than held in shared long-lived fixtures; or the deviation and its reason are recorded
 - [ ] Real external resources (databases, message brokers) appear only at the narrow-integration tier and are torn down deterministically
-- [ ] No fixed coverage percentage is set as a target, and no pull request is gated solely on a coverage percentage threshold as the primary quality signal or failed automatically because of a coverage gap
+- [ ] No fixed coverage percentage is set as a target, and no pull request is gated solely on a coverage percentage threshold as the primary quality signal; a coverage gap is answered with the decision whether the risk is worth a test
 - [ ] Where the toolchain supports it, mutation score is used as the stronger suite-quality signal, or the deviation and its reason are recorded
 - [ ] A failure in any fast tier the project has (static analysis, unit, component, narrow integration, contract) blocks the pull request
 - [ ] The slow or broad tiers (E2E, broad integration, performance, full DAST) run on a schedule or in a dedicated stage and don't block every pull request, unless the project's risk profile justifies gating on them or another reason for the deviation is recorded

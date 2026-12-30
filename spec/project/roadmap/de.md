@@ -36,7 +36,7 @@ Das nolte-Portfolio besteht überwiegend aus Hobby-Projekten. Sprint-Kadenz, ver
 ### Form von `goals.md`
 
 - **MUSS [MUST]** mit einem einzigen Absatz **Vision** beginnen, der erklärt, was das Projekt ist und für wen es gedacht ist, in der Hauptsprache des Projekts.
-- **MUSS [MUST]** einen Abschnitt **Outcomes** tragen, der ein oder mehrere Outcomes auflistet. Jedes Outcome **MUSS [MUST]** einen stabilen Bezeichner (`O-<n>`, monoton vergeben, niemals wiederverwendet) und eine einzeilige Beschreibung im Stil eines Endnutzer-Vorteils haben.
+- **MUSS [MUST]** einen Abschnitt **Outcomes** tragen, der ein oder mehrere Outcomes auflistet. Jedes Outcome **MUSS [MUST]** einen stabilen Bezeichner (`O-<n>`, monoton vergeben, niemals wiederverwendet) und eine Beschreibung in einem Satz im Stil eines Endnutzer-Vorteils haben.
 - **MUSS [MUST]** jedes Outcome auf einen Audience-Eintrag aus dem Audience-Artefakt des Repos zurückführen (typischerweise `AUDIENCES.md` per `audience-identification`); existiert kein Audience-Artefakt, **MUSS [MUST]** `audience-identify` vor dem Schreiben von Outcomes ausgelöst werden — der Dispatch ist verpflichtend, nicht optional, weil Outcomes mit erfundenen Audiences keinem realen Leser dienen können.
 - **DARF NICHT [MUST NOT]** Audience-Einträge inline erfinden; fehlende Audiences sind ein Blocker für die Outcome-Erstellung, kein Hinweis zum Fabrizieren.
 
