@@ -53,9 +53,20 @@ def feature(n: int, marker: str = "") -> bytes:
 
 def git(repo: pathlib.Path, *args: str) -> None:
     subprocess.run(
-        ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
-         "-c", "commit.gpgsign=false", *args],
-        check=True, capture_output=True,
+        [
+            "git",
+            "-C",
+            str(repo),
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            *args,
+        ],
+        check=True,
+        capture_output=True,
     )
 
 
@@ -86,7 +97,8 @@ def test_renamed_feature_whose_committed_content_is_not_utf8_names_the_git_comma
     assert sorted(by_rule) == ["feature.slug-rename-gate", "feature.unreadable"]
     assert by_rule["feature.unreadable"].target == "project/features/new-a.md"
     assert by_rule["feature.unreadable"].message.startswith(
-        "`git show HEAD:project/features/old-a.md` output is not valid UTF-8")
+        "`git show HEAD:project/features/old-a.md` output is not valid UTF-8"
+    )
     assert by_rule["feature.slug-rename-gate"].target == "project/features/new-b.md"
 
 
@@ -104,7 +116,8 @@ def test_staged_rename_list_that_is_not_utf8_names_the_git_command(repo):
 
     assert [(f.target, f.rule) for f in findings] == [("project/features/", "feature.unreadable")]
     assert findings[0].message.startswith(
-        "`git diff -z --cached --name-status -M -- project/features/` output is not valid UTF-8")
+        "`git diff -z --cached --name-status -M -- project/features/` output is not valid UTF-8"
+    )
 
 
 def _rename_non_ascii_feature(repo: pathlib.Path, status: str) -> list:
@@ -151,13 +164,16 @@ def test_rename_of_a_slug_holding_a_carriage_return_is_gated_by_status(repo, sta
     assert [f.rule for f in vf.check_slug_rename_gate()] == rules
 
 
-@pytest.mark.parametrize("out, records", [
-    ("", []),
-    ("M\0a.md\0", [("M", ["a.md"])]),
-    ("R100\0old.md\0new.md\0M\0c.md\0", [("R100", ["old.md", "new.md"]), ("M", ["c.md"])]),
-    ("C050\0x.md\0y.md\0", [("C050", ["x.md", "y.md"])]),
-    ("R100\0old.md\0", []),  # truncated rename: no record with a missing destination
-    ("R100\0old.md", []),
-])
+@pytest.mark.parametrize(
+    "out, records",
+    [
+        ("", []),
+        ("M\0a.md\0", [("M", ["a.md"])]),
+        ("R100\0old.md\0new.md\0M\0c.md\0", [("R100", ["old.md", "new.md"]), ("M", ["c.md"])]),
+        ("C050\0x.md\0y.md\0", [("C050", ["x.md", "y.md"])]),
+        ("R100\0old.md\0", []),  # truncated rename: no record with a missing destination
+        ("R100\0old.md", []),
+    ],
+)
 def test_name_status_records_split_nul_output(out, records):
     assert vf._name_status_records(out) == records

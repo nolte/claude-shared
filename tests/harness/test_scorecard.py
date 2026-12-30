@@ -1,4 +1,5 @@
 """Unit tests for the deterministic sample-aggregation and scorecard I/O core."""
+
 from __future__ import annotations
 
 import pytest

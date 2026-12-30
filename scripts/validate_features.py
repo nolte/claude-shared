@@ -24,6 +24,7 @@ Usage:
 Output is one finding per line, prefixed with severity in Title Case so
 downstream tooling can grep deterministically.
 """
+
 from __future__ import annotations
 
 import re
@@ -37,8 +38,15 @@ FEATURES_DIR = REPO / "project" / "features"
 
 # Frontmatter schema per spec/project/feature/ §Frontmatter schema.
 SCHEMA_ORDER = [
-    "id", "title", "status", "roadmap_item", "sprint", "created",
-    "ended", "verifies_sprint_value", "consistency_check",
+    "id",
+    "title",
+    "status",
+    "roadmap_item",
+    "sprint",
+    "created",
+    "ended",
+    "verifies_sprint_value",
+    "consistency_check",
 ]
 SCHEMA_KEYS = set(SCHEMA_ORDER)
 STATUS_ENUM = {"draft", "ready", "in_progress", "done", "cancelled"}
@@ -50,8 +58,11 @@ SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
 
 # Body sections per spec/project/feature/ §Body sections, in declared order.
 REQUIRED_SECTIONS = [
-    "Description", "Acceptance criteria", "Test hooks",
-    "Consistency notes", "Risks",
+    "Description",
+    "Acceptance criteria",
+    "Test hooks",
+    "Consistency notes",
+    "Risks",
 ]
 
 # Test-hook status vocabulary per §Body sections.
@@ -117,11 +128,11 @@ def _scalar(fm: str, key: str) -> str | None:
 def check_slug(path: Path, target: str) -> list[Finding]:
     slug = path.stem
     if not SLUG_RE.match(slug):
-        return [Finding("Critical", target, "feature.slug-charset",
-                        f"slug `{slug}` is not ASCII kebab-case")]
+        return [Finding("Critical", target, "feature.slug-charset", f"slug `{slug}` is not ASCII kebab-case")]
     if len(slug.split("-")) > 6:
-        return [Finding("Warning", target, "feature.slug-length",
-                        f"slug `{slug}` exceeds the ≤ 6-word readability target")]
+        return [
+            Finding("Warning", target, "feature.slug-length", f"slug `{slug}` exceeds the ≤ 6-word readability target")
+        ]
     return []
 
 
@@ -134,82 +145,142 @@ def check_frontmatter(fm: str, target: str) -> tuple[list[Finding], dict]:
 
     # `closed` was the rejected name for `ended` — flag it explicitly.
     if "closed" in keys:
-        findings.append(Finding("Critical", target, "feature.frontmatter-rejected-key",
-                                "`closed` is not a valid frontmatter field; the field is named `ended`"))
+        findings.append(
+            Finding(
+                "Critical",
+                target,
+                "feature.frontmatter-rejected-key",
+                "`closed` is not a valid frontmatter field; the field is named `ended`",
+            )
+        )
 
     for key in SCHEMA_ORDER:
         if key not in keys:
-            findings.append(Finding("Critical", target, "feature.frontmatter-missing-field",
-                                    f"required frontmatter field `{key}` is missing"))
+            findings.append(
+                Finding(
+                    "Critical",
+                    target,
+                    "feature.frontmatter-missing-field",
+                    f"required frontmatter field `{key}` is missing",
+                )
+            )
 
     unknown = [k for k in keys if k not in SCHEMA_KEYS and k != "closed"]
     for k in unknown:
-        findings.append(Finding("Critical", target, "feature.frontmatter-unknown-key",
-                                f"unknown frontmatter key `{k}`; only the nine schema fields are allowed"))
+        findings.append(
+            Finding(
+                "Critical",
+                target,
+                "feature.frontmatter-unknown-key",
+                f"unknown frontmatter key `{k}`; only the nine schema fields are allowed",
+            )
+        )
 
     # Order check (only over schema keys that are actually present).
     expected_order = [k for k in SCHEMA_ORDER if k in present]
     if present != expected_order:
-        findings.append(Finding("Critical", target, "feature.frontmatter-field-order",
-                                f"frontmatter fields out of declared order: got {present}, expected {expected_order}"))
+        findings.append(
+            Finding(
+                "Critical",
+                target,
+                "feature.frontmatter-field-order",
+                f"frontmatter fields out of declared order: got {present}, expected {expected_order}",
+            )
+        )
 
     fid = _scalar(fm, "id")
     scalars["id"] = fid
     if fid is not None and not ID_RE.match(fid):
-        findings.append(Finding("Critical", target, "feature.id-pattern",
-                                f"`id` `{fid}` does not match the `F-<n>` pattern"))
+        findings.append(
+            Finding("Critical", target, "feature.id-pattern", f"`id` `{fid}` does not match the `F-<n>` pattern")
+        )
 
     title = _scalar(fm, "title")
     if title is not None and not title.strip():
-        findings.append(Finding("Critical", target, "feature.title-empty",
-                                "`title` is empty"))
+        findings.append(Finding("Critical", target, "feature.title-empty", "`title` is empty"))
 
     status = _scalar(fm, "status")
     scalars["status"] = status
     if status is not None and status not in STATUS_ENUM:
-        findings.append(Finding("Critical", target, "feature.status-enum",
-                                f"`status` `{status}` is not in {sorted(STATUS_ENUM)}"))
+        findings.append(
+            Finding("Critical", target, "feature.status-enum", f"`status` `{status}` is not in {sorted(STATUS_ENUM)}")
+        )
 
     roadmap = _scalar(fm, "roadmap_item")
     if roadmap is not None and not ROADMAP_RE.match(roadmap):
-        findings.append(Finding("Critical", target, "feature.roadmap-item-pattern",
-                                f"`roadmap_item` `{roadmap}` does not match the `R-<n>` pattern"))
+        findings.append(
+            Finding(
+                "Critical",
+                target,
+                "feature.roadmap-item-pattern",
+                f"`roadmap_item` `{roadmap}` does not match the `R-<n>` pattern",
+            )
+        )
 
     sprint = _scalar(fm, "sprint")
     if sprint is not None and sprint != "null" and not re.fullmatch(r"\d+", sprint):
-        findings.append(Finding("Critical", target, "feature.sprint-type",
-                                f"`sprint` must be an integer or `null`, got `{sprint}`"))
+        findings.append(
+            Finding("Critical", target, "feature.sprint-type", f"`sprint` must be an integer or `null`, got `{sprint}`")
+        )
 
     created = _scalar(fm, "created")
     if created is not None and not ISO_DATE_RE.match(created):
-        findings.append(Finding("Critical", target, "feature.created-date",
-                                f"`created` `{created}` is not an ISO date (YYYY-MM-DD)"))
+        findings.append(
+            Finding(
+                "Critical", target, "feature.created-date", f"`created` `{created}` is not an ISO date (YYYY-MM-DD)"
+            )
+        )
 
     ended = _scalar(fm, "ended")
     if ended is not None and ended != "null" and not ISO_DATE_RE.match(ended):
-        findings.append(Finding("Critical", target, "feature.ended-date",
-                                f"`ended` must be an ISO date or `null`, got `{ended}`"))
+        findings.append(
+            Finding("Critical", target, "feature.ended-date", f"`ended` must be an ISO date or `null`, got `{ended}`")
+        )
 
     vsv = _scalar(fm, "verifies_sprint_value")
     if vsv is not None and vsv != "null" and not ACCEPTANCE_REF_RE.match(vsv):
-        findings.append(Finding("Critical", target, "feature.verifies-sprint-value-pattern",
-                                f"`verifies_sprint_value` must be `acceptance-<n>` or `null`, got `{vsv}`"))
+        findings.append(
+            Finding(
+                "Critical",
+                target,
+                "feature.verifies-sprint-value-pattern",
+                f"`verifies_sprint_value` must be `acceptance-<n>` or `null`, got `{vsv}`",
+            )
+        )
 
     # consistency_check object must carry performed_at + a non-empty findings list.
     cc_block = re.search(r"^consistency_check:\s*\n((?:[ \t]+.*\n?)+)", fm, re.M)
     if cc_block:
         block = cc_block.group(1)
         if "performed_at:" not in block:
-            findings.append(Finding("Critical", target, "feature.consistency-check-performed-at",
-                                    "`consistency_check` is missing the required `performed_at` field"))
+            findings.append(
+                Finding(
+                    "Critical",
+                    target,
+                    "feature.consistency-check-performed-at",
+                    "`consistency_check` is missing the required `performed_at` field",
+                )
+            )
         finding_kinds = re.findall(r"kind:\s*([a-z-]+)", block)
         if not finding_kinds:
-            findings.append(Finding("Critical", target, "feature.consistency-check-findings-empty",
-                                    "`consistency_check.findings` is empty; a clean run still records `kind: clean`"))
+            findings.append(
+                Finding(
+                    "Critical",
+                    target,
+                    "feature.consistency-check-findings-empty",
+                    "`consistency_check.findings` is empty; a clean run still records `kind: clean`",
+                )
+            )
         for k in finding_kinds:
             if k not in FINDING_KINDS:
-                findings.append(Finding("Critical", target, "feature.consistency-check-finding-kind",
-                                        f"finding `kind: {k}` is not in {sorted(FINDING_KINDS)}"))
+                findings.append(
+                    Finding(
+                        "Critical",
+                        target,
+                        "feature.consistency-check-finding-kind",
+                        f"finding `kind: {k}` is not in {sorted(FINDING_KINDS)}",
+                    )
+                )
 
     return findings, scalars
 
@@ -221,12 +292,19 @@ def check_body(body: str, target: str) -> list[Finding]:
     present_required = [h for h in headings if h in REQUIRED_SECTIONS]
     for sec in REQUIRED_SECTIONS:
         if sec not in headings:
-            findings.append(Finding("Critical", target, "feature.body-section-missing",
-                                    f"required `## {sec}` section is missing"))
+            findings.append(
+                Finding("Critical", target, "feature.body-section-missing", f"required `## {sec}` section is missing")
+            )
     expected = [s for s in REQUIRED_SECTIONS if s in present_required]
     if present_required != expected:
-        findings.append(Finding("Critical", target, "feature.body-section-order",
-                                f"required sections out of declared order: got {present_required}, expected {expected}"))
+        findings.append(
+            Finding(
+                "Critical",
+                target,
+                "feature.body-section-order",
+                f"required sections out of declared order: got {present_required}, expected {expected}",
+            )
+        )
 
     # Acceptance-criteria bullets.
     lines = body.splitlines()
@@ -238,12 +316,19 @@ def check_body(body: str, target: str) -> list[Finding]:
             if m:
                 ac_ids.append(f"acceptance-{m.group(1)}")
             elif re.match(r"^- \[[ xX]\]", stripped):
-                findings.append(Finding("Critical", target, "feature.acceptance-bullet-shape",
-                                        f"acceptance bullet does not match `- [ ] **acceptance-<n>** ...`: {stripped[:60]!r}"))
+                findings.append(
+                    Finding(
+                        "Critical",
+                        target,
+                        "feature.acceptance-bullet-shape",
+                        f"acceptance bullet does not match `- [ ] **acceptance-<n>** ...`: {stripped[:60]!r}",
+                    )
+                )
 
     if not ac_ids:
-        findings.append(Finding("Critical", target, "feature.acceptance-none",
-                                "no `**acceptance-<n>**` criterion bullets found"))
+        findings.append(
+            Finding("Critical", target, "feature.acceptance-none", "no `**acceptance-<n>**` criterion bullets found")
+        )
 
     # Test-hook entries: parse the `## Test hooks` section only. Each entry
     # MUST carry three components per §Body sections: (a) the `acceptance-<n>`
@@ -252,15 +337,27 @@ def check_body(body: str, target: str) -> list[Finding]:
     for line in _coalesce_bullets(hooks_section):
         m = HOOK_PIN_RE.match(line)
         if not m:
-            findings.append(Finding("Critical", target, "feature.test-hook-shape",
-                                    f"test-hook entry does not match `- **acceptance-<n>** — <mechanism> — <status>`: {line[:70]!r}"))
+            findings.append(
+                Finding(
+                    "Critical",
+                    target,
+                    "feature.test-hook-shape",
+                    f"test-hook entry does not match `- **acceptance-<n>** — <mechanism> — <status>`: {line[:70]!r}",
+                )
+            )
             continue
         rest = m.group(2)
         tokens = set(re.findall(r"`?\b([a-z]+)\b`?", rest))
         status_tokens = tokens & HOOK_STATUS
         if not status_tokens:
-            findings.append(Finding("Critical", target, "feature.test-hook-status",
-                                    f"test-hook entry carries no status token from {sorted(HOOK_STATUS)}: {line[:70]!r}"))
+            findings.append(
+                Finding(
+                    "Critical",
+                    target,
+                    "feature.test-hook-status",
+                    f"test-hook entry carries no status token from {sorted(HOOK_STATUS)}: {line[:70]!r}",
+                )
+            )
 
     return findings
 
@@ -289,8 +386,7 @@ def _coalesce_bullets(section: str) -> list[str]:
 
 
 def _section_body(body: str, heading: str) -> str:
-    m = re.search(rf"^##\s+{re.escape(heading)}\s*$(.*?)(?=^##\s+|\Z)",
-                  body, re.M | re.S)
+    m = re.search(rf"^##\s+{re.escape(heading)}\s*$(.*?)(?=^##\s+|\Z)", body, re.M | re.S)
     return m.group(1) if m else ""
 
 
@@ -332,7 +428,11 @@ def _git(*args: str) -> str:
     """
     try:
         return subprocess.run(
-            ["git", *args], cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False,
+            ["git", *args],
+            cwd=REPO,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            check=False,
         ).stdout.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise UndecodableGitOutput(f"`git {' '.join(args)}` output is not valid UTF-8 ({exc})") from exc
@@ -355,7 +455,7 @@ def _name_status_records(out: str) -> list[tuple[str, list[str]]]:
     while i < len(fields) and fields[i]:
         status = fields[i]
         n_paths = 2 if status[:1] in ("R", "C") else 1
-        paths = fields[i + 1:i + 1 + n_paths]
+        paths = fields[i + 1 : i + 1 + n_paths]
         if len(paths) < n_paths or not all(paths):
             break  # truncated output: never pair a path with a missing one
         records.append((status, paths))
@@ -389,12 +489,16 @@ def check_slug_rename_gate() -> list[Finding]:
             continue
         status = _scalar(old_content.split("---", 2)[1], "status") if old_content.startswith("---") else None
         if status and status != "draft":
-            findings.append(Finding(
-                "Critical", new_path, "feature.slug-rename-gate",
-                f"feature slug renamed from `{Path(old_path).stem}` to `{Path(new_path).stem}` "
-                f"while status is `{status}` (not `draft`); renaming a post-draft slug breaks "
-                f"sprint/roadmap back-references (spec/project/feature/ §Directory layout)",
-            ))
+            findings.append(
+                Finding(
+                    "Critical",
+                    new_path,
+                    "feature.slug-rename-gate",
+                    f"feature slug renamed from `{Path(old_path).stem}` to `{Path(new_path).stem}` "
+                    f"while status is `{status}` (not `draft`); renaming a post-draft slug breaks "
+                    f"sprint/roadmap back-references (spec/project/feature/ §Directory layout)",
+                )
+            )
     return findings
 
 

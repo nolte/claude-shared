@@ -10,6 +10,7 @@ RUN_EVALS=1. The prompt builder, command builder, and score parser are pure and
 unit-tested directly. A thin `judge()` wrapper (score >= 0.5) keeps existing pass/fail
 call-sites working.
 """
+
 from __future__ import annotations
 
 import os

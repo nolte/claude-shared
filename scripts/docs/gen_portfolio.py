@@ -21,6 +21,7 @@ ordering nondeterminism, so the committed pages can be verified fresh in CI via
 ``git diff --exit-code`` (mirroring the skill-agent catalog mechanism). Edit the
 snapshot, never the generated pages.
 """
+
 from __future__ import annotations
 
 import sys
@@ -282,12 +283,7 @@ def _html(text: str) -> str:
     placeholders (``<name>``, ``<plugin>:<agent>``) survive rendering instead of
     being parsed as HTML tags by the Markdown/HTML pipeline. Backtick code spans
     in the source render as before; only literal ``&``/``<``/``>`` are escaped."""
-    return (
-        str(text)
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-    )
+    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def render_mermaid(members: list[dict]) -> list[str]:
@@ -322,7 +318,7 @@ def render_mermaid(members: list[dict]) -> list[str]:
         for peer in m.get("peers") or []:
             target = repo_to_rid.get(peer)
             if target:
-                out.append(f'    R{ri} -.peer.-> {target}')
+                out.append(f"    R{ri} -.peer.-> {target}")
     out.append("```")
     return out
 
@@ -419,9 +415,7 @@ def render_global_tech_stack(entries: list[dict], t: dict) -> list[str]:
         ]
         for r in rows:
             badge = STATUS_BADGE.get(str(r.get("status", "")), str(r.get("status", "—")))
-            out.append(
-                f"| `{r['name']}` | `{r['kind']}` | {badge} | {_cell(r.get('role', '—'))} |"
-            )
+            out.append(f"| `{r['name']}` | `{r['kind']}` | {badge} | {_cell(r.get('role', '—'))} |")
         out.append("")
     return out
 
@@ -432,9 +426,7 @@ def render_kind_distribution(members: list[dict], t: dict) -> list[str]:
     per `kind` carrying that repository's count, so a repo with two `language`
     entries or none of a kind stands out. Inherited entries are portfolio-uniform
     and would only add noise, so the diagram covers `additions:` only."""
-    declaring = [
-        m for m in members if (m.get("tech_stack") or {}).get("additions")
-    ]
+    declaring = [m for m in members if (m.get("tech_stack") or {}).get("additions")]
     out = [f"## {t['tech_dist']}", "", t["tech_dist_intro"], ""]
     if not declaring:
         return out + [t["tech_dist_none"], ""]
@@ -469,8 +461,7 @@ def render_member_tech_stack(m: dict, global_entries: list[dict], t: dict) -> li
         out += [
             f"#### `{group}`",
             "",
-            f"| {t['col_entry']} | {t['col_kind']} | {t['col_status']} | "
-            f"{t['col_origin']} | {t['col_notes']} |",
+            f"| {t['col_entry']} | {t['col_kind']} | {t['col_status']} | {t['col_origin']} | {t['col_notes']} |",
             "|---|---|---|---|---|",
         ]
         for r in group_rows:
@@ -483,10 +474,7 @@ def render_member_tech_stack(m: dict, global_entries: list[dict], t: dict) -> li
     ts = m["tech_stack"]
     delta: list[str] = []
     for o in ts.get("overrides") or []:
-        delta.append(
-            f"- {t['origin_badge']['suppressed']} `{o['name']}` — "
-            f"{_cell(o.get('rationale', '—'))}"
-        )
+        delta.append(f"- {t['origin_badge']['suppressed']} `{o['name']}` — {_cell(o.get('rationale', '—'))}")
     for r in ts.get("regroup") or []:
         delta.append(
             f"- {t['origin_badge']['regrouped']} `{r['name']}` — `{r.get('group', '—')}` "
@@ -494,8 +482,7 @@ def render_member_tech_stack(m: dict, global_entries: list[dict], t: dict) -> li
         )
     for a in ts.get("additions") or []:
         delta.append(
-            f"- {t['origin_badge']['repo-specific']} `{a['name']}` — "
-            f"`{a.get('kind', '—')}` / `{a.get('group', '—')}`"
+            f"- {t['origin_badge']['repo-specific']} `{a['name']}` — `{a.get('kind', '—')}` / `{a.get('group', '—')}`"
         )
     out += [f"#### {t['tech_delta']}", ""]
     out += (delta + [""]) if delta else [t["delta_none"], ""]
@@ -555,9 +542,7 @@ def render_page(lang: str, snapshot: dict) -> str:
         "",
     ]
     n_caps = sum(len(m.get("capabilities", [])) for m in members)
-    legend = " · ".join(
-        STATUS_BADGE[k] for k in ("active", "experimental", "deprecated", "planned")
-    )
+    legend = " · ".join(STATUS_BADGE[k] for k in ("active", "experimental", "deprecated", "planned"))
 
     body = [AUTOGEN, "", f"# {t['h1']}", "", t["intro"], ""]
     body += [t["overview"](len(members), n_caps), ""]
@@ -570,8 +555,7 @@ def render_page(lang: str, snapshot: dict) -> str:
         body += render_global_tech_stack(global_entries, t)
         body += render_kind_distribution(members, t)
         origin_legend = " · ".join(
-            t["origin_badge"][k]
-            for k in ("inherited", "repo-specific", "suppressed", "regrouped")
+            t["origin_badge"][k] for k in ("inherited", "repo-specific", "suppressed", "regrouped")
         )
         body += [f"{t['tech_legend']} {origin_legend}", ""]
     for m in members:

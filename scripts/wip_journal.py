@@ -98,12 +98,7 @@ def handle_session_start(payload: dict, project_dir: Path, journal: Path) -> Non
     branch = _git_branch(project_dir)
     session = payload.get("session_id", "?")
     source = payload.get("source", "")  # startup | resume | clear | compact
-    header = (
-        f"\n## Session {session} — {_now()}"
-        f" · branch `{branch}`"
-        + (f" · {source}" if source else "")
-        + "\n"
-    )
+    header = f"\n## Session {session} — {_now()} · branch `{branch}`" + (f" · {source}" if source else "") + "\n"
     prompt = _first_user_prompt(payload)
     if prompt:
         header += f"- opening prompt: {prompt}\n"
@@ -113,12 +108,7 @@ def handle_session_start(payload: dict, project_dir: Path, journal: Path) -> Non
 def handle_tool_event(payload: dict, project_dir: Path, journal: Path) -> None:
     tool = payload.get("tool_name", "?")
     tool_input = payload.get("tool_input") or {}
-    target = (
-        tool_input.get("file_path")
-        or tool_input.get("notebook_path")
-        or tool_input.get("path")
-        or ""
-    )
+    target = tool_input.get("file_path") or tool_input.get("notebook_path") or tool_input.get("path") or ""
     if not target:
         return  # only journal file-mutating events; skip toolless payloads
     _append(journal, f"- {_now()} · {tool} · {_rel(project_dir, str(target))}\n")

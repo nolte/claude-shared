@@ -84,9 +84,7 @@ CHROME = {
             "Gruppiert nach Phase des Liefer-Lebenszyklus."
         ),
         "tags_title": "Tags",
-        "tags_intro": (
-            "Querverweise: jeder Tag listet alle Skills und Agents, die ihn deklarieren."
-        ),
+        "tags_intro": ("Querverweise: jeder Tag listet alle Skills und Agents, die ihn deklarieren."),
         "no_tags": "Bisher sind keine Tags vergeben.",
         "source_label": "Quelle",
         "distribution_label": "Distribution",
@@ -142,9 +140,7 @@ CHROME = {
             "Grouped by delivery-lifecycle phase."
         ),
         "tags_title": "Tags",
-        "tags_intro": (
-            "Cross-reference: each tag links to every skill and agent that declares it."
-        ),
+        "tags_intro": ("Cross-reference: each tag links to every skill and agent that declares it."),
         "no_tags": "No tags have been declared yet.",
         "source_label": "Source",
         "distribution_label": "Distribution",
@@ -287,9 +283,7 @@ def parse_frontmatter(text: str, file_label: str) -> tuple[dict, str]:
             continue
         m = FRONTMATTER_LINE_RE.match(line)
         if not m:
-            raise CatalogError(
-                f"{file_label}: cannot parse frontmatter line: {line!r}"
-            )
+            raise CatalogError(f"{file_label}: cannot parse frontmatter line: {line!r}")
         key, raw_value = m.group(1), m.group(2).strip()
         i += 1
         if raw_value in (">", ">-", "|", "|-"):
@@ -308,9 +302,7 @@ def parse_frontmatter(text: str, file_label: str) -> tuple[dict, str]:
             try:
                 meta[key] = yaml.safe_load(raw_value)
             except yaml.YAMLError as exc:
-                raise CatalogError(
-                    f"{file_label}: invalid list value for {key!r}: {exc}"
-                ) from exc
+                raise CatalogError(f"{file_label}: invalid list value for {key!r}: {exc}") from exc
         elif raw_value == "" and i < len(lines) and lines[i] and lines[i][0].isspace():
             # YAML block-style value follows (sequence of mappings, mapping of
             # mappings, …). Collect all indented continuation lines and hand
@@ -327,14 +319,8 @@ def parse_frontmatter(text: str, file_label: str) -> tuple[dict, str]:
             try:
                 meta[key] = yaml.safe_load(block_text)
             except yaml.YAMLError as exc:
-                raise CatalogError(
-                    f"{file_label}: invalid YAML block for {key!r}: {exc}"
-                ) from exc
-        elif (
-            len(raw_value) >= 2
-            and raw_value[0] == raw_value[-1]
-            and raw_value[0] in ("'", '"')
-        ):
+                raise CatalogError(f"{file_label}: invalid YAML block for {key!r}: {exc}") from exc
+        elif len(raw_value) >= 2 and raw_value[0] == raw_value[-1] and raw_value[0] in ("'", '"'):
             meta[key] = raw_value[1:-1]
         else:
             meta[key] = raw_value
@@ -389,9 +375,7 @@ def load_sources() -> list[SourceRoot]:
             raise CatalogError(f"{SOURCES_FILE}: source #{idx} missing field {exc}") from exc
         for field, value in (("local", local_value), ("name", name), ("repo_url", repo_url)):
             if not isinstance(value, str) or not value:
-                raise CatalogError(
-                    f"{SOURCES_FILE}: source #{idx} field '{field}' must be a non-empty string"
-                )
+                raise CatalogError(f"{SOURCES_FILE}: source #{idx} field '{field}' must be a non-empty string")
         optional = {"skills_path": "skills", "agents_path": "agents", "branch": "main"}
         for field in optional:
             if field in entry:
@@ -420,24 +404,18 @@ def load_languages() -> list[str]:
     raw = _read_utf8(MKDOCS_FILE)
     locales = re.findall(r"^\s*-\s*locale:\s*([a-zA-Z][\w-]*)", raw, re.MULTILINE)
     if not locales:
-        raise CatalogError(
-            f"{MKDOCS_FILE}: no i18n locales found; mkdocs-static-i18n configuration required"
-        )
+        raise CatalogError(f"{MKDOCS_FILE}: no i18n locales found; mkdocs-static-i18n configuration required")
     return locales
 
 
 def _validate_phase(raw, label: str) -> str:
     if raw is None or raw == "":
-        raise CatalogError(
-            f"{label}: frontmatter 'phase' is required; "
-            f"expected one of {sorted(PHASE_VOCABULARY)}"
-        )
+        raise CatalogError(f"{label}: frontmatter 'phase' is required; expected one of {sorted(PHASE_VOCABULARY)}")
     if not isinstance(raw, str):
         raise CatalogError(f"{label}: frontmatter 'phase' must be a string, not a list")
     if raw not in PHASE_VOCABULARY:
         raise CatalogError(
-            f"{label}: frontmatter 'phase' value {raw!r} is not in the closed "
-            f"vocabulary {sorted(PHASE_VOCABULARY)}"
+            f"{label}: frontmatter 'phase' value {raw!r} is not in the closed vocabulary {sorted(PHASE_VOCABULARY)}"
         )
     return raw
 
@@ -460,9 +438,7 @@ def _normalize_tags(raw, label: str) -> list[str]:
                 f"Source frontmatter MUST NOT declare an underscore-prefixed tag."
             )
         if len(tag) > 30 or not TAG_RE.match(tag):
-            raise CatalogError(
-                f"{label}: tag '{tag}' must be lowercase ASCII kebab-case, ≤30 chars"
-            )
+            raise CatalogError(f"{label}: tag '{tag}' must be lowercase ASCII kebab-case, ≤30 chars")
         tags.append(tag)
     return tags
 
@@ -478,20 +454,13 @@ def _validate_summary(raw, label: str, field_name: str) -> str | None:
     if raw is None:
         return None
     if not isinstance(raw, str):
-        raise CatalogError(
-            f"{label}: frontmatter '{field_name}' must be a plain string, got "
-            f"{type(raw).__name__}"
-        )
+        raise CatalogError(f"{label}: frontmatter '{field_name}' must be a plain string, got {type(raw).__name__}")
     stripped = raw.strip()
     if not stripped:
-        raise CatalogError(
-            f"{label}: frontmatter '{field_name}' must be non-empty after "
-            f"whitespace stripping"
-        )
+        raise CatalogError(f"{label}: frontmatter '{field_name}' must be non-empty after whitespace stripping")
     if len(stripped) > SUMMARY_MAX_LEN:
         raise CatalogError(
-            f"{label}: frontmatter '{field_name}' is {len(stripped)} characters; "
-            f"the limit is {SUMMARY_MAX_LEN}"
+            f"{label}: frontmatter '{field_name}' is {len(stripped)} characters; the limit is {SUMMARY_MAX_LEN}"
         )
     return stripped
 
@@ -522,26 +491,19 @@ def _validate_use_when(raw, label: str) -> list[str] | None:
     if not isinstance(raw, list):
         raise CatalogError(f"{label}: frontmatter 'use_when' must be a YAML list")
     if len(raw) > USE_WHEN_MAX_ENTRIES:
-        raise CatalogError(
-            f"{label}: frontmatter 'use_when' has {len(raw)} entries; "
-            f"limit is {USE_WHEN_MAX_ENTRIES}"
-        )
+        raise CatalogError(f"{label}: frontmatter 'use_when' has {len(raw)} entries; limit is {USE_WHEN_MAX_ENTRIES}")
     out: list[str] = []
     for idx, entry in enumerate(raw):
         if not isinstance(entry, str):
             raise CatalogError(
-                f"{label}: frontmatter 'use_when[{idx}]' must be a plain string, "
-                f"got {type(entry).__name__}"
+                f"{label}: frontmatter 'use_when[{idx}]' must be a plain string, got {type(entry).__name__}"
             )
         stripped = entry.strip()
         if not stripped:
-            raise CatalogError(
-                f"{label}: frontmatter 'use_when[{idx}]' is empty after stripping"
-            )
+            raise CatalogError(f"{label}: frontmatter 'use_when[{idx}]' is empty after stripping")
         if len(stripped) > USE_WHEN_MAX_LEN:
             raise CatalogError(
-                f"{label}: frontmatter 'use_when[{idx}]' is {len(stripped)} "
-                f"characters; limit is {USE_WHEN_MAX_LEN}"
+                f"{label}: frontmatter 'use_when[{idx}]' is {len(stripped)} characters; limit is {USE_WHEN_MAX_LEN}"
             )
         out.append(stripped)
     return out
@@ -561,8 +523,7 @@ def _validate_dont_use_when(raw, label: str) -> list[dict[str, str]] | None:
         raise CatalogError(f"{label}: frontmatter 'dont_use_when' must be a YAML list")
     if len(raw) > DONT_USE_WHEN_MAX_ENTRIES:
         raise CatalogError(
-            f"{label}: frontmatter 'dont_use_when' has {len(raw)} entries; "
-            f"limit is {DONT_USE_WHEN_MAX_ENTRIES}"
+            f"{label}: frontmatter 'dont_use_when' has {len(raw)} entries; limit is {DONT_USE_WHEN_MAX_ENTRIES}"
         )
     out: list[dict[str, str]] = []
     allowed_keys = {"situation", "alternative"}
@@ -587,10 +548,7 @@ def _validate_dont_use_when(raw, label: str) -> list[dict[str, str]] | None:
             )
         situation = situation.strip()
         if not situation:
-            raise CatalogError(
-                f"{label}: frontmatter 'dont_use_when[{idx}].situation' is empty "
-                f"after stripping"
-            )
+            raise CatalogError(f"{label}: frontmatter 'dont_use_when[{idx}].situation' is empty after stripping")
         if len(situation) > DONT_USE_WHEN_SITUATION_MAX_LEN:
             raise CatalogError(
                 f"{label}: frontmatter 'dont_use_when[{idx}].situation' is "
@@ -617,16 +575,12 @@ def _validate_see_also(raw, label: str) -> list[str] | None:
     if not isinstance(raw, list):
         raise CatalogError(f"{label}: frontmatter 'see_also' must be a YAML list")
     if len(raw) > SEE_ALSO_MAX_ENTRIES:
-        raise CatalogError(
-            f"{label}: frontmatter 'see_also' has {len(raw)} entries; "
-            f"limit is {SEE_ALSO_MAX_ENTRIES}"
-        )
+        raise CatalogError(f"{label}: frontmatter 'see_also' has {len(raw)} entries; limit is {SEE_ALSO_MAX_ENTRIES}")
     out: list[str] = []
     for idx, entry in enumerate(raw):
         if not isinstance(entry, str) or not entry.strip():
             raise CatalogError(
-                f"{label}: frontmatter 'see_also[{idx}]' must be a non-empty plain "
-                f"string naming a skill or agent"
+                f"{label}: frontmatter 'see_also[{idx}]' must be a non-empty plain string naming a skill or agent"
             )
         out.append(entry.strip())
     return out
@@ -640,10 +594,7 @@ def _validate_examples(raw, label: str) -> list[dict[str, str]] | None:
     if not isinstance(raw, list):
         raise CatalogError(f"{label}: frontmatter 'examples' must be a YAML list")
     if len(raw) > EXAMPLES_MAX_ENTRIES:
-        raise CatalogError(
-            f"{label}: frontmatter 'examples' has {len(raw)} entries; "
-            f"limit is {EXAMPLES_MAX_ENTRIES}"
-        )
+        raise CatalogError(f"{label}: frontmatter 'examples' has {len(raw)} entries; limit is {EXAMPLES_MAX_ENTRIES}")
     out: list[dict[str, str]] = []
     allowed_keys = {"prompt", "outcome"}
     for idx, entry in enumerate(raw):
@@ -663,15 +614,11 @@ def _validate_examples(raw, label: str) -> list[dict[str, str]] | None:
             value = entry[sub]
             if not isinstance(value, str):
                 raise CatalogError(
-                    f"{label}: frontmatter 'examples[{idx}].{sub}' must be a plain "
-                    f"string, got {type(value).__name__}"
+                    f"{label}: frontmatter 'examples[{idx}].{sub}' must be a plain string, got {type(value).__name__}"
                 )
             value = value.strip()
             if not value:
-                raise CatalogError(
-                    f"{label}: frontmatter 'examples[{idx}].{sub}' is empty after "
-                    f"stripping"
-                )
+                raise CatalogError(f"{label}: frontmatter 'examples[{idx}].{sub}' is empty after stripping")
             if len(value) > EXAMPLES_FIELD_MAX_LEN:
                 raise CatalogError(
                     f"{label}: frontmatter 'examples[{idx}].{sub}' is {len(value)} "
@@ -698,17 +645,13 @@ def discover_skills(source: SourceRoot, languages: list[str]) -> list[Artifact]:
         if not name:
             raise CatalogError(f"{label}: frontmatter missing 'name'")
         if name != entry.name:
-            raise CatalogError(
-                f"{label}: frontmatter name '{name}' must match folder name '{entry.name}'"
-            )
+            raise CatalogError(f"{label}: frontmatter name '{name}' must match folder name '{entry.name}'")
         description = meta.get("description")
         if not description:
             raise CatalogError(f"{label}: frontmatter missing 'description'")
         if not isinstance(description, str):
             # A list or block mapping would otherwise reach the catalog as its str() repr.
-            raise CatalogError(
-                f"{label}: frontmatter 'description' must be a string, not {type(description).__name__}"
-            )
+            raise CatalogError(f"{label}: frontmatter 'description' must be a string, not {type(description).__name__}")
         artefacts.append(
             Artifact(
                 kind="skill",
@@ -748,22 +691,16 @@ def discover_agents(source: SourceRoot, languages: list[str]) -> list[Artifact]:
         if not name:
             raise CatalogError(f"{label}: frontmatter missing 'name'")
         if name != entry.stem:
-            raise CatalogError(
-                f"{label}: frontmatter name '{name}' must match file stem '{entry.stem}'"
-            )
+            raise CatalogError(f"{label}: frontmatter name '{name}' must match file stem '{entry.stem}'")
         description = meta.get("description")
         if not description:
             raise CatalogError(f"{label}: frontmatter missing 'description'")
         if not isinstance(description, str):
             # A list or block mapping would otherwise reach the catalog as its str() repr.
-            raise CatalogError(
-                f"{label}: frontmatter 'description' must be a string, not {type(description).__name__}"
-            )
+            raise CatalogError(f"{label}: frontmatter 'description' must be a string, not {type(description).__name__}")
         distribution = meta.get("distribution")
         if distribution not in ("plugin", "project"):
-            raise CatalogError(
-                f"{label}: frontmatter 'distribution' must be 'plugin' or 'project'"
-            )
+            raise CatalogError(f"{label}: frontmatter 'distribution' must be 'plugin' or 'project'")
         artefacts.append(
             Artifact(
                 kind="agent",
@@ -830,9 +767,7 @@ def _build_link_index(skills: list[Artifact], agents: list[Artifact]) -> dict[st
     return index
 
 
-def _build_referenced_by_index(
-    skills: list[Artifact], agents: list[Artifact]
-) -> dict[str, list[Artifact]]:
+def _build_referenced_by_index(skills: list[Artifact], agents: list[Artifact]) -> dict[str, list[Artifact]]:
     """Return ``{name: [Artifact, ...]}`` mapping each artifact name to every
     artifact whose ``see_also`` lists it — the inverse of the forward cross-link
     index, per spec §Cross-linking "Referenced by" SHOULD.
@@ -853,9 +788,7 @@ def _build_referenced_by_index(
     return referenced_by
 
 
-def _resolve_use_case_references(
-    skills: list[Artifact], agents: list[Artifact]
-) -> None:
+def _resolve_use_case_references(skills: list[Artifact], agents: list[Artifact]) -> None:
     """Validate every ``dont_use_when[].alternative`` and ``see_also[]`` value
     against the discovered catalog, per spec §Use-case metadata. Fails the
     build on unresolved or ambiguous references.
@@ -866,37 +799,27 @@ def _resolve_use_case_references(
         label = f"{art.plugin}:{art.kind}/{art.name}"
         if art.dont_use_when:
             for i, entry in enumerate(art.dont_use_when):
-                _check_ref_resolves(
-                    index, entry["alternative"], label, f"dont_use_when[{i}].alternative"
-                )
+                _check_ref_resolves(index, entry["alternative"], label, f"dont_use_when[{i}].alternative")
         if art.see_also:
             for i, target in enumerate(art.see_also):
-                _check_ref_resolves(
-                    index, target, label, f"see_also[{i}]"
-                )
+                _check_ref_resolves(index, target, label, f"see_also[{i}]")
 
 
-def _check_ref_resolves(
-    index: dict[str, list[Artifact]], target: str, label: str, field_path: str
-) -> None:
+def _check_ref_resolves(index: dict[str, list[Artifact]], target: str, label: str, field_path: str) -> None:
     if target not in index:
         raise CatalogError(
             f"{label}: '{field_path}' references '{target}' which is not discoverable "
             f"in any configured plugin source root"
         )
     if len(index[target]) > 1:
-        collisions = ", ".join(
-            f"{a.plugin}:{a.kind}/{a.name}" for a in index[target]
-        )
+        collisions = ", ".join(f"{a.plugin}:{a.kind}/{a.name}" for a in index[target])
         raise CatalogError(
             f"{label}: '{field_path}' references '{target}' which is ambiguous "
             f"(found in: {collisions}); rename one of the colliding artifacts"
         )
 
 
-def _relative_link(
-    from_art: Artifact, to_art: Artifact
-) -> str:
+def _relative_link(from_art: Artifact, to_art: Artifact) -> str:
     """Compute the relative MkDocs link from ``from_art``'s catalog page to
     ``to_art``'s catalog page, working purely from logical path segments so the
     result is the same across docs languages.
@@ -908,11 +831,7 @@ def _relative_link(
     to_parts = [to_section, to_art.plugin, f"{to_art.name}.md"]
     # Walk up to the closest common ancestor, then descend.
     common = 0
-    while (
-        common < len(from_dir_parts)
-        and common < len(to_parts) - 1
-        and from_dir_parts[common] == to_parts[common]
-    ):
+    while common < len(from_dir_parts) and common < len(to_parts) - 1 and from_dir_parts[common] == to_parts[common]:
         common += 1
     ups = ["..".rstrip()] * (len(from_dir_parts) - common)
     downs = to_parts[common:]
@@ -1020,9 +939,7 @@ def render_page(
     # The translation-pending badge sits on its own line so screen readers and
     # markdown viewers both surface it. Cross-link the summary (the rewrite
     # only touches inline-code spans, so the leading/trailing prose stays put).
-    summary_rendered = _apply_inline_cross_linking(
-        summary_text, artifact, link_index, warnings
-    )
+    summary_rendered = _apply_inline_cross_linking(summary_text, artifact, link_index, warnings)
     lines.append(f"> {summary_rendered}")
     if translation_pending:
         lines.append(f">")
@@ -1030,9 +947,7 @@ def render_page(
     lines.append("")
 
     # Routing description (the source-of-truth Claude reads).
-    description_rendered = _apply_inline_cross_linking(
-        artifact.description, artifact, link_index, warnings
-    )
+    description_rendered = _apply_inline_cross_linking(artifact.description, artifact, link_index, warnings)
     lines.append(f"_{description_rendered}_")
     lines.append("")
 
@@ -1044,10 +959,7 @@ def render_page(
     if tags_for_page:
         tag_list = ", ".join(f"`{t}`" for t in tags_for_page)
         lines.append(f"- **{chrome['tags_label']}:** {tag_list}")
-    lines.append(
-        f"- **{chrome['source_label']}:** "
-        f"[{artifact.source_relpath}]({artifact.source_url})"
-    )
+    lines.append(f"- **{chrome['source_label']}:** [{artifact.source_relpath}]({artifact.source_url})")
     lines.append("")
 
     # Use-case metadata sections (each rendered only when the field is declared).
@@ -1073,9 +985,7 @@ def render_page(
         lines.append(f"## {chrome['dont_use_when_label']}")
         lines.append("")
         for entry in artifact.dont_use_when:
-            target_link = _resolve_structured_link(
-                entry["alternative"], artifact, link_index
-            )
+            target_link = _resolve_structured_link(entry["alternative"], artifact, link_index)
             lines.append(f"- **{entry['situation']}** → {target_link}")
         lines.append("")
     if artifact.see_also:
@@ -1107,9 +1017,7 @@ def render_page(
 
     lines.append("---")
     lines.append("")
-    body_rendered = _apply_inline_cross_linking(
-        artifact.body.rstrip(), artifact, link_index, warnings
-    )
+    body_rendered = _apply_inline_cross_linking(artifact.body.rstrip(), artifact, link_index, warnings)
     lines.append(_demote_headings(body_rendered))
     return "\n".join(lines) + "\n"
 
@@ -1149,10 +1057,7 @@ def group_by_phase_then_plugin(
         if phase not in by_phase:
             continue
         plugins = by_phase[phase]
-        ordered[phase] = {
-            plugin: sorted(plugins[plugin], key=lambda a: a.name)
-            for plugin in sorted(plugins)
-        }
+        ordered[phase] = {plugin: sorted(plugins[plugin], key=lambda a: a.name) for plugin in sorted(plugins)}
     return ordered
 
 
@@ -1218,9 +1123,7 @@ def emit_section(
         page_path = section_dir / art.plugin / f"{art.name}.md"
         write_page(
             page_path,
-            render_page(
-                art, chrome, lang, link_index, referenced_by_index, warnings
-            ),
+            render_page(art, chrome, lang, link_index, referenced_by_index, warnings),
         )
         written.add(page_path)
 
@@ -1246,9 +1149,7 @@ def emit_section(
                 index_lines.append("")
             for art in items:
                 summary_text, _ = _resolve_summary_for_lang(art, lang)
-                index_lines.append(
-                    f"- [`{art.name}`]({plugin}/{art.name}.md) — {summary_text}"
-                )
+                index_lines.append(f"- [`{art.name}`]({plugin}/{art.name}.md) — {summary_text}")
             index_lines.append("")
     index_path = section_dir / "index.md"
     write_page(index_path, "\n".join(index_lines).rstrip() + "\n")
@@ -1259,9 +1160,7 @@ def emit_section(
     # from spec/project/mkdocs-structure/ §Per-page structure and
     # spec/project/docs-audience-tracks/ §Per-page contract applies. literate-nav
     # parses the bullet list and leaves the YAML frontmatter alone.
-    summary_parts: list[str] = [
-        _render_frontmatter(title=chrome[title_key], content_mode="meta")
-    ]
+    summary_parts: list[str] = [_render_frontmatter(title=chrome[title_key], content_mode="meta")]
     summary_parts.append(f"* [{chrome[title_key]}](index.md)")
     for phase, plugins in by_phase.items():
         summary_parts.append(f"* {chrome['phase_labels'][phase]}")
@@ -1272,14 +1171,10 @@ def emit_section(
             if show_plugin_subgroup:
                 summary_parts.append(f"    * {plugin}")
                 for art in items:
-                    summary_parts.append(
-                        f"        * [{art.name}]({plugin}/{art.name}.md)"
-                    )
+                    summary_parts.append(f"        * [{art.name}]({plugin}/{art.name}.md)")
             else:
                 for art in items:
-                    summary_parts.append(
-                        f"    * [{art.name}]({plugin}/{art.name}.md)"
-                    )
+                    summary_parts.append(f"    * [{art.name}]({plugin}/{art.name}.md)")
     summary_path = section_dir / "SUMMARY.md"
     write_page(summary_path, "\n".join(summary_parts) + "\n")
     written.add(summary_path)
@@ -1315,10 +1210,10 @@ def emit_tag_index(lang: str, all_artefacts: list[Artifact], chrome: dict) -> No
     lines.append(_render_frontmatter(title=chrome["tags_title"], content_mode="meta"))
     lines.append(f"# {chrome['tags_title']}")
     lines.append("")
-    lines.append(chrome['tags_intro'])
+    lines.append(chrome["tags_intro"])
     lines.append("")
     if not by_tag:
-        lines.append(chrome['no_tags'])
+        lines.append(chrome["no_tags"])
     else:
         # Sort: author tags first (alphabetical), auto-tags (underscore-prefixed) last.
         ordered_tags = sorted(by_tag, key=lambda t: (t.startswith("_"), t))
@@ -1410,19 +1305,14 @@ def _generate() -> tuple[list[Artifact], list[Artifact]]:
 
     for lang in languages:
         chrome = CHROME.get(lang, CHROME["en"])
-        emit_section(
-            lang, "skills", skills, chrome, link_index, referenced_by_index, warnings
-        )
-        emit_section(
-            lang, "agents", agents, chrome, link_index, referenced_by_index, warnings
-        )
+        emit_section(lang, "skills", skills, chrome, link_index, referenced_by_index, warnings)
+        emit_section(lang, "agents", agents, chrome, link_index, referenced_by_index, warnings)
         emit_tag_index(lang, skills + agents, chrome)
         emit_landing_skeleton(lang, skills, agents, chrome)
 
     _flush_link_warnings(warnings)
     print(
-        f"gen_catalog: wrote {len(skills)} skill(s) and {len(agents)} agent(s) "
-        f"for languages {languages}",
+        f"gen_catalog: wrote {len(skills)} skill(s) and {len(agents)} agent(s) for languages {languages}",
         file=sys.stderr,
     )
     return skills, agents
@@ -1440,9 +1330,7 @@ def _flush_link_warnings(
         if key in seen:
             continue
         seen.add(key)
-        collision_str = ", ".join(
-            f"{a.plugin}:{a.kind}/{a.name}" for a in collisions
-        )
+        collision_str = ", ".join(f"{a.plugin}:{a.kind}/{a.name}" for a in collisions)
         print(
             f"gen_catalog: warning: {self_label}: inline-code mention "
             f"`{mention}` is ambiguous (matches: {collision_str}) — left unlinked",

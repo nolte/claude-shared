@@ -119,8 +119,11 @@ class Estimator:
     def _median(self, workflow_id: int, exclude_run: int | None) -> float | None:
         if workflow_id not in self._medians:
             raw = self.gh(
-                ["api", f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow_id}/runs"
-                        f"?status=success&per_page={self.window + 1}"],
+                [
+                    "api",
+                    f"repos/{{owner}}/{{repo}}/actions/workflows/{workflow_id}/runs"
+                    f"?status=success&per_page={self.window + 1}",
+                ],
                 (0,),
             )
             runs = [r for r in load_json(raw, dict).get("workflow_runs", []) if r.get("id") != exclude_run]
@@ -144,7 +147,9 @@ class Estimator:
 
     def run(self, run_id: int) -> dict:
         if run_id not in self._runs:
-            self._runs[run_id] = load_json(self.gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}"], (0,)), dict)
+            self._runs[run_id] = load_json(
+                self.gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}"], (0,)), dict
+            )
         return self._runs[run_id]
 
     def remaining_for_runs(self, run_ids: list[int], now: float) -> tuple[float | None, str | None]:
@@ -185,13 +190,19 @@ class PrSnapshot:
 
     def key(self) -> str:
         """The fields the status line shows; a merge-state move the line doesn't show is no change."""
-        return "|".join([
-            self.state, self.merge_state if self.merge_state in ("BEHIND", "DIRTY") else "",
-            "draft" if self.is_draft else "ready",
-            ",".join(self.green), ",".join(self.pending), ",".join(self.failed),
-            ",".join(self.required_failed), ",".join(self.required_cancelled),
-            "registered" if self.registered else "none",
-        ])
+        return "|".join(
+            [
+                self.state,
+                self.merge_state if self.merge_state in ("BEHIND", "DIRTY") else "",
+                "draft" if self.is_draft else "ready",
+                ",".join(self.green),
+                ",".join(self.pending),
+                ",".join(self.failed),
+                ",".join(self.required_failed),
+                ",".join(self.required_cancelled),
+                "registered" if self.registered else "none",
+            ]
+        )
 
     @property
     def no_checks(self) -> bool:
@@ -214,8 +225,9 @@ def read_checks(gh: Gh, args: list[str]) -> list[dict]:
 
 
 def read_pr(gh: Gh, number: int) -> PrSnapshot:
-    view = load_json(gh(["pr", "view", str(number), "--json",
-                         "state,mergeStateStatus,mergeCommit,isDraft"], (0,)), dict)
+    view = load_json(
+        gh(["pr", "view", str(number), "--json", "state,mergeStateStatus,mergeCommit,isDraft"], (0,)), dict
+    )
     checks = read_checks(gh, ["pr", "checks", str(number), "--json", "name,bucket,link"])
     required = read_checks(gh, ["pr", "checks", str(number), "--required", "--json", "name,bucket"])
     green, pending, failed, runs = [], [], [], []
@@ -265,7 +277,9 @@ def describe_pr(snap: PrSnapshot, estimator: Estimator, now: float) -> str:
     red = f", non-required red: {', '.join(snap.failed)}" if snap.failed else ""
     if snap.pending:
         shown = ", ".join(snap.pending[:3]) + (", …" if len(snap.pending) > 3 else "")
-        left, slowest = estimator.remaining_for_runs(list(snap.pending_runs), now) if snap.pending_runs else (None, None)
+        left, slowest = (
+            estimator.remaining_for_runs(list(snap.pending_runs), now) if snap.pending_runs else (None, None)
+        )
         what = f"{slowest} finishes" if slowest else "the running checks finish"
         return f"{head} {progress}, {len(snap.pending)} running ({shown}){red}; next: {what}, {format_eta(left)}"
     if snap.merge_state == "BEHIND":
@@ -360,9 +374,17 @@ def decide_run(snap: RunSnapshot, until: str) -> int | None:
     return None
 
 
-def watch(read: Callable[[], object], describe: Callable[[object], str], decide: Callable[[object], int | None],
-          *, interval: float, max_minutes: float, out: Callable[[str], None],
-          sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.time) -> int:
+def watch(
+    read: Callable[[], object],
+    describe: Callable[[object], str],
+    decide: Callable[[object], int | None],
+    *,
+    interval: float,
+    max_minutes: float,
+    out: Callable[[str], None],
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.time,
+) -> int:
     """Poll quietly; print one line per state change; return the exit code of the first decision."""
     deadline = clock() + max_minutes * 60
     last_key, errors = None, 0
@@ -374,7 +396,9 @@ def watch(read: Callable[[], object], describe: Callable[[object], str], decide:
             snap, errors = None, errors + 1
             if errors >= ERROR_LIMIT:
                 first = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
-                out(f"cannot read the watched state ({errors} reads in a row failed: {first}); next: fix gh and re-invoke")
+                out(
+                    f"cannot read the watched state ({errors} reads in a row failed: {first}); next: fix gh and re-invoke"
+                )
                 return 2
         if snap is not None:
             key = snap.key()
@@ -398,7 +422,10 @@ def watch(read: Callable[[], object], describe: Callable[[object], str], decide:
 def main(argv: list[str] | None = None, gh: Gh = run_gh) -> int:
     parser = argparse.ArgumentParser(prog="watch.py", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="mode", required=True)
-    for mode, untils, default in (("pr", ("green", "merged"), "merged"), ("run", ("started", "completed"), "completed")):
+    for mode, untils, default in (
+        ("pr", ("green", "merged"), "merged"),
+        ("run", ("started", "completed"), "completed"),
+    ):
         p = sub.add_parser(mode)
         p.add_argument("target", type=int)
         p.add_argument("--until", choices=untils, default=default)
@@ -435,12 +462,22 @@ def main(argv: list[str] | None = None, gh: Gh = run_gh) -> int:
         print(f"--max-minutes must be above 0 and at most {MAX_MAX_MINUTES}", file=sys.stderr)
         return 2
     if args.mode == "pr":
-        return watch(lambda: read_pr(gh, args.target), lambda s: describe_pr(s, estimator, time.time()),
-                     lambda s: decide_pr(s, args.until),
-                     interval=args.interval, max_minutes=args.max_minutes, out=out)
-    return watch(lambda: read_run(gh, args.target), lambda s: describe_run(s, estimator, time.time()),
-                 lambda s: decide_run(s, args.until),
-                 interval=args.interval, max_minutes=args.max_minutes, out=out)
+        return watch(
+            lambda: read_pr(gh, args.target),
+            lambda s: describe_pr(s, estimator, time.time()),
+            lambda s: decide_pr(s, args.until),
+            interval=args.interval,
+            max_minutes=args.max_minutes,
+            out=out,
+        )
+    return watch(
+        lambda: read_run(gh, args.target),
+        lambda s: describe_run(s, estimator, time.time()),
+        lambda s: decide_run(s, args.until),
+        interval=args.interval,
+        max_minutes=args.max_minutes,
+        out=out,
+    )
 
 
 if __name__ == "__main__":

@@ -114,9 +114,7 @@ ALLOWLIST: dict[tuple[str, str], str] = {
 
 REQUIREMENTS_FILE = re.compile(r"[\w./<>-]*requirements[\w./<>*-]*\.txt")
 WORD = re.compile(r"[a-z]+")
-LOCK_TERM = re.compile(
-    r"(?<![\w-])(?:" + "|".join(map(re.escape, LOCK_TERMS)) + r")(?![\w-])"
-)
+LOCK_TERM = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, LOCK_TERMS)) + r")(?![\w-])")
 FRONTMATTER = re.compile(r"\A---\n.*?\n---\n", re.DOTALL)
 FENCE = re.compile(r"\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}|~{3,})([^`]*)$")
 LIST_ITEM = re.compile(r"(\s*)(?:[-*+]|\d+[.)])\s+")
@@ -188,9 +186,7 @@ def blocks(text: str) -> list[Block]:
         indent = len(item[1]) if item else len(line) - len(line.lstrip())
         while items and items[-1][0] >= indent:
             items.pop()
-        current = Block(
-            number, line.strip(), " ".join(block.text for _, block in items)
-        )
+        current = Block(number, line.strip(), " ".join(block.text for _, block in items))
         found.append(current)
         if item:
             items.append((indent, current))
@@ -207,11 +203,7 @@ def unlocked_write_sites(path: str, text: str) -> list[Site]:
     for block in blocks(text):
         if ".lock.txt" in block.text and LOCK_TERM.search(block.text.lower()):
             return []
-        inputs = [
-            name
-            for name in REQUIREMENTS_FILE.findall(block.text)
-            if not name.endswith(".lock.txt")
-        ]
+        inputs = [name for name in REQUIREMENTS_FILE.findall(block.text) if not name.endswith(".lock.txt")]
         words = WORD.findall(f"{block.text} {block.parents}".lower())
         verb = next((word for word in words if word in WRITE_VERBS), None)
         if inputs and verb:
@@ -220,19 +212,11 @@ def unlocked_write_sites(path: str, text: str) -> list[Site]:
 
 
 def all_sites(root: Path, paths: list[str]) -> list[Site]:
-    return [
-        site
-        for path in paths
-        for site in unlocked_write_sites(
-            path, (root / path).read_text(encoding="utf-8")
-        )
-    ]
+    return [site for path in paths for site in unlocked_write_sites(path, (root / path).read_text(encoding="utf-8"))]
 
 
 def repo_sites() -> list[Site]:
-    return all_sites(
-        ROOT, [path for paths in shipped_markdown(ROOT).values() for path in paths]
-    )
+    return all_sites(ROOT, [path for paths in shipped_markdown(ROOT).values() for path in paths])
 
 
 def excused(site: Site) -> bool:
@@ -251,10 +235,7 @@ def test_no_shipped_file_writes_a_requirements_input_without_the_lock_step():
 
 def test_every_allowlist_entry_excuses_exactly_one_write_site():
     sites = repo_sites()
-    counts = {
-        (path, part): sum(site.path == path and part in site.text for site in sites)
-        for path, part in ALLOWLIST
-    }
+    counts = {(path, part): sum(site.path == path and part in site.text for site in sites) for path, part in ALLOWLIST}
     assert len(ALLOWLIST) == 6
     assert {key: count for key, count in counts.items() if count != 1} == {}
 
@@ -285,9 +266,7 @@ APPEND = "- Append `mkdocs-foo` to `docs/requirements.txt`.\n"
             id="line-number-after-frontmatter",
         ),
         pytest.param("```\nx\n```\n" + APPEND, 4, "append", id="after-a-fence"),
-        pytest.param(
-            "```inline```\n\n" + APPEND, 3, "append", id="after-inline-triple-backticks"
-        ),
+        pytest.param("```inline```\n\n" + APPEND, 3, "append", id="after-inline-triple-backticks"),
         pytest.param(
             APPEND + "- A `docs/requirements.lock.txt` that lacks the pin is drift.\n",
             1,
@@ -297,9 +276,7 @@ APPEND = "- Append `mkdocs-foo` to `docs/requirements.txt`.\n"
     ],
 )
 def test_guard_reports_a_write_without_the_lock_step(text, line, verb):
-    assert [
-        (site.line, site.verb) for site in unlocked_write_sites("SKILL.md", text)
-    ] == [(line, verb)]
+    assert [(site.line, site.verb) for site in unlocked_write_sites("SKILL.md", text)] == [(line, verb)]
 
 
 @pytest.mark.parametrize(
@@ -317,9 +294,7 @@ def test_guard_accepts_a_write_with_the_lock_step(lock_step):
 @pytest.mark.parametrize(
     "text",
     [
-        pytest.param(
-            "- Add `docs/requirements.lock.txt` to the commit.\n", id="lock-only"
-        ),
+        pytest.param("- Add `docs/requirements.lock.txt` to the commit.\n", id="lock-only"),
         pytest.param(
             "- Read `docs/requirements.txt`.\n- Add a nav entry.\n",
             id="verb-in-sibling-item",

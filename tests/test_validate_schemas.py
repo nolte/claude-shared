@@ -6,6 +6,7 @@ top-level keys, missing property descriptions, meta-invalidity) and on a
 synthetic invalid data file bound via sidecar comment — and passes on a
 conformant one.
 """
+
 from __future__ import annotations
 
 import sys
@@ -80,9 +81,7 @@ def test_extra_top_level_key_fails(tmp_path):
 
 
 def test_missing_property_description_fails(tmp_path):
-    broken = VALID_SCHEMA.replace(
-        "    description: The widget's unique name.\n", ""
-    )
+    broken = VALID_SCHEMA.replace("    description: The widget's unique name.\n", "")
     write_schema(tmp_path, broken)
     assert run(tmp_path) == 1
 
@@ -91,11 +90,17 @@ def test_described_but_typeless_property_fails(tmp_path):
     # #591 / F130: the lint used to check only `description` per property, so a
     # described property with no shape keyword passed as clean.
     root = tmp_path
-    text = VALID_SCHEMA.replace("    description: The widget's unique name.\n", "    description: The widget's unique name.\n", 1)
+    text = VALID_SCHEMA.replace(
+        "    description: The widget's unique name.\n", "    description: The widget's unique name.\n", 1
+    )
     lines = text.split("\n")
     idx = next(i for i, l in enumerate(lines) if l.strip() == "description: The widget's unique name.")
     prop_indent = len(lines[idx]) - len(lines[idx].lstrip())
-    kept = [l for i, l in enumerate(lines) if not (l.strip().startswith("type:") and len(l) - len(l.lstrip()) == prop_indent and abs(i - idx) <= 3)]
+    kept = [
+        l
+        for i, l in enumerate(lines)
+        if not (l.strip().startswith("type:") and len(l) - len(l.lstrip()) == prop_indent and abs(i - idx) <= 3)
+    ]
     assert len(kept) == len(lines) - 1, "fixture no longer has a typed, described property to strip"
     write_schema(root, "\n".join(kept))
     assert run(root) == 1
@@ -107,9 +112,7 @@ def test_id_path_mismatch_fails(tmp_path):
 
 
 def test_missing_refs_traceability_fails(tmp_path):
-    broken = VALID_SCHEMA.replace(
-        "Refs spec/project/yaml-json-schema/.", "No traceability here."
-    )
+    broken = VALID_SCHEMA.replace("Refs spec/project/yaml-json-schema/.", "No traceability here.")
     write_schema(tmp_path, broken)
     assert run(tmp_path) == 1
 
@@ -153,8 +156,7 @@ def test_invalid_bound_data_file_fails(tmp_path):
     write_schema(tmp_path, VALID_SCHEMA)
     data = tmp_path / "widget.yaml"
     data.write_text(
-        "# yaml-language-server: $schema=schemas/widget-v1.0.schema.yaml\n"
-        "name: 42\n",
+        "# yaml-language-server: $schema=schemas/widget-v1.0.schema.yaml\nname: 42\n",
         encoding="utf-8",
     )
     assert run(tmp_path) == 1
@@ -164,8 +166,7 @@ def test_valid_bound_data_file_passes(tmp_path):
     write_schema(tmp_path, VALID_SCHEMA)
     data = tmp_path / "widget.yaml"
     data.write_text(
-        "# yaml-language-server: $schema=schemas/widget-v1.0.schema.yaml\n"
-        "name: sprocket\n",
+        "# yaml-language-server: $schema=schemas/widget-v1.0.schema.yaml\nname: sprocket\n",
         encoding="utf-8",
     )
     assert run(tmp_path) == 0
@@ -196,7 +197,13 @@ def test_non_utf8_mapped_data_file_is_a_failure_not_a_crash(tmp_path, capsys):
 
 @pytest.mark.parametrize(
     "config",
-    [b"mappings: \xff\n", b"- widgets/*.yaml\n", b"mappings:\n  - widgets/*.yaml\n", b"mappings: []\n", b'mappings: ""\n'],
+    [
+        b"mappings: \xff\n",
+        b"- widgets/*.yaml\n",
+        b"mappings:\n  - widgets/*.yaml\n",
+        b"mappings: []\n",
+        b'mappings: ""\n',
+    ],
 )
 def test_unusable_schemas_config_is_a_failure_not_a_crash(tmp_path, capsys, config):
     write_schema(tmp_path, VALID_SCHEMA)
@@ -222,6 +229,7 @@ def test_unreadable_schema_is_a_failure_not_a_crash(tmp_path):
 # --- #816: every `mappings` entry is validated before use ---------------------
 # A malformed entry is a failure line naming .schemas-config.yaml and the
 # pattern (exit 1), never a traceback and never a binding outside the root.
+
 
 @pytest.mark.parametrize(
     "entry, needle",
@@ -251,8 +259,9 @@ def test_malformed_mapping_entry_is_a_failure_naming_config_and_pattern(tmp_path
     (root / ".schemas-config.yaml").write_text(f"mappings:\n  {entry}\n", encoding="utf-8")
     assert run(root) == 1
     captured = capsys.readouterr()
-    lines = [line for line in (captured.out + captured.err).splitlines()
-             if ".schemas-config.yaml" in line and needle in line]
+    lines = [
+        line for line in (captured.out + captured.err).splitlines() if ".schemas-config.yaml" in line and needle in line
+    ]
     assert lines, captured.out + captured.err
     assert "Traceback" not in captured.err
     # The file outside the root is never bound (it would surface as `../x.yaml: ...`).
@@ -265,7 +274,8 @@ def test_valid_mapping_entry_still_binds(tmp_path):
     (tmp_path / "widgets").mkdir()
     (tmp_path / "widgets" / "w.yaml").write_text("name: 5\n", encoding="utf-8")
     (tmp_path / ".schemas-config.yaml").write_text(
-        "mappings:\n  'widgets/[!_]*.yaml': schemas/widget-v1.0.schema.yaml\n", encoding="utf-8")
+        "mappings:\n  'widgets/[!_]*.yaml': schemas/widget-v1.0.schema.yaml\n", encoding="utf-8"
+    )
     assert run(tmp_path) == 1  # the bound file is invalid: proves the binding happened
 
 
@@ -277,7 +287,8 @@ def test_symlinked_glob_hit_outside_root_is_a_failure_not_a_binding(tmp_path, ca
     (outside / "x.yaml").write_text("name: 5\n", encoding="utf-8")
     (root / "link").symlink_to(outside, target_is_directory=True)
     (root / ".schemas-config.yaml").write_text(
-        "mappings:\n  'link/*.yaml': schemas/widget-v1.0.schema.yaml\n", encoding="utf-8")
+        "mappings:\n  'link/*.yaml': schemas/widget-v1.0.schema.yaml\n", encoding="utf-8"
+    )
     assert run(root) == 1
     out = capsys.readouterr()
     lines = (out.out + out.err).splitlines()

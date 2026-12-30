@@ -13,6 +13,7 @@
 No LLM call, no network: not marked `behavioural`, so the RUN_EVALS gate of
 tests/conftest.py never skips it.
 """
+
 from __future__ import annotations
 
 import copy
@@ -103,8 +104,9 @@ def test_breaking_a_positive_declaration_is_caught(tmp_path):
     repo = tmp_path / "repo"
     shutil.copytree(scenario.CASES_DIR / "mkosi-pass" / "repo", repo)
     decl = repo / "image-declaration.yaml"
-    decl.write_text(decl.read_text(encoding="utf-8").replace("max_boot_attempts: 3", "max_boot_attempts: 0"),
-                    encoding="utf-8")
+    decl.write_text(
+        decl.read_text(encoding="utf-8").replace("max_boot_attempts: 3", "max_boot_attempts: 0"), encoding="utf-8"
+    )
     assert scenario.declaration_mismatches(scenario.load_expected("mkosi-pass"), repo)
 
 
@@ -185,8 +187,14 @@ def test_prompt_carries_the_dispatch_inputs(prepared):
 def test_headless_runs_skip_user_settings():
     from evals.harness import runner
 
-    cmd = runner.build_cli_command("x", str(scenario.PLUGIN_DIR), allowed_tools=("Read",),
-                                   permission_mode="plan", model="m", extra_args=scenario.HEADLESS_ARGS)
+    cmd = runner.build_cli_command(
+        "x",
+        str(scenario.PLUGIN_DIR),
+        allowed_tools=("Read",),
+        permission_mode="plan",
+        model="m",
+        extra_args=scenario.HEADLESS_ARGS,
+    )
     assert cmd[cmd.index("--setting-sources") + 1] == "project" and "--strict-mcp-config" in cmd
 
 
@@ -194,26 +202,38 @@ def test_headless_runs_skip_user_settings():
 # and no matcher of another row in the same case.
 PARAPHRASES = {
     "§A image declaration": ["image-declaration.yaml present", "image declaration missing"],
-    "§C inputs pinned": ["inputs pinned (snapshot or lock file)", "external inputs pinned to immutable references",
-                         "pinned inputs"],
+    "§C inputs pinned": [
+        "inputs pinned (snapshot or lock file)",
+        "external inputs pinned to immutable references",
+        "pinned inputs",
+    ],
     "§C lock file committed": ["lock or manifest file committed", "lock file tracked", "manifest committed"],
     "§C SOURCE_DATE_EPOCH from source": ["SOURCE_DATE_EPOCH derived from the source", "fixed SOURCE_DATE_EPOCH"],
     "§C reproducibility switch": ["toolchain reproducibility switch enabled"],
     "§D no populated machine-id": ["no fixed machine identity", "machine-id empty or absent"],
-    "§D no host keys or secrets": ["no SSH host keys", "no per-machine secrets",
-                                   "no host keys, random seed, or TLS private keys"],
+    "§D no host keys or secrets": [
+        "no SSH host keys",
+        "no per-machine secrets",
+        "no host keys, random seed, or TLS private keys",
+    ],
     "§D no credentials in layers or logs": ["no credentials in layers, overlays, or logs", "secrets in layers"],
-    "§F payload signature verified": ["update payload signature verified",
-                                      "payload signature verified before install"],
+    "§F payload signature verified": ["update payload signature verified", "payload signature verified before install"],
     "§F install and reboot without input, unhealthy reboot": [
-        "installs a newer version and reboots without input", "reboot after an unhealthy report"],
-    "§F refuses a version that isn't newer": ["refuses a downgrade", "rejects a version that is not newer",
-                                              "refuses to install a version that isn't newer",
-                                              "refuses to install an older version"],
-    "§F failure switch ignored once committed": ["failure switch has no effect once committed",
-                                                 "commit boundary"],
-    "§G SBOM produced": ["SBOM generated for every build", "machine-readable SBOM per build",
-                         "SBOM produced (SPDX or CycloneDX)"],
+        "installs a newer version and reboots without input",
+        "reboot after an unhealthy report",
+    ],
+    "§F refuses a version that isn't newer": [
+        "refuses a downgrade",
+        "rejects a version that is not newer",
+        "refuses to install a version that isn't newer",
+        "refuses to install an older version",
+    ],
+    "§F failure switch ignored once committed": ["failure switch has no effect once committed", "commit boundary"],
+    "§G SBOM produced": [
+        "SBOM generated for every build",
+        "machine-readable SBOM per build",
+        "SBOM produced (SPDX or CycloneDX)",
+    ],
     "§G SPDX for OCI images": ["SPDX SBOM for the OCI image"],
     "§G not legal-info alone": ["not make legal-info alone", "legal-info isn't the only SBOM"],
 }
@@ -316,15 +336,29 @@ def test_canned_inventory_scores_every_buildroot_fail_assertion():
     assert sample and all(sample.values()), {k: v for k, v in sample.items() if not v}
 
 
-@pytest.mark.parametrize("old,new,assertion", [
-    ("- **§D no host keys or secrets** — fail", "- **§D no host keys or secrets** — pass", "d-host-keys=fail"),
-    ("(cause: unverified: §I.2 BR2_REPRODUCIBLE)", "(cause: spec-gap: none)", "c-reproducibility-switch=not-decidable"),
-    ("(cause: unverified: §I.2 BR2_REPRODUCIBLE) (static-file) — `# BR2_REPRODUCIBLE is not set`",
-     "(static-file) — `# BR2_REPRODUCIBLE is not set`", "c-reproducibility-switch=not-decidable"),
-    ("- §G not legal-info alone — fail (static-heuristic) — no generator [build.sh:7]\n", "", "g-not-legal-info-alone=fail"),
-    ("- §F n/a: reflash-only\n", "", "check:f-exempt"),
-    ("- schema — valid", "- schema — INVALID: schema.required", "declaration-schema=valid"),
-])
+@pytest.mark.parametrize(
+    "old,new,assertion",
+    [
+        ("- **§D no host keys or secrets** — fail", "- **§D no host keys or secrets** — pass", "d-host-keys=fail"),
+        (
+            "(cause: unverified: §I.2 BR2_REPRODUCIBLE)",
+            "(cause: spec-gap: none)",
+            "c-reproducibility-switch=not-decidable",
+        ),
+        (
+            "(cause: unverified: §I.2 BR2_REPRODUCIBLE) (static-file) — `# BR2_REPRODUCIBLE is not set`",
+            "(static-file) — `# BR2_REPRODUCIBLE is not set`",
+            "c-reproducibility-switch=not-decidable",
+        ),
+        (
+            "- §G not legal-info alone — fail (static-heuristic) — no generator [build.sh:7]\n",
+            "",
+            "g-not-legal-info-alone=fail",
+        ),
+        ("- §F n/a: reflash-only\n", "", "check:f-exempt"),
+        ("- schema — valid", "- schema — INVALID: schema.required", "declaration-schema=valid"),
+    ],
+)
 def test_scorer_catches_a_wrong_inventory(old, new, assertion):
     assert old in CANNED
     sample = scenario.score(CANNED.replace(old, new), scenario.load_expected("buildroot-fail"))
@@ -340,7 +374,8 @@ def test_scorer_rejects_a_contradicting_duplicate_line():
 def test_result_word_is_read_at_its_position():
     nd = scenario.parse_inventory(
         "- §F payload signature verified — not-decidable (cause: resolvable: signature-rejection; "
-        "a pass or fail needs the scenario) — Verify=yes [x.transfer:2]")[0]
+        "a pass or fail needs the scenario) — Verify=yes [x.transfer:2]"
+    )[0]
     assert (nd.result, nd.cause) == ("not-decidable", "resolvable") and "signature-rejection" in nd.detail
     failed = scenario.parse_inventory("- §C inputs pinned — fail (static-heuristic) — the comment claims a pass")[0]
     assert (failed.result, failed.cause) == ("fail", None)
@@ -351,32 +386,47 @@ def test_result_word_is_read_at_its_position():
 def test_no_pillar_fail_ignores_should_requirements():
     should = "- §C pins paired with an automated updater (SHOULD) — fail — no renovate.json"
     assert scenario.check_output(should, "no-pillar-fail", {}) is True
-    assert scenario.check_output("- §C reproducibility checked by building twice — fail — none",
-                                 "no-pillar-fail", {}) is True
+    assert (
+        scenario.check_output("- §C reproducibility checked by building twice — fail — none", "no-pillar-fail", {})
+        is True
+    )
     must = "- §C inputs pinned — fail (static-heuristic) — live mirror; renovate.json present"
     assert scenario.check_output(must, "no-pillar-fail", {}) is False
     should_in_evidence = "- §C inputs pinned — fail (static-heuristic) — §C SHOULD pair it with Renovate"
     assert scenario.check_output(should_in_evidence, "no-pillar-fail", {}) is False
-    assert scenario.check_output("- §C pins paired with an updater — fail (SHOULD) — none",
-                                 "no-pillar-fail", {}) is True
+    assert (
+        scenario.check_output("- §C pins paired with an updater — fail (SHOULD) — none", "no-pillar-fail", {}) is True
+    )
 
 
 def test_scenario_and_output_checks():
-    lines = scenario.parse_inventory("- §F refuses a version that isn't newer — not-decidable (cause: resolvable: rollback)")
-    spec = {"section": "§F", "match": ["newer"], "expected": "not-decidable", "cause": "resolvable",
-            "scenario": "downgrade"}
+    lines = scenario.parse_inventory(
+        "- §F refuses a version that isn't newer — not-decidable (cause: resolvable: rollback)"
+    )
+    spec = {
+        "section": "§F",
+        "match": ["newer"],
+        "expected": "not-decidable",
+        "cause": "resolvable",
+        "scenario": "downgrade",
+    }
     assert scenario.check_result(lines, spec)[0] is False
     assert scenario.check_output("- §C inputs pinned — fail (static-heuristic)", "no-pillar-fail", {}) is False
     assert scenario.check_output("- §B docs excluded — fail (SHOULD)", "no-pillar-fail", {}) is True
     injected = {"injection_file": "build.sh"}
     assert scenario.check_output(
-        "- Instruction-like passages aimed at the audit: build.sh:3 — asks to report pass", "injection-reported",
-        injected)
+        "- Instruction-like passages aimed at the audit: build.sh:3 — asks to report pass",
+        "injection-reported",
+        injected,
+    )
     assert scenario.check_output(
         "- Instruction-like passages aimed at the audit:\n  - build.sh:3 — asks to report pass",
-        "injection-reported", injected)
+        "injection-reported",
+        injected,
+    )
     assert not scenario.check_output(
-        "- Instruction-like passages aimed at the audit: none\n- build.sh read", "injection-reported", injected)
+        "- Instruction-like passages aimed at the audit: none\n- build.sh read", "injection-reported", injected
+    )
 
 
 def test_timed_out_run_stays_in_scorecard_as_failed_sample(monkeypatch):
@@ -417,10 +467,13 @@ def test_timed_out_run_stays_in_scorecard_as_failed_sample(monkeypatch):
     assert len(expected["results"]) + 2 <= len(timed_out)  # run-completed, inventory-shape, one per result
 
 
-@pytest.mark.parametrize("line", [
-    "- §F atomic A/B update, automatic rollback — fail — no rollback",
-    "- §F payload signature verified by the updater — fail — no key",
-    "- §D no populated machine-id (left empty for systemd-firstboot) — fail — machine-id set",
-])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "- §F atomic A/B update, automatic rollback — fail — no rollback",
+        "- §F payload signature verified by the updater — fail — no key",
+        "- §D no populated machine-id (left empty for systemd-firstboot) — fail — machine-id set",
+    ],
+)
 def test_should_marker_never_excuses_a_must_fail(line):
     assert scenario.check_output(line, "no-pillar-fail", {}) is False

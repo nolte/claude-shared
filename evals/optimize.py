@@ -35,6 +35,7 @@ Run (the degrade-and-recover demo):
                 contradiction as Critical and the orphan AC as Warning." \\
         --max-iters 5 --samples 5 --quality 0.9 --model sonnet
 """
+
 from __future__ import annotations
 
 import argparse
@@ -63,24 +64,31 @@ def should_stop(score: float, quality: float) -> bool:
 
 
 # ------------------------------------------------------------------------------- scoring
-def score_target(scenario_module, plugin_dir: str, fixture_dir: Path, *,
-                 samples: int, model: str) -> tuple[float, list[dict]]:
+def score_target(
+    scenario_module, plugin_dir: str, fixture_dir: Path, *, samples: int, model: str
+) -> tuple[float, list[dict]]:
     """Drive `samples` live runs and return (continuous mean score in [0, 1], raw samples)."""
-    raw = [scenario_module.run_one_sample(plugin_dir, fixture_dir, model=model)
-           for _ in range(samples)]
+    raw = [scenario_module.run_one_sample(plugin_dir, fixture_dir, model=model) for _ in range(samples)]
     scenario_scores = [scenario_module.continuous_score(s) for s in raw]
     return mean(scenario_scores) if scenario_scores else 0.0, raw
 
 
 # -------------------------------------------------------------------------------- agents
-def _claude(prompt: str, *, allowed_tools, permission_mode: str, model: str,
-            cwd: str | None = None, timeout: int = 900) -> str:
+def _claude(
+    prompt: str, *, allowed_tools, permission_mode: str, model: str, cwd: str | None = None, timeout: int = 900
+) -> str:
     cmd = [
-        "claude", "-p", prompt,
-        "--model", model,
-        "--permission-mode", permission_mode,
-        "--allowedTools", ",".join(allowed_tools),
-        "--output-format", "json",
+        "claude",
+        "-p",
+        prompt,
+        "--model",
+        model,
+        "--permission-mode",
+        permission_mode,
+        "--allowedTools",
+        ",".join(allowed_tools),
+        "--output-format",
+        "json",
     ]
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd, timeout=timeout, check=False)
@@ -89,8 +97,7 @@ def _claude(prompt: str, *, allowed_tools, permission_mode: str, model: str,
     return parse_json_result(proc.stdout) if proc.stdout else ""
 
 
-def run_report_agent(target_text: str, scenario_desc: str,
-                     last_samples: list[dict], model: str) -> str:
+def run_report_agent(target_text: str, scenario_desc: str, last_samples: list[dict], model: str) -> str:
     sample_lines = "\n".join(f"  sample {i + 1}: {s}" for i, s in enumerate(last_samples))
     prompt = (
         "You are an eval-report analyst. Given a scenario's intent, the last N sample "
@@ -132,18 +139,28 @@ def _read_text(path: Path) -> str:
 
 
 def _diff(before: str, after: str, label: str) -> str:
-    lines = list(difflib.unified_diff(
-        before.splitlines(keepends=True),
-        after.splitlines(keepends=True),
-        fromfile=f"{label}/before",
-        tofile=f"{label}/after",
-    ))
+    lines = list(
+        difflib.unified_diff(
+            before.splitlines(keepends=True),
+            after.splitlines(keepends=True),
+            fromfile=f"{label}/before",
+            tofile=f"{label}/after",
+        )
+    )
     return "".join(lines) if lines else "(no changes)\n"
 
 
 # ---------------------------------------------------------------------------------- loop
-def optimize(target_rel: str, scenario_module_path: str, scenario_desc: str, *,
-             max_iters: int, quality: float, samples: int, model: str) -> list[tuple[str, float]]:
+def optimize(
+    target_rel: str,
+    scenario_module_path: str,
+    scenario_desc: str,
+    *,
+    max_iters: int,
+    quality: float,
+    samples: int,
+    model: str,
+) -> list[tuple[str, float]]:
     scenario_module = importlib.import_module(scenario_module_path)
     target = REPO_ROOT / target_rel
     best_text = _read_text(target)
@@ -206,17 +223,18 @@ def optimize(target_rel: str, scenario_module_path: str, scenario_desc: str, *,
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--target", required=True, help="repo-relative path of the artifact to optimise")
     parser.add_argument(
-        "--scenario-module", required=True,
+        "--scenario-module",
+        required=True,
         help="dotted Python module path; must expose prepare_fixture, run_one_sample, continuous_score",
     )
     parser.add_argument("--desc", required=True, help="one-paragraph scenario intent for the report agent")
     parser.add_argument("--max-iters", type=int, default=5)
-    parser.add_argument("--quality", type=float, default=0.9,
-                        help="early-exit continuous score threshold (0..1)")
+    parser.add_argument("--quality", type=float, default=0.9, help="early-exit continuous score threshold (0..1)")
     parser.add_argument("--samples", type=int, default=5)
     parser.add_argument("--model", default="sonnet")
     args = parser.parse_args(argv)
@@ -226,8 +244,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     optimize(
-        args.target, args.scenario_module, args.desc,
-        max_iters=args.max_iters, quality=args.quality, samples=args.samples, model=args.model,
+        args.target,
+        args.scenario_module,
+        args.desc,
+        max_iters=args.max_iters,
+        quality=args.quality,
+        samples=args.samples,
+        model=args.model,
     )
     return 0
 

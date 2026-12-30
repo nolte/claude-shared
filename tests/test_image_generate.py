@@ -4,6 +4,7 @@ No real network calls: every test that exercises a provider mocks
 `urllib.request.urlopen`. Covers the shared layer plus the three MVP providers
 (cloudflare, pollinations, gemini).
 """
+
 from __future__ import annotations
 
 import base64
@@ -64,7 +65,7 @@ class _FakeResp:
 
     def read(self, amt: int | None = None) -> bytes:
         end = len(self._payload) if amt is None else min(len(self._payload), self._pos + amt)
-        chunk = self._payload[self._pos:end]
+        chunk = self._payload[self._pos : end]
         self._pos = end
         return chunk
 
@@ -215,8 +216,7 @@ def test_cloudflare_n_images(state, cf_env):
 def test_pollinations_forces_private_true(state):
     # The load-bearing privacy guard: the request URL MUST carry private=true.
     code, m = run(
-        ["--provider", "pollinations", "--prompt", "a tree", "--out", str(state / "t.png"),
-         "--accept-data-policy"],
+        ["--provider", "pollinations", "--prompt", "a tree", "--out", str(state / "t.png"), "--accept-data-policy"],
         pollinations_bytes(),
     )
     assert code == 0
@@ -226,8 +226,10 @@ def test_pollinations_forces_private_true(state):
 
 
 def test_pollinations_disclaimer_mentions_feed_and_licence(state, capsys):
-    run(["--provider", "pollinations", "--prompt", "x", "--out", str(state / "x.png"),
-         "--accept-data-policy"], pollinations_bytes())
+    run(
+        ["--provider", "pollinations", "--prompt", "x", "--out", str(state / "x.png"), "--accept-data-policy"],
+        pollinations_bytes(),
+    )
     err = capsys.readouterr().err
     assert "public feed" in err.lower()
     assert "licence" in err.lower() or "license" in err.lower()
@@ -237,8 +239,9 @@ def test_pollinations_disclaimer_mentions_feed_and_licence(state, capsys):
 
 def test_pollinations_writes_binary_and_needs_no_auth(state):
     out = state / "t.png"
-    code, _ = run(["--provider", "pollinations", "--prompt", "x", "--out", str(out),
-                   "--accept-data-policy"], pollinations_bytes())
+    code, _ = run(
+        ["--provider", "pollinations", "--prompt", "x", "--out", str(out), "--accept-data-policy"], pollinations_bytes()
+    )
     assert code == 0
     assert out.read_bytes() == JPEG
     assert json.loads((state / "t.png.meta.json").read_text())["provider"] == "pollinations"
@@ -246,8 +249,10 @@ def test_pollinations_writes_binary_and_needs_no_auth(state):
 
 def test_pollinations_sidecar_says_the_model_variant_is_undisclosed(state):
     # #592 / F37: `flux` is a Pollinations alias, so the sidecar can't name the licensed variant.
-    run(["--provider", "pollinations", "--prompt", "x", "--out", str(state / "t.png"),
-         "--accept-data-policy"], pollinations_bytes())
+    run(
+        ["--provider", "pollinations", "--prompt", "x", "--out", str(state / "t.png"), "--accept-data-policy"],
+        pollinations_bytes(),
+    )
     meta = json.loads((state / "t.png.meta.json").read_text())
     assert meta["model"] == "flux" and "variant" in meta["model_variant_note"]
 
@@ -259,8 +264,10 @@ def test_cloudflare_sidecar_names_the_concrete_model_without_a_note(state, cf_en
 
 
 def test_pollinations_rejects_non_image_response(state):
-    code, _ = run(["--provider", "pollinations", "--prompt", "x", "--out", str(state / "x.png"),
-                   "--accept-data-policy"], _FakeResp(b"<html>error</html>", "text/html"))
+    code, _ = run(
+        ["--provider", "pollinations", "--prompt", "x", "--out", str(state / "x.png"), "--accept-data-policy"],
+        _FakeResp(b"<html>error</html>", "text/html"),
+    )
     assert code != 0
 
 
@@ -269,21 +276,20 @@ def test_pollinations_rejects_non_image_response(state):
 # --------------------------------------------------------------------------- #
 def test_gemini_inlinedata_image(state, gemini_env):
     out = state / "g.png"
-    code, _ = run(["--provider", "gemini", "--prompt", "x", "--out", str(out),
-                   "--accept-data-policy"], gemini_json())
+    code, _ = run(["--provider", "gemini", "--prompt", "x", "--out", str(out), "--accept-data-policy"], gemini_json())
     assert code == 0
     assert out.read_bytes() == PNG
     assert json.loads((state / "g.png.meta.json").read_text())["provider"] == "gemini"
 
 
 @pytest.mark.parametrize("payload", [b"[1, 2]", b"null", b'"candidates"', b"5"])
-def test_gemini_non_object_json_response_exits_one_without_a_traceback(
-    state, gemini_env, capsys, payload
-):
+def test_gemini_non_object_json_response_exits_one_without_a_traceback(state, gemini_env, capsys, payload):
     # #820: a JSON body whose top level isn't an object used to end in an
     # AttributeError traceback on the Gemini path.
-    code, _ = run(["--provider", "gemini", "--prompt", "x", "--out", str(state / "g.png"),
-                   "--accept-data-policy"], _FakeResp(payload, "application/json"))
+    code, _ = run(
+        ["--provider", "gemini", "--prompt", "x", "--out", str(state / "g.png"), "--accept-data-policy"],
+        _FakeResp(payload, "application/json"),
+    )
     assert code == ig.EXIT_ERROR
     err = capsys.readouterr().err
     assert "error: the provider returned a malformed (non-object JSON) response" in err
@@ -292,8 +298,7 @@ def test_gemini_non_object_json_response_exits_one_without_a_traceback(
 
 
 def test_schnell_non_object_json_response_is_malformed(state, cf_env, capsys):
-    code, _ = run(["--prompt", "x", "--out", str(state / "s.png")],
-                  _FakeResp(b"[1, 2]", "application/json"))
+    code, _ = run(["--prompt", "x", "--out", str(state / "s.png")], _FakeResp(b"[1, 2]", "application/json"))
     assert code == ig.EXIT_ERROR
     err = capsys.readouterr().err
     assert "malformed" in err.lower() and "Traceback" not in err
@@ -301,8 +306,7 @@ def test_schnell_non_object_json_response_is_malformed(state, cf_env, capsys):
 
 def test_gemini_missing_key_setup_hint(state, monkeypatch, capsys):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    code, _ = run(["--provider", "gemini", "--prompt", "x", "--out", str(state / "x.png"),
-                   "--accept-data-policy"])
+    code, _ = run(["--provider", "gemini", "--prompt", "x", "--out", str(state / "x.png"), "--accept-data-policy"])
     assert code != 0
     err = capsys.readouterr().err
     assert "GEMINI_API_KEY" in err
@@ -310,11 +314,9 @@ def test_gemini_missing_key_setup_hint(state, monkeypatch, capsys):
 
 
 def test_gemini_zero_quota_reports_billing(state, gemini_env, capsys):
-    body = json.dumps({"error": {"message": "Quota exceeded ... limit: 0, model: x",
-                                  "status": "RESOURCE_EXHAUSTED"}})
+    body = json.dumps({"error": {"message": "Quota exceeded ... limit: 0, model: x", "status": "RESOURCE_EXHAUSTED"}})
     with mock.patch("urllib.request.urlopen", side_effect=http_error(429, body)):
-        code = ig.main(["--provider", "gemini", "--prompt", "x", "--out", str(state / "x.png"),
-                        "--accept-data-policy"])
+        code = ig.main(["--provider", "gemini", "--prompt", "x", "--out", str(state / "x.png"), "--accept-data-policy"])
     assert code == ig.EXIT_RATE_LIMIT
     err = capsys.readouterr().err
     assert "billing" in err.lower()
@@ -322,8 +324,7 @@ def test_gemini_zero_quota_reports_billing(state, gemini_env, capsys):
 
 
 def test_gemini_notice_mentions_billing(state, gemini_env, capsys):
-    run(["--provider", "gemini", "--prompt", "x", "--out", str(state / "x.png"),
-         "--accept-data-policy"], gemini_json())
+    run(["--provider", "gemini", "--prompt", "x", "--out", str(state / "x.png"), "--accept-data-policy"], gemini_json())
     assert "billing" in capsys.readouterr().err.lower()
 
 
@@ -338,8 +339,7 @@ def test_consent_ack_is_per_provider_keyed(state):
 
 def test_consent_noninteractive_without_flag_aborts(state, monkeypatch):
     monkeypatch.setattr("sys.stdin.isatty", lambda: False)
-    code, _ = run(["--provider", "pollinations", "--prompt", "x", "--out", str(state / "x.png")],
-                  pollinations_bytes())
+    code, _ = run(["--provider", "pollinations", "--prompt", "x", "--out", str(state / "x.png")], pollinations_bytes())
     assert code != 0
     assert not (state / "x.png").exists()
 
@@ -347,8 +347,10 @@ def test_consent_noninteractive_without_flag_aborts(state, monkeypatch):
 def test_consent_digest_versioned(state):
     ig.ack_path("pollinations").parent.mkdir(parents=True, exist_ok=True)
     ig.ack_path("pollinations").write_text("deadbeef\n")
-    code, _ = run(["--provider", "pollinations", "--prompt", "x", "--out", str(state / "x.png"),
-                   "--accept-data-policy"], pollinations_bytes())
+    code, _ = run(
+        ["--provider", "pollinations", "--prompt", "x", "--out", str(state / "x.png"), "--accept-data-policy"],
+        pollinations_bytes(),
+    )
     assert code == 0
     stored = ig.ack_path("pollinations").read_text().strip()
     assert re.fullmatch(r"[0-9a-f]{64}", stored)  # rewritten with the real digest
@@ -399,8 +401,9 @@ def test_extract_variant_from_prompt_doc():
 def test_from_prompt_doc_end_to_end(state, cf_env):
     doc = state / "fox.md"
     doc.write_text(DOC)
-    code, _ = run(["--from-prompt-doc", str(doc), "--variant", "light", "--out", str(state / "x.png")],
-                  cloudflare_json())
+    code, _ = run(
+        ["--from-prompt-doc", str(doc), "--variant", "light", "--out", str(state / "x.png")], cloudflare_json()
+    )
     assert code == 0
     assert json.loads((state / "x.png.meta.json").read_text())["prompt"] == "teal fox on white"
 
@@ -417,8 +420,9 @@ def _sent_request(m):
 
 
 def test_gemini_request_targets_stable_v1_endpoint(state, gemini_env):
-    code, m = run(["--provider", "gemini", "--prompt", "x", "--out", str(state / "g.png"),
-                   "--accept-data-policy"], gemini_json())
+    code, m = run(
+        ["--provider", "gemini", "--prompt", "x", "--out", str(state / "g.png"), "--accept-data-policy"], gemini_json()
+    )
     assert code == 0
     url, _ = _sent_request(m)
     assert url == "https://generativelanguage.googleapis.com/v1/models/gemini-3.1-flash-image:generateContent"
@@ -427,8 +431,10 @@ def test_gemini_request_targets_stable_v1_endpoint(state, gemini_env):
 
 
 def test_gemini_plain_call_sends_contents_only(state, gemini_env):
-    code, m = run(["--provider", "gemini", "--prompt", "a teal fox", "--out", str(state / "g.png"),
-                   "--accept-data-policy"], gemini_json())
+    code, m = run(
+        ["--provider", "gemini", "--prompt", "a teal fox", "--out", str(state / "g.png"), "--accept-data-policy"],
+        gemini_json(),
+    )
     assert code == 0
     _, body = _sent_request(m)
     assert body == {"contents": [{"parts": [{"text": "a teal fox"}]}]}
@@ -436,8 +442,10 @@ def test_gemini_plain_call_sends_contents_only(state, gemini_env):
 
 
 def test_gemini_seed_adds_only_the_requested_config(state, gemini_env):
-    code, m = run(["--provider", "gemini", "--prompt", "x", "--out", str(state / "g.png"),
-                   "--seed", "7", "--accept-data-policy"], gemini_json())
+    code, m = run(
+        ["--provider", "gemini", "--prompt", "x", "--out", str(state / "g.png"), "--seed", "7", "--accept-data-policy"],
+        gemini_json(),
+    )
     assert code == 0
     _, body = _sent_request(m)
     assert body["generationConfig"] == {"seed": 7}
@@ -522,9 +530,7 @@ def test_documented_flags_exist_in_parser():
     assert not orphaned, f"tool-doc globs that match nothing, so their files would go unchecked: {orphaned}"
     tool_docs = _tool_docs()
     defined = _option_strings(ig.build_parser())
-    unknown = [
-        u for p in docs for u in _unknown_flags(p, (REPO / p).read_text(encoding="utf-8"), defined, tool_docs)
-    ]
+    unknown = [u for p in docs for u in _unknown_flags(p, (REPO / p).read_text(encoding="utf-8"), defined, tool_docs)]
     assert not unknown, "documented flags the parser does not define:\n" + "\n".join(unknown)
 
 
@@ -585,7 +591,7 @@ def _multipart(m, call: int = 0):
     assert body.endswith(marker + b"--\r\n"), "body must end with the closing delimiter"
     idx = body.find(marker, 1)
     while idx != -1:
-        assert body[idx - 2:idx] == b"\r\n", f"delimiter at offset {idx} not preceded by CRLF"
+        assert body[idx - 2 : idx] == b"\r\n", f"delimiter at offset {idx} not preceded by CRLF"
         idx = body.find(marker, idx + len(marker))
 
     parts = {}
@@ -599,9 +605,7 @@ def _multipart(m, call: int = 0):
         parts[name] = {"headers": head.decode(), "body": raw[:-2]}
 
     # Cross-check with a real MIME parser: escaping and framing must survive it.
-    parsed = BytesParser(policy=policy.default).parsebytes(
-        b"Content-Type: " + ctype.encode() + b"\r\n\r\n" + body
-    )
+    parsed = BytesParser(policy=policy.default).parsebytes(b"Content-Type: " + ctype.encode() + b"\r\n\r\n" + body)
     assert parsed.is_multipart(), "a real MIME parser must see a multipart body"
     seen = {}
     for part in parsed.iter_parts():
@@ -617,8 +621,9 @@ def _multipart(m, call: int = 0):
 
 def test_cloudflare_klein_sends_multipart_with_size_and_no_steps(state, cf_env):
     out = state / "k.png"
-    code, m = run(["--prompt", "a fox", "--out", str(out), "--width", "1280", "--height", "720"] + KLEIN,
-                  cloudflare_json(PNG))
+    code, m = run(
+        ["--prompt", "a fox", "--out", str(out), "--width", "1280", "--height", "720"] + KLEIN, cloudflare_json(PNG)
+    )
     assert code == 0
     url, ctype, parts = _multipart(m)
     assert ctype.startswith("multipart/form-data; boundary=")
@@ -663,8 +668,9 @@ def test_unknown_model_is_a_usage_error(state):
 
 
 def test_model_on_a_non_cloudflare_provider_is_a_usage_error(state, capsys):
-    code, m = run(["--provider", "pollinations", "--prompt", "x", "--out", str(state / "x.png"),
-                   "--accept-data-policy"] + KLEIN)
+    code, m = run(
+        ["--provider", "pollinations", "--prompt", "x", "--out", str(state / "x.png"), "--accept-data-policy"] + KLEIN
+    )
     assert code == ig.EXIT_USAGE
     assert m.call_count == 0
     assert "--model" in capsys.readouterr().err
@@ -679,8 +685,9 @@ def test_schnell_warns_that_it_ignores_width_and_height(state, cf_env, capsys):
 
 
 def test_cloudflare_klein_increments_the_seed_per_image(state, cf_env):
-    code, m = run(["--prompt", "x", "-n", "2", "--seed", "7", "--out", str(state / "k.png")] + KLEIN,
-                  cloudflare_json(PNG))
+    code, m = run(
+        ["--prompt", "x", "-n", "2", "--seed", "7", "--out", str(state / "k.png")] + KLEIN, cloudflare_json(PNG)
+    )
     assert code == 0
     assert m.call_count == 2
     assert [_multipart(m, i)[2]["seed"]["body"] for i in (0, 1)] == [b"7", b"8"]
@@ -694,8 +701,10 @@ def _ref_files(state):
 
 def test_cloudflare_klein_uploads_reference_images_and_records_their_digests(state, cf_env):
     a, b = _ref_files(state)
-    code, m = run(["--prompt", "x", "--out", str(state / "k.png"),
-                   "--ref-image", a, "--ref-image", b] + KLEIN, cloudflare_json(PNG))
+    code, m = run(
+        ["--prompt", "x", "--out", str(state / "k.png"), "--ref-image", a, "--ref-image", b] + KLEIN,
+        cloudflare_json(PNG),
+    )
     assert code == 0
     _, _, parts = _multipart(m)
     assert parts["input_image_0"]["body"] == PNG
@@ -722,8 +731,19 @@ def test_ref_image_on_schnell_is_a_usage_error(state, cf_env, capsys):
 
 def test_ref_image_on_another_provider_is_a_usage_error(state):
     a, _ = _ref_files(state)
-    code, m = run(["--provider", "pollinations", "--prompt", "x", "--out", str(state / "x.png"),
-                   "--accept-data-policy", "--ref-image", a])
+    code, m = run(
+        [
+            "--provider",
+            "pollinations",
+            "--prompt",
+            "x",
+            "--out",
+            str(state / "x.png"),
+            "--accept-data-policy",
+            "--ref-image",
+            a,
+        ]
+    )
     assert code == ig.EXIT_USAGE
     assert m.call_count == 0
 
@@ -739,16 +759,16 @@ def test_more_than_four_ref_images_is_a_usage_error(state, cf_env):
 
 
 def test_unreadable_ref_image_is_a_runtime_error_before_the_call(state, cf_env):
-    code, m = run(["--prompt", "x", "--out", str(state / "x.png"),
-                   "--ref-image", str(state / "missing.png")] + KLEIN)
+    code, m = run(["--prompt", "x", "--out", str(state / "x.png"), "--ref-image", str(state / "missing.png")] + KLEIN)
     assert code == ig.EXIT_ERROR
     assert m.call_count == 0
 
 
 def test_no_credentials_leak_into_a_klein_multipart_body(state, cf_env, capsys):
     a, _ = _ref_files(state)
-    code, m = run(["--prompt", "a secret subject", "--out", str(state / "k.png"),
-                   "--ref-image", a] + KLEIN, cloudflare_json(PNG))
+    code, m = run(
+        ["--prompt", "a secret subject", "--out", str(state / "k.png"), "--ref-image", a] + KLEIN, cloudflare_json(PNG)
+    )
     assert code == 0
     body = m.call_args.args[0].data
     err = capsys.readouterr().err
@@ -778,8 +798,9 @@ def _hostile_ref_image(state):
 
 def test_ref_image_filename_is_escaped_in_the_part_header(state, cf_env):
     ref = _hostile_ref_image(state)
-    code, m = run(["--prompt", "x", "--out", str(state / "k.png"), "--ref-image", str(ref)] + KLEIN,
-                  cloudflare_json(PNG))
+    code, m = run(
+        ["--prompt", "x", "--out", str(state / "k.png"), "--ref-image", str(ref)] + KLEIN, cloudflare_json(PNG)
+    )
     assert code == 0
     _, _, parts = _multipart(m)
     head = parts["input_image_0"]["headers"]
@@ -841,12 +862,10 @@ def test_cloudflare_klein_sidecar_mime_comes_from_the_magic_bytes(state, cf_env,
         (_FakeResp(b"", "image/png"), "no image data"),
         (_FakeResp(b"[1, 2]", "application/json"), "no image data"),
         (_FakeResp(b"<html>gateway</html>", "application/json"), "malformed"),
-        (_FakeResp(json.dumps({"result": {"image": "!!!not base64!!!"}}).encode(),
-                   "application/json"), "undecodable"),
+        (_FakeResp(json.dumps({"result": {"image": "!!!not base64!!!"}}).encode(), "application/json"), "undecodable"),
         (_FakeResp(json.dumps({"result": [1, 2]}).encode(), "application/json"), "no image data"),
     ],
-    ids=["empty-image-body", "json-not-an-object", "non-json-json-type",
-         "undecodable-base64", "result-not-an-object"],
+    ids=["empty-image-body", "json-not-an-object", "non-json-json-type", "undecodable-base64", "result-not-an-object"],
 )
 def test_cloudflare_klein_malformed_responses_exit_one_without_a_traceback(
     state, cf_env, capsys, response, expected_fragment
@@ -862,8 +881,10 @@ def test_cloudflare_klein_malformed_responses_exit_one_without_a_traceback(
 
 def test_schnell_survives_a_result_that_is_not_an_object(state, cf_env, capsys):
     # SEC-005 on the JSON path: `(resp.get("result") or {}).get(...)` used to raise.
-    code, _ = run(["--prompt", "x", "--out", str(state / "s.png")],
-                  _FakeResp(json.dumps({"result": [1, 2]}).encode(), "application/json"))
+    code, _ = run(
+        ["--prompt", "x", "--out", str(state / "s.png")],
+        _FakeResp(json.dumps({"result": [1, 2]}).encode(), "application/json"),
+    )
     assert code == ig.EXIT_ERROR
     assert "no image data" in capsys.readouterr().err.lower()
 
@@ -871,9 +892,7 @@ def test_schnell_survives_a_result_that_is_not_an_object(state, cf_env, capsys):
 def test_klein_gate_uses_the_named_registry_key(state):
     # SCR-005: the --ref-image gate compares against the registry key, not a literal.
     assert ig.CloudflareProvider.KLEIN_MODEL_KEY in ig.CloudflareProvider.MODELS
-    assert ig.CloudflareProvider.KLEIN_MODEL == ig.CloudflareProvider.MODELS[
-        ig.CloudflareProvider.KLEIN_MODEL_KEY
-    ]
+    assert ig.CloudflareProvider.KLEIN_MODEL == ig.CloudflareProvider.MODELS[ig.CloudflareProvider.KLEIN_MODEL_KEY]
 
 
 # --------------------------------------------------------------------------- #
@@ -1052,8 +1071,7 @@ def test_a_normal_error_message_passes_through_unchanged(state, cf_env, capsys):
 
 def test_hostile_content_type_is_sanitized_into_the_sidecar(state, cf_env, capsys):
     out = state / "k.png"
-    code, _ = run(["--prompt", "x", "--out", str(out)] + KLEIN,
-                  _FakeResp(PNG, f"image/png{ESC}[2J{ESC}[1;1H"))
+    code, _ = run(["--prompt", "x", "--out", str(out)] + KLEIN, _FakeResp(PNG, f"image/png{ESC}[2J{ESC}[1;1H"))
     assert code == 0
     sidecar = (state / "k.png.meta.json").read_text()
     err = capsys.readouterr().err
@@ -1089,8 +1107,7 @@ def test_ansi_in_a_ref_image_path_is_stripped_from_the_refusal(state, cf_env, ca
     hostile_dir.mkdir()
     hostile_file = state / f"sheet{ESC}[2J.bin"
     hostile_file.write_bytes(PNG)
-    for target, expected in ((hostile_dir, "not a regular file"),
-                             (hostile_file, "unsupported extension")):
+    for target, expected in ((hostile_dir, "not a regular file"), (hostile_file, "unsupported extension")):
         code, m = run(_klein_ref_argv(state, target))
         assert code == ig.EXIT_USAGE
         assert m.call_count == 0
@@ -1283,15 +1300,11 @@ def redirect_pair():
 
 
 def _sink_saw_credential(sink) -> bool:
-    return any(
-        SECRET in " ".join(str(v) for v in headers.values()) for _, headers in sink.received
-    )
+    return any(SECRET in " ".join(str(v) for v in headers.values()) for _, headers in sink.received)
 
 
 @pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
-def test_post_redirect_is_refused_and_no_credential_reaches_the_other_host(
-    redirect_pair, status
-):
+def test_post_redirect_is_refused_and_no_credential_reaches_the_other_host(redirect_pair, status):
     """The Cloudflare / Gemini shape: credentials in headers on a POST."""
     base, sink = redirect_pair
     with pytest.raises(ig.GenerationError) as excinfo:
@@ -1309,9 +1322,7 @@ def test_post_redirect_is_refused_and_no_credential_reaches_the_other_host(
 
 
 @pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
-def test_get_redirect_is_refused_and_no_credential_reaches_the_other_host(
-    redirect_pair, status
-):
+def test_get_redirect_is_refused_and_no_credential_reaches_the_other_host(redirect_pair, status):
     """The Pollinations shape: a GET, which urllib follows on *all five* statuses."""
     base, sink = redirect_pair
     with pytest.raises(ig.GenerationError) as excinfo:
@@ -1566,8 +1577,10 @@ def test_consent_ack_that_is_not_utf8_counts_as_no_acknowledgement(state):
     """#827: a corrupt ack file asks for consent again instead of ending in a traceback."""
     ig.ack_path("pollinations").parent.mkdir(parents=True, exist_ok=True)
     ig.ack_path("pollinations").write_bytes(b"\xff\xfe\n")
-    code, _ = run(["--provider", "pollinations", "--prompt", "x", "--out", str(state / "x.png"),
-                   "--accept-data-policy"], pollinations_bytes())
+    code, _ = run(
+        ["--provider", "pollinations", "--prompt", "x", "--out", str(state / "x.png"), "--accept-data-policy"],
+        pollinations_bytes(),
+    )
     assert code == 0
     assert re.fullmatch(r"[0-9a-f]{64}", ig.ack_path("pollinations").read_text(encoding="utf-8").strip())
 
@@ -1672,7 +1685,9 @@ def test_valid_account_id_lands_in_the_url_path(state, cf_env):
     code, m = run(["--prompt", "a cat", "--out", str(state / "a.jpg")], cloudflare_json())
     assert code == 0
     url = m.call_args[0][0].full_url
-    assert url == f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT}/ai/run/@cf/black-forest-labs/flux-1-schnell"
+    assert (
+        url == f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT}/ai/run/@cf/black-forest-labs/flux-1-schnell"
+    )
 
 
 def test_uppercase_account_id_is_accepted_and_normalised(state, monkeypatch):

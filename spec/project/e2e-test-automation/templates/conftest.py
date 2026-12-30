@@ -84,29 +84,17 @@ _protocol_output_dir: Path | None = None
 
 def pytest_configure(config: pytest.Config) -> None:
     """Register the standard markers (spec: test markers and suites)."""
-    config.addinivalue_line(
-        "markers", "smoke: core smoke suite — page loads, no crash"
-    )
-    config.addinivalue_line(
-        "markers", "core_crud: core create/read/update/delete behaviour"
-    )
-    config.addinivalue_line(
-        "markers", "requires_auth: needs an authenticated session"
-    )
-    config.addinivalue_line(
-        "markers", "requires_desktop: needs the desktop viewport"
-    )
+    config.addinivalue_line("markers", "smoke: core smoke suite — page loads, no crash")
+    config.addinivalue_line("markers", "core_crud: core create/read/update/delete behaviour")
+    config.addinivalue_line("markers", "requires_auth: needs an authenticated session")
+    config.addinivalue_line("markers", "requires_desktop: needs the desktop viewport")
 
 
-def pytest_collection_modifyitems(
-    config: pytest.Config, items: list[pytest.Item]
-) -> None:
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Auto-skip tests based on device profile and resume state."""
     if config.getoption("--device") != "desktop":
         device = config.getoption("--device")
-        skip_mobile = pytest.mark.skip(
-            reason=f"requires desktop viewport (running on {device})"
-        )
+        skip_mobile = pytest.mark.skip(reason=f"requires desktop viewport (running on {device})")
         for item in items:
             if "requires_desktop" in item.keywords:
                 item.add_marker(skip_mobile)
@@ -126,11 +114,17 @@ def pytest_collection_modifyitems(
 # ── Device profiles for responsive testing ────────────────────────────────
 DEVICE_PROFILES: dict[str, dict] = {
     "desktop": {
-        "width": 1920, "height": 1080, "deviceScaleFactor": 1,
-        "mobile": False, "userAgent": "",
+        "width": 1920,
+        "height": 1080,
+        "deviceScaleFactor": 1,
+        "mobile": False,
+        "userAgent": "",
     },
     "mobile": {
-        "width": 393, "height": 852, "deviceScaleFactor": 3, "mobile": True,
+        "width": 393,
+        "height": 852,
+        "deviceScaleFactor": 3,
+        "mobile": True,
         "userAgent": (
             "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
             "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 "
@@ -138,7 +132,10 @@ DEVICE_PROFILES: dict[str, dict] = {
         ),
     },
     "tablet": {
-        "width": 820, "height": 1180, "deviceScaleFactor": 2, "mobile": True,
+        "width": 820,
+        "height": 1180,
+        "deviceScaleFactor": 2,
+        "mobile": True,
         "userAgent": (
             "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) "
             "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 "
@@ -180,9 +177,7 @@ def seed_data(base_url: str) -> dict:
 
 # ── Browser (deterministic, per-test session) ─────────────────────────────
 @pytest.fixture(scope="function")
-def browser(
-    request: pytest.FixtureRequest, seed_data: dict, device_profile: dict
-) -> webdriver.Remote:
+def browser(request: pytest.FixtureRequest, seed_data: dict, device_profile: dict) -> webdriver.Remote:
     """Create a fresh headless browser per test for deterministic isolation.
 
     Function scope gives every test a clean cookie/localStorage starting point.
@@ -235,9 +230,7 @@ def browser(
         chromium = shutil.which("chromium-browser") or shutil.which("chromium")
         if chromium and not shutil.which("google-chrome"):
             options.binary_location = chromium
-        chromedriver = shutil.which("chromedriver") or shutil.which(
-            "chromium.chromedriver"
-        )
+        chromedriver = shutil.which("chromedriver") or shutil.which("chromium.chromedriver")
         if chromedriver:
             service = ChromeService(chromedriver)
         elif ChromeDriverManager is not None:
@@ -249,17 +242,18 @@ def browser(
     # Device emulation via CDP (Chrome only; Firefox falls back to window size).
     if dev["name"] != "desktop":
         try:
-            driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
-                "width": dev["width"], "height": dev["height"],
-                "deviceScaleFactor": dev["deviceScaleFactor"], "mobile": dev["mobile"],
-            })
-            if dev["userAgent"]:
-                driver.execute_cdp_cmd(
-                    "Emulation.setUserAgentOverride", {"userAgent": dev["userAgent"]}
-                )
             driver.execute_cdp_cmd(
-                "Emulation.setTouchEmulationEnabled", {"enabled": True}
+                "Emulation.setDeviceMetricsOverride",
+                {
+                    "width": dev["width"],
+                    "height": dev["height"],
+                    "deviceScaleFactor": dev["deviceScaleFactor"],
+                    "mobile": dev["mobile"],
+                },
             )
+            if dev["userAgent"]:
+                driver.execute_cdp_cmd("Emulation.setUserAgentOverride", {"userAgent": dev["userAgent"]})
+            driver.execute_cdp_cmd("Emulation.setTouchEmulationEnabled", {"enabled": True})
         except Exception:
             pass
 
@@ -301,18 +295,14 @@ def _cdp_full_page_screenshot(driver: webdriver.Remote, filepath: Path) -> None:
     import base64
 
     try:
-        result = driver.execute_cdp_cmd(
-            "Page.captureScreenshot", {"captureBeyondViewport": True}
-        )
+        result = driver.execute_cdp_cmd("Page.captureScreenshot", {"captureBeyondViewport": True})
         filepath.write_bytes(base64.b64decode(result["data"]))
     except Exception:
         driver.save_screenshot(str(filepath))
 
 
 @pytest.fixture(autouse=True)
-def screenshot(
-    request: pytest.FixtureRequest, browser: webdriver.Remote, screenshot_dir: Path
-):
+def screenshot(request: pytest.FixtureRequest, browser: webdriver.Remote, screenshot_dir: Path):
     """Provide a callable ``screenshot(name, description)`` for checkpoints.
 
     Autouse so a failure screenshot is always captured. Usage::
@@ -321,16 +311,19 @@ def screenshot(
             page.open()
             screenshot("TC-001-001_page-loaded", "Page after initial load")
     """
+
     def _capture(name: str, description: str = "") -> Path:
         filename = f"{name}.png"
         filepath = screenshot_dir / filename
         _cdp_full_page_screenshot(browser, filepath)
         shots = getattr(request.node, "_protocol_screenshots", [])
-        shots.append(ScreenshotEntry(
-            filename=filename,
-            description=description or name.replace("_", " "),
-            test_nodeid=request.node.nodeid,
-        ))
+        shots.append(
+            ScreenshotEntry(
+                filename=filename,
+                description=description or name.replace("_", " "),
+                test_nodeid=request.node.nodeid,
+            )
+        )
         request.node._protocol_screenshots = shots  # type: ignore[attr-defined]
         return filepath
 
@@ -359,8 +352,12 @@ def pytest_runtest_makereport(item: pytest.Item) -> None:
                 docstring = item.obj.__doc__.strip().split("\n")[0]
             screenshots = getattr(item, "_protocol_screenshots", [])
             result = TestResult(
-                nodeid=item.nodeid, outcome=outcome_str, duration=report.duration,
-                message=message, docstring=docstring, screenshots=screenshots,
+                nodeid=item.nodeid,
+                outcome=outcome_str,
+                duration=report.duration,
+                message=message,
+                docstring=docstring,
+                screenshots=screenshots,
             )
             _protocol_generator.add_result(result)
             _write_checkpoint(result)
@@ -380,10 +377,7 @@ def _write_checkpoint(result: TestResult) -> None:
         "duration": result.duration,
         "message": result.message[:500] if result.message else "",
         "docstring": result.docstring,
-        "screenshots": [
-            {"filename": s.filename, "description": s.description}
-            for s in result.screenshots
-        ],
+        "screenshots": [{"filename": s.filename, "description": s.description} for s in result.screenshots],
     }
     with checkpoint.open("a", encoding="utf-8") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -401,18 +395,23 @@ def _load_checkpoint(checkpoint_path: Path) -> list[TestResult]:
         if not line:
             continue
         entry = json.loads(line)
-        results.append(TestResult(
-            nodeid=entry["nodeid"], outcome=entry["outcome"],
-            duration=entry.get("duration", 0.0), message=entry.get("message", ""),
-            docstring=entry.get("docstring", ""),
-            screenshots=[
-                ScreenshotEntry(
-                    filename=s["filename"], description=s["description"],
-                    test_nodeid=entry["nodeid"],
-                )
-                for s in entry.get("screenshots", [])
-            ],
-        ))
+        results.append(
+            TestResult(
+                nodeid=entry["nodeid"],
+                outcome=entry["outcome"],
+                duration=entry.get("duration", 0.0),
+                message=entry.get("message", ""),
+                docstring=entry.get("docstring", ""),
+                screenshots=[
+                    ScreenshotEntry(
+                        filename=s["filename"],
+                        description=s["description"],
+                        test_nodeid=entry["nodeid"],
+                    )
+                    for s in entry.get("screenshots", [])
+                ],
+            )
+        )
     return results
 
 

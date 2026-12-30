@@ -39,6 +39,7 @@ Usage:
 Output is one finding per line, prefixed with severity in Title Case so
 downstream tooling can grep deterministically.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -109,6 +110,7 @@ class MalformedConfig(Exception):
 
 # --- parsing helpers -------------------------------------------------------
 
+
 def _read(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8")
@@ -154,7 +156,7 @@ def section_body(text: str, section: str) -> str | None:
             level = len(h.group(1))
             start = h.end()
             end = len(text)
-            for nxt in headings[i + 1:]:
+            for nxt in headings[i + 1 :]:
                 if len(nxt.group(1)) <= level:
                     end = nxt.start()
                     break
@@ -173,14 +175,11 @@ def cross_refs(text: str) -> set[str]:
     Non-topic directories (EXCLUDED_TOPICS, e.g. schemas) are dropped so a prose
     reference to spec/schemas/ is not later mistaken for a ghost reference.
     """
-    return {
-        f"{m.group(1)}/{m.group(2)}"
-        for m in CROSSREF_RE.finditer(text)
-        if m.group(1) not in EXCLUDED_TOPICS
-    }
+    return {f"{m.group(1)}/{m.group(2)}" for m in CROSSREF_RE.finditer(text) if m.group(1) not in EXCLUDED_TOPICS}
 
 
 # --- resolution ------------------------------------------------------------
+
 
 def own_plugin_name(repo: Path) -> str | None:
     """The repository's own plugin identifier, from .claude-plugin/plugin.json.
@@ -244,7 +243,8 @@ def _language(cfg: Path, value: object) -> str:
     """`canonical_language` as given, or MalformedConfig unless it is a two-letter code."""
     if not isinstance(value, str) or not LANG_RE.fullmatch(value):
         raise MalformedConfig(
-            cfg, f"`canonical_language` must be a two-letter code matching ^[a-z]{{2}}$, not {value!r}")
+            cfg, f"`canonical_language` must be a two-letter code matching ^[a-z]{{2}}$, not {value!r}"
+        )
     return value
 
 
@@ -270,16 +270,21 @@ def _spec_root(cfg: Path, repo: Path, config: dict) -> Path:
 
 # --- checks ----------------------------------------------------------------
 
+
 def check_local_scope_headers(local: dict[str, Path]) -> list[Finding]:
     """Hub / local-only mode: every Portfolio-Scope header value is valid."""
     findings: list[Finding] = []
     for key, path in sorted(local.items()):
         m = SCOPE_RE.search(_read(path))
         if m and m.group(1).strip() not in VALID_SCOPES:
-            findings.append(Finding(
-                "Warning", key, "scope-header-malformed",
-                f"Portfolio-Scope: '{m.group(1).strip()}' is not one of {sorted(VALID_SCOPES)}",
-            ))
+            findings.append(
+                Finding(
+                    "Warning",
+                    key,
+                    "scope-header-malformed",
+                    f"Portfolio-Scope: '{m.group(1).strip()}' is not one of {sorted(VALID_SCOPES)}",
+                )
+            )
     return findings
 
 
@@ -293,28 +298,48 @@ def check_source(
 ) -> list[Finding]:
     findings: list[Finding] = []
     if not isinstance(source, dict):
-        return [Finding("Warning", "inherits[]", "malformed-source",
-                        "inherits entry is not a mapping; schema validation should have caught this")]
+        return [
+            Finding(
+                "Warning",
+                "inherits[]",
+                "malformed-source",
+                "inherits entry is not a mapping; schema validation should have caught this",
+            )
+        ]
     src_name = source.get("source", "<unknown>")
     ref = source.get("ref", "")
     target = f"inherits[{src_name}]"
 
     # Structural checks (no inherited corpus required).
     if not ref or not TAG_REF_RE.match(str(ref)):
-        findings.append(Finding(
-            "Warning", target, "floating-ref",
-            f"ref '{ref}' is not a tag-pinned release; pin to an explicit tag (e.g. v0.1.9)",
-        ))
+        findings.append(
+            Finding(
+                "Warning",
+                target,
+                "floating-ref",
+                f"ref '{ref}' is not a tag-pinned release; pin to an explicit tag (e.g. v0.1.9)",
+            )
+        )
     if own_source and src_name == own_source:
-        findings.append(Finding(
-            "Critical", target, "cyclic-inheritance",
-            f"source '{src_name}' resolves back to this repository (cycle)",
-        ))
+        findings.append(
+            Finding(
+                "Critical",
+                target,
+                "cyclic-inheritance",
+                f"source '{src_name}' resolves back to this repository (cycle)",
+            )
+        )
 
     raw_overrides = source.get("overrides") or []
     if not isinstance(raw_overrides, list):
-        findings.append(Finding("Warning", target, "malformed-overrides",
-                                "overrides: is not a list; schema validation should have caught this"))
+        findings.append(
+            Finding(
+                "Warning",
+                target,
+                "malformed-overrides",
+                "overrides: is not a list; schema validation should have caught this",
+            )
+        )
         raw_overrides = []
     overrides = [o for o in raw_overrides if isinstance(o, dict)]
     declared_keys = {o.get("spec") for o in overrides}
@@ -323,33 +348,42 @@ def check_source(
         spec_key = ov.get("spec", "<missing>")
         otarget = f"{target} override {spec_key}"
         if not (ov.get("reason") or "").strip():
-            findings.append(Finding(
-                "Warning", otarget, "empty-reason",
-                "override reason is empty or missing",
-            ))
+            findings.append(
+                Finding(
+                    "Warning",
+                    otarget,
+                    "empty-reason",
+                    "override reason is empty or missing",
+                )
+            )
         local_path = ov.get("local")
         if local_path and not (repo / local_path).is_file():
-            findings.append(Finding(
-                "Warning", otarget, "missing-override-file",
-                f"declared local override file '{local_path}' does not exist",
-            ))
+            findings.append(
+                Finding(
+                    "Warning",
+                    otarget,
+                    "missing-override-file",
+                    f"declared local override file '{local_path}' does not exist",
+                )
+            )
 
     # Content-dependent checks require the inherited corpus.
     if hub_spec_root is None or not hub_spec_root.is_dir():
-        findings.append(Finding(
-            "Warning", target, "inherited-corpus-unresolved",
-            "inherited corpus not found (set --hub-spec-root or $CLAUDE_PLUGIN_ROOT); "
-            "skipping undeclared-divergence, locked-section, ghost-reference and "
-            "override-section checks",
-        ))
+        findings.append(
+            Finding(
+                "Warning",
+                target,
+                "inherited-corpus-unresolved",
+                "inherited corpus not found (set --hub-spec-root or $CLAUDE_PLUGIN_ROOT); "
+                "skipping undeclared-divergence, locked-section, ghost-reference and "
+                "override-section checks",
+            )
+        )
         return findings
 
     hub_lang = hub_canonical_lang(hub_spec_root)
     hub_all = collect_specs(hub_spec_root, hub_lang)
-    inherited = {
-        key: path for key, path in hub_all.items()
-        if portfolio_scope(_read(path)) == "portfolio"
-    }
+    inherited = {key: path for key, path in hub_all.items() if portfolio_scope(_read(path)) == "portfolio"}
 
     # Override validity against the inherited corpus.
     for ov in overrides:
@@ -357,55 +391,73 @@ def check_source(
         otarget = f"{target} override {spec_key}"
         sec = ov.get("section", "")
         if spec_key not in inherited:
-            findings.append(Finding(
-                "Warning", otarget, "broken-override-ref",
-                f"override target '{spec_key}' is not a portfolio-scope spec at {ref}",
-            ))
+            findings.append(
+                Finding(
+                    "Warning",
+                    otarget,
+                    "broken-override-ref",
+                    f"override target '{spec_key}' is not a portfolio-scope spec at {ref}",
+                )
+            )
             continue
         body = section_body(_read(inherited[spec_key]), sec)
         if body is None:
-            findings.append(Finding(
-                "Warning", otarget, "stale-override",
-                f"overridden section '{sec}' no longer exists in '{spec_key}' at {ref}",
-            ))
+            findings.append(
+                Finding(
+                    "Warning",
+                    otarget,
+                    "stale-override",
+                    f"overridden section '{sec}' no longer exists in '{spec_key}' at {ref}",
+                )
+            )
             continue
         if has_locked(body):
-            findings.append(Finding(
-                "Critical", otarget, "locked-section-override",
-                f"section '{sec}' of '{spec_key}' carries a [locked] invariant and cannot be overridden",
-            ))
+            findings.append(
+                Finding(
+                    "Critical",
+                    otarget,
+                    "locked-section-override",
+                    f"section '{sec}' of '{spec_key}' carries a [locked] invariant and cannot be overridden",
+                )
+            )
 
     # Undeclared divergence: a local spec sharing a logical key with an inherited
     # portfolio-scope spec, without a declared override, is a forbidden silent fork.
     for key in sorted(set(local) & set(inherited)):
         if key not in declared_keys:
-            findings.append(Finding(
-                "Critical", key, "undeclared-divergence",
-                f"local spec shadows inherited portfolio-scope spec '{key}' with no declared override "
-                "(delete the local copy to inherit, or declare an overrides: record)",
-            ))
+            findings.append(
+                Finding(
+                    "Critical",
+                    key,
+                    "undeclared-divergence",
+                    f"local spec shadows inherited portfolio-scope spec '{key}' with no declared override "
+                    "(delete the local copy to inherit, or declare an overrides: record)",
+                )
+            )
 
     # Ghost references in the combined namespace local ∪ inherited.
     combined = set(local) | set(inherited)
     for key, path in sorted(local.items()):
         for ref_key in sorted(cross_refs(_read(path))):
             if ref_key not in combined:
-                findings.append(Finding(
-                    "Critical", key, "ghost-reference",
-                    f"cross-reference to 'spec/{ref_key}/' resolves in neither the local nor the inherited set",
-                ))
+                findings.append(
+                    Finding(
+                        "Critical",
+                        key,
+                        "ghost-reference",
+                        f"cross-reference to 'spec/{ref_key}/' resolves in neither the local nor the inherited set",
+                    )
+                )
     return findings
 
 
 def run(repo: Path, hub_spec_root: Path | None) -> list[Finding]:
     cfg_path = repo / "spec" / ".spec-config.yml"
     if not cfg_path.is_file():
-        return [Finding("Warning", str(cfg_path), "no-config",
-                        "no spec/.spec-config.yml; nothing to check")]
+        return [Finding("Warning", str(cfg_path), "no-config", "no spec/.spec-config.yml; nothing to check")]
     config = yaml.safe_load(_read(cfg_path)) or {}
     if not isinstance(config, dict):
-        return [Finding("Critical", str(cfg_path), "malformed-config",
-                        "spec/.spec-config.yml must be a mapping")]
+        return [Finding("Critical", str(cfg_path), "malformed-config", "spec/.spec-config.yml must be a mapping")]
     try:
         return _run(repo, cfg_path, config, hub_spec_root)
     except MalformedConfig as exc:
@@ -422,24 +474,31 @@ def _run(repo: Path, cfg_path: Path, config: dict, hub_spec_root: Path | None) -
         # Hub root or local-only repo: validate header hygiene only.
         return check_local_scope_headers(local)
     if not isinstance(inherits, list):
-        return [Finding("Warning", str(cfg_path), "malformed-inherits",
-                        "inherits: is not a list; schema validation should have caught this")]
+        return [
+            Finding(
+                "Warning",
+                str(cfg_path),
+                "malformed-inherits",
+                "inherits: is not a list; schema validation should have caught this",
+            )
+        ]
 
     # A source resolving back to this repository's own plugin identity is a cycle.
     own_source = own_plugin_name(repo)
     findings: list[Finding] = []
     for source in inherits:
-        findings.extend(
-            check_source(repo, source, local, canonical_lang, own_source, hub_spec_root)
-        )
+        findings.extend(check_source(repo, source, local, canonical_lang, own_source, hub_spec_root))
     return findings
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=str(REPO), help="repository root (default: this repo)")
-    parser.add_argument("--hub-spec-root", default=None,
-                        help="path to the inherited hub's spec/ tree (overrides $CLAUDE_PLUGIN_ROOT/spec)")
+    parser.add_argument(
+        "--hub-spec-root",
+        default=None,
+        help="path to the inherited hub's spec/ tree (overrides $CLAUDE_PLUGIN_ROOT/spec)",
+    )
     args = parser.parse_args(argv)
 
     repo = Path(args.repo).resolve()

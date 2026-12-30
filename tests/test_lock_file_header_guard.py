@@ -104,9 +104,7 @@ EXCLUDED_PREFIXES = (".venv",)
 # --- Renovate 45.3.2, renovate/dist/modules/manager/pip-compile/common.js ------
 # common.js:48  constraintLineRegex =
 #   /^(?:#.*?\r?\n)+# {4}(?<command>\S*)(?<arguments> .*?)?\r?\n/
-CONSTRAINT_LINE = re.compile(
-    r"^(?:#.*?\r?\n)+# {4}(?P<command>\S*)(?P<arguments> .*?)?\r?\n"
-)
+CONSTRAINT_LINE = re.compile(r"^(?:#.*?\r?\n)+# {4}(?P<command>\S*)(?P<arguments> .*?)?\r?\n")
 # common.js:49  disallowedPipOptions
 DISALLOWED_OPTIONS = frozenset({"--no-header"})
 # common.js:50-54  commonOptionsWithArguments
@@ -136,9 +134,7 @@ UV_OPTIONS_WITH_ARGUMENTS = (
 )
 # common.js:76  optionsWithArguments = [...pip, ...uv]; common.js:198-200
 # throwForNoEqualSignInOptionWithArgument rejects any of these as a bare argument.
-OPTIONS_WITH_ARGUMENTS = frozenset(
-    PIP_OPTIONS_WITH_ARGUMENTS + UV_OPTIONS_WITH_ARGUMENTS
-)
+OPTIONS_WITH_ARGUMENTS = frozenset(PIP_OPTIONS_WITH_ARGUMENTS + UV_OPTIONS_WITH_ARGUMENTS)
 # common.js:77-83  allowedCommonOptions
 ALLOWED_COMMON_OPTIONS = (
     "-v",
@@ -179,9 +175,7 @@ def lock_files(root: Path, use_git: bool = True) -> list[Path]:
         except (OSError, subprocess.TimeoutExpired):
             listed = None
     if listed is not None and listed.returncode == 0:
-        candidates = [
-            root / rel for rel in listed.stdout.decode("utf-8").split("\0") if rel
-        ]
+        candidates = [root / rel for rel in listed.stdout.decode("utf-8").split("\0") if rel]
         filtered = False
     else:
         candidates = list(root.rglob("*.lock.txt"))
@@ -189,10 +183,7 @@ def lock_files(root: Path, use_git: bool = True) -> list[Path]:
     out = []
     for path in sorted(candidates):
         parts = path.relative_to(root).parts
-        if filtered and (
-            EXCLUDED_PARTS.intersection(parts)
-            or any(p.startswith(EXCLUDED_PREFIXES) for p in parts)
-        ):
+        if filtered and (EXCLUDED_PARTS.intersection(parts) or any(p.startswith(EXCLUDED_PREFIXES) for p in parts)):
             continue
         if not path.is_file():
             continue  # a tracked file deleted in the working tree has no header to read
@@ -205,22 +196,16 @@ def header_problems(root: Path, lock: Path) -> list[str]:
     rel = lock.relative_to(root).as_posix()
     match = CONSTRAINT_LINE.match(lock.read_text(encoding="utf-8"))
     if match is None:
-        return [
-            f"{rel}: no header command line ('#' + 4 spaces + command) after a comment line"
-        ]
+        return [f"{rel}: no header command line ('#' + 4 spaces + command) after a comment line"]
     command = match.group("command")
     if not command:
-        return [
-            f"{rel}: header command line is indented by more than 4 spaces after '#'"
-        ]
+        return [f"{rel}: header command line is indented by more than 4 spaces after '#'"]
     try:
         args = shlex.split(match.group("arguments") or "")
     except ValueError as exc:
         return [f"{rel}: header arguments don't split: {exc}"]
     if command != "uv" or args[:2] != ["pip", "compile"]:
-        return [
-            f"{rel}: header command is {' '.join([command, *args[:2]])!r}, not 'uv pip compile'"
-        ]
+        return [f"{rel}: header command is {' '.join([command, *args[:2]])!r}, not 'uv pip compile'"]
 
     problems: list[str] = []
     sources: list[str] = []
@@ -236,15 +221,11 @@ def header_problems(root: Path, lock: Path) -> list[str]:
             problems.append(f"{rel}: option {arg} not allowed for this manager")
             continue
         if arg in OPTIONS_WITH_ARGUMENTS:
-            problems.append(
-                f"{rel}: option {arg} must have equal sign '=' separating its argument"
-            )
+            problems.append(f"{rel}: option {arg} must have equal sign '=' separating its argument")
             continue
         name, has_value, value = arg.partition("=")
         if name not in ALLOWED_UV_OPTIONS:
-            problems.append(
-                f"{rel}: option {arg} not supported by Renovate's uv parser"
-            )
+            problems.append(f"{rel}: option {arg} not supported by Renovate's uv parser")
             continue
         if has_value and name == "--output-file":
             output_files.append(value)
@@ -252,22 +233,16 @@ def header_problems(root: Path, lock: Path) -> list[str]:
             index_urls += 1
 
     if len(output_files) != 1:
-        problems.append(
-            f"{rel}: expects exactly one --output-file=, found {len(output_files)}"
-        )
+        problems.append(f"{rel}: expects exactly one --output-file=, found {len(output_files)}")
     elif posixpath.normpath(output_files[0]) != rel:
-        problems.append(
-            f"{rel}: --output-file={output_files[0]} isn't the file's own path {rel}"
-        )
+        problems.append(f"{rel}: --output-file={output_files[0]} isn't the file's own path {rel}")
     if index_urls > 1:
         problems.append(f"{rel}: cannot use multiple --index-url options")
     if not sources:
         problems.append(f"{rel}: header names no source file")
     for source in sources:
         if not (root / source).is_file():
-            problems.append(
-                f"{rel}: source file {source} named in the header doesn't exist"
-            )
+            problems.append(f"{rel}: source file {source} named in the header doesn't exist")
     return problems
 
 
@@ -412,9 +387,7 @@ def read_json5_subset(text: str) -> object:
 
     result = value()
     if pos != len(tokens):
-        raise ValueError(
-            f"trailing content after the top-level value: {tokens[pos][1]!r}"
-        )
+        raise ValueError(f"trailing content after the top-level value: {tokens[pos][1]!r}")
     return result
 
 
@@ -424,9 +397,7 @@ def _enabled_problems(where: str, value: object, effect: str) -> list[str]:
         return []
     if value == "false" and isinstance(value, Bare):
         return [f"{RENOVATE_CONFIG}: {where} enabled: false {effect}"]
-    return [
-        f"{RENOVATE_CONFIG}: {where} enabled is {value!r}, not a bare true or false"
-    ]
+    return [f"{RENOVATE_CONFIG}: {where} enabled is {value!r}, not a bare true or false"]
 
 
 def manager_patterns(root: Path) -> tuple[list[re.Pattern[str]], list[str]]:
@@ -450,45 +421,27 @@ def manager_patterns(root: Path) -> tuple[list[re.Pattern[str]], list[str]]:
         if not isinstance(managers, list) or (
             managers and MANAGER not in [m for m in managers if not isinstance(m, Bare)]
         ):
-            problems.append(
-                f"{RENOVATE_CONFIG}: enabledManagers doesn't list '{MANAGER}'"
-            )
+            problems.append(f"{RENOVATE_CONFIG}: enabledManagers doesn't list '{MANAGER}'")
     block = doc.get(MANAGER)
     if not isinstance(block, dict):
         problems.append(f"{RENOVATE_CONFIG}: no top-level '{MANAGER}' object")
         return [], problems
     if "enabled" in block:
-        problems += _enabled_problems(
-            f"'{MANAGER}'", block["enabled"], "disables the manager"
-        )
+        problems += _enabled_problems(f"'{MANAGER}'", block["enabled"], "disables the manager")
     raw_patterns = block.get("managerFilePatterns")
     if not isinstance(raw_patterns, list) or not raw_patterns:
-        problems.append(
-            f"{RENOVATE_CONFIG}: '{MANAGER}' managerFilePatterns holds no pattern"
-        )
+        problems.append(f"{RENOVATE_CONFIG}: '{MANAGER}' managerFilePatterns holds no pattern")
         return [], problems
     patterns: list[re.Pattern[str]] = []
     for raw in raw_patterns:
-        form = (
-            REGEX_FORM.match(raw)
-            if isinstance(raw, str) and not isinstance(raw, Bare)
-            else None
-        )
+        form = REGEX_FORM.match(raw) if isinstance(raw, str) and not isinstance(raw, Bare) else None
         if form is None:
-            problems.append(
-                f"{RENOVATE_CONFIG}: pattern {raw!r} isn't a string in Renovate's /regex/ form"
-            )
+            problems.append(f"{RENOVATE_CONFIG}: pattern {raw!r} isn't a string in Renovate's /regex/ form")
             continue
         try:
-            patterns.append(
-                re.compile(
-                    form.group("pattern"), re.IGNORECASE if form.group("flags") else 0
-                )
-            )
+            patterns.append(re.compile(form.group("pattern"), re.IGNORECASE if form.group("flags") else 0))
         except re.error as exc:
-            problems.append(
-                f"{RENOVATE_CONFIG}: pattern {raw!r} doesn't compile: {exc}"
-            )
+            problems.append(f"{RENOVATE_CONFIG}: pattern {raw!r} doesn't compile: {exc}")
     return patterns, problems
 
 
@@ -503,25 +456,18 @@ def coverage_problems(root: Path, use_git: bool = True) -> list[str]:
         rel = lock.relative_to(root).as_posix()
         if not any(p.search(rel) for p in patterns):
             shown = ", ".join(p.pattern for p in patterns)
-            problems.append(
-                f"{rel}: matches no '{MANAGER}' managerFilePatterns in {RENOVATE_CONFIG} ({shown})"
-            )
+            problems.append(f"{rel}: matches no '{MANAGER}' managerFilePatterns in {RENOVATE_CONFIG} ({shown})")
     return problems
 
 
 def test_every_tracked_lock_file_is_read_by_the_pip_compile_manager():
     problems = coverage_problems(ROOT)
-    assert problems == [], (
-        "lock files Renovate's pip-compile manager never reads:\n" + "\n".join(problems)
-    )
+    assert problems == [], "lock files Renovate's pip-compile manager never reads:\n" + "\n".join(problems)
 
 
 def test_every_tracked_lock_file_header_is_parseable_by_renovate():
     problems = all_problems(ROOT)
-    assert problems == [], (
-        "lock-file headers Renovate's pip-compile manager can't re-run:\n"
-        + "\n".join(problems)
-    )
+    assert problems == [], "lock-file headers Renovate's pip-compile manager can't re-run:\n" + "\n".join(problems)
 
 
 def test_selector_reaches_the_lock_files_the_repo_tracks():
@@ -536,9 +482,7 @@ def test_selector_reaches_the_lock_files_the_repo_tracks():
 GOOD = "uv pip compile --python-version=3.14 reqs/requirements.txt --output-file=reqs/requirements.lock.txt"
 
 
-def _write_lock(
-    tmp_path: Path, header_command: str | None, rel: str = "reqs/requirements.lock.txt"
-) -> Path:
+def _write_lock(tmp_path: Path, header_command: str | None, rel: str = "reqs/requirements.lock.txt") -> Path:
     (tmp_path / "reqs").mkdir(exist_ok=True)
     (tmp_path / "reqs" / "requirements.txt").write_text("attrs\n", encoding="utf-8")
     lock = tmp_path / rel
@@ -546,13 +490,9 @@ def _write_lock(
     header = (
         ""
         if header_command is None
-        else (
-            f"# This file was autogenerated by uv via the following command:\n#    {header_command}\n"
-        )
+        else (f"# This file was autogenerated by uv via the following command:\n#    {header_command}\n")
     )
-    lock.write_text(
-        header + "attrs==26.1.0\n    # via -r reqs/requirements.txt\n", encoding="utf-8"
-    )
+    lock.write_text(header + "attrs==26.1.0\n    # via -r reqs/requirements.txt\n", encoding="utf-8")
     return lock
 
 
@@ -566,23 +506,15 @@ def test_guard_accepts_the_equal_sign_output_file_form(tmp_path):
 
 
 def test_guard_rejects_python_version_without_equal_sign(tmp_path):
-    problems = _problems(
-        tmp_path, GOOD.replace("--python-version=3.14", "--python-version 3.14")
-    )
-    assert any("option --python-version must have equal sign" in p for p in problems), (
-        problems
-    )
+    problems = _problems(tmp_path, GOOD.replace("--python-version=3.14", "--python-version 3.14"))
+    assert any("option --python-version must have equal sign" in p for p in problems), problems
 
 
 def test_guard_rejects_short_output_option(tmp_path):
-    cmd = GOOD.replace(
-        "--output-file=reqs/requirements.lock.txt", "-o reqs/requirements.lock.txt"
-    )
+    cmd = GOOD.replace("--output-file=reqs/requirements.lock.txt", "-o reqs/requirements.lock.txt")
     problems = _problems(tmp_path, cmd)
     assert any("option -o not supported" in p for p in problems), problems
-    assert any("expects exactly one --output-file=, found 0" in p for p in problems), (
-        problems
-    )
+    assert any("expects exactly one --output-file=, found 0" in p for p in problems), problems
 
 
 def test_guard_rejects_the_pre_822_header_verbatim(tmp_path):
@@ -599,9 +531,7 @@ def test_guard_rejects_the_pre_822_header_verbatim(tmp_path):
 
 
 def test_guard_rejects_an_output_file_that_isnt_the_lock_itself(tmp_path):
-    problems = _problems(
-        tmp_path, GOOD.replace("--output-file=reqs/", "--output-file=other/")
-    )
+    problems = _problems(tmp_path, GOOD.replace("--output-file=reqs/", "--output-file=other/"))
     assert problems == [
         "reqs/requirements.lock.txt: --output-file=other/requirements.lock.txt"
         " isn't the file's own path reqs/requirements.lock.txt"
@@ -634,9 +564,7 @@ def test_fallback_selector_skips_virtualenvs_and_site(tmp_path):
         "node_modules/p/requirements.lock.txt",
     ):
         _write_lock(tmp_path, None, rel)
-    selected = [
-        p.relative_to(tmp_path).as_posix() for p in lock_files(tmp_path, use_git=False)
-    ]
+    selected = [p.relative_to(tmp_path).as_posix() for p in lock_files(tmp_path, use_git=False)]
     assert selected == ["reqs/requirements.lock.txt"]
 
 
@@ -656,22 +584,13 @@ def test_guard_accepts_an_output_file_with_a_leading_dot_segment(tmp_path):
 
 
 def test_guard_rejects_two_index_urls(tmp_path):
-    cmd = (
-        GOOD
-        + " --index-url=https://a.example/simple --index-url=https://b.example/simple"
-    )
-    assert _problems(tmp_path, cmd) == [
-        "reqs/requirements.lock.txt: cannot use multiple --index-url options"
-    ]
+    cmd = GOOD + " --index-url=https://a.example/simple --index-url=https://b.example/simple"
+    assert _problems(tmp_path, cmd) == ["reqs/requirements.lock.txt: cannot use multiple --index-url options"]
 
 
 def test_guard_rejects_a_header_without_a_source_file(tmp_path):
-    cmd = (
-        "uv pip compile --python-version=3.14 --output-file=reqs/requirements.lock.txt"
-    )
-    assert _problems(tmp_path, cmd) == [
-        "reqs/requirements.lock.txt: header names no source file"
-    ]
+    cmd = "uv pip compile --python-version=3.14 --output-file=reqs/requirements.lock.txt"
+    assert _problems(tmp_path, cmd) == ["reqs/requirements.lock.txt: header names no source file"]
 
 
 def test_guard_rejects_no_header_with_renovates_first_message(tmp_path):
@@ -683,9 +602,7 @@ def test_guard_rejects_no_header_with_renovates_first_message(tmp_path):
 
 def test_guard_names_an_over_indented_header(tmp_path):
     problems = _problems(tmp_path, " " + GOOD)
-    assert problems == [
-        "reqs/requirements.lock.txt: header command line is indented by more than 4 spaces after '#'"
-    ]
+    assert problems == ["reqs/requirements.lock.txt: header command line is indented by more than 4 spaces after '#'"]
 
 
 # --- rule 7, on synthetic renovate.json5 files ----------------------------------
@@ -711,9 +628,7 @@ def test_coverage_accepts_the_repo_pattern_and_reads_it():
     """Positive control: the repo's own literal is extracted, not skipped."""
     patterns, problems = manager_patterns(ROOT)
     assert problems == []
-    assert [p.pattern for p in patterns] == [
-        r"(^|/)requirements(-dev|-audit|-sbom)?\.lock\.txt$"
-    ]
+    assert [p.pattern for p in patterns] == [r"(^|/)requirements(-dev|-audit|-sbom)?\.lock\.txt$"]
 
 
 def test_coverage_accepts_double_quotes_and_comments_inside_the_block(tmp_path):
@@ -730,9 +645,7 @@ def test_coverage_decodes_json5_escapes_like_renovate(tmp_path):
     """JSON5 `\\.` is `.`; the decoded regex still has to match the lock."""
     config = "{'pip-compile': {managerFilePatterns: ['/requirements\\.lock\\.txt$/']}}"
     patterns, problems = manager_patterns(_write_config(tmp_path, config))
-    assert problems == [] and [p.pattern for p in patterns] == [
-        "requirements.lock.txt$"
-    ]
+    assert problems == [] and [p.pattern for p in patterns] == ["requirements.lock.txt$"]
 
 
 def _write_config(tmp_path: Path, config: str) -> Path:
@@ -743,18 +656,12 @@ def _write_config(tmp_path: Path, config: str) -> Path:
 def test_coverage_rejects_a_lock_the_pattern_misses(tmp_path):
     problems = _coverage(tmp_path, MATCHING.replace("(-dev)?", "-dev"))
     assert len(problems) == 1, problems
-    assert problems[0].startswith(
-        "reqs/requirements.lock.txt: matches no 'pip-compile' managerFilePatterns"
-    )
+    assert problems[0].startswith("reqs/requirements.lock.txt: matches no 'pip-compile' managerFilePatterns")
 
 
 def test_coverage_rejects_a_block_without_an_extractable_pattern(tmp_path):
-    problems = _coverage(
-        tmp_path, "{\n  'pip-compile': {\n    managerFilePatterns: [],\n  },\n}\n"
-    )
-    assert problems == [
-        "renovate.json5: 'pip-compile' managerFilePatterns holds no pattern"
-    ]
+    problems = _coverage(tmp_path, "{\n  'pip-compile': {\n    managerFilePatterns: [],\n  },\n}\n")
+    assert problems == ["renovate.json5: 'pip-compile' managerFilePatterns holds no pattern"]
 
 
 def test_coverage_rejects_a_config_without_a_pip_compile_block(tmp_path):
@@ -774,9 +681,7 @@ def test_coverage_rejects_a_block_commented_out_line_by_line(tmp_path):
 
 
 def test_coverage_rejects_a_block_that_appears_only_inside_a_string(tmp_path):
-    config = (
-        '{\n  description: "' + BLOCK.replace("\n", " ").replace('"', "") + '",\n}\n'
-    )
+    config = '{\n  description: "' + BLOCK.replace("\n", " ").replace('"', "") + '",\n}\n'
     assert "'pip-compile': {" in config
     problems = _coverage(tmp_path, config)
     assert problems == ["renovate.json5: no top-level 'pip-compile' object"]
@@ -785,19 +690,13 @@ def test_coverage_rejects_a_block_that_appears_only_inside_a_string(tmp_path):
 def test_coverage_rejects_a_disabled_pip_compile_block(tmp_path):
     problems = _coverage(
         tmp_path,
-        MATCHING.replace(
-            "  'pip-compile': {\n", "  'pip-compile': {\n    enabled: false,\n"
-        ),
+        MATCHING.replace("  'pip-compile': {\n", "  'pip-compile': {\n    enabled: false,\n"),
     )
-    assert problems == [
-        "renovate.json5: 'pip-compile' enabled: false disables the manager"
-    ]
+    assert problems == ["renovate.json5: 'pip-compile' enabled: false disables the manager"]
 
 
 def test_coverage_rejects_enabled_managers_without_pip_compile(tmp_path):
-    problems = _coverage(
-        tmp_path, "{\n  enabledManagers: ['pep621'],\n" + BLOCK + "}\n"
-    )
+    problems = _coverage(tmp_path, "{\n  enabledManagers: ['pep621'],\n" + BLOCK + "}\n")
     assert problems == ["renovate.json5: enabledManagers doesn't list 'pip-compile'"]
 
 
@@ -818,18 +717,12 @@ def test_coverage_rejects_a_globally_disabled_renovate(tmp_path):
 
 def test_coverage_rejects_a_glob_instead_of_a_regex(tmp_path):
     problems = _coverage(tmp_path, MATCHING.replace(PATTERN, "'**/*.lock.txt'"))
-    assert problems == [
-        "renovate.json5: pattern '**/*.lock.txt' isn't a string in Renovate's /regex/ form"
-    ]
+    assert problems == ["renovate.json5: pattern '**/*.lock.txt' isn't a string in Renovate's /regex/ form"]
 
 
 def test_coverage_rejects_a_config_it_cannot_read(tmp_path):
-    problems = _coverage(
-        tmp_path, MATCHING.replace("managerFilePatterns:", "managerFilePatterns")
-    )
-    assert len(problems) == 1 and problems[0].startswith(
-        "renovate.json5: can't read: expected ':'"
-    ), problems
+    problems = _coverage(tmp_path, MATCHING.replace("managerFilePatterns:", "managerFilePatterns"))
+    assert len(problems) == 1 and problems[0].startswith("renovate.json5: can't read: expected ':'"), problems
 
 
 def test_coverage_rejects_a_duplicate_pip_compile_key(tmp_path):
@@ -839,9 +732,7 @@ def test_coverage_rejects_a_duplicate_pip_compile_key(tmp_path):
 
 def test_coverage_rejects_a_missing_config(tmp_path):
     problems = _coverage(tmp_path, None)
-    assert len(problems) == 1 and problems[0].startswith("renovate.json5: not found"), (
-        problems
-    )
+    assert len(problems) == 1 and problems[0].startswith("renovate.json5: not found"), problems
 
 
 def test_coverage_accepts_an_empty_enabled_managers_list(tmp_path):
@@ -850,26 +741,18 @@ def test_coverage_accepts_an_empty_enabled_managers_list(tmp_path):
 
 
 def test_coverage_accepts_a_bare_true_enabled(tmp_path):
-    config = (
-        "{\n  enabled: true,\n"
-        + BLOCK.replace("{\n", "{\n    enabled: true,\n", 1)
-        + "}\n"
-    )
+    config = "{\n  enabled: true,\n" + BLOCK.replace("{\n", "{\n    enabled: true,\n", 1) + "}\n"
     assert _coverage(tmp_path, config) == []
 
 
 def test_coverage_refuses_a_quoted_top_level_enabled(tmp_path):
     problems = _coverage(tmp_path, "{\n  enabled: 'true',\n" + BLOCK + "}\n")
-    assert problems == [
-        "renovate.json5: top-level enabled is 'true', not a bare true or false"
-    ]
+    assert problems == ["renovate.json5: top-level enabled is 'true', not a bare true or false"]
 
 
 def test_coverage_refuses_a_quoted_block_enabled(tmp_path):
     config = "{\n" + BLOCK.replace("{\n", '{\n    enabled: "false",\n', 1) + "}\n"
-    assert _coverage(tmp_path, config) == [
-        "renovate.json5: 'pip-compile' enabled is 'false', not a bare true or false"
-    ]
+    assert _coverage(tmp_path, config) == ["renovate.json5: 'pip-compile' enabled is 'false', not a bare true or false"]
 
 
 def _read_error(text: str) -> str:
@@ -889,16 +772,11 @@ def test_reader_refuses_a_missing_comma_in_an_object():
 
 
 def test_reader_refuses_trailing_content_after_the_top_level_value():
-    assert (
-        _read_error("{a: 'x'} {b: 'y'}")
-        == "trailing content after the top-level value: '{'"
-    )
+    assert _read_error("{a: 'x'} {b: 'y'}") == "trailing content after the top-level value: '{'"
 
 
 def test_reader_refuses_an_unclosed_block_comment():
-    assert (
-        _read_error("{a: 'x'} /* never closed") == "unterminated /* comment at offset 9"
-    )
+    assert _read_error("{a: 'x'} /* never closed") == "unterminated /* comment at offset 9"
 
 
 def test_reader_refuses_a_raw_newline_inside_a_string():

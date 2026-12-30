@@ -28,6 +28,7 @@ Exit codes:
   1  runtime error (unreadable file, or input that is not valid UTF-8)
   2  usage error (bad/missing arguments — argparse default)
 """
+
 from __future__ import annotations
 
 import argparse
@@ -63,10 +64,43 @@ CORRIDORS: dict[str, dict[str, dict[str, int]]] = {
 
 # Abbreviations whose internal/trailing period must not end a sentence (EN + DE).
 _ABBREVIATIONS = [
-    "e.g.", "i.e.", "etc.", "cf.", "vs.", "al.", "Dr.", "Mr.", "Mrs.", "Ms.",
-    "Prof.", "No.", "Nr.", "St.", "Jr.", "Sr.", "Inc.", "Ltd.", "ca.", "approx.",
-    "z. B.", "z.B.", "d. h.", "d.h.", "u. a.", "u.a.", "usw.", "bzw.", "ggf.",
-    "inkl.", "evtl.", "sog.", "Abb.", "Tab.", "Bd.", "Nr.", "vgl.",
+    "e.g.",
+    "i.e.",
+    "etc.",
+    "cf.",
+    "vs.",
+    "al.",
+    "Dr.",
+    "Mr.",
+    "Mrs.",
+    "Ms.",
+    "Prof.",
+    "No.",
+    "Nr.",
+    "St.",
+    "Jr.",
+    "Sr.",
+    "Inc.",
+    "Ltd.",
+    "ca.",
+    "approx.",
+    "z. B.",
+    "z.B.",
+    "d. h.",
+    "d.h.",
+    "u. a.",
+    "u.a.",
+    "usw.",
+    "bzw.",
+    "ggf.",
+    "inkl.",
+    "evtl.",
+    "sog.",
+    "Abb.",
+    "Tab.",
+    "Bd.",
+    "Nr.",
+    "vgl.",
 ]
 
 _SENT = "\x00"  # placeholder for a period that must not split a sentence
@@ -282,19 +316,28 @@ def main(argv: list[str] | None = None) -> int:
         description="Compute the LIX readability index for a Markdown file (EN or DE).",
     )
     parser.add_argument(
-        "--file", required=True,
+        "--file",
+        required=True,
         help="Path to the Markdown file, or '-' to read prose from stdin.",
     )
     parser.add_argument(
-        "--language", required=True, choices=["en", "de"],
+        "--language",
+        required=True,
+        choices=["en", "de"],
         help="Language whose corridor applies (drives the German offset).",
     )
     parser.add_argument(
-        "--content-mode", required=True,
+        "--content-mode",
+        required=True,
         choices=[
-            "tutorial", "how-to", "troubleshooting",
-            "explanation", "reference", "glossary",
-            "blog", "meta",
+            "tutorial",
+            "how-to",
+            "troubleshooting",
+            "explanation",
+            "reference",
+            "glossary",
+            "blog",
+            "meta",
         ],
         help="content_mode per spec/project/mkdocs-structure/ (meta is exempt).",
     )

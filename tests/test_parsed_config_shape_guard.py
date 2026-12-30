@@ -80,6 +80,7 @@ by hand):
 - reassignment of the name between the load and the check.
 - the shape below the top level (``doc["components"][0]``).
 """
+
 from __future__ import annotations
 
 import ast
@@ -95,9 +96,14 @@ EXCLUDED_TOP = {"tests"}
 EXCLUDED_PARTS = {".git", ".venv", "venv", "node_modules", "site", "__pycache__", "build", "dist", ".tox"}
 
 LOADERS = {
-    ("yaml", "safe_load"), ("yaml", "load"), ("yaml", "full_load"), ("yaml", "unsafe_load"),
-    ("yaml", "safe_load_all"), ("yaml", "load_all"),
-    ("json", "load"), ("json", "loads"),
+    ("yaml", "safe_load"),
+    ("yaml", "load"),
+    ("yaml", "full_load"),
+    ("yaml", "unsafe_load"),
+    ("yaml", "safe_load_all"),
+    ("yaml", "load_all"),
+    ("json", "load"),
+    ("json", "loads"),
 }
 
 Key = tuple[str, str, str]  # (path relative to ROOT, enclosing function, target or "<expr>")
@@ -119,8 +125,7 @@ ALLOWLIST: dict[Key, tuple[int, str]] = {
         "_validate_summary; use_when, dont_use_when, see_also and examples by their "
         "_validate_* functions. No other key is read",
     ),
-    ("plugins/nolte-engineering/skills/capability-reach-audit/scripts/reach_audit.py",
-     "load_yaml", "<expr>"): (
+    ("plugins/nolte-engineering/skills/capability-reach-audit/scripts/reach_audit.py", "load_yaml", "<expr>"): (
         1,
         "the shared loader returns any shape and every caller checks it: load_probes, "
         "load_manifest and load_retired validate it against PROBE_SCHEMA, "
@@ -171,10 +176,10 @@ ALLOWLIST: dict[Key, tuple[int, str]] = {
     ),
     ("spec/project/e2e-test-automation/templates/conftest.py", "_load_checkpoint", "entry"): (
         1,
-        "the producer is the template's own _write_checkpoint, which writes one "
-        "json.dumps(dict) per line",
+        "the producer is the template's own _write_checkpoint, which writes one json.dumps(dict) per line",
     ),
 }
+
 
 @dataclass(frozen=True)
 class Member:
@@ -201,8 +206,9 @@ def python_files(root: Path, use_git: bool = True) -> list[Path]:
     listed = None
     if use_git:
         try:
-            listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", "*.py"],
-                                    capture_output=True, timeout=60)
+            listed = subprocess.run(
+                ["git", "-C", str(root), "ls-files", "-z", "--", "*.py"], capture_output=True, timeout=60
+            )
         except (OSError, subprocess.TimeoutExpired):
             listed = None
     if listed is not None and listed.returncode == 0:
@@ -257,14 +263,22 @@ def _name_problem(scope: ast.AST, name: str, assign: ast.stmt) -> str | None:
     checks: list[int] = []
     uses: list[int] = []
     for node in _scope_nodes(scope):
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-                and node.func.id == "isinstance" and node.args
-                and isinstance(node.args[0], ast.Name) and node.args[0].id == name
-                and node.lineno >= assign.lineno):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "isinstance"
+            and node.args
+            and isinstance(node.args[0], ast.Name)
+            and node.args[0].id == name
+            and node.lineno >= assign.lineno
+        ):
             checks.append(node.lineno)
-        elif (isinstance(node, (ast.Attribute, ast.Subscript))
-              and isinstance(node.value, ast.Name) and node.value.id == name
-              and node.lineno > (assign.end_lineno or assign.lineno)):
+        elif (
+            isinstance(node, (ast.Attribute, ast.Subscript))
+            and isinstance(node.value, ast.Name)
+            and node.value.id == name
+            and node.lineno > (assign.end_lineno or assign.lineno)
+        ):
             uses.append(node.lineno)
     if not checks:
         return f"`{name}` is never passed to isinstance() after it is parsed"
@@ -294,8 +308,7 @@ def find_members(root: Path, use_git: bool = True) -> list[Member]:
         for call in [n for n in parents if isinstance(n, ast.Call) and _is_loader(n, modules, funcs)]:
             node: ast.AST = call
             parent = parents[node]
-            while (isinstance(parent, ast.BoolOp)
-                   or (isinstance(parent, ast.IfExp) and node is not parent.test)):
+            while isinstance(parent, ast.BoolOp) or (isinstance(parent, ast.IfExp) and node is not parent.test):
                 node, parent = parent, parents[parent]
             scope = scopes[call]
             scope_name = getattr(scope, "name", "<module>")
@@ -351,6 +364,7 @@ def test_selector_reaches_every_tree_that_holds_python():
 
 # --- the predicate and the count rule, on synthetic sources --------------------
 
+
 def _synthetic_members(root: Path) -> list[Member]:
     """Members of a synthetic tree; an empty selection can never pass silently."""
     selected = python_files(root, use_git=False)
@@ -378,9 +392,15 @@ def test_guard_flags_each_member_shape(tmp_path):
         "def each(t):\n    for doc in y.safe_load_all(t):\n        doc.get('k')\n"
     )
     found = {(m.scope, m.target) for m in _members_of(tmp_path, source)}
-    assert found == {("direct", "<expr>"), ("direct_or", "<expr>"), ("unchecked", "d"),
-                     ("late", "d"), ("escapes", "<expr>"), ("subscript_target", "m['k']"),
-                     ("each", "<expr>")}
+    assert found == {
+        ("direct", "<expr>"),
+        ("direct_or", "<expr>"),
+        ("unchecked", "d"),
+        ("late", "d"),
+        ("escapes", "<expr>"),
+        ("subscript_target", "m['k']"),
+        ("each", "<expr>"),
+    }
 
 
 def test_guard_passes_checked_and_discarded_loads(tmp_path):
@@ -422,8 +442,10 @@ def test_a_repaired_allowlisted_site_makes_its_entry_stale(tmp_path):
 
 
 def test_a_new_member_beside_allowlisted_ones_fails(tmp_path):
-    source = ("import json\ndef f(t):\n    d = json.loads(t)\n    return d.get('k')\n"
-              "def g(t):\n    return json.loads(t)['k']\n")
+    source = (
+        "import json\ndef f(t):\n    d = json.loads(t)\n    return d.get('k')\n"
+        "def g(t):\n    return json.loads(t)['k']\n"
+    )
     problems = evaluate(_members_of(tmp_path, source), {("mod.py", "f", "d"): (1, "synthetic")})
     assert len(problems) == 1 and problems[0].startswith("new member: mod.py:6 (g, <expr>)")
 

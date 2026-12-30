@@ -51,6 +51,13 @@ package-dir = { "" = "scripts" }
 py-modules = ["validate_skills"]
 packages = []
 
+[tool.ruff]
+# 120 rewrites the fewest existing lines. Markdown stays out: ruff would also
+# format the Python blocks in it, and those are examples owned by the page.
+line-length = 120
+target-version = "py310"
+extend-exclude = ["*.md"]
+
 [tool.pytest.ini_options]
 # Migrated from the former pytest.ini so there is a single tooling-config source
 # in pyproject.toml per spec/project/project-structure/ §Python development.

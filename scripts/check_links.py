@@ -43,6 +43,7 @@ A value of the wrong type (a string for a list, a bool or string for a
 number, an unknown fail_on level) or a number out of range (negative, not
 finite, a zero timeout, concurrency below 1) is a config error: exit 2, naming the key.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -69,22 +70,27 @@ except ModuleNotFoundError:  # pragma: no cover - older interpreters
     tomllib = None
 
 REPO = Path(__file__).resolve().parent.parent
-USER_AGENT = (
-    "nolte-shared-link-checker/1.0 "
-    "(+https://github.com/nolte/claude-shared; spec/project/link-validation)"
-)
+USER_AGENT = "nolte-shared-link-checker/1.0 (+https://github.com/nolte/claude-shared; spec/project/link-validation)"
 
 # Repo roots that, when a link resolves into them, mark the link as cross-tree
 # rather than an ordinary internal doc link. Sourced from
 # spec/project/docs-freshness/ §Cross-tree reference rot.
 CROSS_TREE_ROOTS = {
-    "spec", "src", "scripts", "docker", "helm", "tests", "tools",
-    "agents", "skills", "ansible", "portfolio",
+    "spec",
+    "src",
+    "scripts",
+    "docker",
+    "helm",
+    "tests",
+    "tools",
+    "agents",
+    "skills",
+    "ansible",
+    "portfolio",
 }
 
 # Directories never scanned for source files.
-SKIP_DIRS = {".git", "node_modules", ".audits", ".venv", "venv",
-             "__pycache__", "site", ".cache", "vendor"}
+SKIP_DIRS = {".git", "node_modules", ".audits", ".venv", "venv", "__pycache__", "site", ".cache", "vendor"}
 
 # Hand-maintained markdown trees outside the MkDocs docs_dir that participate in
 # the default scope, per spec/project/link-validation/ §Scope. This is the
@@ -97,13 +103,30 @@ DEFAULT_HAND_MAINTAINED_TREES = ("spec",)
 # Built-in known bot-hostile hosts that answer 403/999 to automated agents
 # though the page is live for humans (spec §What counts as a dead link).
 DEFAULT_SOFT_403 = {
-    "linkedin.com", "www.linkedin.com", "x.com", "twitter.com",
-    "facebook.com", "www.facebook.com", "instagram.com", "medium.com",
+    "linkedin.com",
+    "www.linkedin.com",
+    "x.com",
+    "twitter.com",
+    "facebook.com",
+    "www.facebook.com",
+    "instagram.com",
+    "medium.com",
 }
 
 WEAK_ANCHOR_TEXT = {
-    "here", "click here", "click", "this", "link", "this link", "→",
-    "read more", "more", "see here", "see", "details", "info",
+    "here",
+    "click here",
+    "click",
+    "this",
+    "link",
+    "this link",
+    "→",
+    "read more",
+    "more",
+    "see here",
+    "see",
+    "details",
+    "info",
 }
 TRACKING_KEYS = {"fbclid", "gclid", "mc_eid", "igshid", "msclkid", "yclid"}
 BRANCH_REF_RE = re.compile(
@@ -120,30 +143,33 @@ SEVERITY_ORDER = {"Info": 0, "Warning": 1, "Critical": 2}
 # --------------------------------------------------------------------------- #
 @dataclass
 class Link:
-    path: str          # repo-relative source file
+    path: str  # repo-relative source file
     line: int
-    text: str          # visible anchor text ("" for autolinks/bare/images)
-    target: str        # raw link target (may include #fragment)
+    text: str  # visible anchor text ("" for autolinks/bare/images)
+    target: str  # raw link target (may include #fragment)
     is_image: bool = False
 
 
 @dataclass
 class Finding:
-    severity: str      # Critical | Warning | Info
+    severity: str  # Critical | Warning | Info
     path: str
     line: int
     target: str
-    cls: str           # internal | anchor | cross-tree | external | scheme
+    cls: str  # internal | anchor | cross-tree | external | scheme
     reason: str
 
     def as_line(self) -> str:
-        return (f"{self.severity}: {self.path}:{self.line} [{self.cls}] "
-                f"{self.target} — {self.reason}")
+        return f"{self.severity}: {self.path}:{self.line} [{self.cls}] {self.target} — {self.reason}"
 
     def as_dict(self) -> dict:
         return {
-            "severity": self.severity, "path": self.path, "line": self.line,
-            "target": self.target, "class": self.cls, "reason": self.reason,
+            "severity": self.severity,
+            "path": self.path,
+            "line": self.line,
+            "target": self.target,
+            "class": self.cls,
+            "reason": self.reason,
         }
 
 
@@ -171,13 +197,11 @@ def _config_strings(data: dict, key: str, default: list[str]) -> list[str]:
     """A list-of-strings value of .linkcheck.toml; a wrong type is a ValueError naming it."""
     value = data.get(key, default)
     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
-        raise ValueError(f".linkcheck.toml: `{key}` must be a list of strings, "
-                         f"got {value!r}")
+        raise ValueError(f".linkcheck.toml: `{key}` must be a list of strings, got {value!r}")
     return value
 
 
-def _config_number(data: dict, key: str, default: float, integer: bool,
-                   minimum: int = 0) -> float:
+def _config_number(data: dict, key: str, default: float, integer: bool, minimum: int = 0) -> float:
     """A finite number >= minimum from .linkcheck.toml (a bool is no number here).
 
     Anything else is a ValueError naming the key: a negative retry count or zero
@@ -189,8 +213,7 @@ def _config_number(data: dict, key: str, default: float, integer: bool,
         kind = "an integer" if integer else "a number"
         raise ValueError(f".linkcheck.toml: `{key}` must be {kind}, got {value!r}")
     if not math.isfinite(value) or value < minimum:
-        raise ValueError(f".linkcheck.toml: `{key}` must be a finite number "
-                         f">= {minimum}, got {value!r}")
+        raise ValueError(f".linkcheck.toml: `{key}` must be a finite number >= {minimum}, got {value!r}")
     return value
 
 
@@ -201,8 +224,7 @@ def load_config(repo: Path) -> Config:
     if not path.exists():
         return cfg
     if tomllib is None:
-        raise RuntimeError(".linkcheck.toml present but tomllib unavailable "
-                           "(needs Python 3.11+)")
+        raise RuntimeError(".linkcheck.toml present but tomllib unavailable (needs Python 3.11+)")
     with path.open("rb") as fh:
         data = tomllib.load(fh)
     cfg.ignore = list(_config_strings(data, "ignore", []))
@@ -211,20 +233,15 @@ def load_config(repo: Path) -> Config:
     if cfg.timeout == 0:  # a zero socket timeout is non-blocking: every probe "transient"
         raise ValueError(".linkcheck.toml: `timeout` must be greater than 0, got 0")
     cfg.retries = int(_config_number(data, "retries", cfg.retries, integer=True))
-    cfg.concurrency = int(_config_number(data, "concurrency", cfg.concurrency, integer=True,
-                                         minimum=1))
-    cfg.max_redirects = int(_config_number(data, "max_redirects", cfg.max_redirects,
-                                           integer=True))
-    cfg.per_host_delay = float(_config_number(data, "per_host_delay", cfg.per_host_delay,
-                                              integer=False))
+    cfg.concurrency = int(_config_number(data, "concurrency", cfg.concurrency, integer=True, minimum=1))
+    cfg.max_redirects = int(_config_number(data, "max_redirects", cfg.max_redirects, integer=True))
+    cfg.per_host_delay = float(_config_number(data, "per_host_delay", cfg.per_host_delay, integer=False))
     fail_on = data.get("fail_on", cfg.fail_on)
     if not isinstance(fail_on, str) or fail_on.lower() not in FAIL_ON_VALUES:
-        raise ValueError(f".linkcheck.toml: `fail_on` must be one of "
-                         f"{', '.join(FAIL_ON_VALUES)}, got {fail_on!r}")
+        raise ValueError(f".linkcheck.toml: `fail_on` must be one of {', '.join(FAIL_ON_VALUES)}, got {fail_on!r}")
     cfg.fail_on = fail_on.lower()
     cfg.cache_ttl = float(_config_number(data, "cache_ttl", cfg.cache_ttl, integer=False))
-    cfg.hand_maintained_trees = tuple(_config_strings(
-        data, "hand_maintained_trees", list(cfg.hand_maintained_trees)))
+    cfg.hand_maintained_trees = tuple(_config_strings(data, "hand_maintained_trees", list(cfg.hand_maintained_trees)))
     return cfg
 
 
@@ -257,7 +274,8 @@ def discover_docs_dir(repo: Path) -> Path | None:
 
 
 def scope_files(
-    repo: Path, targets: list[str],
+    repo: Path,
+    targets: list[str],
     trees: tuple = DEFAULT_HAND_MAINTAINED_TREES,
 ) -> tuple[list[Path], set[Path]]:
     """Resolve the in-scope markdown file set, deterministically sorted.
@@ -305,8 +323,7 @@ def scope_files(
         d = repo / tree
         if d.is_dir():
             implicit.update(
-                p for p in d.rglob("*.md")
-                if not any(part in SKIP_DIRS for part in p.relative_to(repo).parts)
+                p for p in d.rglob("*.md") if not any(part in SKIP_DIRS for part in p.relative_to(repo).parts)
             )
     files.update(implicit)
     return sorted(files), implicit
@@ -337,12 +354,11 @@ def first_token(target: str) -> str:
     """Drop a markdown link title: (url "title") -> url; strip <>."""
     t = target.strip()
     if t.startswith("<") and ">" in t:
-        return t[1:t.index(">")]
+        return t[1 : t.index(">")]
     return t.split()[0] if t.split() else t
 
 
-def extract(path: Path, rel: str,
-            docs_dir: Path | None = None) -> tuple[list[Link], set[str], set[int]]:
+def extract(path: Path, rel: str, docs_dir: Path | None = None) -> tuple[list[Link], set[str], set[int]]:
     """Return (links, heading-slugs, ignored-line-numbers) for one file."""
     github = not (docs_dir is not None and docs_dir in path.parents)
     links: list[Link] = []
@@ -392,8 +408,7 @@ def extract(path: Path, rel: str,
         seen_spans: list[tuple[int, int]] = []
         for m in INLINE_RE.finditer(code_free):
             seen_spans.append(m.span())
-            links.append(Link(rel, idx, m.group(2).strip(),
-                              first_token(m.group(3)), is_image=bool(m.group(1))))
+            links.append(Link(rel, idx, m.group(2).strip(), first_token(m.group(3)), is_image=bool(m.group(1))))
         for m in AUTOLINK_RE.finditer(code_free):
             seen_spans.append(m.span())
             links.append(Link(rel, idx, "", m.group(1)))
@@ -468,9 +483,9 @@ def classify(target: str) -> str:
     return "internal-or-cross"  # disambiguated after path resolution
 
 
-def resolve_offline(repo: Path, file_path: Path, link: Link,
-                    own_slugs: set[str], slug_cache: dict,
-                    docs_dir: Path | None = None) -> Finding | None:
+def resolve_offline(
+    repo: Path, file_path: Path, link: Link, own_slugs: set[str], slug_cache: dict, docs_dir: Path | None = None
+) -> Finding | None:
     rel = str(file_path.relative_to(repo))
     target = link.target
     path_part, _, frag = target.partition("#")
@@ -478,8 +493,7 @@ def resolve_offline(repo: Path, file_path: Path, link: Link,
     # Pure fragment -> intra-page anchor.
     if not path_part:
         if frag and frag not in own_slugs:
-            return Finding("Critical", rel, link.line, target, "anchor",
-                           f"anchor #{frag} not found in this file")
+            return Finding("Critical", rel, link.line, target, "anchor", f"anchor #{frag} not found in this file")
         return None
 
     # Resolve the path component against the working tree.
@@ -496,8 +510,7 @@ def resolve_offline(repo: Path, file_path: Path, link: Link,
     cls = "cross-tree" if top in CROSS_TREE_ROOTS else "internal"
 
     if not tgt.exists():
-        return Finding("Critical", rel, link.line, target, cls,
-                       "target path does not exist")
+        return Finding("Critical", rel, link.line, target, cls, "target path does not exist")
 
     # Anchor into another markdown file (only when we can read it).
     if frag and tgt.suffix == ".md" and tgt.is_file():
@@ -509,8 +522,7 @@ def resolve_offline(repo: Path, file_path: Path, link: Link,
                 slug_cache[tgt] = None
         slugs = slug_cache[tgt]
         if slugs is not None and frag not in slugs:
-            return Finding("Critical", rel, link.line, target, cls,
-                           f"anchor #{frag} not found in {rel_tgt}")
+            return Finding("Critical", rel, link.line, target, cls, f"anchor #{frag} not found in {rel_tgt}")
     return None
 
 
@@ -519,12 +531,10 @@ def scheme_finding(link: Link) -> Finding | None:
     if low.startswith("mailto:"):
         addr = link.target[7:].split("?")[0]
         if "@" not in addr or "." not in addr.split("@")[-1]:
-            return Finding("Warning", link.path, link.line, link.target,
-                           "scheme", "malformed mailto: address")
+            return Finding("Warning", link.path, link.line, link.target, "scheme", "malformed mailto: address")
     if low.startswith("tel:"):
         if not re.match(r"^tel:\+?[0-9\-\s().]+$", low):
-            return Finding("Warning", link.path, link.line, link.target,
-                           "scheme", "malformed tel: number")
+            return Finding("Warning", link.path, link.line, link.target, "scheme", "malformed tel: number")
     return None
 
 
@@ -539,30 +549,32 @@ def quality_findings(link: Link) -> list[Finding]:
     if host in LOCAL_HOSTS or url.lower().startswith("file:"):
         return out  # local/non-portable hosts are covered by a Warning already
     if parsed.scheme == "http":
-        out.append(Finding("Info", link.path, link.line, url, "external",
-                           "http:// — prefer https://"))
+        out.append(Finding("Info", link.path, link.line, url, "external", "http:// — prefer https://"))
     if BRANCH_REF_RE.match(url):
-        out.append(Finding("Info", link.path, link.line, url, "external",
-                           "branch-ref permalink — prefer a tag/commit permalink"))
+        out.append(
+            Finding(
+                "Info", link.path, link.line, url, "external", "branch-ref permalink — prefer a tag/commit permalink"
+            )
+        )
     qs = urllib.parse.parse_qs(parsed.query)
     bad = [k for k in qs if k.startswith("utm_") or k in TRACKING_KEYS]
     if bad:
-        out.append(Finding("Info", link.path, link.line, url, "external",
-                           f"tracking parameters present: {', '.join(sorted(bad))}"))
+        out.append(
+            Finding(
+                "Info", link.path, link.line, url, "external", f"tracking parameters present: {', '.join(sorted(bad))}"
+            )
+        )
     if link.text and link.text.strip().lower() in WEAK_ANCHOR_TEXT:
-        out.append(Finding("Info", link.path, link.line, url, "external",
-                           f"weak anchor text: {link.text.strip()!r}"))
+        out.append(Finding("Info", link.path, link.line, url, "external", f"weak anchor text: {link.text.strip()!r}"))
     return out
 
 
 def local_host_finding(link: Link, host: str) -> Finding | None:
     if link.target.lower().startswith("file:"):
-        return Finding("Warning", link.path, link.line, link.target, "external",
-                       "file:// link is not portable")
+        return Finding("Warning", link.path, link.line, link.target, "external", "file:// link is not portable")
     h = host.split(":")[0]
     if h in LOCAL_HOSTS or h.startswith(("10.", "192.168.", "127.")):
-        return Finding("Warning", link.path, link.line, link.target, "external",
-                       f"local/private host: {h}")
+        return Finding("Warning", link.path, link.line, link.target, "external", f"local/private host: {h}")
     return None
 
 
@@ -579,9 +591,7 @@ _OPENER = urllib.request.build_opener(_NoRedirect)
 
 def _one_request(url: str, method: str, timeout: float):
     """Return (status, location_or_none). Raises on network/transport errors."""
-    req = urllib.request.Request(url, method=method,
-                                 headers={"User-Agent": USER_AGENT,
-                                          "Accept": "*/*"})
+    req = urllib.request.Request(url, method=method, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
     try:
         with _OPENER.open(req, timeout=timeout) as resp:
             return resp.status, None
@@ -607,21 +617,18 @@ def probe(url: str, cfg: Config) -> tuple[str, str, str]:
                     # Permanent redirect away from the cited URL.
                     final = _follow_final(nxt, cfg)
                     if final and 200 <= final < 400:
-                        return ("Warning", "redirect-stale",
-                                f"permanent redirect ({status}) -> {nxt}")
+                        return ("Warning", "redirect-stale", f"permanent redirect ({status}) -> {nxt}")
                 current, hops = nxt, hops + 1
                 method = "HEAD"
                 continue
             if hops > cfg.max_redirects:
-                return ("Warning", "redirect-loop",
-                        f"redirect chain exceeds {cfg.max_redirects} hops")
+                return ("Warning", "redirect-loop", f"redirect chain exceeds {cfg.max_redirects} hops")
             if 200 <= status < 300:
                 return ("ok", "healthy", f"{status}")
             if status in (404, 410):
                 return ("Critical", "dead", f"HTTP {status}")
             if status == 429 or (status in (403, 999) and _soft(host, cfg)):
-                return ("Warning", "rate-limited",
-                        f"HTTP {status} (bot-hostile/throttled; presumed live)")
+                return ("Warning", "rate-limited", f"HTTP {status} (bot-hostile/throttled; presumed live)")
             if status in (400, 401, 403):
                 if method == "HEAD":
                     method = "GET"
@@ -630,8 +637,7 @@ def probe(url: str, cfg: Config) -> tuple[str, str, str]:
             if 500 <= status < 600:
                 return None  # transient -> retry
             return ("Warning", "unverifiable", f"HTTP {status}")
-        return ("Warning", "redirect-loop",
-                f"redirect chain exceeds {cfg.max_redirects} hops")
+        return ("Warning", "redirect-loop", f"redirect chain exceeds {cfg.max_redirects} hops")
 
     # spec/project/link-validation/ §Classification (#591 / F89): `dead` needs a
     # 404/410, DNS failure, or connection refusal that reproduces across all
@@ -701,8 +707,7 @@ def probe_all(links: list[Link], cfg: Config) -> list[Finding]:
         lf = local_host_finding(occ[0], host)
         if lf:
             for ln in occ:
-                findings.append(Finding("Warning", ln.path, ln.line, url,
-                                        "external", lf.reason))
+                findings.append(Finding("Warning", ln.path, ln.line, url, "external", lf.reason))
         for ln in occ:
             findings.extend(quality_findings(ln))
 
@@ -717,24 +722,24 @@ def probe_all(links: list[Link], cfg: Config) -> list[Finding]:
         with glock:
             lock = host_lock.setdefault(host, threading.Lock())
         with lock:
-            wait = cfg.per_host_delay - (time.monotonic()
-                                         - host_last.get(host, 0))
+            wait = cfg.per_host_delay - (time.monotonic() - host_last.get(host, 0))
             if wait > 0:
                 time.sleep(wait)
             result = probe(url, cfg)
             host_last[host] = time.monotonic()
         return url, result
 
-    probe_urls = [u for u in by_url
-                  if not (urllib.parse.urlsplit(u).hostname or "").lower()
-                  in LOCAL_HOSTS and not u.lower().startswith("file:")]
+    probe_urls = [
+        u
+        for u in by_url
+        if not (urllib.parse.urlsplit(u).hostname or "").lower() in LOCAL_HOSTS and not u.lower().startswith("file:")
+    ]
     with concurrent.futures.ThreadPoolExecutor(max_workers=cfg.concurrency) as ex:
         for url, (sev, cls, reason) in ex.map(throttled_probe, probe_urls):
             if sev == "ok":
                 continue
             for ln in by_url[url]:
-                findings.append(Finding(sev, ln.path, ln.line, url,
-                                        "external", reason))
+                findings.append(Finding(sev, ln.path, ln.line, url, "external", reason))
     return findings
 
 
@@ -750,8 +755,9 @@ def is_ignored(f: Finding, cfg: Config, ignored_lines: dict) -> bool:
 # --------------------------------------------------------------------------- #
 # Orchestration
 # --------------------------------------------------------------------------- #
-def run(repo: Path, targets: list[str], offline: bool,
-        classes: set[str], cfg: Config) -> tuple[list[Finding], list[Finding]]:
+def run(
+    repo: Path, targets: list[str], offline: bool, classes: set[str], cfg: Config
+) -> tuple[list[Finding], list[Finding]]:
     files, implicit_trees = scope_files(repo, targets, cfg.hand_maintained_trees)
     docs_dir = discover_docs_dir(repo)
     internal_findings: list[Finding] = []
@@ -781,8 +787,7 @@ def run(repo: Path, targets: list[str], offline: bool,
             else:  # anchor / internal / cross-tree
                 if "internal" not in classes and "cross-tree" not in classes:
                     continue
-                f = resolve_offline(repo, fp, link, own_slugs, slug_cache,
-                                    docs_dir)
+                f = resolve_offline(repo, fp, link, own_slugs, slug_cache, docs_dir)
                 if f is None:
                     continue
                 if f.cls == "cross-tree" and "cross-tree" not in classes:
@@ -799,8 +804,7 @@ def run(repo: Path, targets: list[str], offline: bool,
     kept, ignored = [], []
     for f in all_findings:
         (ignored if is_ignored(f, cfg, ignored_lines) else kept).append(f)
-    kept.sort(key=lambda x: (-SEVERITY_ORDER[x.severity], x.path, x.line,
-                             x.target))
+    kept.sort(key=lambda x: (-SEVERITY_ORDER[x.severity], x.path, x.line, x.target))
     return kept, ignored
 
 
@@ -810,9 +814,11 @@ def emit_text(kept: list[Finding], ignored: list[Finding], offline: bool) -> Non
         print(f.as_line())
         counts[f.severity] += 1
     mode = "offline" if offline else "online"
-    print(f"\n[{mode}] {counts['Critical']} critical, "
-          f"{counts['Warning']} warning, {counts['Info']} info; "
-          f"{len(ignored)} ignored")
+    print(
+        f"\n[{mode}] {counts['Critical']} critical, "
+        f"{counts['Warning']} warning, {counts['Info']} info; "
+        f"{len(ignored)} ignored"
+    )
     if ignored:
         print("Ignored (suppressed, not failing):")
         for f in ignored:
@@ -826,29 +832,32 @@ def emit_json(kept: list[Finding], ignored: list[Finding], offline: bool) -> Non
         summary[f.severity] += 1
         per_class.setdefault(f.cls, {"Critical": 0, "Warning": 0, "Info": 0})
         per_class[f.cls][f.severity] += 1
-    print(json.dumps({
-        "mode": "offline" if offline else "online",
-        "summary": summary,
-        "per_class": per_class,
-        "findings": [f.as_dict() for f in kept],
-        "ignored": [f.as_dict() for f in ignored],
-    }, indent=2, ensure_ascii=False))
+    print(
+        json.dumps(
+            {
+                "mode": "offline" if offline else "online",
+                "summary": summary,
+                "per_class": per_class,
+                "findings": [f.as_dict() for f in kept],
+                "ignored": [f.as_dict() for f in ignored],
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
 
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description="Deterministic documentation link checker.")
     ap.add_argument("targets", nargs="*", help="files/dirs to narrow scope")
-    ap.add_argument("--offline", action="store_true",
-                    help="internal + anchor + cross-tree only; no network")
-    ap.add_argument("--internal", action="store_true",
-                    help="check internal + intra-page-anchor links")
-    ap.add_argument("--cross-tree", action="store_true",
-                    help="check cross-tree references")
-    ap.add_argument("--external", action="store_true",
-                    help="check external http(s) links")
+    ap.add_argument("--offline", action="store_true", help="internal + anchor + cross-tree only; no network")
+    ap.add_argument("--internal", action="store_true", help="check internal + intra-page-anchor links")
+    ap.add_argument("--cross-tree", action="store_true", help="check cross-tree references")
+    ap.add_argument("--external", action="store_true", help="check external http(s) links")
     ap.add_argument("--format", choices=("text", "json"), default="text")
-    ap.add_argument("--fail-on", choices=("critical", "warning", "info"),
-                    default=None, help="severity floor that yields exit 1")
+    ap.add_argument(
+        "--fail-on", choices=("critical", "warning", "info"), default=None, help="severity floor that yields exit 1"
+    )
     ap.add_argument("--repo", default=str(REPO), help="repository root")
     args = ap.parse_args(argv)
 

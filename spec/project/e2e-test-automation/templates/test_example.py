@@ -33,9 +33,7 @@ class TestExampleList:
     """Example item list display and creation (Spec: TC-001-001..003)."""
 
     @pytest.mark.smoke
-    def test_list_loads(
-        self, items: ExampleListPage, screenshot: Callable[..., Path]
-    ) -> None:
+    def test_list_loads(self, items: ExampleListPage, screenshot: Callable[..., Path]) -> None:
         """TC-001-001: Item list page loads and shows its title.
 
         Spec: TC-001-001 -- Open the item list as an authenticated user.
@@ -48,9 +46,7 @@ class TestExampleList:
 
     @pytest.mark.smoke
     @pytest.mark.core_crud
-    def test_list_renders_rows(
-        self, items: ExampleListPage, screenshot: Callable[..., Path]
-    ) -> None:
+    def test_list_renders_rows(self, items: ExampleListPage, screenshot: Callable[..., Path]) -> None:
         """TC-001-002: The item list renders at least one row.
 
         Spec: TC-001-002 -- Seeded items are listed.
@@ -72,9 +68,7 @@ class TestExampleList:
         assert count >= 1, f"TC-001-002 FAIL: Expected at least 1 row, got {count}"
 
     @pytest.mark.core_crud
-    def test_create_adds_row(
-        self, items: ExampleListPage, screenshot: Callable[..., Path]
-    ) -> None:
+    def test_create_adds_row(self, items: ExampleListPage, screenshot: Callable[..., Path]) -> None:
         """TC-001-003: Creating an item adds a row to the list.
 
         Spec: TC-001-003 -- Create an item and see it in the list.
@@ -91,6 +85,5 @@ class TestExampleList:
 
         after = items.get_row_count()
         assert after == before + 1, (
-            f"TC-001-003 FAIL: Expected row count to grow from {before} to "
-            f"{before + 1}, got {after}"
+            f"TC-001-003 FAIL: Expected row count to grow from {before} to {before + 1}, got {after}"
         )

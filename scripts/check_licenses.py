@@ -71,7 +71,8 @@ def sbom_license_ids(sbom_path: Path) -> set[str]:
         if not isinstance(licenses, list) or not all(isinstance(e, dict) for e in licenses):
             raise SystemExit(
                 f"license gate: {sbom_path}: component {component.get('name', '?')!r} "
-                "`licenses` must be a list of objects")
+                "`licenses` must be a list of objects"
+            )
         if not licenses:
             ids.add("NOASSERTION")
             continue
@@ -79,8 +80,8 @@ def sbom_license_ids(sbom_path: Path) -> set[str]:
             lic = entry.get("license") or {}
             if not isinstance(lic, dict):
                 raise SystemExit(
-                    f"license gate: {sbom_path}: component {component.get('name', '?')!r} "
-                    "`license` must be an object")
+                    f"license gate: {sbom_path}: component {component.get('name', '?')!r} `license` must be an object"
+                )
             expression = entry.get("expression")
             ids.add(expression or lic.get("id") or lic.get("name") or "NOASSERTION")
     return ids
@@ -104,17 +105,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if not args.sbom.exists():
-        sys.stderr.write(
-            f"license gate: SBOM {args.sbom} missing — run `task license:sbom` first.\n"
-        )
+        sys.stderr.write(f"license gate: SBOM {args.sbom} missing — run `task license:sbom` first.\n")
         return 2
     current = sbom_license_ids(args.sbom)
 
     if args.update:
         previous = _load_baseline(args.baseline) if args.baseline.exists() else {}
         _write_baseline(args.baseline, {ident: previous.get(ident, "") for ident in current})
-        print(f"license gate: baseline rewritten with {len(current)} identifiers; "
-              "write a reason for every empty entry")
+        print(f"license gate: baseline rewritten with {len(current)} identifiers; write a reason for every empty entry")
         return 0
 
     if not args.baseline.exists():

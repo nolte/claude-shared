@@ -74,11 +74,20 @@ SCHEMA_GLOB = "image-declaration-v*.schema.yaml"
 # Per kind: schema file name and glob, the noun in rule ids and messages, and
 # the parser. Only the declaration has the §F conditional half.
 KINDS = {
-    "declaration": {"name": SCHEMA_NAME, "glob": SCHEMA_GLOB, "label": "image-declaration",
-                    "noun": "declaration", "format": "yaml"},
-    "boot-protocol": {"name": "image-boot-protocol-v{version}.schema.yaml",
-                      "glob": "image-boot-protocol-v*.schema.yaml", "label": "image-boot-protocol",
-                      "noun": "protocol", "format": "json"},
+    "declaration": {
+        "name": SCHEMA_NAME,
+        "glob": SCHEMA_GLOB,
+        "label": "image-declaration",
+        "noun": "declaration",
+        "format": "yaml",
+    },
+    "boot-protocol": {
+        "name": "image-boot-protocol-v{version}.schema.yaml",
+        "glob": "image-boot-protocol-v*.schema.yaml",
+        "label": "image-boot-protocol",
+        "noun": "protocol",
+        "format": "json",
+    },
 }
 VERSION_RE = re.compile(r"^[0-9]+\.[0-9]+$")
 
@@ -157,8 +166,7 @@ def _violation(rule: str, parts, message: str, index: dict[tuple, int]) -> dict:
     return entry
 
 
-def resolve_schema(version: str, schema_dirs: list[Path],
-                   kind: str = "declaration") -> tuple[Path | None, bool]:
+def resolve_schema(version: str, schema_dirs: list[Path], kind: str = "declaration") -> tuple[Path | None, bool]:
     """Return (schema file, any schema corpus of ``kind`` seen) for ``version``."""
     corpus_seen = False
     for directory in schema_dirs:
@@ -179,17 +187,24 @@ def conditional_violations(doc: dict, index: dict[tuple, int]) -> list[dict]:
     health = doc.get("health") if isinstance(doc.get("health"), dict) else {}
     if model == "field-updated":
         if "update" not in doc:
-            out.append(_violation(
-                RULE_UPDATE, ("update_model",),
-                "update_model field-updated requires the `update` block (§F)", index))
+            out.append(
+                _violation(
+                    RULE_UPDATE, ("update_model",), "update_model field-updated requires the `update` block (§F)", index
+                )
+            )
         if "failure_switch" not in health:
-            out.append(_violation(
-                RULE_FAILURE_SWITCH, ("health",),
-                "update_model field-updated requires `health.failure_switch` (§F)", index))
+            out.append(
+                _violation(
+                    RULE_FAILURE_SWITCH,
+                    ("health",),
+                    "update_model field-updated requires `health.failure_switch` (§F)",
+                    index,
+                )
+            )
     elif model == "reflash-only" and "update" in doc:
-        out.append(_violation(
-            RULE_REFLASH, ("update",),
-            "update_model reflash-only forbids the `update` block (§F)", index))
+        out.append(
+            _violation(RULE_REFLASH, ("update",), "update_model reflash-only forbids the `update` block (§F)", index)
+        )
     return out
 
 
@@ -199,6 +214,7 @@ class _DuplicateKey(ValueError):
 
 def _load_json(text: str):
     """Strict JSON: a duplicate key or NaN/Infinity is an error, not a guess."""
+
     def pairs(items):
         out: dict = {}
         for key, value in items:
@@ -220,22 +236,31 @@ def _load_json(text: str):
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Validate an image-declaration.yaml or a boot protocol.json.")
-    parser.add_argument("declaration", type=Path,
-                        help="Path of the image-declaration.yaml, or of the protocol.json "
-                             "with --kind boot-protocol.")
-    parser.add_argument("--kind", choices=sorted(KINDS), default="declaration",
-                        help="What the file is (default: declaration).")
-    parser.add_argument("--schema", type=Path, default=None,
-                        help="Explicit schema file; skips the lookup.")
+    parser = argparse.ArgumentParser(description="Validate an image-declaration.yaml or a boot protocol.json.")
+    parser.add_argument(
+        "declaration",
+        type=Path,
+        help="Path of the image-declaration.yaml, or of the protocol.json with --kind boot-protocol.",
+    )
+    parser.add_argument(
+        "--kind", choices=sorted(KINDS), default="declaration", help="What the file is (default: declaration)."
+    )
+    parser.add_argument("--schema", type=Path, default=None, help="Explicit schema file; skips the lookup.")
     args = parser.parse_args(argv)
     kind = KINDS[args.kind]
     try:
         return _validate(args)
     except RecursionError:
-        _emit("invalid", [{"rule": f"{kind['format']}.depth", "path": "/",
-                           "message": f"the {kind['noun']} nests too deeply to validate"}])
+        _emit(
+            "invalid",
+            [
+                {
+                    "rule": f"{kind['format']}.depth",
+                    "path": "/",
+                    "message": f"the {kind['noun']} nests too deeply to validate",
+                }
+            ],
+        )
         return 1
 
 
@@ -254,19 +279,27 @@ def _validate(args: argparse.Namespace) -> int:
     try:
         text = args.declaration.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
-        _emit("invalid", [{"rule": f"{noun}.unreadable", "path": "/",
-                           "message": f"can't read {args.declaration}: {exc}"}])
+        _emit(
+            "invalid", [{"rule": f"{noun}.unreadable", "path": "/", "message": f"can't read {args.declaration}: {exc}"}]
+        )
         return 1
     if len(text.encode("utf-8")) > MAX_BYTES:
-        _emit("invalid", [{"rule": f"{noun}.too-large", "path": "/",
-                           "message": f"{noun} exceeds {MAX_BYTES} bytes"}])
+        _emit("invalid", [{"rule": f"{noun}.too-large", "path": "/", "message": f"{noun} exceeds {MAX_BYTES} bytes"}])
         return 1
     if kind["format"] == "json":
         try:
             doc = _load_json(text)
         except _DuplicateKey as exc:
-            _emit("invalid", [{"rule": "json.duplicate-key", "path": "/",
-                               "message": f"duplicate key {exc.args[0]!r} in the {noun}"}])
+            _emit(
+                "invalid",
+                [
+                    {
+                        "rule": "json.duplicate-key",
+                        "path": "/",
+                        "message": f"duplicate key {exc.args[0]!r} in the {noun}",
+                    }
+                ],
+            )
             return 1
         except ValueError as exc:  # JSONDecodeError is a ValueError
             entry = {"rule": "json.parse", "path": "/", "message": str(exc).splitlines()[0]}
@@ -278,15 +311,26 @@ def _validate(args: argparse.Namespace) -> int:
     try:
         for event in yaml.parse(text, Loader=yaml.SafeLoader):
             if isinstance(event, yaml.AliasEvent):
-                _emit("invalid", [{"rule": "yaml.alias", "path": "/",
-                                   "line": event.start_mark.line + 1,
-                                   "message": "YAML aliases aren't allowed in a declaration"}])
+                _emit(
+                    "invalid",
+                    [
+                        {
+                            "rule": "yaml.alias",
+                            "path": "/",
+                            "line": event.start_mark.line + 1,
+                            "message": "YAML aliases aren't allowed in a declaration",
+                        }
+                    ],
+                )
                 return 1
         doc = yaml.safe_load(text)
     except yaml.YAMLError as exc:
         mark = getattr(exc, "problem_mark", None)
-        entry = {"rule": "yaml.parse", "path": "/",
-                 "message": str(exc).splitlines()[0] if str(exc) else "YAML parse error"}
+        entry = {
+            "rule": "yaml.parse",
+            "path": "/",
+            "message": str(exc).splitlines()[0] if str(exc) else "YAML parse error",
+        }
         if mark is not None:
             entry["line"] = mark.line + 1
         _emit("invalid", [entry])
@@ -294,8 +338,7 @@ def _validate(args: argparse.Namespace) -> int:
     return _check(args, doc, _line_index(yaml, text), kind, Draft202012Validator, yaml)
 
 
-def _check(args: argparse.Namespace, doc, index: dict[tuple, int], kind: dict,
-           Draft202012Validator, yaml) -> int:
+def _check(args: argparse.Namespace, doc, index: dict[tuple, int], kind: dict, Draft202012Validator, yaml) -> int:
     noun = kind["noun"]
     is_declaration = kind is KINDS["declaration"]
 
@@ -312,20 +355,28 @@ def _check(args: argparse.Namespace, doc, index: dict[tuple, int], kind: dict,
     else:
         version = doc.get("schema_version") if isinstance(doc, dict) else None
         if not isinstance(version, str) or not VERSION_RE.match(version):
-            violations = [_violation(
-                "schema_version.unknown", ("schema_version",),
-                f"schema_version {version!r} names no {noun} schema; expected a "
-                "quoted string such as \"1.0\"", index)]
+            violations = [
+                _violation(
+                    "schema_version.unknown",
+                    ("schema_version",),
+                    f'schema_version {version!r} names no {noun} schema; expected a quoted string such as "1.0"',
+                    index,
+                )
+            ]
             violations.extend(conditional(doc))
             _emit("invalid", violations)
             return 1
         schema_path, corpus_seen = resolve_schema(version, installed_schema_dirs(), args.kind)
         if schema_path is None:
             if corpus_seen:
-                violations = [_violation(
-                    "schema_version.unknown", ("schema_version",),
-                    f"no schema {kind['name'].format(version=version)} exists for "
-                    f"schema_version {version!r}", index)]
+                violations = [
+                    _violation(
+                        "schema_version.unknown",
+                        ("schema_version",),
+                        f"no schema {kind['name'].format(version=version)} exists for schema_version {version!r}",
+                        index,
+                    )
+                ]
                 violations.extend(conditional(doc))
                 _emit("invalid", violations)
                 return 1
@@ -347,8 +398,7 @@ def _check(args: argparse.Namespace, doc, index: dict[tuple, int], kind: dict,
     violations: list[dict] = []
     validator = Draft202012Validator(schema)
     for err in sorted(validator.iter_errors(doc), key=lambda e: (list(map(str, e.absolute_path)), e.validator)):
-        violations.append(_violation(
-            f"schema.{err.validator}", list(err.absolute_path), err.message, index))
+        violations.append(_violation(f"schema.{err.validator}", list(err.absolute_path), err.message, index))
 
     # ---- §F conditional half (declarations only).
     violations.extend(conditional(doc))

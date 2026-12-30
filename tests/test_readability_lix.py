@@ -4,6 +4,7 @@ Each test pins an Acceptance Criterion from spec/project/readability-lix/. The
 load-bearing one is the canonical formula: a hand-computed fixture must yield
 exactly LIX = A/B + (C * 100)/A, never the transposed textstat docstring form.
 """
+
 from __future__ import annotations
 
 import json
@@ -158,7 +159,8 @@ def test_dominant_lever_present():
     assert r["dominant_lever"] == "LWP"  # lwp=100 dominates asl=4
     r2 = lix.compute(
         "the cat and the dog and the fox and the owl and the bee and the ant ran.",
-        "en", "tutorial",
+        "en",
+        "tutorial",
     )
     assert r2["dominant_lever"] == "ASL"  # long single sentence, short words
 
@@ -173,6 +175,7 @@ def test_pipeline_metadata_shape():
 
 
 # --- #819: input that isn't UTF-8 is named, exit 1, never a traceback ----------
+
 
 def test_a_file_that_is_not_utf8_is_named_with_exit_1(tmp_path, capsys):
     path = tmp_path / "page.md"
@@ -195,14 +198,26 @@ def test_stdin_that_is_not_utf8_is_named_with_exit_1(locale_env):
     # The C / C.UTF-8 locales and UTF-8 mode give text stdin the
     # surrogateescape handler, so a text-mode read never raises; the script
     # must decode the raw bytes strictly. PYTHONIOENCODING would mask that.
-    env = {k: v for k, v in os.environ.items()
-           if k not in {"PYTHONIOENCODING", "PYTHONUTF8", "LANG", "LC_ALL", "LC_CTYPE"}}
+    env = {
+        k: v for k, v in os.environ.items() if k not in {"PYTHONIOENCODING", "PYTHONUTF8", "LANG", "LC_ALL", "LC_CTYPE"}
+    }
     env.update(locale_env)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     proc = subprocess.run(
-        [sys.executable, str(SCRIPTS / "readability_lix.py"),
-         "--file", "-", "--language", "en", "--content-mode", "tutorial"],
-        input=b"Caf\xe9 prose.\n", capture_output=True, check=False, env=env,
+        [
+            sys.executable,
+            str(SCRIPTS / "readability_lix.py"),
+            "--file",
+            "-",
+            "--language",
+            "en",
+            "--content-mode",
+            "tutorial",
+        ],
+        input=b"Caf\xe9 prose.\n",
+        capture_output=True,
+        check=False,
+        env=env,
     )
     assert proc.returncode == 1
     assert b"readability_lix: stdin is not valid UTF-8" in proc.stderr
@@ -210,13 +225,25 @@ def test_stdin_that_is_not_utf8_is_named_with_exit_1(locale_env):
 
 
 def test_stdin_that_is_utf8_is_measured_under_the_c_locale():
-    env = {k: v for k, v in os.environ.items()
-           if k not in {"PYTHONIOENCODING", "PYTHONUTF8", "LANG", "LC_ALL", "LC_CTYPE"}}
+    env = {
+        k: v for k, v in os.environ.items() if k not in {"PYTHONIOENCODING", "PYTHONUTF8", "LANG", "LC_ALL", "LC_CTYPE"}
+    }
     env.update({"LC_ALL": "C", "PYTHONDONTWRITEBYTECODE": "1"})
     proc = subprocess.run(
-        [sys.executable, str(SCRIPTS / "readability_lix.py"),
-         "--file", "-", "--language", "de", "--content-mode", "reference"],
-        input="Café ist gut.\n".encode(), capture_output=True, check=False, env=env,
+        [
+            sys.executable,
+            str(SCRIPTS / "readability_lix.py"),
+            "--file",
+            "-",
+            "--language",
+            "de",
+            "--content-mode",
+            "reference",
+        ],
+        input="Café ist gut.\n".encode(),
+        capture_output=True,
+        check=False,
+        env=env,
     )
     assert proc.returncode == 0, proc.stderr
     assert json.loads(proc.stdout)["language"] == "de"
@@ -231,9 +258,20 @@ def test_crlf_stdin_with_frontmatter_measures_like_lf():
 
     def measure(payload: str) -> dict:
         proc = subprocess.run(
-            [sys.executable, str(SCRIPTS / "readability_lix.py"),
-             "--file", "-", "--language", "en", "--content-mode", "reference"],
-            input=payload.encode("utf-8"), capture_output=True, check=False, env=env,
+            [
+                sys.executable,
+                str(SCRIPTS / "readability_lix.py"),
+                "--file",
+                "-",
+                "--language",
+                "en",
+                "--content-mode",
+                "reference",
+            ],
+            input=payload.encode("utf-8"),
+            capture_output=True,
+            check=False,
+            env=env,
         )
         assert proc.returncode == 0, proc.stderr
         return json.loads(proc.stdout)

@@ -3,6 +3,7 @@
 The `claude -p` runs go through a fake `claude` on PATH that prints bytes that
 aren't UTF-8; the subprocess decode itself is real, nothing is mocked.
 """
+
 from __future__ import annotations
 
 import locale
@@ -28,8 +29,7 @@ def fake_claude(tmp_path, monkeypatch):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     script = bin_dir / "claude"
-    script.write_text(f"#!{sys.executable}\nimport sys\nsys.stdout.buffer.write({NOT_UTF8!r})\n",
-                      encoding="utf-8")
+    script.write_text(f"#!{sys.executable}\nimport sys\nsys.stdout.buffer.write({NOT_UTF8!r})\n", encoding="utf-8")
     script.chmod(0o755)
     monkeypatch.setenv("PATH", f"{bin_dir}:{Path(sys.executable).parent}")
     monkeypatch.setenv("RUN_EVALS", "1")

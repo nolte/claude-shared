@@ -5,6 +5,7 @@ line that is valid JSON but not an object (or whose `message` isn't one) must
 be skipped the same way as an undecodable one, not abort the scan and hide a
 later prompt behind "(no readable prompt)".
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -24,15 +25,18 @@ _spec.loader.exec_module(rs)
 PROMPT = json.dumps({"type": "user", "message": {"content": "fix the flaky test"}})
 
 
-@pytest.mark.parametrize("noise", [
-    "{not json",
-    "1",
-    '"a string"',
-    "[1, 2]",
-    "null",
-    json.dumps({"type": "user", "message": "not an object"}),
-    json.dumps({"type": "user", "message": ["not", "an", "object"]}),
-])
+@pytest.mark.parametrize(
+    "noise",
+    [
+        "{not json",
+        "1",
+        '"a string"',
+        "[1, 2]",
+        "null",
+        json.dumps({"type": "user", "message": "not an object"}),
+        json.dumps({"type": "user", "message": ["not", "an", "object"]}),
+    ],
+)
 def test_unusable_line_is_skipped_and_a_later_prompt_still_found(tmp_path, noise):
     transcript = tmp_path / "s.jsonl"
     transcript.write_text(f"{noise}\n{PROMPT}\n", encoding="utf-8")

@@ -73,6 +73,7 @@ later bold keyword and hides it (#856 widened this from a line to a block); a gl
 without bold before a split ``NICHT``; Setext headings or HTML blocks
 (checked like prose).
 """
+
 from __future__ import annotations
 
 import re
@@ -107,7 +108,9 @@ SPLIT_NEGATION = re.compile(
 # **MUSS**, **DARF NICHT**, **DARF KEIN**, **DARF NIEMALS**, **Die Ebene MUSS null …**; one in a
 # bracket is the inverted shape (INVERTED), one in a hyphenated compound a term (MUSS-Regel).
 BOLD_RUN = re.compile(r"\*\*(?=\S)(.+?)\*\*")
-UNGLOSSED = re.compile(r"(?<![\w[-])(?:MUSS|MÜSSEN|SOLLTEN?|KANN|KÖNNEN|DARF|DÜRFEN|ERFORDERLICH)(?![\w-])(?!(?: NICHT)? \[(?:MUST|SHOULD|MAY|REQUIRED|RECOMMENDED|OPTIONAL|SHALL|NOT)\b)")
+UNGLOSSED = re.compile(
+    r"(?<![\w[-])(?:MUSS|MÜSSEN|SOLLTEN?|KANN|KÖNNEN|DARF|DÜRFEN|ERFORDERLICH)(?![\w-])(?!(?: NICHT)? \[(?:MUST|SHOULD|MAY|REQUIRED|RECOMMENDED|OPTIONAL|SHALL|NOT)\b)"
+)
 # A prohibition followed in the same sentence by a second bold NICHT: the negation is doubled.
 DOUBLE_NEGATION = re.compile(r"\b(?:DARF|DÜRFEN|SOLLTEN?) NICHT \[(?:MUST|SHOULD) NOT\]\*\*[^.;:\n]*?\*\*NICHT\b")
 # An English keyword opening a bold run, or a bracketed one left over once every gloss is blanked.
@@ -141,8 +144,9 @@ def german_specs(root: Path, spec_root: str, use_git: bool = True) -> list[str]:
     listed = None
     if use_git:
         try:
-            listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", spec_root],
-                                    capture_output=True, timeout=60)
+            listed = subprocess.run(
+                ["git", "-C", str(root), "ls-files", "-z", "--", spec_root], capture_output=True, timeout=60
+            )
         except (OSError, subprocess.TimeoutExpired):
             listed = None
     if listed is not None and listed.returncode == 0:
@@ -159,16 +163,20 @@ def _blank_code_spans(line: str) -> str:
 
 def _shape_problems(line: str) -> list[tuple[int, str]]:
     """Unglossed, English-only, and inverted keywords on a code-blanked block, by position (#844)."""
-    found = [(run.start(), f"{run.group(0)!r} (German keyword without its English gloss)")
-             for run in BOLD_RUN.finditer(line) if UNGLOSSED.search(run.group(1))]
-    found += [(m.start(), f"{m.group(0)!r} (negation doubled after the keyword)")
-              for m in DOUBLE_NEGATION.finditer(line)]
+    found = [
+        (run.start(), f"{run.group(0)!r} (German keyword without its English gloss)")
+        for run in BOLD_RUN.finditer(line)
+        if UNGLOSSED.search(run.group(1))
+    ]
+    found += [
+        (m.start(), f"{m.group(0)!r} (negation doubled after the keyword)") for m in DOUBLE_NEGATION.finditer(line)
+    ]
     # Blank each gloss's bracket, so only an English keyword that isn't a gloss remains.
     rest = GLOSS.sub(lambda g: g.group(1) + " " * (len(g.group(0)) - len(g.group(1))), line)
-    found += [(m.start(), f"{m.group(0)!r} (English keyword not glossing a German one)")
-              for m in ENGLISH.finditer(rest)]
-    found += [(m.start(), f"{m.group(0)!r} (German keyword in the gloss bracket)")
-              for m in INVERTED.finditer(line)]
+    found += [
+        (m.start(), f"{m.group(0)!r} (English keyword not glossing a German one)") for m in ENGLISH.finditer(rest)
+    ]
+    found += [(m.start(), f"{m.group(0)!r} (German keyword in the gloss bracket)") for m in INVERTED.finditer(line)]
     return found
 
 
@@ -212,8 +220,9 @@ def blocks(text: str) -> tuple[list[Block], bool]:
                 if LIST_ITEM.match(line):
                     flush()
                 current.append((number, line))
-        elif (match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence)
-              and not match.group(2).strip()):
+        elif (
+            match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence) and not match.group(2).strip()
+        ):
             fence = None
     flush()
     return found, fence is not None
@@ -232,10 +241,15 @@ def gloss_problems(text: str, name: str) -> list[str]:
         def at(pos: int, starts: list[tuple[int, int]] = starts) -> int:
             return next(number for offset, number in reversed(starts) if offset <= pos)
 
-        found = [(at(g.start()), 0, g.start(), repr(g.group(0))) for g in GLOSS.finditer(line)
-                 if g.group(1) not in ALLOWED.get(g.group(2), frozenset())]
-        found += [(at(m.start()), 1, m.start(), f"{m.group(0)!r} (negation split from its modal)")
-                  for m in SPLIT_NEGATION.finditer(line)]
+        found = [
+            (at(g.start()), 0, g.start(), repr(g.group(0)))
+            for g in GLOSS.finditer(line)
+            if g.group(1) not in ALLOWED.get(g.group(2), frozenset())
+        ]
+        found += [
+            (at(m.start()), 1, m.start(), f"{m.group(0)!r} (negation split from its modal)")
+            for m in SPLIT_NEGATION.finditer(line)
+        ]
         found += [(at(pos), 2, pos, text) for pos, text in _shape_problems(line)]
         problems += [f"{name}:{number}: {text}" for number, _, _, text in sorted(found)]
     if unclosed:
@@ -288,13 +302,10 @@ def test_forbidden_gloss_is_refused(line):
 
 
 def test_refusal_names_the_offending_text():
-    assert gloss_problems("a\nDer Agent **MUSS NICHT [MUST NOT]** b\n", "f.md") == [
-        "f.md:2: 'MUSS NICHT [MUST NOT]'"
-    ]
+    assert gloss_problems("a\nDer Agent **MUSS NICHT [MUST NOT]** b\n", "f.md") == ["f.md:2: 'MUSS NICHT [MUST NOT]'"]
 
 
-@pytest.mark.parametrize(("german", "keyword"),
-                         [(g, k) for k, forms in ALLOWED.items() for g in sorted(forms)])
+@pytest.mark.parametrize(("german", "keyword"), [(g, k) for k, forms in ALLOWED.items() for g in sorted(forms)])
 def test_allowed_pair_passes(german, keyword):
     line = f"- Der Agent **{german} [{keyword}]** lesen.\n"
     assert GLOSS.search(line) is not None  # positive control: the pattern does see the gloss
@@ -355,25 +366,46 @@ def test_split_negation_is_refused_but_a_later_sentence_is_not():
 SHAPES = [
     ("Der Agent **MUSS** lesen.", ["'**MUSS**' (German keyword without its English gloss)"]),
     ("Der Agent **DARF NICHT** lesen.", ["'**DARF NICHT**' (German keyword without its English gloss)"]),
-    ("Der Agent **MUSS** [MUST] lesen.", ["'**MUSS**' (German keyword without its English gloss)",
-                                          "'[MUST]' (English keyword not glossing a German one)"]),
+    (
+        "Der Agent **MUSS** [MUST] lesen.",
+        [
+            "'**MUSS**' (German keyword without its English gloss)",
+            "'[MUST]' (English keyword not glossing a German one)",
+        ],
+    ),
     ("Der Agent **MUST** lesen.", ["'**MUST' (English keyword not glossing a German one)"]),
     ("Der Agent **MUST NOT** lesen.", ["'**MUST' (English keyword not glossing a German one)"]),
-    ("Der Agent **MUST** [MUST] lesen.", ["'**MUST' (English keyword not glossing a German one)",
-                                          "'[MUST]' (English keyword not glossing a German one)"]),
-    ("Der Agent **MUST** [MUSS] lesen.", ["'**MUST' (English keyword not glossing a German one)",
-                                          "'[MUSS]' (German keyword in the gloss bracket)"]),
-    ("Der Agent **MUST [MUSS]** lesen.", ["'**MUST' (English keyword not glossing a German one)",
-                                          "'[MUSS]' (German keyword in the gloss bracket)"]),
+    (
+        "Der Agent **MUST** [MUST] lesen.",
+        [
+            "'**MUST' (English keyword not glossing a German one)",
+            "'[MUST]' (English keyword not glossing a German one)",
+        ],
+    ),
+    (
+        "Der Agent **MUST** [MUSS] lesen.",
+        ["'**MUST' (English keyword not glossing a German one)", "'[MUSS]' (German keyword in the gloss bracket)"],
+    ),
+    (
+        "Der Agent **MUST [MUSS]** lesen.",
+        ["'**MUST' (English keyword not glossing a German one)", "'[MUSS]' (German keyword in the gloss bracket)"],
+    ),
     ("Eine Seite **DARF NICHT [MAY NOT]** beides.", ["'[MAY NOT]' (English keyword not glossing a German one)"]),
     ("Er **DARF KEIN** Finding melden.", ["'**DARF KEIN**' (German keyword without its English gloss)"]),
     ("Er **DARF NIEMALS** pass melden.", ["'**DARF NIEMALS**' (German keyword without its English gloss)"]),
     ("Ein **Feld** ist **ERFORDERLICH**.", ["'**ERFORDERLICH**' (German keyword without its English gloss)"]),
-    ("**Die Ebene MUSS null Abhängigkeit haben.**",
-     ["'**Die Ebene MUSS null Abhängigkeit haben.**' (German keyword without its English gloss)"]),
-    ("- **Die Ebene MUSS [siehe R1]** x.", ["'**Die Ebene MUSS [siehe R1]**' (German keyword without its English gloss)"]),
-    ("Er **DARF NICHT [MUST NOT]** es **NICHT** tun.",
-     ["'DARF NICHT [MUST NOT]** es **NICHT' (negation doubled after the keyword)"]),
+    (
+        "**Die Ebene MUSS null Abhängigkeit haben.**",
+        ["'**Die Ebene MUSS null Abhängigkeit haben.**' (German keyword without its English gloss)"],
+    ),
+    (
+        "- **Die Ebene MUSS [siehe R1]** x.",
+        ["'**Die Ebene MUSS [siehe R1]**' (German keyword without its English gloss)"],
+    ),
+    (
+        "Er **DARF NICHT [MUST NOT]** es **NICHT** tun.",
+        ["'DARF NICHT [MUST NOT]** es **NICHT' (negation doubled after the keyword)"],
+    ),
 ]
 
 
@@ -382,13 +414,16 @@ def test_844_shape_is_refused(line, expected):
     assert gloss_problems(f"# Titel\n\n- {line}\n", "f.md") == [f"f.md:3: {e}" for e in expected]
 
 
-@pytest.mark.parametrize("line", [
-    "Der Agent **MUSS [MUST]** lesen und **DARF NICHT [MUST NOT]** schreiben.",
-    "Eine Regel kehrt das SHOULD aus der Kanonik um; die MUST-Regel bleibt, **MUST-Liste** auch.",
-    "Schweregrade: MUST, SHOULD, MAY.",
-    "**Die Ebene** **MUSS [MUST]** **null Abhängigkeit haben.**",
-    "Ein Feld ist **ERFORDERLICH [REQUIRED]**; **KEINE** Ausnahme.",
-])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Der Agent **MUSS [MUST]** lesen und **DARF NICHT [MUST NOT]** schreiben.",
+        "Eine Regel kehrt das SHOULD aus der Kanonik um; die MUST-Regel bleibt, **MUST-Liste** auch.",
+        "Schweregrade: MUST, SHOULD, MAY.",
+        "**Die Ebene** **MUSS [MUST]** **null Abhängigkeit haben.**",
+        "Ein Feld ist **ERFORDERLICH [REQUIRED]**; **KEINE** Ausnahme.",
+    ],
+)
 def test_844_conforming_line_passes(line):
     assert gloss_problems(f"- {line}\n", "f.md") == []
 
@@ -402,6 +437,7 @@ def test_844_shapes_in_code_pass():
 
 # --- a gloss or a bold run wrapped across a soft line break (#856) -----------------
 
+
 def test_wrapped_gloss_is_read_as_written():
     text = "# Titel\n\n- Ein Client **DARF\n  NICHT [MUST NOT]** wiederholen, ein Server **KANN\n  [MAY]** antworten.\n"
     assert gloss_problems(text, "f.md") == []
@@ -409,25 +445,45 @@ def test_wrapped_gloss_is_read_as_written():
     assert gloss_problems("- NICHT [MUST NOT]** wiederholen.\n", "f.md") == ["f.md:1: 'NICHT [MUST NOT]'"]
 
 
-@pytest.mark.parametrize(("text", "expected"), [
-    ("# Titel\n\nEin Client **DARF\nNICHT** wiederholen.\n",
-     ["f.md:3: '**DARF NICHT**' (German keyword without its English gloss)"]),
-    ("Text.\n\n- **Die Ebene MUSS\n  null Abhängigkeit haben.**\n",
-     ["f.md:3: '**Die Ebene MUSS null Abhängigkeit haben.**' (German keyword without its English gloss)"]),
-    ("- Sie **KANN [MAY]** es\n  **NICHT** kombinieren.\n",
-     ["f.md:1: 'KANN [MAY]** es **NICHT' (negation split from its modal)"]),
-    ("- Der Agent **MUSS NICHT\n  [MUST NOT]** schreiben.\n", ["f.md:1: 'MUSS NICHT [MUST NOT]'"]),
-    ("- Er liest.\n  Der Agent **DARF [MAY]** schreiben.\n", ["f.md:2: 'DARF [MAY]'"]),
-])
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "# Titel\n\nEin Client **DARF\nNICHT** wiederholen.\n",
+            ["f.md:3: '**DARF NICHT**' (German keyword without its English gloss)"],
+        ),
+        (
+            "Text.\n\n- **Die Ebene MUSS\n  null Abhängigkeit haben.**\n",
+            ["f.md:3: '**Die Ebene MUSS null Abhängigkeit haben.**' (German keyword without its English gloss)"],
+        ),
+        (
+            "- Sie **KANN [MAY]** es\n  **NICHT** kombinieren.\n",
+            ["f.md:1: 'KANN [MAY]** es **NICHT' (negation split from its modal)"],
+        ),
+        ("- Der Agent **MUSS NICHT\n  [MUST NOT]** schreiben.\n", ["f.md:1: 'MUSS NICHT [MUST NOT]'"]),
+        ("- Er liest.\n  Der Agent **DARF [MAY]** schreiben.\n", ["f.md:2: 'DARF [MAY]'"]),
+    ],
+)
 def test_wrapped_defect_is_refused_at_its_line(text, expected):
     assert gloss_problems(text, "f.md") == expected
 
 
 def test_blocks_end_at_items_headings_fences_and_tables():
-    text = ("# T\nA **DARF\n\nNICHT** b\n- **DARF\n- NICHT** c\n```\nx\n```\n| **DARF |\n| NICHT** |\n"
-            "1. **DARF\n2) NICHT** d\n")
+    text = (
+        "# T\nA **DARF\n\nNICHT** b\n- **DARF\n- NICHT** c\n```\nx\n```\n| **DARF |\n| NICHT** |\n"
+        "1. **DARF\n2) NICHT** d\n"
+    )
     found, unclosed = blocks(text)
-    assert [joined for joined, _ in found] == ["# T", "A **DARF", "NICHT** b", "- **DARF", "- NICHT** c",
-                                               "| **DARF |", "| NICHT** |", "1. **DARF", "2) NICHT** d"]
+    assert [joined for joined, _ in found] == [
+        "# T",
+        "A **DARF",
+        "NICHT** b",
+        "- **DARF",
+        "- NICHT** c",
+        "| **DARF |",
+        "| NICHT** |",
+        "1. **DARF",
+        "2) NICHT** d",
+    ]
     assert not unclosed
     assert found[1] == ("A **DARF", [(0, 2)])
