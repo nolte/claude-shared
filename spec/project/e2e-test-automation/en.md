@@ -42,7 +42,7 @@ Readers: agent/skill authors maintaining this toolchain; QA engineers and develo
 
 ### Framework neutrality
 
-- The binding requirements in this section **MUST** be expressed against capabilities every browser-automation stack provides (navigate, locate, wait-for-condition, act, capture screenshot), and **MUST NOT** name a concrete library, language, or runner
+- The binding requirements of this spec outside the reference profile, apart from naming that profile as the default, **MUST** be expressed against capabilities every browser-automation stack provides (navigate, locate, wait-for-condition, act, capture screenshot), and **MUST NOT** name a concrete library, language, or runner
 - A consuming project **MUST** declare which stack realises the core; absent a declaration, consumers and the consuming agents **MUST** assume the Selenium + pytest reference profile below
 - Every concrete artefact this spec ships (directory layout, fixtures, protocol generator, example tests) is part of the **reference profile** and **MAY** be replaced wholesale by a project on a different stack, provided the binding core still holds
 
@@ -120,7 +120,7 @@ This profile is the binding realisation of the core for Python projects and the 
 
 ## Acceptance Criteria
 
-- [ ] Every binding requirement outside the reference-profile section is expressed in capabilities every browser-automation stack provides, without naming a concrete library, language, or runner
+- [ ] Every binding requirement outside the reference-profile section, apart from naming that profile as the default, is expressed in capabilities every browser-automation stack provides, without naming a concrete library, language, or runner
 - [ ] A consuming project names the stack that realises the core; a project that names none is scaffolded and reviewed against the Selenium + pytest reference profile
 - [ ] This spec cites `spec/project/test-pyramid-foundation/` as the owner of the tier model, the functional-tier taxonomy, the tier-completeness mandate, and the arrangement-fidelity rule with its exemption, defines none of them itself or differently, and sets no numeric coverage target
 - [ ] Each feature's suite is tier-complete per `spec/project/test-pyramid-foundation/`, with each behaviour tested at the lowest tier that gives confidence: its E2E tests verify user journeys, and none of them checks logic or a single-surface, field-level detail (visibility, enabled state, label, validation message, calculation result) that a lower tier can verify with confidence
@@ -134,7 +134,7 @@ This profile is the binding realisation of the core for Python projects and the 
 - [ ] Every assertion's failure message shows the TC-ID and the observed value, and no assertion is empty or tautological
 - [ ] A test that can't establish a precondition it needs, by self-provisioning where `spec/project/e2e-test-stability/` calls for it, ends as a skip with a stated reason, never as a pass
 - [ ] Two consecutive runs against the same system need no cleanup in between: test-created data carries a unique suffix and never collides, and session-scoped seed data exists only once
-- [ ] Every precondition comes from the fastest reliable path, a seeded API call or fixture, and no test clicks through the UI to reach a state it doesn't assert on; no seeding fixture creates state that the running system would refuse to create in a dimension a test relies on
+- [ ] Every precondition comes from the fastest reliable path, a seeded API call or fixture, and no test clicks through the UI to reach a state it doesn't assert on; no seeding fixture creates state that the running system would refuse to create in a dimension a test relies on, unless the exemption `spec/project/test-pyramid-foundation/` defines applies
 - [ ] Each test names the TC-ID it realises and the requirement case it traces to, and differing numbering is bridged by an explicit mapping; this traceability sits in the docstrings, names, and protocol coverage table, and the suite emits no separate machine-readable index before a downstream reader has declared the schema it needs
 - [ ] The Selenium + pytest reference profile is complete enough that a Python project can scaffold a conformant suite from the shipped templates alone
 - [ ] A reference-profile suite lives under `tests/e2e/` and contains `conftest.py`, `protocol_plugin.py`, `requirements.txt`, `pages/base_page.py`, one `<entity>_<view>_page.py` per page, and `test_<req>_<topic>.py` modules grouped by requirement, each with the content the profile assigns to it

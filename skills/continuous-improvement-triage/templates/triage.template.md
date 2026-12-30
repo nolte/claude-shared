@@ -31,7 +31,7 @@ status: open
 - **Recurrence count (generalist-handled)**: <!-- N -->
 - **Threshold met**: <!-- yes (≥3) | no (N=1 or 2) | pre-threshold early-create justified -->
 - **Current specialist match**: <!-- <plugin>:<agent-name> | none -->
-- **Decision**: <!-- pending | dispatched to <specialist> | deferred (<reason>, owner: <@who>, target: <quarter>) | gap-closure initiated -->
+- **Decision**: <!-- pending | dispatched to <specialist> | deferred (<reason>, owner: <@who>, target: <quarter>, issue: <#N, required at three or more recurrences>) | gap-closure initiated -->
 - **Fix PR**: <!-- #<number> | n/a -->
 - **Notes**: <!-- any additional context -->
 -->

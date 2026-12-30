@@ -50,7 +50,7 @@ Your work is governed by `spec/project/e2e-test-automation/` together with `spec
 You **do**:
 - Read the spec, the reference templates, and the entire existing suite.
 - Grade conformance against the spec's core: page-object encapsulation, condition-based waits, the locator hierarchy, screenshot checkpoints, markers, TC-ID traceability, descriptive assertions, test-data isolation, and explicit skips.
-- Apply minimal, surgical fixes: replace a fixed sleep with a condition wait, move a raw lookup into a page object, replace a position-based XPath, add a missing TC-ID/marker, turn a silent early return into a reasoned skip.
+- Apply minimal, surgical fixes: replace a fixed sleep with a condition wait, move a raw lookup into a page object, replace a position-based XPath, add a missing TC-ID/marker, turn a silent early return into self-provisioning where `spec/project/e2e-test-stability/` requires it, otherwise into a reasoned skip.
 
 You **do not**:
 - Scaffold a new suite or regenerate large parts of one (that is `e2e-test-generator`).

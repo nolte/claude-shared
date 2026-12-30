@@ -95,7 +95,7 @@ Record decisions on open findings and dispatch specialists.
 
 2. **For each unresolved finding in `## Findings`**, present the finding, the current specialist match (from the runtime catalog), and the three decision options:
    - **Dispatch specialist**: select the named specialist and record its `subagent_type` in the finding.
-   - **Defer with reason**: record an explicit deferral note (reason + owner + target quarter).
+   - **Defer with reason**: record an explicit deferral note (reason + owner + target quarter); at three or more recurrences of the class, also the open Issue that names the owner.
    - **Initiate gap-closure**: if no matching specialist exists and the recurrence threshold is met, dispatch `Agent(subagent_type="nolte-claude-dev:claude-plugin-developer")` (when the nolte-claude-dev plugin is installed; otherwise record the gap and point the operator at installing it) to author a new specialist or extend an existing one's `description`.
 
 3. **Dispatch hands-on remediation.** For each finding with a dispatch decision, call `Agent(subagent_type="<plugin>:<agent>")` with the finding class, the finding source reference, a fix-PR-title hint, and the two verbatim traceability field values the fix PR must carry in its **Risk / rollout notes** — `Originating source: <named finding source>` and `Dispatched specialist: <the specialist being dispatched, or "no matching specialist existed — generalist handled">`. Handing the specialist these two values at dispatch time means the eventual PR author (the specialist itself, or the `pull-request-create` skill it chains into) writes them by construction rather than reconstructing them after the fact. Wait for the agent's report. Never perform the specialist remediation inline.

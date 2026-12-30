@@ -71,9 +71,9 @@ This skill owns the **scenario/specification layer** only. Bounded against its n
 
 An ordered workflow. Steps 1–5 apply the `behavior-driven-development` derivation; steps 6–7 emit; step 8 is the advisory review; steps 9–10 hand off and report.
 
-1. **Load and validate the test-case document.** Parse the TC-IDs and their precondition/action/expected-result parts. Do **not** re-derive or invent cases. A case whose expected outcome is not observable, or that is really several behaviors, is set aside for step 10.
+1. **Load and validate the test-case document.** Parse the TC-IDs and their precondition/action/expected-result parts. Do **not** re-derive or invent cases. A case whose expected outcome is not observable, or whose behaviors can't be separated cleanly, is set aside for step 10; one with several separable behaviors is split in step 3.
 2. **Group by domain capability → one `Feature`.** Map each domain capability the cases exercise to exactly one Feature file, titled in the domain's ubiquitous language.
-3. **One `Scenario` per distinct TC-level behavior.** A case describing several behaviors becomes several scenarios; near-identical cases over a data set collapse into one **`Scenario Outline`** with an **`Examples`** table, one row per case, each row exercising the same single behavior.
+3. **One `Scenario` per distinct TC-level behavior.** A case describing several separable behaviors becomes several scenarios; near-identical cases over a data set collapse into one **`Scenario Outline`** with an **`Examples`** table, one row per case, each row exercising the same single behavior.
 4. **Map parts to Given-When-Then.** Precondition → `Given`, action → `When`, expected result → `Then`, keeping every step **declarative** in domain terms even when the source case lists UI mechanics. Additional context/outcomes use `And` / `But`. Each scenario describes exactly one behavior with an intention-revealing title.
 5. **Tag and factor.** Tag every scenario with its source `@TC-<id>` so the requirement-to-scenario link is machine-checkable; a scenario with no resolvable TC-ID is flagged, never shipped silently. Lift preconditions shared by every scenario in a Feature into a **`Background`** (setup only — never a `When`/`Then`); carry the tier hint.
 6. **Emit the `.feature` files** in English Gherkin. No assertions, no selectors, no waits, no screenshot calls in the scenario text — those belong to the step/page-object layers.
@@ -84,7 +84,7 @@ An ordered workflow. Steps 1–5 apply the `behavior-driven-development` derivat
    - No raw driver call, selector, or wait appears in a step; every UI interaction goes through a page object.
 8. **Advisory wording review.** Extract the natural-language lines (Feature/Scenario titles and Given-When-Then step text) into a temporary Markdown document under `.audits/bdd-scenario-generate/<YYYY-MM-DD>/scenario-prose.md`, dispatch `lektorat-apply` in `audit` mode over it, and map each finding back to its `.feature` file and line. This is **advisory**: findings **should** be resolved (clearer titles, ubiquitous-language drift, readability), but a residual finding does **not** hard-block generation. Surface the mapped findings in the report.
 9. **Emit the work-package list.** For any change outside this skill's scope — a new/changed page-object method, a missing selector hook, an application change a scenario implies — emit a structured work package (target specialist, touched files, goal) for the **operator to route**. This skill **must not** dispatch the specialist itself.
-10. **Report back the non-normalizable cases.** Any test case that could not become a single declarative, observable behavior is reported explicitly (with the reason) rather than forced into a misshapen scenario — a case that resists the workflow isn't yet understood and goes back to the case owner.
+10. **Report back the non-normalizable cases.** Any test case that could not become declarative scenarios of one observable behavior each is reported explicitly (with the reason) rather than forced into a misshapen scenario — a case that resists the workflow isn't yet understood and goes back to the case owner.
 
 ## Report shape
 
@@ -144,5 +144,5 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 - **Never** place an assertion in a `.feature` file or in a page object; the assertion lives only in the `Then` step's binding, and no selector/wait/driver call appears in a step.
 - **Always** give every scenario exactly one behavior, a declarative (non-imperative) body, an intention-revealing title, and a resolvable `@TC-<id>` tag; flag any scenario that cannot be traced.
 - **Always** treat the `lektorat-apply` wording review as advisory: surface findings, but never hard-block generation on a residual one.
-- **Always** report back any test case that cannot be normalized into a single declarative, observable behavior rather than forcing a misshapen scenario.
+- **Always** report back any test case that cannot be normalized into declarative scenarios of one observable behavior each rather than forcing a misshapen scenario.
 - When `spec/project/behavior-driven-development/` or `spec/project/bdd-page-object-integration/` and this skill disagree, the spec wins; this skill needs the update.

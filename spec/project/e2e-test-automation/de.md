@@ -42,7 +42,7 @@ Leserschaft: Agent-/Skill-Autoren, die diese Toolchain pflegen; QA-Engineers und
 
 ### Framework-Neutralität
 
-- Die bindenden Anforderungen dieses Abschnitts **MÜSSEN [MUST]** gegen Fähigkeiten formuliert sein, die jeder Browser-Automatisierungs-Stack bietet (navigieren, lokalisieren, auf-Bedingung-warten, agieren, Screenshot aufnehmen), und **DÜRFEN NICHT [MUST NOT]** eine konkrete Bibliothek, Sprache oder ein konkretes Runner-Werkzeug benennen
+- Die bindenden Anforderungen dieser Spec außerhalb des Referenzprofils, abgesehen von dessen Nennung als Vorgabe, **MÜSSEN [MUST]** gegen Fähigkeiten formuliert sein, die jeder Browser-Automatisierungs-Stack bietet (navigieren, lokalisieren, auf-Bedingung-warten, agieren, Screenshot aufnehmen), und **DÜRFEN NICHT [MUST NOT]** eine konkrete Bibliothek, Sprache oder ein konkretes Runner-Werkzeug benennen
 - Ein Konsumenten-Projekt **MUSS [MUST]** angeben, welcher Stack den Kern umsetzt; fehlt die Angabe, **MÜSSEN [MUST]** Konsumenten und die konsumierenden Agents das Selenium-+-pytest-Referenzprofil unten annehmen
 - Jedes konkrete Artefakt, das diese Spec mitliefert (Verzeichnis-Layout, Fixtures, Protokoll-Generator, Beispieltests), gehört zum **Referenzprofil** und **KANN [MAY]** von einem Projekt auf einem anderen Stack vollständig ersetzt werden, solange der bindende Kern weiter gilt
 
@@ -120,7 +120,7 @@ Dieses Profil ist die bindende Umsetzung des Kerns für Python-Projekte und die 
 
 ## Akzeptanzkriterien
 
-- [ ] Jede bindende Anforderung außerhalb des Referenzprofil-Abschnitts ist in Fähigkeiten formuliert, die jeder Browser-Automatisierungs-Stack bietet, ohne eine konkrete Bibliothek, Sprache oder ein Runner-Werkzeug zu benennen
+- [ ] Jede bindende Anforderung außerhalb des Referenzprofil-Abschnitts, abgesehen von dessen Nennung als Vorgabe, ist in Fähigkeiten formuliert, die jeder Browser-Automatisierungs-Stack bietet, ohne eine konkrete Bibliothek, Sprache oder ein Runner-Werkzeug zu benennen
 - [ ] Ein Konsumenten-Projekt benennt den Stack, der den Kern umsetzt; ein Projekt ohne diese Angabe wird gegen das Selenium-+-pytest-Referenzprofil aufgesetzt und geprüft
 - [ ] Diese Spec nennt `spec/project/test-pyramid-foundation/` als Eigentümerin des Stufenmodells, der funktionalen Stufen-Taxonomie, des Gebots der Stufen-Vollständigkeit und der Arrangement-Treue-Regel samt ihrer Ausnahme, definiert nichts davon selbst oder abweichend und setzt kein numerisches Coverage-Ziel
 - [ ] Die Suite jedes Features ist gemäß `spec/project/test-pyramid-foundation/` stufen-vollständig, und jedes Verhalten ist auf der niedrigsten Stufe getestet, die Vertrauen gibt: Ihre E2E-Tests verifizieren User-Journeys, und keiner prüft Logik oder ein Einzelflächen-Detail auf Feldebene (Sichtbarkeit, Aktivierungszustand, Label, Validierungsmeldung, Berechnungsergebnis), das eine tiefere Stufe mit Vertrauen verifizieren kann
@@ -134,7 +134,7 @@ Dieses Profil ist die bindende Umsetzung des Kerns für Python-Projekte und die 
 - [ ] Die Fehlermeldung jeder Assertion zeigt die TC-ID und den beobachteten Wert, und keine Assertion ist leer oder tautologisch
 - [ ] Ein Test, der eine benötigte Vorbedingung nicht herstellen kann, auch nicht per Self-Provisioning, wo `spec/project/e2e-test-stability/` es verlangt, endet als Skip mit genanntem Grund, nie als bestanden
 - [ ] Zwei aufeinanderfolgende Läufe gegen dasselbe System brauchen kein Aufräumen dazwischen: Vom Test erzeugte Daten tragen ein eindeutiges Suffix und kollidieren nie, und Seed-Daten mit Session-Geltungsbereich existieren nur einmal
-- [ ] Jede Vorbedingung kommt über den schnellsten zuverlässigen Weg, einen geseedeten API-Aufruf oder ein Fixture, und kein Test klickt sich durch die UI zu einem Zustand, den er nicht prüft; kein Seeding-Fixture stellt Zustand her, dessen Anlage das laufende System in einer Dimension verweigern würde, auf die sich ein Test stützt
+- [ ] Jede Vorbedingung kommt über den schnellsten zuverlässigen Weg, einen geseedeten API-Aufruf oder ein Fixture, und kein Test klickt sich durch die UI zu einem Zustand, den er nicht prüft; kein Seeding-Fixture stellt Zustand her, dessen Anlage das laufende System in einer Dimension verweigern würde, auf die sich ein Test stützt, sofern nicht die in `spec/project/test-pyramid-foundation/` definierte Ausnahme greift
 - [ ] Jeder Test benennt die umgesetzte TC-ID und den Anforderungsfall, auf den er verweist, und abweichende Nummerierung wird durch eine explizite Zuordnung überbrückt; diese Rückverfolgbarkeit steht in Docstrings, Namen und Protokoll-Abdeckungstabelle, und die Suite gibt keinen separaten maschinenlesbaren Index aus, bevor ein nachgelagerter Leser das benötigte Schema festgelegt hat
 - [ ] Das Selenium-+-pytest-Referenzprofil ist vollständig genug, dass ein Python-Projekt allein aus den mitgelieferten Templates eine konforme Suite aufsetzen kann
 - [ ] Eine Referenzprofil-Suite liegt unter `tests/e2e/` und enthält `conftest.py`, `protocol_plugin.py`, `requirements.txt`, `pages/base_page.py`, ein `<entity>_<view>_page.py` pro Seite und nach Anforderung gruppierte `test_<req>_<thema>.py`-Module, jeweils mit dem Inhalt, den das Profil ihnen zuweist
