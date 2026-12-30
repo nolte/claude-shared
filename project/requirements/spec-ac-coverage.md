@@ -12,14 +12,14 @@ probability. A requirement is `confirmed` only after an explicit teach-back.
 - **What is being built:** roadmap item R-13. It closes the requirement-to-acceptance-criterion coverage
   gaps that the 2026-Q4 spec-readiness audit deferred as a class (`.audits/spec-readiness/2026-Q4.md`
   A-W12, B-W8–W18, C-W12–W21, D-W10: 49 specs, tranche A 17, B 11, C 10, D 11). It applies the
-  coverage bar the corpus already has, with two refinements R5 writes into the spec: the MAY exemption
-  (R3) and a reasoned-exception form (R4).
+  coverage bar the corpus already has, with three refinements: the MAY exemption
+  (R3) and a reasoned-exception form (R4), written into the spec by R5, and the same-spec condition (R9).
 - **For whom:** spec authors, the `spec-readiness-reviewer` agent and the quarterly readiness audit, and
   `spec-drift-audit`, which needs a testable outcome per acceptance criterion
   (`spec/project/spec-drift-audit/en.md:40`).
 - **Trigger:** nolte/claude-shared#893, follow-up of #881.
-- **Out of scope:** specs that the 2026-Q4 audit didn't flag; a coverage bar other than one testable
-  criterion per requirement (beyond the R5 refinements); changes to a
+- **Out of scope:** specs that the 2026-Q4 audit didn't flag, except the two that R10 adds; a coverage bar other than one testable
+  criterion per requirement (beyond the refinements in R5 and R9); changes to a
   requirement's meaning (sharpening wording without changing meaning is in scope, see R4).
 - **Precondition found during elicitation:** the decision that #893 asks for already exists.
   `spec/project/spec-readiness/en.md:55-57` (since `84aafe74`, #228) sets the bar at "at least one testable
@@ -88,15 +88,24 @@ probability. A requirement is `confirmed` only after an explicit teach-back.
   mirror the change in the spec's `de.md`, so both languages keep the same number of acceptance-criterion
   checkboxes (translation parity per the `spec` skill).
   - _dimension_: `non_functional` · _status_: `confirmed` · _source_: full-set teach-back, confirmed 2026-12-13
+- **R9** — A requirement bullet SHALL count as covered only by an acceptance criterion in the same spec. WHEN a
+  bullet obliges the reader to follow another spec, the spec SHALL carry a criterion of its own that tests the
+  adherence; a criterion in the other spec covers nothing here. The tranche B pull request SHALL write this into
+  `spec/project/spec-readiness/` (en and de) and align `spec-readiness-reviewer` with it.
+  - _dimension_: `domain_objects` · _status_: `confirmed` · _source_: operator decision 2026-12-30 "Nein, nur eigene"
+- **R10** — The sweep SHALL also cover two specs that no tranche listed: `spec/project/spec-readiness/` in tranche B
+  and `spec/project/parallel-working-copies/` in tranche D. The first doesn't meet the rule it defines (30 uncovered
+  bullets and two criteria that differ from their requirement, found by the F-22 run on 2026-12-30); the second
+  exempts requirements in prose instead of the R4 form.
+  - _dimension_: `scope_boundaries` · _status_: `confirmed` · _source_: operator decision 2026-12-30 "In B und D aufnehmen"
 
 ## Surviving assumptions / open risks
 
 - **Rollup-evidence judgement (R2):** "the criterion's text makes the bullet testable" is a reviewer
   judgement, not a mechanical check. Agreement between the sweep author and `spec-readiness-reviewer` isn't
   measured yet; the first tranche shows whether the two read it the same way.
-- **Exception form (R4/R5):** the form of a reasoned exception isn't designed yet. R5's pull request
-  designs it, and it has to be something the reviewer recognises, or every exception comes back as a
-  Warning.
+- **Exception form (R4/R5):** settled by F-22 (#941): `(coverage exception: <reason>)` at the end of the
+  bullet. The precondition and R1 above quote `spec/project/spec-readiness/en.md` as it read before #941.
 - **Stale restatements from sharpening (R4):** sharpening a bullet's wording can leave an existing
   acceptance criterion restating the old wording, which `spec/project/spec-readiness/en.md:57` flags as a
   stale restatement. Each sharpening has to walk the criteria that restate the bullet.
