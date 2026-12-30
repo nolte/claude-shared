@@ -46,7 +46,7 @@ Before mutating the sprint or dispatching any chained skill, confirm:
 - The sprint's `status` is `active`. Refuse on `planned` (operate via `sprint-execute` first), `review` (mid-flow recovery; ask the user how to proceed), `closed`, or `cancelled` (already terminal).
 - Every feature listed in the sprint's `features` frontmatter is `done` (read each feature file and check `status`). On any non-`done` feature, stop and report the offending features; this skill doesn't drive feature transitions—`sprint-execute` does.
 - The sprint's `features` frontmatter list is non-empty. An empty list makes the value-delivery contract unsatisfiable per `spec/project/sprint/` §Lifecycle; refuse the `active → review` transition with a verbatim error.
-- The sprint's `last_commit` frontmatter field is non-null per `spec/project/sprint/` §Acceptance Criteria. If it's null, hand back—`sprint-execute` is the canonical writer of that field.
+- The sprint's `last_commit` frontmatter field is a commit on the integration branch that contains the last source change of every listed feature, per `spec/project/sprint/` §Acceptance Criteria (after `git fetch origin develop`: `git merge-base --is-ancestor <last_commit> origin/develop`, and `<feature-merge-commit> <last_commit>` per feature). If it's null, older than that, or a feature-branch commit, hand back—`sprint-execute` is the canonical writer of that field.
 
 ## Operations
 

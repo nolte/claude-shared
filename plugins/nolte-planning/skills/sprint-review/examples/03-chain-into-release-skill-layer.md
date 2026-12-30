@@ -88,7 +88,8 @@ required status check on `develop` is currently SUCCESS. No
 ## Expected behaviour
 
 1. **Preconditions.** All pass: sprint `active`, two-feature list,
-   every feature `done`, `last_commit` non-null, `artifact_ref`
+   every feature `done`, `last_commit` on `develop`
+   and containing every feature's last change, `artifact_ref`
    non-null.
 2. **Operation 1 — `active → review`.** Skill writes `status: review`
    on the sprint frontmatter (no `ended` yet). Surfaces the sprint

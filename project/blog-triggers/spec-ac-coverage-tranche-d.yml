@@ -1,0 +1,31 @@
+id: F-26
+slug: spec-ac-coverage-tranche-d
+title: "Tranche D acceptance-criterion coverage closed"
+description: |-
+  The 11 specs that the 2026-Q4 spec-readiness audit flags for coverage gaps in tranche D (`.audits/spec-readiness/2026-Q4.md` D-W10, under `spec/project/`), and `spec/project/parallel-working-copies/`, have MUST and SHOULD bullets that no acceptance criterion tests. After this feature, every such bullet in these specs is either tested by an acceptance criterion or carries a reasoned exception in the form F-22 defines. A reader who treats a spec's acceptance criteria as its gate, such as `spec-drift-audit`, then finds a testable outcome for every obligation the spec states.
+
+  The sweep applies the rule F-22 records and re-measures each spec's gaps against the current files, treating the audit's line lists as pointers only. Where a bullet can be made testable by sharpening its wording without changing its meaning, the sweep sharpens it. Every acceptance criterion it adds or changes in a spec's `en.md` is mirrored in its `de.md`. Specs in scope:
+
+  - `spec/project/project-structure/`
+  - `spec/project/pull-request-workflow/`
+  - `spec/project/quality-gate/`
+  - `spec/project/release-skill-layer/`
+  - `spec/project/roadmap/`
+  - `spec/project/spec-drift-audit/`
+  - `spec/project/spec-driven-development/`
+  - `spec/project/sprint/`
+  - `spec/project/test-falsifiability/`
+  - `spec/project/test-pyramid-foundation/`
+  - `spec/project/workflow-health/`
+  - `spec/project/parallel-working-copies/` (added 2026-12-30, requirement R10: its "Notes on coverage" paragraph exempts requirements in prose instead of the F-22 form, and relies on a criterion in another spec, which R9 rules out)
+acceptance_criteria:
+  - "A `spec-readiness-reviewer` run over the 12 tranche-D specs reports no Requirement-to-acceptance-criterion coverage Warning, except for bullets carrying a reasoned exception in the F-22 form."
+  - "The same run reports no stale-restatement Warning on a bullet the sweep added a criterion for or sharpened, so no new or changed criterion states a different rule than its bullet."
+  - "Each tranche-D spec keeps the same requirement bullets and acceptance-criterion checkboxes in English and German."
+  - "Every reasoned exception left in a tranche-D spec uses the F-22 form and states its reason."
+roadmap_item: R-13
+repo: nolte/claude-shared
+done_commit: ff4e215a8d1708f32df0d82e15bf0590b5f0b611
+deferred_at: 2026-12-30T16:08:56Z
+deferral_reason: "A post is worth more after all four tranche sweeps, when there are figures on the effect of the rule."
+status: deferred

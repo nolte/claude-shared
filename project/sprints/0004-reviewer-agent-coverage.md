@@ -5,7 +5,7 @@ started: 2026-05-29
 ended: 2026-05-29
 value_statement: "Contributors and downstream adopters can audit every plan-, structure-, sprint-, quality-gate-, Mermaid-, and tech-stack artefact with a read-only reviewer agent paired to each apply-style skill before they commit."
 artifact_ref: "nolte-shared@0.1.3"
-last_commit: 314d47ff50b3a91c405753232d61e4be515f1252
+last_commit: 73bfeea7582826391d502544338a9e881ba1c414
 roadmap_items: [R-8]
 features: [F-4]
 ---
@@ -30,6 +30,10 @@ This sprint is framed retroactively: the six reviewer agents already ship on `de
 ## Review notes
 
 Closed on 2026-05-29 following the `sprint-review` flow. The sprint traversed `planned` to `closed` in a single operator session (it was planned earlier the same cycle as a retroactive frame for already-delivered work), so `started` and `ended` carry the same date.
+
+### Correction of 2026-12-30
+
+`last_commit` moved from `314d47f` to `73bfeea`. `314d47f` (PR #217) only planned this sprint. The six agents landed through PRs #175 to #183, `02f9d60` (PR #193) added the `summary` and `summary_de` fields that `acceptance-4` checks, and `73bfeea` (PR #196) is the last change to the agents before the release: it cut two descriptions to the 1024-character cap that `acceptance-5` checks. The sprint was closed under a reading of the release-artifact rule that had the direction reversed; the corrected rule asks that the release contains `last_commit`, and `v0.1.3` contains `73bfeea` (`git merge-base --is-ancestor 73bfeea v0.1.3`). The sections below record the closure as it was made.
 
 ### Artefact validation
 

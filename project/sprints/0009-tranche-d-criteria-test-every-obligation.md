@@ -5,7 +5,7 @@ started: 2026-12-30
 ended: null
 value_statement: "Anyone who uses one of the 12 tranche-D specs as a gate finds, for every obligation it states, a criterion in the same spec that tests it, or the stated reason why none can."
 artifact_ref: null
-last_commit: 2f4e9a2aa6f56d19979baf1d69bd2b820f7cfac2
+last_commit: ff4e215a8d1708f32df0d82e15bf0590b5f0b611
 roadmap_items: [R-13]
 features: [F-26]
 ---
