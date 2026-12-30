@@ -1,0 +1,21 @@
+id: F-22
+slug: spec-readiness-coverage-rule
+title: "Spec-readiness coverage rule names the bullet reading, the MAY exemption, and reasoned exceptions"
+description: >-
+  A spec author and the `spec-readiness-reviewer` agent read the same coverage rule. Today `spec/project/spec-readiness/` §Dimension 3 asks for at least one testable acceptance criterion per Requirement. It doesn't say whether a Requirement is a bullet or a lettered section, whether a MAY bullet needs a criterion, or how a requirement that can't be tested is marked. After this feature, the spec in English and German states the rule this way: each MUST, MUST NOT, SHOULD, and SHOULD NOT bullet needs at least one acceptance criterion whose text makes the bullet's behaviour testable. A rollup reference such as `(rolls up §C)` counts only when the criterion's text tests the bullet. MAY bullets are exempt. A bullet that can't be made testable without changing its meaning carries a reasoned exception in a fixed form, which the reviewer recognises. The rollup comment in `skills/spec/templates/spec.template.md` states the same condition, so authors meet the rule where they write a spec.
+
+  `agents/spec-readiness-reviewer.md` applies the same rule, so a readiness run reports a coverage Warning only for an untested obligation and never for a MAY bullet or a reasoned exception. The four tranche features F-23 to F-26 depend on this one, because the exception form has to exist before a sweep can use it.
+acceptance_criteria:
+  - "`spec/project/spec-readiness/en.md` and `de.md` §Dimension 3 state that the coverage unit is each MUST, MUST NOT, SHOULD, and SHOULD NOT requirement bullet, that MAY bullets are exempt, and that a rollup reference covers a bullet only when the criterion's text tests it; the section no longer contradicts this with a per-Requirement-not-per-MUST bar, and states that one criterion may cover several bullets when its text tests each."
+  - "The same section defines one reasoned-exception form for a bullet that can't be made testable, including the stated reason, adds the severity the reviewer reports for it to §Severity scale, and says how it differs from a waiver recorded in the audit artifact."
+  - "A `spec-readiness-reviewer` run over a spec with one uncovered MAY bullet, one bullet carrying the reasoned-exception form, and one uncovered MUST bullet reports exactly one Requirement-to-acceptance-criterion coverage Warning, and it names the MUST bullet."
+  - "A `spec-readiness-reviewer` run over a spec with an uncovered MUST or SHOULD bullet that carries no exception still reports it as a coverage Warning."
+  - "The English and German files keep the same requirement bullets and acceptance-criterion checkboxes."
+  - "`spec/project/spec-readiness/` carries acceptance criteria that test the MAY exemption, the reasoned-exception form, and the rollup condition, so a readiness run over `spec/project/spec-readiness/` itself reports no coverage Warning for them."
+  - "The rollup comment in `skills/spec/templates/spec.template.md` states that a criterion covers a rolled-up requirement only when its text tests it."
+roadmap_item: R-13
+repo: nolte/claude-shared
+done_commit: eec7f88e7eadfbbef5a603bcbd1cc346a8bff6e3
+deferred_at: 2026-12-30T10:04:45Z
+deferral_reason: "A post is worth more after the four tranche sweeps F-23 to F-26, when there are figures on the effect of the rule."
+status: deferred
