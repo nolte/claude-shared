@@ -70,7 +70,7 @@ Additional categories **MAY** be added by a repository when its documentation ne
 ### Audit artifact
 - **MUST** persist the result of every full audit as a commit, issue, or file in the repository; the artifact location **SHOULD** follow the portfolio audit-trail convention `.audits/docs-freshness/<YYYY>-Q<n>.md` (matching the `.audits/<skill>/` pattern used elsewhere) and **MUST** live outside the MkDocs `docs_dir` so the audit never self-scans its own artifacts. Resolved jointly with `spec/project/spec-drift-audit/`'s identical question.
 - **MUST** include in the artifact: date, trigger (quarterly, pre-release, PR-change), the repo root and `mkdocs.yml` path used, which categories were run (or narrowed out), the Git revision audited, the per-category severity counts, and the full finding list sorted by severity
-- **MUST** cap per-category listings at 15 entries in the artifact and summarise the remainder with a count, so large drift clusters don't flood the report
+- **MUST** cap the per-category listings of the report shown in the conversation at 15 entries and summarise the remainder with a count, so large drift clusters don't flood it; the cap **MUST NOT** shorten the persisted artifact, so the report carries the complete list of every capped category in a section of its own
 - **SHOULD** consult `spec/project/parallel-working-copies/` §Audit artefacts in multiple worktrees when the audit runs inside a worktree rather than the primary checkout; the cross-tree and parity findings reflect only the working tree the audit was launched from, and the worktree-local commit, transfer, and cleanup rules for the `.audits/docs-freshness/` artifact live there
 
 ### Delimitation
@@ -85,7 +85,7 @@ Additional categories **MAY** be added by a repository when its documentation ne
 - [ ] The most recent docs-freshness audit artifact covers every category in §Categories of drift that applies to the repository (bilingual checks run in bilingual repos; ADR checks run where ADRs exist)
 - [ ] The content-staleness check reports no page whose `last_updated` is the literal `generated`
 - [ ] No `critical` finding from the most recent audit sits unresolved at a release-tag creation; pre-release audits either show zero critical findings or the release notes name the waivers explicitly
-- [ ] Every docs-freshness audit artifact records the repo root, the `mkdocs.yml` path, the audited Git revision, and the categories that were (and weren't) run
+- [ ] Every docs-freshness audit artifact records the repo root, the `mkdocs.yml` path, the audited Git revision, the categories that were (and weren't) run, and every finding, including those beyond the 15-entry cap of the conversation listing
 - [ ] No audit run in any repository modified documentation or any other file; the audit's read-only discipline holds in practice, not just in the spec
 - [ ] The agent `agents/docs-freshness-checker.md` produces output that maps 1-to-1 onto the categories and severities declared here, so the artifact can be generated mechanically
 - [ ] The audit reports a `track-frontmatter drift`, `content-mode drift`, or `audience-track mismatch` finding whenever a docs page under a non-snippet folder violates the corresponding contract from `spec/project/docs-audience-tracks/` or `spec/project/mkdocs-structure/` §Content modes (Diátaxis alignment)

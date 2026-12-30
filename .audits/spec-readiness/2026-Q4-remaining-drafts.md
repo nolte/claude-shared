@@ -95,7 +95,7 @@ status: in-progress
 | project/test-cycle-code-adaptation | 0 | 3 | 0 | 1 |
 | **Total** | **28** | **155** | **59** | **34** |
 
-**Verdict:** 17 of the 28 Critical findings are simple corrections and are resolved in the change that adds this file. Four are contradictions between two rules, which the operator decides one by one. Seven are external statements with too few recorded sources. None of the 62 specs is up for promotion, so nothing is blocked; a spec with an open Critical finding can't be promoted.
+**Verdict:** 17 of the 28 Critical findings are simple corrections and are resolved in the change that adds this file. Four are contradictions between two rules; the operator decided each on 2026-12-30, and all four are resolved. Seven are external statements with too few recorded sources. None of the 62 specs is up for promotion, so nothing is blocked; a spec with an open Critical finding can't be promoted.
 
 Most Warnings are the same kind: a requirement that no acceptance criterion tests. They belong to the coverage work of issue 893.
 
@@ -128,10 +128,10 @@ Most Warnings are the same kind: a requirement that no acceptance criterion test
 
 #### Contradictions between two rules
 
-- [ ] **`project/test-tier-unit`:** line 91 requires unit tests in pre-commit, `portfolio/verification-policy` lines 36 and 41 forbid heavy tiers locally under `verification: remote`. Decision: open, with the operator.
-- [ ] **`project/branching-model`:** line 36 lets only the release workflow with `GITHUB_TOKEN` update `main`, `workflow-health` lines 57 to 63 require another credential for workflow changes. Decision: open, with the operator.
-- [ ] **`project/blog-author-trigger`:** line 80 derives the post slug from the feature slug, `blog-author` line 67 from the English title. Decision: open, with the operator.
-- [ ] **`project/docs-freshness`:** line 72 requires the full finding list, line 73 caps each category at 15 entries. Decision: open, with the operator.
+- [x] **`project/test-tier-unit`:** line 91 requires unit tests in pre-commit, `portfolio/verification-policy` lines 36 and 41 forbid heavy tiers locally under `verification: remote`. Decision (operator, 2026-12-30): pre-commit only under `verification: local`; CI stays mandatory everywhere. Fixed, also in `quality-gate` and `test-tier-component`.
+- [x] **`project/branching-model`:** line 36 lets only the release workflow with `GITHUB_TOKEN` update `main`, `workflow-health` lines 57 to 63 require another credential for workflow changes. Decision (operator, 2026-12-30): only the release workflow updates `main`, with `GITHUB_TOKEN` or the shared `gh-plumbing` credential. Fixed. Still open: `workflow-health` line 56 and `release-publish-trigger` describe a manual fast-forward of `main` as an interim workaround.
+- [x] **`project/blog-author-trigger`:** line 80 derives the post slug from the feature slug, `blog-author` line 67 from the English title. Decision (operator, 2026-12-30): the feature slug wins where the post has a feature; `blog-author` and `post-writing-style` aligned; an update keeps its slug. Fixed.
+- [x] **`project/docs-freshness`:** line 72 requires the full finding list, line 73 caps each category at 15 entries. Decision (operator, 2026-12-30): the artifact lists every finding, the cap holds for the conversation listing only. Fixed, also in `link-validation`, which carried the same pair of rules.
 
 #### External statements with fewer than three recorded sources
 
@@ -681,3 +681,4 @@ Audience fit produced no findings.
 - 2026-12-30 — audit run at `878e955a`, 62 specs, no file modified by the reviewers
 - 2026-12-30 — 13 reference findings and 4 false statements resolved — verified: each one read against its target before the edit
 - 2026-12-30 — 4 contradictions and 7 source findings recorded as open; the Warnings go to issue 893
+- 2026-12-30 — 4 contradictions decided by the operator and resolved in specs, skill, and agent

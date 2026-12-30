@@ -196,6 +196,11 @@ apply to this repo (for example a parity category in a single-language repo).
 - Decide per parity gap whether to translate, reshape nav, or accept the asymmetry.
 - For ADR index drift, regenerate the index or add the missing entries by hand.
 - For stale markers, either address the TODO or convert it to a tracked issue.
+
+## Full finding list
+### <Critical | Warning | Info>: <category that exceeds 15 findings at this severity>
+- <every finding of that category and severity, one line each, in the form used above>
+- …
 ```
 
 Omit sections with no content except **Scope**, **Summary**, **Health**, and **Caller follow-ups**, which are always present.
@@ -339,7 +344,7 @@ Assign severity per finding:
 - **warning**: language parity gap (missing file on one side), stale-marker inside an accepted ADR, ADR index drift, content-staleness spot-check > 90 days, Mermaid `diagram-source: derived` drift (source's last-commit date strictly later than the hosting markdown's), missing `track` frontmatter, missing `content_mode` frontmatter, content-mode mixing candidate, audience-track mismatch.
 - **info**: stale marker in ordinary prose, content-staleness spot-check 30–90 days, ADR without declared status (treat as info rather than critical — the ADR is still readable).
 
-Cap per-category listings at 15 entries and summarise the remainder with a count.
+Cap each category listing within a severity section at 15 entries and summarise the remainder with a count. Repeat every capped listing in full under **Full finding list**, critical first, then warning, then info: the caller persists the report as the audit artifact, and that artifact has to name every finding (`spec/project/docs-freshness/` §Audit artifact).
 
 ## Hard rules
 
@@ -350,5 +355,5 @@ Cap per-category listings at 15 entries and summarise the remainder with a count
 - **Never** translate content, propose rephrasing, or lint prose. Translation is an author task; prose linting is `prose-vale-curator`.
 - **Never** call the `Skill` tool or dispatch sibling agents.
 - **Always** ground every finding in a concrete path and line number (or a path alone when the finding is file-level). "The docs feel stale" is not a finding — a concrete broken reference is.
-- **Always** cap per-category listings at 15 entries and summarise the rest with a count, so the report stays readable when an audit hits a dozen drift clusters at once.
+- **Always** cap each category listing within a severity section at 15 entries, so the report stays readable, and **never** drop a finding: every capped listing appears in full under **Full finding list**.
 - **Always** classify findings on the canonical `spec/claude/review-plan/` scale (Critical / Warning / Suggestion / Info) per the rules above. Don't invent new severities.

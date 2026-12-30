@@ -110,7 +110,7 @@ Do not re-probe URLs by hand or override the checker's deterministic offline res
 
 ### Phase 3: Report
 
-Cap each class listing at 15 entries and summarise the remainder with a count.
+Cap each class listing within a severity section at 15 entries and summarise the remainder with a count. Repeat every capped listing in full under **Full finding list**, critical first, then warning, then info: the persisted artifact has to name every finding (`spec/project/link-validation/` §Audit artifact).
 
 ## Output shape
 
@@ -182,6 +182,11 @@ Return a single report:
 - For stale redirects, update the link to the canonical target.
 - For dead external citations, choose a replacement or archived URL (a manual authoring decision).
 - Persist this report under `.audits/link-validation/<YYYY>-Q<n>.md` (or `<YYYY-MM-DD>.md` for an ad-hoc run) per `spec/project/link-validation/` §Audit artifact.
+
+## Full finding list
+### <Critical | Warning | Info>: <class that exceeds 15 findings at this severity>
+- <every finding of that class and severity, one line each, in the form used above>
+- …
 ```
 
 Omit sections with no content except **Scope**, **Summary**, **Health**, and **Caller follow-ups**, which are always present.
@@ -195,5 +200,5 @@ Omit sections with no content except **Scope**, **Summary**, **Health**, and **C
 - **Never** re-implement link resolution by hand or override the checker's deterministic offline result — `scripts/check_links.py` is the single owner of detection.
 - **Never** call the `Skill` tool or dispatch sibling agents.
 - **Always** ground every finding in a concrete path and line number from the checker output.
-- **Always** cap per-class listings at 15 entries and summarise the rest with a count.
+- **Always** cap each class listing within a severity section at 15 entries, and **never** drop a finding: every capped listing appears in full under **Full finding list**.
 - **Always** list every suppressed (ignored) link with its reason — suppression is never silent.

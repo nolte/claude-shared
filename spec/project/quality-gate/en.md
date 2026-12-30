@@ -54,7 +54,7 @@ Every repository in the portfolio runs lint, type-check, and test commands in so
 ### Triggers
 - **MUST** be runnable at three distinct points, even if the invocation looks the same: (a) a contributor's local pre-commit / pre-PR step, (b) CI on every push to a PR branch, (c) release gating before a tag; under `verification: remote` (`spec/portfolio/verification-policy/`) a delivery run invokes point (a) with the `fast` scope and leaves the heavy tiers to point (b)
 - **SHOULD** be invocable from a pre-commit hook when the repository uses pre-commit; repositories that don't use pre-commit rely on the contributor's explicit invocation
-- **MAY** expose a `fast` scope (lint + type-check, tests skipped) for pre-commit use; a `fast` run **MUST** report the tests row as `skipped` (per §Output shape) and the verdict **MUST** note the skip. Whether pre-commit invokes the full or the `fast` gate stays the repository's decision
+- **MAY** expose a `fast` scope (lint + type-check, tests skipped) for pre-commit use; a `fast` run **MUST** report the tests row as `skipped` (per §Output shape) and the verdict **MUST** note the skip. Whether pre-commit invokes the full or the `fast` gate stays the repository's decision, except that under `verification: local` the unit tier runs in pre-commit too (`spec/project/test-tier-unit/`)
 - **MUST NOT** gate the gate itself behind a CI-only runner (for example a self-hosted GPU runner needed for the tests); if a suite truly can't run locally, split it out of the gate and document the split in the repository's README
 
 ### Enforced lane per tier

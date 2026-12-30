@@ -91,7 +91,7 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 ### Determinism, speed, and placement
 
 - **MUST** keep the tier **deterministic**: control time, randomness, and all network interaction (every external call is doubled), so a component test never flakes on real-world weather, per the foundation.
-- **MUST** accept that component tests are **slower than unit tests (seconds)** but **MUST** keep them isolated from real infrastructure so they stay fast enough to **gate a pull request** in CI; the fast ones **MAY** also run pre-commit.
+- **MUST** accept that component tests are **slower than unit tests (seconds)** but **MUST** keep them isolated from real infrastructure so they stay fast enough to **gate a pull request** in CI; the fast ones **MAY** also run in pre-commit where the verification policy (`spec/portfolio/verification-policy/`) is `local`.
 
 ### Cross-cutting at component scope
 
@@ -121,7 +121,7 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 - [ ] The in-process vs out-of-process realism/speed trade-off is an explicit recorded choice
 - [ ] Isolation keeps the component real and doubles externals using the Meszaros vocabulary; a real datastore is declared as crossing into integration
 - [ ] The foundation's fidelity rule is applied to the boundary doubles by reference rather than restated, and the in-memory-store permission is bounded to cost and speed rather than to refusals
-- [ ] Determinism (controlled time/randomness/network) and placement (PR-gating CI, fast ones pre-commit) are required
+- [ ] Determinism (controlled time/randomness/network) and placement (PR-gating CI; fast ones optionally in pre-commit where the verification policy is `local`) are required
 - [ ] Visual-regression and accessibility are placed as cross-cutting at component scope, bounded against `webview-ui-optimization`
 - [ ] Traceability to TC-ID is required, and an optional clearly-demoted reference profile (frontend + backend) is provided without mandating a framework
 
