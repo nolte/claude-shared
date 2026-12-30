@@ -91,7 +91,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 ### Determinismus, Geschwindigkeit und Platzierung
 
 - **MUSS [MUST]** die Stufe **deterministisch** halten: Zeit, Zufall und alle Netzwerk-Interaktion kontrollieren (jeder externe Aufruf ist gedoubelt), sodass ein Component-Test nie an Real-World-Lage flakt, gemäß dem Fundament.
-- **MUSS [MUST]** akzeptieren, dass Component-Tests **langsamer als Unit-Tests (Sekunden)** sind, sie aber von echter Infrastruktur **isoliert** halten, damit sie schnell genug bleiben, um einen Pull Request in der CI zu **gaten**; die schnellen **KÖNNEN [MAY]** auch im Pre-Commit laufen.
+- **MUSS [MUST]** akzeptieren, dass Component-Tests **langsamer als Unit-Tests (Sekunden)** sind, sie aber von echter Infrastruktur **isoliert** halten, damit sie schnell genug bleiben, um einen Pull Request in der CI zu **gaten**; die schnellen **KÖNNEN [MAY]** auch im Pre-Commit laufen, wo die Verification-Policy (`spec/portfolio/verification-policy/`) `local` ist.
 
 ### Querschnitt auf Component-Ebene
 
@@ -121,7 +121,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 - [ ] Der in-process-vs-out-of-process-Realismus-/Geschwindigkeits-Trade-off ist eine explizite festgehaltene Wahl
 - [ ] Isolation hält die Komponente echt und doubelt Externe mit dem Meszaros-Vokabular; ein echter Datastore ist als Überschreiten in die Integration deklariert
 - [ ] Die Treue-Regel des Fundaments wird per Verweis auf die Grenz-Doubles angewandt statt wiederholt, und die In-Memory-Store-Erlaubnis ist auf Kosten und Geschwindigkeit statt auf Ablehnungen begrenzt
-- [ ] Determinismus (kontrollierte Zeit/Zufall/Netzwerk) und Platzierung (PR-gatende CI, schnelle im Pre-Commit) sind gefordert
+- [ ] Determinismus (kontrollierte Zeit/Zufall/Netzwerk) und Platzierung (PR-gatende CI; schnelle optional im Pre-Commit, wo die Verification-Policy `local` ist) sind gefordert
 - [ ] Visual-Regression und Accessibility sind als Querschnitt auf Component-Ebene platziert, gegen `webview-ui-optimization` abgegrenzt
 - [ ] Traceability auf TC-ID ist gefordert, und ein optionales, klar degradiertes Referenzprofil (Frontend + Backend) ist bereitgestellt, ohne ein Framework vorzuschreiben
 

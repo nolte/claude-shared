@@ -64,7 +64,7 @@ A post draft starts with a **briefing**. The mandatory fields listed below are t
 - **MUST** name **at least one concretely grounded artefact** the post is built on: a repo reference (repo name plus commit SHA or tag), a diff, a command output, a screenshot, a README quote, or an explicit operator briefing. This requirement places the consumer's hard rule "Never invent technical facts about projects" at the workflow entry point—without an artefact, the draft must not start.
 - **MUST** name a **primary audience** from the consumer's direct-end-reader-subgroup identifiers (reference: `{A, B, C}`), per [`post-audience-communication`](../post-audience-communication/en.md) §Primary-audience declaration. The named-third-parties identifier (reference: `L`) is never a primary audience; the search-engine / crawler identifier (reference: `M`) is out of scope.
 - **MUST** maintain a **sources list** of URLs to primary sources against which every concrete technical claim in the post can be verified (README, release notes, RFC, GitHub issue, source file, operator briefing transcript). The list **MAY** grow as the draft develops; it **MUST NOT** stay empty if the post carries **a single** concrete claim about a named project, library, or tool.
-- **MUST** set the **`slug`** in ASCII kebab case, derived from the English title; the slug is stable after publication. Maximum length follows the consumer's slug rule (reference: ≤ 60 characters).
+- **MUST** set the **`slug`** in ASCII kebab case. A new post that comes from a feature takes the slug that `spec/project/blog-author-trigger/` §Briefing derivation derives from the feature `slug`; every other new post derives it from the English title. An update keeps the slug of the existing post. The slug is stable after publication. Maximum length follows the consumer's slug rule (reference: ≤ 60 characters).
 - **MUST** set the **cross-language binding key** (reference: `translationKey`) shared between the EN and DE files of the post pair, per the consumer's contract.
 
 #### Optional fields
@@ -206,7 +206,7 @@ The following rules are the author's hard **MUST-NOT obligations**, bundled from
 
 A post draft satisfies this spec if **all** per-post criteria below hold. Each criterion is phrased so a reviewer (the author, the `blog-author` skill, or the editor itself) can mark it done / not done without ambiguity.
 
-- [ ] **a-1** The briefing carries **all mandatory fields** from §Briefing inputs (topic, at least one grounded artefact, primary audience, sources list, slug, cross-language binding key); missing values are recorded as explicit open questions in the briefing.
+- [ ] **a-1** The briefing carries **all mandatory fields** from §Briefing inputs (topic, at least one grounded artefact, primary audience, sources list, slug, cross-language binding key), and the slug of a new post comes from the feature where it has one, otherwise from the English title, while an update keeps the existing slug; missing values are recorded as explicit open questions in the briefing.
 - [ ] **a-2** When the post characterises named third parties (reference audience identifier: `L`), the briefing carries a **primary-source citation** for every characterisation in the evidence list and a **consent note** for every quotation from private communication.
 - [ ] **a-3** The **EN draft was produced before the DE draft** (step 2 before step 4); the workflow step order is honoured.
 - [ ] **a-4** The **pre-handover self-check** (§Pre-handover self-check) has been completed for **both** language files separately plus the pair as a whole; no unresolved finding remains before editor handover.
@@ -225,7 +225,7 @@ The reference consumer is the `nolte/blog` repository (a bilingual Astro static 
 - Post-pair location: EN at `src/content/posts/en/<slug>.md`, DE at `src/content/posts/de/<slug>.md`.
 - Cross-language binding key: frontmatter field `translationKey`.
 - AI-disclosure flag: frontmatter field `aiGenerated: true`.
-- Slug rule: ASCII kebab case, derived from the EN title, ≤ 60 characters, stable post-publish.
+- Slug rule: ASCII kebab case, derived from the feature slug or, without a feature, from the EN title, ≤ 60 characters, stable post-publish.
 - Frontmatter schema source: Astro Zod schema at `src/content.config.ts`.
 - Audience artefact: `AUDIENCES.md` at the repository root, with identifiers `A` (technical readers), `B` (portfolio reviewers), `C` (author as knowledge-base user), `L` (named third parties), `M` (search engines), `D` (author as site maintainer, out of scope for post body), `E` (Claude Code as AI co-operator, out of scope for post body).
 - Author-facing contract document: `CLAUDE.md` at the repository root.

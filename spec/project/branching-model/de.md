@@ -33,7 +33,7 @@ Leser: Beitragende und KI-Agenten, die den `develop`-/Feature-Branch-Fluss bearb
 
 ### Branch-Protection
 - **MUSS [MUST]** alle Branch-Protection-Regeln als Code in `.github/settings.yml` deklarieren (direkt oder über `_extends: nolte/gh-plumbing:.github/commons-settings.yml`) und über die [Probot-Settings-App](https://probot.github.io/apps/settings/) synchronisieren; Protection-Regeln **DÜRFEN NICHT [MUST NOT]** ad-hoc über die GitHub-UI konfiguriert werden
-- **MUSS [MUST]** `main` so schützen, dass direkte Pushes von Menschen blockiert werden und nur der Release-Workflow (via `GITHUB_TOKEN`) ihn aktualisieren kann
+- **MUSS [MUST]** `main` so schützen, dass direkte Pushes von Menschen blockiert werden und nur der Release-Workflow ihn aktualisieren kann. Der Workflow authentifiziert sich mit `GITHUB_TOKEN` oder mit dem gemeinsamen Zugang, den das Reusable in `nolte/gh-plumbing` ausstellt; wann `GITHUB_TOKEN` nicht reicht, sagt `spec/project/workflow-health/` §Bekannte Plattform-Einschränkungen
 - **SOLLTE [SHOULD]** `develop` so schützen, dass Pull Requests vor dem Merge grüne CI voraussetzen
 - **SOLLTE [SHOULD]** lineare Historie auf `main` erzwingen, damit der Fast-Forward von Release-Tags sauber bleibt
 
@@ -72,7 +72,7 @@ Das Repository **SOLLTE [SHOULD]** außerdem enthalten, wo anwendbar:
 
 ## Akzeptanzkriterien
 - [ ] `develop` existiert und ist die Default-Basis für Pull Requests
-- [ ] `main` existiert und ist per Branch-Protection so geschützt, dass Menschen nicht direkt pushen können
+- [ ] `main` existiert und ist per Branch-Protection so geschützt, dass Menschen nicht direkt pushen können; nur der Release-Workflow aktualisiert ihn, mit `GITHUB_TOKEN` oder dem gemeinsamen Zugang aus `nolte/gh-plumbing`
 - [ ] Branch-Protection-Regeln für `main` und `develop` sind in `.github/settings.yml` deklariert (direkt oder über die `nolte/gh-plumbing`-commons-Erweiterung), nicht ausschließlich über die GitHub-UI
 - [ ] `.github/workflows/release-drafter.yml` ist vorhanden und löst auf `push: [develop]` aus
 - [ ] `.github/workflows/release-publish.yml` ist vorhanden, deklariert ausschließlich `workflow_dispatch` als Trigger, fordert `contents: write` an und ruft `nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml` auf

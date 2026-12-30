@@ -33,7 +33,7 @@ Readers: contributors and AI agents working the `develop`/feature-branch flow, r
 
 ### Branch protection
 - **MUST** declare all branch-protection rules as code in `.github/settings.yml` (directly or via `_extends: nolte/gh-plumbing:.github/commons-settings.yml`) and synchronize them through the [Probot Settings app](https://probot.github.io/apps/settings/); protection rules **MUST NOT** be configured ad-hoc in the GitHub UI
-- **MUST** protect `main` so that direct pushes from humans are blocked and only the release workflow (via `GITHUB_TOKEN`) can update it
+- **MUST** protect `main` so that direct pushes from humans are blocked and only the release workflow can update it. The workflow authenticates with `GITHUB_TOKEN` or with the shared credential that the `nolte/gh-plumbing` reusable mints; `spec/project/workflow-health/` §Known platform constraints says when `GITHUB_TOKEN` isn't enough
 - **SHOULD** protect `develop` so that pull requests require passing CI before merge
 - **SHOULD** require linear history on `main` so the fast-forward from release tags stays clean
 
@@ -72,7 +72,7 @@ The repository **SHOULD** also include, where applicable:
 
 ## Acceptance Criteria
 - [ ] `develop` exists and is the default pull-request base
-- [ ] `main` exists and is branch-protected so that humans can't push directly
+- [ ] `main` exists and is branch-protected so that humans can't push directly; only the release workflow updates it, with `GITHUB_TOKEN` or the shared `nolte/gh-plumbing` credential
 - [ ] Branch-protection rules for `main` and `develop` are declared in `.github/settings.yml` (directly or via the `nolte/gh-plumbing` commons extension), not only through the GitHub UI
 - [ ] `.github/workflows/release-drafter.yml` is present and triggers on `push: [develop]`
 - [ ] `.github/workflows/release-publish.yml` is present, declares only `workflow_dispatch` as its trigger, requests `contents: write`, and invokes `nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml`
