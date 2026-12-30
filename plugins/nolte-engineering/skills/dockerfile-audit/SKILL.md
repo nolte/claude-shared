@@ -44,7 +44,7 @@ Detect the user's language from their message and respond in it. The audit artif
 
 - **Repo root**: default is the current working directory.
 - **Operation**: `audit` (default, read-only) or `apply` (opt-in, writes). Never run `apply` without the caller explicitly asking for it.
-- **hadolint version pin**: per `spec/project/dockerfile-best-practices/` §Version and tool anchors, an audit MUST pin a specific hadolint version because its rule set drifts. Read the pinned version from a repo `.hadolint.yaml` / Taskfile target when present; otherwise record the version actually run. Note that hadolint's default `--failure-threshold` is `info`, so Info-level findings already fail a default run.
+- **hadolint version pin**: per `spec/project/dockerfile-best-practices/` §Version and tool anchors, an audit MUST pin a specific hadolint version because its rule set drifts. Use the version the repo pins (a Taskfile target, a workflow, or a pre-commit hook) when it pins one, otherwise `2.16.1`, the version the spec's rule IDs were checked against. Pass the pin to the scanner. A different installed version isn't run: the scan falls back to the static checks and the artifact records both versions. Note that hadolint's default `--failure-threshold` is `info`, so Info-level findings already fail a default run.
 
 ## Operations
 
@@ -55,7 +55,7 @@ Detect the user's language from their message and respond in it. The audit artif
 2. **Apply the hard-fail policy.** Per `spec/project/dockerfile-best-practices/`, mark a Dockerfile **fail** when any of these is true; otherwise **pass** (advisory findings never flip a pass to fail):
    - Any of the six mandatory OCI core labels (`source`, `title`, `description`, `version`, `revision`, `created`) is present in **neither** the final stage **nor** CI injection. A label that is a static literal, `ARG`-wired, or CI-injected counts as present. Do **not** hard-fail a required label the scanner credited to CI (`docker/metadata-action` / `docker build --label`).
    - The final stage has **no** non-root numeric `USER` — either because no `USER` instruction exists at all (the check beyond hadolint `DL3002`) or because the effective user is root. A bootc image (named by an `image-declaration.yaml` with `image.toolchain: bootc`, or with a final stage labelled `containers.bootc 1`) is exempt: the scanner reports `N/A (bootc)`, which never fails the Dockerfile.
-   - A secret is introduced into a layer (secret via `ARG`/`ENV`, or a credential file `COPY`ed in).
+   - A secret is introduced into a layer of any stage, discarded ones included (secret via `ARG`/`ENV`, or a credential file `COPY`ed in).
    - A `FROM` base image is not pinned by **tag + digest** (floats on `:latest`, an untagged image, or a tag with no digest).
    - No `.dockerignore` ships in the build context.
    - The image is **published to GHCR via `docker/build-push-action`** and its OCI labels are present, **but** the workflow does not wire index-level annotations (scanner finding `index-annotation-wiring: MISSING`). This dimension is scoped to a detected GHCR/index publication: a Dockerfile the scanner marked `n/a-not-ghcr-published` — including a GHCR push it noted `manifest-only` (single-platform without attestation, per spec §"OCI image labels") — is governed by the label baseline alone and is **not** failed on it.
@@ -101,7 +101,7 @@ Run only when the caller explicitly asks to apply fixes, and confirm before writ
 
 Scope: <repo root>, <n> Dockerfiles discovered (skipped: <list with reasons>)
 Trigger: <pre-PR | pre-release | manifest-change>
-hadolint: <version | not installed — static checks only>
+hadolint: <version | not installed — static checks only | version mismatch (<installed>, pinned <pin>) — static checks only>
 CI label injection: <credited from <workflow file(s)> | none found>
 Git revision: <sha>
 
@@ -122,7 +122,7 @@ Git revision: <sha>
 ## Health
 - Dockerfiles audited: <list>
 - Dockerfiles skipped (with reason): <list or none>
-- hadolint version: <version | not installed>
+- hadolint version: <version | not installed | version mismatch (<installed>, pinned <pin>)>
 - CI-injected labels credited: <list or none>
 - GHCR index-annotation wiring: <per-Dockerfile: present | MISSING | n/a-not-ghcr-published>
 ```

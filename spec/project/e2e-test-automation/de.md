@@ -27,6 +27,7 @@ Leserschaft: Agent-/Skill-Autoren, die diese Toolchain pflegen; QA-Engineers und
 - Jede E2E-Suite nachvollziehbar (Screenshot-Checkpoints + maschinelles Protokoll) und rückverfolgbar (jeder Test benennt die geprüfte Anforderung) machen
 - Die E2E-Stufe der Verifikation von User-Journeys vorbehalten und das vollständige Stufenmodell samt Taxonomie an `spec/project/test-pyramid-foundation/` delegieren
 - Sich an Stack, Pfade, Routen und Sprache des Projekts anpassen, statt eine App vorauszusetzen
+- Die Grenze zu `spec/project/test-case-derivation/` in beiden Specs gleich und entlang der Verantwortung ziehen, nicht danach, ob eine Fähigkeit geteilt oder projektlokal ist
 
 ## Nicht-Ziele
 

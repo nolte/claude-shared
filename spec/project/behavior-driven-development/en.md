@@ -29,6 +29,7 @@ Readers: spec authors writing the sibling test specs; skill and agent authors bu
 - Treat scenarios as living documentation written in the domain's ubiquitous language, not as disguised test scripts
 - Give BDD-on-E2E its own requirements while keeping the core tier-neutral, deferring execution mechanics to `spec/project/e2e-test-automation/`
 - Name the recurring BDD anti-patterns so a consuming skill and its reviewers can reject them
+- Draw the boundary to each neighbour spec by responsibility and link it, so every rule has one owner
 
 ## Non-Goals
 

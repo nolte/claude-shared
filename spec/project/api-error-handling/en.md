@@ -70,6 +70,7 @@ Readers: skill authors maintaining the checker; reviewers verifying its findings
 - **MUST** attribute each finding to a source location (file and line) so it's actionable
 - **MUST** report which target, framework, error-handling standard document, and error-response contract it used, so the check's scope is auditable and reproducible
 - **MUST**, when no project error contract is discoverable, state the HTTP default it fell back to (uniform shape plus standard status-code semantics, RFC 9457 problem-details as the recommended baseline) rather than silently inventing a project-specific schema
+- **MUST** have the implementing skill cite this spec in its body or `description`, so a reader of the skill finds the rules it applies
 
 ## Acceptance Criteria
 

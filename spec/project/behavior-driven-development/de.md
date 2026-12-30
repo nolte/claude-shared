@@ -29,6 +29,7 @@ Leser: Spec-Autoren, die die Schwester-Test-Specs schreiben; Skill- und Agent-Au
 - Szenarien als lebende Dokumentation in der Ubiquitous Language der Domäne behandeln, nicht als getarnte Testskripte
 - BDD-auf-E2E eigene Anforderungen geben, während der Kern stufen-neutral bleibt, und die Ausführungsmechanik an `spec/project/e2e-test-automation/` delegieren
 - Die wiederkehrenden BDD-Anti-Patterns benennen, damit ein konsumierendes Skill und seine Reviewer sie ablehnen können
+- Die Grenze zu jeder Nachbar-Spec nach Verantwortung ziehen und sie verlinken, damit jede Regel genau eine besitzende Spec hat
 
 ## Nicht-Ziele
 

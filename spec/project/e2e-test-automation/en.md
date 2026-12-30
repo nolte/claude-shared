@@ -27,6 +27,7 @@ Readers: agent/skill authors maintaining this toolchain; QA engineers and develo
 - Make every E2E suite auditable (screenshot checkpoints + machine-generated protocol) and traceable (each test names the requirement it verifies)
 - Keep the E2E tier reserved for user-journey verification, deferring the full tier model and taxonomy to `spec/project/test-pyramid-foundation/`
 - Adapt to the project's stack, paths, routes, and language instead of assuming one app
+- Draw the boundary to `spec/project/test-case-derivation/` by responsibility, the same way in both specs, not by whether a capability is shared or project-local
 
 ## Non-Goals
 

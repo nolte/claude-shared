@@ -70,6 +70,7 @@ Leser: Skill-Autoren, die den Checker pflegen; Reviewer, die seine Befunde prüf
 - **MUSS [MUST]** jeden Befund einer Quell-Position (Datei und Zeile) zuordnen, damit er handlungsfähig ist
 - **MUSS [MUST]** berichten, welches Ziel, Framework, Fehlerbehandlungs-Standard-Dokument und welchen Fehlerantwort-Contract es verwendet hat, sodass der Umfang der Prüfung auditierbar und reproduzierbar ist
 - **MUSS [MUST]**, wenn kein Projekt-Fehler-Contract entdeckbar ist, den HTTP-Default angeben, auf den es zurückgefallen ist (einheitliche Form plus Standard-Status-Code-Semantik, RFC 9457 Problem Details als empfohlene Baseline), statt still ein projektspezifisches Schema zu erfinden
+- **MUSS [MUST]** den umsetzenden Skill diese Spec in seinem Body oder seiner `description` zitieren lassen, damit Lesende des Skills die Regeln finden, die er anwendet
 
 ## Akzeptanzkriterien
 

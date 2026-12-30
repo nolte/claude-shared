@@ -82,6 +82,7 @@ Run the steps in order. Each maps to a requirement block in the spec; consult th
 - Never rewrite prose in this skill — every rewrite is delegated to the routed author, so the author's audience and writing-style competence applies.
 - Never run the documentation route with a human gate, and never run the blog route without `blog-author`'s briefing touchpoint.
 - Never mark a file converged while it has a finding at or above the severity floor or a regression; never loop past 2 author passes — escalate instead.
+- Always include the counterpart page in every other configured language tree in the author's dispatch when the target is a page under `docs/<lang>/`, per `spec/project/docs-multilingual-authoring/` §Authoring protocol.
 - Never route or dispatch an author at a `rejected`-class path; never widen the routing table to a class `lektorat` forbids.
 - Never silently skip an unroutable file or truncate unremediated findings — stop the run or escalate, and record it.
 
