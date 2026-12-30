@@ -97,7 +97,7 @@ jobs:
       # setup (`task install:vale`) reads too; the setup-vale action
       # verifies the asset before it is unpacked and puts Vale on PATH (#768, #801).
       - name: Install Vale
-        uses: nolte/gh-plumbing/actions/setup-vale@32b92a0aee7e4cb3da152e496bacb95402f911d7 # v3.1.0
+        uses: nolte/gh-plumbing/actions/setup-vale@94c5df1f51f86827506525832da86a8ff89a2877 # v4.0.0
       - run: task --yes lint
         env:
           # The commit the change is measured against: the pull request's base,
@@ -131,7 +131,7 @@ jobs:
       # setup (`task install:vale`) reads too; the setup-vale action
       # verifies the asset before it is unpacked and puts Vale on PATH (#768, #801).
       - name: Install Vale
-        uses: nolte/gh-plumbing/actions/setup-vale@32b92a0aee7e4cb3da152e496bacb95402f911d7 # v3.1.0
+        uses: nolte/gh-plumbing/actions/setup-vale@94c5df1f51f86827506525832da86a8ff89a2877 # v4.0.0
       - run: task --yes test
 
   docs:
