@@ -23,7 +23,7 @@ The verifying acceptance criterion is `F-22:acceptance-3`: a `spec-readiness-rev
 ## Out of scope
 
 - The tranche sweeps F-23 to F-26 of R-13; they start once F-22 is done and go into a later sprint.
-- The stale-restatement Warnings of the 2026-Q4 audit; #892 decided them, C-W11 included (#899).
+- The stale-restatement Warnings that the 2026-Q4 audit deferred to #892; they were decided there, C-W11 included (#899).
 
 ## Review notes
 

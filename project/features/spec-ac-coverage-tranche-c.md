@@ -65,7 +65,7 @@ The consistency check ran via the `feature-consistency-reviewer` agent (`agent_v
 
 - Depends on F-22: the exception form and the MAY exemption have to be in `spec/project/spec-readiness/` before this sweep starts.
 - Sharpening a bullet's wording can change its meaning without anyone noticing. Each sharpening is named in the pull request so a reviewer can check it.
-- Stale restatements that #892 owns stay out of scope; a readiness run over these specs may still report them until #892 is decided.
+- Stale restatements in bullets the sweep doesn't touch stay out of scope. #892 decided the ones the 2026-Q4 audit deferred to it (#899).
 - Size: 10 specs in two languages in one pull request may be hard to review.
 
 ## References
