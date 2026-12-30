@@ -148,5 +148,5 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 - **Never** suppress a violation on stderr to keep automation green. The exit code and the violation records are the contract.
 - **Never** rewrite a roadmap item's body without showing the draft to the user first; per-item user confirmation is the contract.
 - **Never** silently demote a `fine` item to `coarse` or `backlog`. The spec only governs the upward direction (promotion to `fine` for near-sprint items); demotion is owned by `roadmap-plan` and requires explicit user intent.
-- **Never** treat a `target_sprint` pointing at a `closed` or `cancelled` sprint as this skill's violation. Surface it as an informational note and route it to `roadmap-plan` and `sprint-plan`.
+- **Never** treat a `target_sprint` pointing at a `cancelled` sprint, or at a `closed` one that ended without picking the item up, as this skill's violation. Surface it as an informational note and route it to `roadmap-plan` and `sprint-plan`.
 - When `spec/project/roadmap/` disagrees with this skill, the spec wins. Propose updating this skill rather than silently diverging.

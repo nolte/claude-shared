@@ -164,7 +164,7 @@ CI label injection: <detected in <workflow file(s)> | none found>
 ## <path/to/Dockerfile>  (final stage: <name or index>)
 
 ### Mandatory OCI labels (final stage and `FROM` parents)
-- org.opencontainers.image.source — <present: literal | present: ARG-wired | present: ci-injected (<workflow>) | MISSING> [<file:line>]
+- org.opencontainers.image.source — <present: literal | present: ARG-wired | present: ci-injected (<workflow>) | present: inherited (<stage>) | MISSING | MISSING (external base not inspected)> [<file:line>]
 - org.opencontainers.image.title — <...>
 - org.opencontainers.image.description — <...>
 - org.opencontainers.image.version — <... | literal (reproducibility smell)> [<file:line>]
