@@ -1,12 +1,12 @@
 ---
 id: F-26
 title: Tranche D acceptance-criterion coverage closed
-status: draft
+status: in_progress
 roadmap_item: R-13
-sprint: null
+sprint: 9
 created: 2026-12-13
 ended: null
-verifies_sprint_value: null
+verifies_sprint_value: acceptance-1
 consistency_check:
   performed_at: 2026-12-13
   agent_version: feature-consistency-reviewer@38a68bc8
@@ -17,6 +17,26 @@ consistency_check:
     - kind: drift
       target: spec/project/feature/en.md
       resolution: proceed
+  reruns:
+    - performed_at: 2026-12-30
+      agent_version: feature-consistency-reviewer@2185d850
+      trigger: "Scope growth: spec/project/parallel-working-copies/ added (R10), same-spec coverage rule added (R9)."
+      findings:
+        - kind: drift
+          target: project/features/spec-ac-coverage-tranche-d.md
+          resolution: proceed
+        - kind: drift
+          target: spec/project/parallel-working-copies/en.md
+          resolution: proceed
+        - kind: prior-art
+          target: scripts/guard_feature_branch_hook.py
+          resolution: proceed
+        - kind: drift
+          target: spec/project/spec-drift-audit/en.md
+          resolution: proceed
+        - kind: drift
+          target: project/requirements/spec-ac-coverage.md
+          resolution: proceed
 ---
 
 ## Description
@@ -59,14 +79,22 @@ The consistency check ran via the `feature-consistency-reviewer` agent (`agent_v
 - **drift → `.audits/spec-readiness/2026-Q4.md`, #892 deferral** (`proceed`): established — `:259` defers D-W4 (`:218`) and D-W8 (`:222`) (`project-structure` criteria at `:144`, `:148`, `:162`; `test-pyramid-foundation` criterion at `:158`) to #892. Operator decision 2026-12-13: acceptance-2 is narrowed to bullets the sweep adds a criterion for or sharpens; #892 keeps its items.
 - **drift → `spec/project/feature/en.md`, acceptance-4** (`proceed`): established — `:66` requires acceptance criteria to be user-visible, not workflow gates. acceptance-4 first read "listed on issue #893", which is bookkeeping. It now checks the spec itself (every exception uses the F-22 form with a reason), and the #893 list moved to the test hook.
 
+Re-run on 2026-12-30 (`agent_version: feature-consistency-reviewer@2185d850`) after the scope grew by `spec/project/parallel-working-copies/` and requirement R9. No `overlap` or `duplication`, and nothing contradicts R9 or R10. Every finding is `proceed`:
+
+- **drift → this feature**: it was marked started while a risk still asked for this re-run. The re-run is recorded here and the risk removed; the feature went `draft → ready → in_progress` in the change that plans sprint 0009.
+- **drift → `spec/project/parallel-working-copies/en.md`**: the header at `:5` relies on the "Notes on coverage" paragraph this sweep replaces, so the sweep updates it too. The criterion at `:134` states as absolute what `:110` states as a SHOULD; the sweep corrects it.
+- **prior-art → `scripts/guard_feature_branch_hook.py`**: `:163-175` already blocks switching the primary checkout to a feature branch, so that bullet has an enforceable gate and needs no exception.
+- **drift → `spec/project/spec-drift-audit/en.md`**: `:34` asks for a partial audit after a changed acceptance criterion. See Risks.
+- **drift → `project/requirements/spec-ac-coverage.md`**: the tranche size range predated R10. Corrected in the same change.
+
 ## Risks
 
 - Depends on F-22: the exception form and the MAY exemption have to be in `spec/project/spec-readiness/` before this sweep starts.
 - Depends on F-24: the rule that only a criterion in the same spec covers a bullet (requirement R9) has to be there too.
 - Sharpening a bullet's wording can change its meaning without anyone noticing. Each sharpening is named in the pull request so a reviewer can check it.
-- Stale restatements in bullets the sweep doesn't touch stay out of scope. #892 decided the ones the 2026-Q4 audit deferred to it (#899).
-- The consistency check of 2026-12-13 predates the addition of `spec/project/parallel-working-copies/`; it has to be re-run before this feature leaves `draft`.
-- Size: 12 specs in two languages in one pull request may be hard to review.
+- The measurement also found existing criteria that differ from their requirement. The sweep aligns the criterion with the requirement where that needs no decision, and reports the rest. In `spec/project/workflow-health/` it also changes a requirement: a failure class with three recurrences may be deferred with a reason and an issue that names the owner, as the operator decided on 2026-12-30 for `spec/project/continuous-improvement/`.
+- `spec/project/spec-drift-audit/en.md:34` asks for a partial drift audit of a spec whose acceptance criteria change. This sweep doesn't run one, because it only measures specs against themselves; the audit for tranches B and D is still due.
+- Size: 12 specs in two languages in one pull request may be hard to review. A measurement on 2026-12-30 (`spec-readiness-reviewer` on `develop` at `2185d850`, partly tested bullets counted as gaps) found 293 of 510 obligation bullets without a criterion that fully tests them, so criteria are grouped where one text can test several bullets.
 
 ## References
 

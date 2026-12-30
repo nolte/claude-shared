@@ -18,7 +18,7 @@ probability. A requirement is `confirmed` only after an explicit teach-back.
   `spec-drift-audit`, which needs a testable outcome per acceptance criterion
   (`spec/project/spec-drift-audit/en.md:40`).
 - **Trigger:** nolte/claude-shared#893, follow-up of #881.
-- **Out of scope:** specs that the 2026-Q4 audit didn't flag, except the two that R10 adds; a coverage bar other than one testable
+- **Out of scope:** specs that the 2026-Q4 audit didn't flag, except the three that R10 adds; a coverage bar other than one testable
   criterion per requirement (beyond the refinements in R5 and R9); changes to a
   requirement's meaning (sharpening wording without changing meaning is in scope, see R4).
 - **Precondition found during elicitation:** the decision that #893 asks for already exists.
@@ -93,11 +93,11 @@ probability. A requirement is `confirmed` only after an explicit teach-back.
   adherence, or a reasoned exception per R4; a criterion in the other spec covers nothing here. The tranche B pull request SHALL write this into
   `spec/project/spec-readiness/` (en and de) and align `spec-readiness-reviewer` with it.
   - _dimension_: `domain_objects` · _status_: `confirmed` · _source_: operator decision 2026-12-30 "Nein, nur eigene"
-- **R10** — The sweep SHALL also cover two specs that no tranche listed: `spec/project/spec-readiness/` in tranche B
-  and `spec/project/parallel-working-copies/` in tranche D. The first doesn't meet the rule it defines (30 uncovered
-  bullets and two criteria that differ from their requirement, found by the F-22 run on 2026-12-30); the second
-  exempts requirements in prose instead of the R4 form.
-  - _dimension_: `scope_boundaries` · _status_: `confirmed` · _source_: operator decision 2026-12-30 "In B und D aufnehmen"
+- **R10** — The sweep SHALL also cover three specs that no tranche listed: `spec/project/spec-readiness/` in tranche B,
+  `spec/project/parallel-working-copies/` in tranche D, and `spec/claude/resumable-work/` in tranche A. The first doesn't meet the rule it defines (30 uncovered
+  bullets and two criteria that differ from their requirement, found by the F-22 run on 2026-12-30); the other
+  two exempt requirements in prose instead of the R4 form.
+  - _dimension_: `scope_boundaries` · _status_: `confirmed` · _source_: operator decisions 2026-12-30 "In B und D aufnehmen" and "In A aufnehmen"
 
 ## Surviving assumptions / open risks
 
@@ -109,6 +109,6 @@ probability. A requirement is `confirmed` only after an explicit teach-back.
 - **Stale restatements from sharpening (R4):** sharpening a bullet's wording can leave an existing
   acceptance criterion restating the old wording, which `spec/project/spec-readiness/en.md:57` flags as a
   stale restatement. Each sharpening has to walk the criteria that restate the bullet.
-- **Sweep size:** each tranche will be large (10–17 specs, en and de). Whether one pull request per tranche
+- **Sweep size:** each tranche will be large (10–18 specs, en and de). Whether one pull request per tranche
   stays reviewable is unmeasured; `feature-decompose` may split a tranche, which would deviate from #893's
   "one PR per tranche".
