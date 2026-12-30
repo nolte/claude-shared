@@ -3,7 +3,7 @@ id: F-19
 title: One approval gate per orchestrated delivery run
 status: in_progress
 roadmap_item: R-12
-sprint: 6
+sprint: null
 created: 2026-12-10
 ended: null
 verifies_sprint_value: acceptance-1

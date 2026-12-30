@@ -1,7 +1,7 @@
 ---
 number: 0007
-status: planned
-started: null
+status: active
+started: 2026-12-30
 ended: null
 value_statement: "Spec authors and the readiness reviewer apply one coverage rule: every MUST and SHOULD bullet needs a criterion that tests it, MAY bullets are exempt, and an untestable bullet carries a reasoned exception the reviewer recognises."
 artifact_ref: null
@@ -18,12 +18,12 @@ The verifying acceptance criterion is `F-22:acceptance-3`: a `spec-readiness-rev
 
 ## Features
 
-- [F-22](`../features/spec-readiness-coverage-rule.md`) — status: ready
+- [F-22](`../features/spec-readiness-coverage-rule.md`) — status: in_progress
 
 ## Out of scope
 
 - The tranche sweeps F-23 to F-26 of R-13; they start once F-22 is done and go into a later sprint.
-- The stale-restatement Warnings deferred to #892, including the removal of `spec/project/feature/en.md:72` (C-W11).
+- The stale-restatement Warnings of the 2026-Q4 audit; #892 decided them, C-W11 included (#899).
 
 ## Review notes
 
