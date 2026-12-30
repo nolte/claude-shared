@@ -140,36 +140,56 @@ These rules apply to every `requirements.txt` and `requirements-dev.txt` written
 - **MAY** include a `brand/` folder for source brand assets (logos, banners) that are referenced by docs or README
 
 ## Acceptance Criteria
-- [ ] `README.md`, `.gitignore`, `CLAUDE.md`, `renovate.json5` (or `renovate.json`), and `.pre-commit-config.yaml` exist at the repository root
+- [ ] `README.md`, `.gitignore`, `CLAUDE.md`, `.pre-commit-config.yaml`, and `renovate.json5` (or, only where JSON5 tooling is unavailable, `renovate.json`) exist at the repository root
+- [ ] `README.md` introduces the project, gives a feature overview and a quickstart, and points to the full documentation
+- [ ] `CLAUDE.md` documents the repository's AI-assisted development conventions, architecture hints, and command entry points
+- [ ] `CLAUDE.md` and `.claude/` match what the repository actually uses: every path, command, skill, and agent they reference resolves, and no description contradicts the current state
+- [ ] `.pre-commit-config.yaml` configures the linters and formatters relevant to the stack, each pinned to a fixed version
 - [ ] `renovate.json5` (or `renovate.json`) extends `github>nolte/gh-plumbing//renovate-configs/common#<tag>` pinned to a release tag, not a moving branch
+- [ ] Repository-specific overrides in the Renovate configuration stay narrow (typically package-grouping or automerge rules), or the deviation and its reason are recorded
 - [ ] The Renovate GitHub App (slug `renovate`) is installed on the repository, verifiable via the App's repository selection, the presence of an open or closed Dependency-Dashboard issue, the presence of `app/renovate-bot`-authored PRs, or the Mend Renovate dashboard at `https://developer.mend.io/github/<owner>/<repo>`
 - [ ] `.claude/` exists and contains at least one of `agents/`, `skills/`, `commands/`, or a `settings*.json` file
 - [ ] `.github/workflows/` contains at least one workflow file
+- [ ] The workflows invoke lint, test, and docs commands through Taskfile targets, or the deviation and its reason are recorded
 - [ ] `.github/workflows/` contains every workflow listed in `spec/project/branching-model/` §Required GitHub workflows (currently `release-drafter.yml`, `release-publish.yml`, `release-cd-refresh-master.yml`, `automerge.yaml`), each wired to the matching `nolte/gh-plumbing` reusable workflow
-- [ ] If `mkdocs.yml` is present **and** `.github/workflows/release-cd-deliver-docs.yml` is shipped, the workflow triggers on `release: [published]` (the workflow itself is SHOULD per Requirements §Release and documentation workflows; this AC checks its trigger when present, not its presence)
-- [ ] Every `uses: nolte/gh-plumbing/.github/workflows/...` reference in `.github/workflows/` is pinned to a full-length commit digest with a trailing comment naming the release tag, not to a bare tag or a moving branch
-- [ ] `.github/settings.yml` is present and extends `nolte/gh-plumbing:.github/commons-settings.yml` (or the equivalent short form)
+- [ ] Where `mkdocs.yml` is present, `.github/workflows/release-cd-deliver-docs.yml` exists, triggers on `release: [published]`, and invokes `nolte/gh-plumbing/.github/workflows/reusable-mkdocs.yaml`, or the deviation and its reason are recorded
+- [ ] Every reference in `.github/workflows/` to a reusable workflow outside the repository is pinned to a full-length commit digest with a trailing comment naming the release tag, not to a bare tag or a moving branch
+- [ ] `.github/settings.yml` is present and extends `nolte/gh-plumbing:.github/commons-settings.yml` (or the equivalent short form); apart from permitted overrides of inherited keys, it holds only repository-specific fields such as `name`, `description`, `homepage`, and `topics`
+- [ ] The live GitHub repository settings match `.github/settings.yml` including its inherited defaults; an edit made in the GitHub UI is reconciled back into the file
 - [ ] Every label `description` field in `.github/settings.yml` and the inherited `commons-settings.yml` is 100 characters or fewer
 - [ ] `.github/release-drafter.yml` is present and extends `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml`
-- [ ] Where `.github/boring-cyborg.yml` is present, it extends `nolte/gh-plumbing:.github/commons-boring-cyborg.yml`
+- [ ] `.github/boring-cyborg.yml` is present and extends `nolte/gh-plumbing:.github/commons-boring-cyborg.yml`, or the deviation and its reason are recorded
 - [ ] `Taskfile.yml` or `Taskfile.yaml` is present and `task --list` enumerates test, lint, and docs targets
 - [ ] In a repository with lint, type-check, or test code, `task --list` also shows the aggregate `check` target
+- [ ] On a fresh clone, `task setup` alone creates the project-local environment and installs the hooks and dependencies, or the deviation and its reason are recorded
 - [ ] `docs/` and `mkdocs.yml` exist, and `mkdocs build` completes without errors
+- [ ] `docs/` is organised into per-language subdirectories (`docs/en/`, `docs/de/`, …) that satisfy `spec/project/mkdocs-structure/` §i18n and parity
+- [ ] The MkDocs site follows `spec/project/mkdocs-structure/`, and a newly scaffolded repository starts with that site skeleton (per-language tree, navigation, and plugin baseline) instead of a flat `index.md` stub, or the deviation and its reason are recorded
+- [ ] A CI workflow publishes the documentation site, or the deviation and its reason are recorded
 - [ ] `spec/` exists at the repository root
-- [ ] `tests/` exists and contains at least one test, **or** the repository is a Claude Code plugin / prompt-only repository (`.claude-plugin/` + `skills/`) whose `task test` target runs a frontmatter/contract validation (for example `scripts/validate_skills.py`) in lieu of runtime tests
-- [ ] Primary source lives under `src/`, `src/<component>/`, `custom_components/<name>/`, `.claude-plugin/` + `skills/<name>/`, **or** the repository is an Ansible bootstrap / provisioning repository with `playbooks/` and an inventory tree (`inventory/` or `inventories/<env>/`) at the root (top-level `roles/` only in the `single-environment-bootstrap` profile), **or** a standalone Ansible role repository with the Galaxy role directories at the root; not loose at the root
-- [ ] If the repository contains Python source code (`*.py` files, `custom_components/<name>/`, or `pyproject.toml`), a `requirements.txt` is present at the repository root or under each `src/<component>/` that ships Python code
+- [ ] Once more than a handful of specs exist, `spec/` is organized by topic subfolder, or the deviation and its reason are recorded
+- [ ] `tests/` exists at the repository root; a Claude Code plugin / prompt-only repository (`.claude-plugin/` + `skills/`) with no runtime source lacks it only because its `task test` target runs a frontmatter/contract validation instead (for example `scripts/validate_skills.py`)
+- [ ] `tests/` mirrors the shape of the source tree, or the deviation and its reason are recorded
+- [ ] Primary source lives under `src/`, `src/<component>/`, `custom_components/<name>/`, `.claude-plugin/` + `skills/<name>/`, **or** the repository is an Ansible bootstrap / provisioning repository with `playbooks/`, `ansible.cfg`, `requirements.yml`, and its profile's inventory tree at the root (`inventories/<env>/` in the multi-environment profile, `inventory/` and optionally top-level `roles/` only in the `single-environment-bootstrap` profile), **or** an Ansible role repository with the Galaxy role directories at the root or, packaged as a collection, under `<namespace>/<collection>/roles/<role>/`; not loose at the root
+- [ ] If the repository contains Python source code (`*.py` files, `custom_components/<name>/`, or `pyproject.toml`), a `requirements.txt` is present at the repository root (single-component) or under each `src/<component>/` that ships Python code (multi-component) and lists every direct runtime dependency, and the runtime install reads it rather than a `[project.dependencies]` block in `pyproject.toml`; a comment-only placeholder stands only until the first runtime dependency lands
+- [ ] Development- and test-only dependencies are listed in a separate `requirements-dev.txt` (or `src/<component>/requirements-dev.txt`), not in `requirements.txt`, or the deviation and its reason are recorded
 - [ ] If the repository contains Python source code, a `pyproject.toml` exists at the repository root (single-component) or under each `src/<component>/` (multi-component) and declares `[build-system]`, project metadata, and any Python tooling configuration in use
 - [ ] If the repository contains Python source code, `.gitignore` excludes the local virtual-environment directory (for example `.venv/`)
+- [ ] Python project dependencies are installed and run only inside a project-local virtual environment; no Taskfile target, script, workflow, or documented command installs them system-wide or user-globally
+- [ ] Taskfile targets that need the Python dependencies (for example `task install`, `task test`, `task lint`) create or use that environment and install into it, or the deviation and its reason are recorded
 - [ ] If `requirements.txt` or `requirements-dev.txt` is present, every non-comment, non-blank line carries a version specifier (no bare package names)
 - [ ] If `requirements-dev.txt` is present, it doesn't contain a `-r requirements.txt` (or `--requirement`) directive
-- [ ] If a Taskfile target or script bootstraps the project-local virtual environment, every `pip install` in it passes `--require-hashes` and reads a `*.lock.txt` or a comment-only placeholder, and none of them upgrades `pip` from the index
-- [ ] Every `requirements*.txt` set that bootstrap installs and that lists at least one dependency has a committed `<set>.lock.txt` beside it in which every pinned distribution carries a `--hash`, and whose header names its output with `--output-file=`
-- [ ] If `.env.example` is present, a literal `.env` entry appears in `.gitignore`
+- [ ] If a Taskfile target or script bootstraps the project-local virtual environment, it installs every dependency set from its `*.lock.txt`, or from a comment-only placeholder, with `--require-hashes` or an equivalent hash-enforcing install, and fetches neither `pip` nor any other tool from the index without hash verification
+- [ ] Each of those installs passes `--only-binary :all:`, or the exception is recorded next to its install command
+- [ ] Every `requirements*.txt` set that bootstrap installs and that lists at least one dependency has a committed `<set>.lock.txt` beside it, generated from that set and never edited by hand, in which every pinned distribution carries a `--hash`, and whose header names its output with `--output-file=`
+- [ ] Renovate's `pip-compile` manager is enabled with a `managerFilePatterns` entry that matches the locks, and its `pip_requirements` manager is disabled for the locks and their `.txt` inputs, or the deviation and its reason are recorded
+- [ ] If the stack is configured through env files, a `.env.example` documents every required environment variable
+- [ ] Git tracks no real `.env`, and a literal `.env` entry appears in `.gitignore`
 - [ ] If `hacs.json` is present, `custom_components/<domain>/` exists and matches the HA integration domain
 - [ ] If `project/` is present, planning artefacts live under the layout `project/roadmap.md`, `project/goals.md`, `project/sprints/<NNNN>-<slug>.md`, `project/features/<slug>.md`, or `project/release-artifacts/out-of-band/<NNNN>-<slug>.md` (with `project/release-artifacts/out-of-band/INDEX.md` when at least one out-of-band entry exists); the sibling-spec files `project/mission.md`, `project/portfolio.yml`, `project/requirements/<slug>.md`, and `project/blog-triggers/` are part of the layout, and any other nested or alternative location fails validation
-- [ ] Where `README.md` carries CI status badges, they cover the primary workflows and appear near the top
-- [ ] If the repository is public, a `LICENSE` file exists at the root
+- [ ] §Project planning artefacts (optional) of this spec declares only the directory layout and redefines no rule of the `roadmap`, `sprint`, `feature`, or `release-artifact` specs
+- [ ] `README.md` shows CI status badges for the primary workflows, or the deviation and its reason are recorded
+- [ ] A `LICENSE` file exists at the root if the repository is public or intended for redistribution; any other repository has one too, or the deviation and its reason are recorded
 - [ ] `git check-ignore .audits/issue-orchestrate/0/analysis.md .audits/issue-batch-integration/probe/analysis.md` prints nothing (exit 1)
 
 ## Open Questions

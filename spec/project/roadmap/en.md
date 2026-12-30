@@ -114,17 +114,31 @@ End users authenticate via the new SSO provider in under three steps; the legacy
 
 ## Acceptance Criteria
 
-- [ ] `project/roadmap.md` and `project/goals.md` exist at the repo root of every adopting project; nested or alternative locations fail validation.
-- [ ] `goals.md` opens with a Vision paragraph and an Outcomes section where every outcome has an `O-<n>` ID and a one-sentence end-user benefit description.
+- [ ] `project/roadmap.md` and `project/goals.md` exist at the repo root of every adopting project, and `project/roadmap.md` is the only file that holds roadmap items; nested or alternative locations fail validation.
+- [ ] `goals.md` opens with a single-paragraph Vision section that says what the project is and who it's for, in the project's primary language, and carries an Outcomes section with at least one outcome, each with an `O-<n>` ID and a one-sentence end-user benefit description.
+- [ ] `goals.md` can be read in one sitting (about one screen of vision plus a flat list of outcomes), or the deviation and its reason are recorded.
+- [ ] Every new `O-<n>` or `R-<n>` ID is higher than every ID of its kind assigned before it, and no ID, including that of a removed entry, is ever assigned again.
+- [ ] `project/roadmap.md` is one flat list of items ordered from highest to lowest priority, with optional level-2 phase headings as its only grouping.
 - [ ] Every roadmap item in `roadmap.md` carries a level-3 markdown heading immediately followed by a fenced YAML code block (` ```yaml … ``` `) with the seven schema fields (`id`, `title`, `detail`, `outcomes`, `target_sprint`, `mvp`, `status`) in the declared order, immediately followed by the free-text body; `target_sprint` is always present, with the literal value `null` when the item is unscheduled, and `mvp` is always present as a boolean once the repository carries a `project/mission.md`.
-- [ ] Every roadmap item's `outcomes` list resolves: each entry matches an `O-<n>` defined in `goals.md`; lints fail otherwise.
+- [ ] The YAML values are valid: `id` matches `R-<n>`, `title` is a one-line summary in the project's primary language, `detail` is `fine`, `coarse`, or `backlog`, `target_sprint` is a single integer or `null` (never a range or list), and `status` is `proposed`, `active`, `done`, or `cancelled`.
+- [ ] Each item's body matches its `detail`: `fine` has a paragraph stating the user-visible change plus a checklist of feature titles, `coarse` has one or two sentences describing the intent, and `backlog` has at least one sentence.
+- [ ] Every roadmap item's `outcomes` list is non-empty and resolves: each entry matches an `O-<n>` defined in `goals.md`; lints fail otherwise, and consuming skills refuse to write the item.
+- [ ] Every roadmap item links one or two outcomes, or the deviation and its reason are recorded.
 - [ ] No roadmap item with `target_sprint` equal to the current or next sprint carries `detail` other than `fine`; `roadmap-refine` raises a violation when this invariant is broken.
+- [ ] A `roadmap-refine` violation is a structured record with the item `id`, the offending `target_sprint`, the current `detail`, the resolved current and next sprint numbers, and a one-line remediation hint; it's written to stderr or the skill's structured output channel, and the consuming skill exits non-zero.
+- [ ] The number of `fine` items stays within roughly the next two sprints' worth of capacity, or the deviation and its reason are recorded.
 - [ ] No `proposed` item moves directly to `done`; the only allowed transitions are `proposed → active → done`, `proposed → cancelled`, and `active → cancelled`.
+- [ ] A roadmap item is `active` no later than the moment one of its features enters `in_progress`; an item with `mvp: false` isn't marked `active`, and none of its features enters `in_progress`, while `mvp_status` is `defining`, `in_progress`, or `achieved`.
 - [ ] No effort estimates, planned calendar dates, or assignment fields appear in a roadmap item's YAML block (a dated note recording what already happened, such as a lifecycle deviation, is history rather than scheduling).
-- [ ] No roadmap item carries `target_sprint` pointing at a `closed` or `cancelled` sprint that ended without picking the item up; lints fail when a sprint reaches terminal state without `sprint-plan` clearing or re-targeting items still pointing at it.
-- [ ] No roadmap item is in `status: done` while any feature it spawned is still in a non-terminal state (`draft`, `ready`, `in_progress`); enforced at sprint closure by `sprint-review`.
+- [ ] Neither this spec nor a consuming skill or lint requires dates, time estimates, or velocity tracking for the roadmap.
+- [ ] A `proposed` item stays valid however long the project has been inactive, or the reason for rejecting it on age is recorded.
+- [ ] No roadmap item defines a feature inline: its body names a feature by title only until the feature exists and by ID afterwards.
+- [ ] No roadmap item carries `target_sprint` pointing at a `closed` or `cancelled` sprint that ended without picking the item up; lints fail when a sprint reaches terminal state without `sprint-plan` clearing items still pointing at it to `null` or re-targeting them to a `planned` sprint.
+- [ ] A roadmap item that spans several sprints is split through `feature-decompose` into per-sprint features, each delivering an independently verifiable slice.
+- [ ] No roadmap item is in `status: done` unless every feature it spawned is `done` and the corresponding sprint has reached `closed`; when that sprint closed without picking up every spawned feature, the item isn't `done` until the remaining ones are re-targeted; enforced at sprint closure by `sprint-review`.
 - [ ] No roadmap item advances to `status: done` from a sprint whose own status is `cancelled`, even when every feature on the item is individually `done`; the item's pending features must be re-targeted to a new sprint and the item remains `active` until that successor sprint reaches `closed`.
-- [ ] `audience-identification` is dispatched before outcome authoring on a fresh repo with no audience artefact; outcomes are never invented inline.
+- [ ] Every outcome traces to an audience entry in the repo's audience artefact; on a repo without one, `audience-identify` is dispatched before any outcome is written.
+- [ ] No audience entry is invented inline, and an outcome whose audience is missing from the audience artefact isn't written.
 
 ## Open Questions
 

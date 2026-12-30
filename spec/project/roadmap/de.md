@@ -114,17 +114,31 @@ End users authenticate via the new SSO provider in under three steps; the legacy
 
 ## Akzeptanzkriterien
 
-- [ ] `project/roadmap.md` und `project/goals.md` existieren im Repo-Root jedes adoptierenden Projekts; verschachtelte oder alternative Orte schlagen die Validierung.
-- [ ] `goals.md` öffnet mit einem Vision-Absatz und einem Outcomes-Abschnitt, in dem jedes Outcome eine `O-<n>`-ID und eine einzeilige Endnutzer-Vorteils-Beschreibung trägt.
+- [ ] `project/roadmap.md` und `project/goals.md` existieren im Repo-Root jedes adoptierenden Projekts, und `project/roadmap.md` ist die einzige Datei mit Roadmap-Items; verschachtelte oder alternative Orte schlagen die Validierung.
+- [ ] `goals.md` öffnet mit einem Vision-Abschnitt aus einem einzigen Absatz, der in der Hauptsprache des Projekts sagt, was das Projekt ist und für wen es gedacht ist, und trägt einen Outcomes-Abschnitt mit mindestens einem Outcome, jedes mit einer `O-<n>`-ID und einer einzeiligen Endnutzer-Vorteils-Beschreibung.
+- [ ] `goals.md` lässt sich in einem Zug lesen (etwa eine Bildschirmseite Vision plus eine flache Outcome-Liste), oder die Abweichung und ihr Grund sind festgehalten.
+- [ ] Jede neue `O-<n>`- oder `R-<n>`-ID ist höher als jede zuvor vergebene ID ihrer Art, und keine ID, auch nicht die eines entfernten Eintrags, wird je erneut vergeben.
+- [ ] `project/roadmap.md` ist eine einzige flache Liste von Items, geordnet von der höchsten zur niedrigsten Priorität, mit optionalen Level-2-Phasen-Überschriften als einziger Gruppierung.
 - [ ] Jedes Roadmap-Item in `roadmap.md` trägt eine Level-3-Markdown-Überschrift, unmittelbar gefolgt von einem fenced YAML-Codeblock (` ```yaml … ``` `) mit den sieben Schema-Feldern (`id`, `title`, `detail`, `outcomes`, `target_sprint`, `mvp`, `status`) in der festgelegten Reihenfolge, unmittelbar gefolgt vom Freitext-Body; `target_sprint` ist immer vorhanden, mit dem literalen Wert `null`, wenn das Item ungeplant ist, und `mvp` ist als Boolean immer vorhanden, sobald das Repository eine `project/mission.md` trägt.
-- [ ] Die `outcomes`-Liste jedes Roadmap-Items löst auf: jeder Eintrag matcht ein in `goals.md` definiertes `O-<n>`; Lints schlagen sonst fehl.
+- [ ] Die YAML-Werte sind gültig: `id` entspricht `R-<n>`, `title` ist eine einzeilige Zusammenfassung in der Hauptsprache des Projekts, `detail` ist `fine`, `coarse` oder `backlog`, `target_sprint` ist ein einzelner Integer oder `null` (nie ein Bereich oder eine Liste), und `status` ist `proposed`, `active`, `done` oder `cancelled`.
+- [ ] Der Body jedes Items passt zu seinem `detail`: `fine` hat einen Absatz, der die für den Nutzer sichtbare Änderung beschreibt, plus eine Checkliste von Feature-Titeln, `coarse` hat ein bis zwei Sätze, die die Absicht beschreiben, und `backlog` hat mindestens einen Satz.
+- [ ] Die `outcomes`-Liste jedes Roadmap-Items ist nicht leer und löst auf: jeder Eintrag matcht ein in `goals.md` definiertes `O-<n>`; Lints schlagen sonst fehl, und konsumierende Skills weigern sich, das Item zu schreiben.
+- [ ] Jedes Roadmap-Item verknüpft ein bis zwei Outcomes, oder die Abweichung und ihr Grund sind festgehalten.
 - [ ] Kein Roadmap-Item, dessen `target_sprint` auf den aktuellen oder nächsten Sprint zeigt, trägt einen anderen `detail`-Wert als `fine`; `roadmap-refine` meldet bei Bruch dieser Invariante eine Verletzung.
+- [ ] Eine `roadmap-refine`-Verletzung ist ein strukturierter Datensatz mit der Item-`id`, dem fehlerhaften `target_sprint`, dem aktuellen `detail`, den aufgelösten Nummern des aktuellen und des nächsten Sprints und einem einzeiligen Behebungshinweis; sie wird auf stderr oder den strukturierten Output-Kanal des Skills geschrieben, und der Exit-Code des konsumierenden Skills ist von null verschieden.
+- [ ] Die Anzahl der `fine`-Items bleibt grob innerhalb der Kapazität der nächsten zwei Sprints, oder die Abweichung und ihr Grund sind festgehalten.
 - [ ] Kein `proposed`-Item geht direkt nach `done`; die einzigen erlaubten Übergänge sind `proposed → active → done`, `proposed → cancelled` und `active → cancelled`.
+- [ ] Ein Roadmap-Item ist spätestens dann `active`, wenn eines seiner Features nach `in_progress` geht; ein Item mit `mvp: false` wird nicht auf `active` gesetzt, und keines seiner Features geht nach `in_progress`, solange `mvp_status` `defining`, `in_progress` oder `achieved` ist.
 - [ ] Keine Aufwandsschätzungen, geplanten Kalenderdaten oder Zuweisungsfelder erscheinen im YAML-Block eines Roadmap-Items (eine datierte Notiz über bereits Geschehenes, etwa eine Lebenszyklus-Abweichung, ist Historie, keine Planung).
-- [ ] Kein Roadmap-Item trägt `target_sprint`, das auf einen `closed`- oder `cancelled`-Sprint zeigt, der endete, ohne das Item aufzunehmen; Lints schlagen, sobald ein Sprint terminal wird, ohne dass `sprint-plan` noch auf ihn zeigende Items geclearet oder neu zugewiesen hat.
-- [ ] Kein Roadmap-Item ist im Status `done`, solange ein abgeleitetes Feature in einem nicht-terminalen Status ist (`draft`, `ready`, `in_progress`); beim Sprint-Abschluss durch `sprint-review` durchgesetzt.
+- [ ] Weder diese Spec noch ein konsumierender Skill oder Lint verlangt für die Roadmap Daten, Zeitschätzungen oder Velocity-Tracking.
+- [ ] Ein `proposed`-Item bleibt gültig, egal wie lange das Projekt inaktiv war, oder der Grund für eine Ablehnung wegen seines Alters ist festgehalten.
+- [ ] Kein Roadmap-Item definiert ein Feature inline: sein Body nennt ein Feature nur so lange allein mit Titel, bis es existiert, und danach mit ID.
+- [ ] Kein Roadmap-Item trägt `target_sprint`, das auf einen `closed`- oder `cancelled`-Sprint zeigt, der endete, ohne das Item aufzunehmen; Lints schlagen, sobald ein Sprint terminal wird, ohne dass `sprint-plan` noch auf ihn zeigende Items auf `null` geclearet oder einem `planned`-Sprint neu zugewiesen hat.
+- [ ] Ein Roadmap-Item, das mehrere Sprints überspannt, ist per `feature-decompose` in Features pro Sprint zerlegt, von denen jedes eine unabhängig verifizierbare Teilmenge liefert.
+- [ ] Kein Roadmap-Item ist im Status `done`, solange nicht jedes abgeleitete Feature `done` ist und der zugehörige Sprint `closed` erreicht hat; schließt dieser Sprint, ohne jedes abgeleitete Feature aufzunehmen, ist das Item nicht `done`, bis die verbliebenen neu zugeordnet sind; beim Sprint-Abschluss durch `sprint-review` durchgesetzt.
 - [ ] Kein Roadmap-Item geht aus einem Sprint mit `status: cancelled` auf `status: done` über, selbst wenn alle Features des Items einzeln `done` sind; die offenen Features des Items müssen in einen neuen Sprint umgehängt werden, und das Item bleibt `active`, bis dieser Nachfolge-Sprint `closed` erreicht.
-- [ ] `audience-identification` wird vor der Outcome-Erstellung auf einem frischen Repo ohne Audience-Artefakt ausgelöst; Outcomes werden niemals inline erfunden.
+- [ ] Jedes Outcome lässt sich auf einen Audience-Eintrag im Audience-Artefakt des Repos zurückführen; auf einem Repo ohne ein solches wird `audience-identify` ausgelöst, bevor ein Outcome geschrieben wird.
+- [ ] Kein Audience-Eintrag wird inline erfunden, und ein Outcome, dessen Audience im Audience-Artefakt fehlt, wird nicht geschrieben.
 
 ## Offene Fragen
 
