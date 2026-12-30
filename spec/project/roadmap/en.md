@@ -132,7 +132,7 @@ End users authenticate via the new SSO provider in under three steps; the legacy
 - [ ] No effort estimates, planned calendar dates, or assignment fields appear in a roadmap item's YAML block (a dated note recording what already happened, such as a lifecycle deviation, is history rather than scheduling).
 - [ ] Neither this spec nor a consuming skill or lint requires dates, time estimates, or velocity tracking for the roadmap.
 - [ ] A `proposed` item stays valid however long the project has been inactive, or the reason for rejecting it on age is recorded.
-- [ ] No roadmap item defines a feature inline: its body names a feature by title only until the feature exists and by ID afterwards.
+- [ ] No roadmap item defines a feature inline: its body names a feature by title until the feature exists and by its ID, with or without the title, afterwards.
 - [ ] No roadmap item carries `target_sprint` pointing at a `closed` or `cancelled` sprint that ended without picking the item up; lints fail when a sprint reaches terminal state without `sprint-plan` clearing items still pointing at it to `null` or re-targeting them to a `planned` sprint.
 - [ ] A roadmap item that spans several sprints is split through `feature-decompose` into per-sprint features, each delivering an independently verifiable slice.
 - [ ] No roadmap item is in `status: done` unless every feature it spawned is `done` and the corresponding sprint has reached `closed`; when that sprint closed without picking up every spawned feature, the item isn't `done` until the remaining ones are re-targeted; enforced at sprint closure by `sprint-review`.

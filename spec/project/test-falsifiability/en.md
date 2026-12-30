@@ -93,7 +93,7 @@ Readers: authors and reviewers of test code at every tier; the tier generator an
 - Product code **MUST** make every value worth asserting addressable without guessing: a UI that renders different DOM shapes per breakpoint exposes the same key-based hooks in every shape, and position-based access is a defect on every viewport, merely undetectable on the widest one. The web instantiation of this principle is owned by `spec/frontend/testability-identifiers/`; this spec states the principle so non-web surfaces inherit it too
 - Every test **MUST** execute at least one assertion on its passing path: the check sits on the unconditional path of the test body—never behind a condition, an early return, or an uncalled helper—regardless of whether further teardown follows it, and an assertion made per element of a collection **MUST** be preceded by an assertion that the collection isn't empty. This is the design-time form of T8, and it's what makes the other prevention rules matter—a reader that fails loudly protects nothing if no assertion consumes it
 - An assertion **SHOULD** name, in the test's own documentation, an input that would break it, so a reviewer can check falsifiability without reconstructing it
-- A prevention rule in this section **MUST** be decidable by a reviewer from the test and product code alone
+- A prevention rule in this section **MUST** be decidable by a reviewer from the test and product code alone, without judgment calls beyond the criteria it states
 
 ### Findings, severity, and the gate
 

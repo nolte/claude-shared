@@ -114,8 +114,8 @@ End users authenticate via the new SSO provider in under three steps; the legacy
 
 ## Akzeptanzkriterien
 
-- [ ] `project/roadmap.md` und `project/goals.md` existieren im Repo-Root jedes adoptierenden Projekts, und `project/roadmap.md` ist die einzige Datei mit Roadmap-Items; verschachtelte oder alternative Orte schlagen die Validierung.
-- [ ] `goals.md` öffnet mit einem Vision-Abschnitt aus einem einzigen Absatz, der in der Hauptsprache des Projekts sagt, was das Projekt ist und für wen es gedacht ist, und trägt einen Outcomes-Abschnitt mit mindestens einem Outcome, jedes mit einer `O-<n>`-ID und einer einzeiligen Endnutzer-Vorteils-Beschreibung.
+- [ ] `project/roadmap.md` und `project/goals.md` existieren im Repo-Root jedes adoptierenden Projekts, und `project/roadmap.md` ist die einzige Datei mit Roadmap-Items; verschachtelte oder alternative Orte lassen die Validierung fehlschlagen.
+- [ ] `goals.md` öffnet mit einem Vision-Abschnitt aus einem einzigen Absatz, der in der Hauptsprache des Projekts sagt, was das Projekt ist und für wen es gedacht ist, und trägt einen Outcomes-Abschnitt mit mindestens einem Outcome, jedes mit einer `O-<n>`-ID und einer Beschreibung des Endnutzer-Vorteils in einem Satz.
 - [ ] `goals.md` lässt sich in einem Zug lesen (etwa eine Bildschirmseite Vision plus eine flache Outcome-Liste), oder die Abweichung und ihr Grund sind festgehalten.
 - [ ] Jede neue `O-<n>`- oder `R-<n>`-ID ist höher als jede zuvor vergebene ID ihrer Art, und keine ID, auch nicht die eines entfernten Eintrags, wird je erneut vergeben.
 - [ ] `project/roadmap.md` ist eine einzige flache Liste von Items, geordnet von der höchsten zur niedrigsten Priorität, mit optionalen Level-2-Phasen-Überschriften als einziger Gruppierung.
@@ -132,8 +132,8 @@ End users authenticate via the new SSO provider in under three steps; the legacy
 - [ ] Keine Aufwandsschätzungen, geplanten Kalenderdaten oder Zuweisungsfelder erscheinen im YAML-Block eines Roadmap-Items (eine datierte Notiz über bereits Geschehenes, etwa eine Lebenszyklus-Abweichung, ist Historie, keine Planung).
 - [ ] Weder diese Spec noch ein konsumierender Skill oder Lint verlangt für die Roadmap Daten, Zeitschätzungen oder Velocity-Tracking.
 - [ ] Ein `proposed`-Item bleibt gültig, egal wie lange das Projekt inaktiv war, oder der Grund für eine Ablehnung wegen seines Alters ist festgehalten.
-- [ ] Kein Roadmap-Item definiert ein Feature inline: sein Body nennt ein Feature nur so lange allein mit Titel, bis es existiert, und danach mit ID.
-- [ ] Kein Roadmap-Item trägt `target_sprint`, das auf einen `closed`- oder `cancelled`-Sprint zeigt, der endete, ohne das Item aufzunehmen; Lints schlagen, sobald ein Sprint terminal wird, ohne dass `sprint-plan` noch auf ihn zeigende Items auf `null` geclearet oder einem `planned`-Sprint neu zugewiesen hat.
+- [ ] Kein Roadmap-Item definiert ein Feature inline: sein Body nennt ein Feature mit Titel, bis es existiert, und danach mit seiner ID, mit oder ohne Titel.
+- [ ] Kein Roadmap-Item trägt `target_sprint`, das auf einen `closed`- oder `cancelled`-Sprint zeigt, der endete, ohne das Item aufzunehmen; Lints schlagen fehl, sobald ein Sprint terminal wird, ohne dass `sprint-plan` die noch auf ihn zeigenden Items auf `null` gesetzt oder einem `planned`-Sprint neu zugewiesen hat.
 - [ ] Ein Roadmap-Item, das mehrere Sprints überspannt, ist per `feature-decompose` in Features pro Sprint zerlegt, von denen jedes eine unabhängig verifizierbare Teilmenge liefert.
 - [ ] Kein Roadmap-Item ist im Status `done`, solange nicht jedes abgeleitete Feature `done` ist und der zugehörige Sprint `closed` erreicht hat; schließt dieser Sprint, ohne jedes abgeleitete Feature aufzunehmen, ist das Item nicht `done`, bis die verbliebenen neu zugeordnet sind; beim Sprint-Abschluss durch `sprint-review` durchgesetzt.
 - [ ] Kein Roadmap-Item geht aus einem Sprint mit `status: cancelled` auf `status: done` über, selbst wenn alle Features des Items einzeln `done` sind; die offenen Features des Items müssen in einen neuen Sprint umgehängt werden, und das Item bleibt `active`, bis dieser Nachfolge-Sprint `closed` erreicht.
