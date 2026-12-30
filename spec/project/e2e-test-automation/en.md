@@ -91,7 +91,7 @@ Readers: agent/skill authors maintaining this toolchain; QA engineers and develo
 ### Assertions and preconditions
 
 - Every assertion **MUST** carry a descriptive failure message that includes the TC-ID and the observed value; empty or tautological assertions (`assert True`, `assert page is not None`) are forbidden
-- A missing precondition (absent seed data) **MUST** cause an explicit, reasoned skip—never a silent early return that lets a test pass without exercising anything
+- A missing precondition (absent seed data) that the test can't establish itself, by self-provisioning where `spec/project/e2e-test-stability/` requires it, **MUST** cause an explicit, reasoned skip—never a silent early return that lets a test pass without exercising anything
 - Test-created data **MUST** use a unique suffix to stay isolated and reproducible across runs; session-scoped seed data **MUST** be idempotent (check-before-create)
 - Preconditions **MUST** be established through the fastest reliable path (a seeded API call or fixture), and **not** by a click-through of the UI. A test drives through the browser only the interaction it asserts; provisioning precondition state (accounts, entities, navigation) via the UI multiplies runtime and couples unrelated flows into every test
 - A seeding fixture **MUST NOT** establish state the running system would refuse to create, along any dimension a test relies on. This is this tier's application of `spec/project/test-pyramid-foundation/` §"Arrangement fidelity"; that spec owns the rule and its exemption, and this bullet **MUST NOT** restate either. What's specific here is the **shape the exposure takes at this tier**: an E2E suite typically doubles no collaborator at all, so its arrangement is the fixture, and a fixture that writes straight into the store skips whatever the application's own creation path enforces—a caller-supplied identifier that path discards, a uniqueness rule only the application checks. The browser assertions above stay specific and falsifiable while certifying a state the system can't reach, and the run that finally fails does so in another test's setup rather than in the one that seeded it
@@ -114,8 +114,9 @@ This profile is the binding realisation of the core for Python projects and the 
 
 - `e2e-test-generator` **MUST** cite this spec, scaffold against the declared stack (defaulting to the reference profile), wire data-testid-first locators, screenshot checkpoints, markers, and protocol integration, and keep raw locator calls inside page objects only
 - `e2e-test-reviewer` **MUST** review an existing suite against this spec's core (and the reference profile when that's the stack), report a checklist-based conformance verdict, and apply only minimal, surgical fixes rather than regenerating
-- `e2e-result-reviewer` **MUST** read a run's protocol and screenshots and review them visually against the requirement/TC specs, returning prioritised findings; it **MUST NOT** edit code or tests (read-only)
+- `e2e-result-reviewer` **MUST** read a run's protocol and screenshots and review them visually against the requirement/TC specs, returning prioritised findings keyed to requirement/TC IDs; it **MUST NOT** edit code or tests (read-only)
 - `test-pyramid-check` **MUST** audit tier completeness against `spec/project/test-pyramid-foundation/` and E2E discipline against this spec, returning a gap report; it **MUST NOT** generate or modify tests
+- Each of the three agents and the skill **MUST** cite this spec, and its `description` **MUST** delimit it from the others and from `test-case-derivation` and `quality-gate`
 
 ## Acceptance Criteria
 
