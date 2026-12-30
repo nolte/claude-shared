@@ -5,7 +5,7 @@ started: 2026-12-30
 ended: null
 value_statement: "Anyone who uses one of the 12 tranche-D specs as a gate finds, for every obligation it states, a criterion in the same spec that tests it, or the stated reason why none can."
 artifact_ref: null
-last_commit: null
+last_commit: 2f4e9a2aa6f56d19979baf1d69bd2b820f7cfac2
 roadmap_items: [R-13]
 features: [F-26]
 ---
@@ -20,7 +20,7 @@ The operator chose tranche D second. Its specs govern the delivery steps that ev
 
 ## Features
 
-- [F-26](../features/spec-ac-coverage-tranche-d.md) — status: in_progress
+- [F-26](../features/spec-ac-coverage-tranche-d.md) — status: done
 
 ## Out of scope
 

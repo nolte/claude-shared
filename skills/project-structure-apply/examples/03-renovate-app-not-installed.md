@@ -23,7 +23,7 @@ GitHub Apps state on `nolte/example-quiet-renovate` (cross-checked via `gh api /
 - `boring-cyborg` → installed, `repository_selection: selected`, repo list includes `nolte/example-quiet-renovate` → **installed and has access**.
 - `renovate` → **no entry returned by the installations API at all** → not installed.
 
-There is no Renovate-Bot Dependency-Dashboard issue, no `app/renovate-bot` PR, and no Renovate onboarding PR in the repo's history. The user has been waiting weeks.
+There is no Renovate-Bot Dependency-Dashboard issue, no `app/renovate` PR, and no Renovate onboarding PR in the repo's history. The user has been waiting weeks.
 
 ## Expected behaviour
 

@@ -230,4 +230,4 @@ Apply the corpus rule for how MUST and SHOULD bullets map to acceptance criteria
 - [ ] F-23 — Tranche A acceptance-criterion coverage closed
 - [x] F-24 — Tranche B acceptance-criterion coverage closed
 - [ ] F-25 — Tranche C acceptance-criterion coverage closed
-- [ ] F-26 — Tranche D acceptance-criterion coverage closed
+- [x] F-26 — Tranche D acceptance-criterion coverage closed

@@ -68,7 +68,7 @@ Only run this check for the configs the audit classified as **pass**: warning th
 
 Handle API-permission errors gracefully: if `gh api` returns 403 or 404 for the installations endpoint, the token lacks scope (typically `admin:org` for org installations or `read:user` for user installations). Stop the installation check, report which scope is missing, and point the user at `https://github.com/<owner>/settings/installations` (user) or `https://github.com/organizations/<owner>/settings/installations` (org) to verify manually.
 
-For Renovate specifically, when the App is reported installed but no Renovate activity is visible (no onboarding PR, no Dependency-Dashboard issue, no `app/renovate-bot` PRs), point the user at the Mend Renovate dashboard `https://developer.mend.io/github/<owner>/<repo>` to inspect Renovate's run logs. The App being installed and the App actually running on the repo are two separate states, and the Mend dashboard is the only authoritative source of run-level diagnostics from outside the App's own logs.
+For Renovate specifically, when the App is reported installed but no Renovate activity is visible (no onboarding PR, no Dependency-Dashboard issue, no `app/renovate` PRs), point the user at the Mend Renovate dashboard `https://developer.mend.io/github/<owner>/<repo>` to inspect Renovate's run logs. The App being installed and the App actually running on the repo are two separate states, and the Mend dashboard is the only authoritative source of run-level diagnostics from outside the App's own logs.
 
 Never attempt to *install* an app programmatically. App installation is intentionally a human-approved action. The skill only reports the status and links to the app's install page from the table above.
 
