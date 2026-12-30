@@ -131,7 +131,7 @@ The audit walks three surfaces; each has a bounded scan rule so the agent stays 
 
 - `Glob` `project/sprints/*.md` and extract the sprint number plus `status` from each file's frontmatter.
 - For every item with `target_sprint: <n>`, verify a sprint file exists for `<n>`. Missing files are `cross-ref-missing` findings.
-- For every item whose `target_sprint` resolves, verify the sprint's status: a `closed` or `cancelled` sprint with `target_sprint` still pointing at it is a `lifecycle-drift` finding (per `spec/project/roadmap/` §Sprint and feature linkage, the post-terminal valid values are `null` or a `planned` sprint number).
+- For every item whose `target_sprint` resolves, verify the sprint's status: a `target_sprint` still pointing at a `closed` or `cancelled` sprint that ended **without picking the item up** is a `lifecycle-drift` finding. The sprint picked the item up when its `features` list names a feature with `roadmap_item: <id>`; then the reference records where the item was worked on and isn't a finding (per `spec/project/roadmap/` §Sprint and feature linkage, the valid values for an item that wasn't picked up are `null` or a `planned` sprint number).
 - For every item with `status: active`, verify at least one feature under `project/features/` carries `roadmap_item: <id>` and a feature `status` of `in_progress` or `done`. An `active` item without a backing in-progress / done feature is a `lifecycle-drift` finding.
 - For every item with `status: done`, verify every feature under `project/features/` with `roadmap_item: <id>` carries `status: done`, or `status: cancelled` with its rationale, that at least one is `done`, **and** that the item's `target_sprint` resolves to a sprint whose `status` is `closed` (not `cancelled`). Any deviation is a `lifecycle-drift` finding.
 - **Detail-level invariant** (per `spec/project/roadmap/` §"Detail-level convention and refinement rule"): resolve the **current sprint** (the `active` sprint; fallback chain in the spec) and the **next sprint** (lowest-numbered `planned` after current). Every item whose `target_sprint` equals one of those numbers **MUST** carry `detail: fine`; violations are `detail-invariant` findings.
@@ -141,7 +141,7 @@ Cap the scan at the full feature corpus (`project/features/` is hobby-scale per 
 ## Severity assignment
 
 - `Critical`: violations that would fail a `roadmap-plan` write or a `roadmap-refine` lint exit — empty `outcomes`, non-resolving `O-<n>`, ID collision, `target_sprint` on a non-existent sprint, `proposed → done` history.
-- `Warning`: violations that don't fail a write but break the spec's stated invariant — `detail-invariant` breaks, `target_sprint` on a `closed`/`cancelled` sprint, `active` item without backing feature, `mvp: true` outside the mission's `relevant_outcomes`.
+- `Warning`: violations that don't fail a write but break the spec's stated invariant — `detail-invariant` breaks, `target_sprint` on a `closed`/`cancelled` sprint that didn't pick the item up, `active` item without backing feature, `mvp: true` outside the mission's `relevant_outcomes`.
 - `Info`: cosmetic or "noted for review" findings — phase-heading ordering hints, `id` monotonicity claims that require git-log access the agent doesn't have, deferred-scope notes.
 
 ## Hard rules

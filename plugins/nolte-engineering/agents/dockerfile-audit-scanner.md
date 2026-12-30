@@ -49,7 +49,7 @@ Dockerfile and workflow discovery is done with the dedicated `Glob` / `Grep` too
 You **do**:
 
 - Discover every Dockerfile in the repo (see Phase 1) and record each as an independent audit target.
-- For each Dockerfile, identify the **final (publishing) stage** and evaluate the mandatory OCI labels against it only.
+- For each Dockerfile, identify the **final (publishing) stage** and evaluate the mandatory OCI labels against it and the local stages it inherits from through `FROM`.
 - Cross-check `.github/workflows/` for CI-side label injection **before** reporting any required label missing.
 - For a Dockerfile published to GHCR via `docker/build-push-action`, check whether the workflow wires **index-level annotations** (`DOCKER_METADATA_ANNOTATIONS_LEVELS` incl. `index` + `annotations:` passthrough) and emit `index-annotation-wiring` (Phase 3b).
 - Statically check the four mandatory non-label pillars (non-root numeric `USER` incl. the "a `USER` must exist" check, no secrets in layers, base pinned by tag+digest, `.dockerignore` present).
@@ -94,17 +94,17 @@ Discover Dockerfiles with `Glob` (not a `Bash` `find`), covering the common shap
 
 ### Phase 2: Parse the final stage
 
-For each Dockerfile, parse its `FROM` instructions to find the **final (publishing) stage** (the last `FROM`, following any `AS <name>` chain). Record the final stage's index/name. Labels, the `USER` check, and secret checks are evaluated against the final stage; a `LABEL` reachable only through a stage consumed via `COPY --from=`/`RUN --mount=from=` is discarded from the output image and MUST be reported as a false positive, not a satisfied label.
+For each Dockerfile, parse its `FROM` instructions to find the **final (publishing) stage** (the last `FROM`, following any `AS <name>` chain). Record the final stage's index/name and its **`FROM` ancestry**: when the final `FROM` names an earlier stage of the same file, that stage is a parent, and so is the stage its own `FROM` names, up to the first external image. The image inherits the labels of every parent stage. Labels are evaluated against the final stage and its parents, the `USER` check against the final stage, and the secret checks against every stage; a `LABEL` reachable only through a stage consumed via `COPY --from=`/`RUN --mount=from=` is discarded from the output image and MUST be reported as a false positive, not a satisfied label.
 
 ### Phase 3: Check the mandatory OCI labels
 
-For each of the six core keys — `org.opencontainers.image.{source,title,description,version,revision,created}` — determine presence in the final stage. A label counts as **present** when its value is any of:
+For each of the six core keys — `org.opencontainers.image.{source,title,description,version,revision,created}` — determine presence in the final stage or a parent stage from Phase 2; the value set closest to the final stage wins. Record an inherited label as present with an `inherited (<stage>)` note. A label counts as **present** when its value is any of:
 
 - (a) a static string literal (`LABEL org.opencontainers.image.version="1.2.3"`);
 - (b) an `ARG`-wired substitution (`ARG VERSION` + `LABEL org.opencontainers.image.version="$VERSION"`) whose `ARG` is declared in the same stage;
 - (c) injected by CI — detectable in `.github/workflows/` as a `docker/metadata-action` step feeding `docker/build-push-action`, or a `docker build --label`/`--annotation` invocation. Note that the `--annotation` flag **here** is the config-**label** injection path (it stamps a value onto the built image the same way `--label` does); it is a different concern from the **index-level annotation wiring** checked in Phase 3b — do not conflate the two.
 
-Before reporting a label **missing**, `Grep`/`Read` the workflow files for CI-side injection. Report a label missing only when it is present in **neither** the final stage **nor** CI injection. When it lives only in CI, record it as present with a `ci-injected (<workflow file>)` note. Record for `version`/`revision`/`created` whether the value is a hard-coded literal (a reproducibility smell the skill scores) versus `ARG`-wired or CI-injected.
+Before reporting a label **missing**, `Grep`/`Read` the workflow files for CI-side injection. Report a label missing only when it is present in **neither** the final stage and its parents **nor** CI injection. Labels of an external base image can't be read from the Dockerfile: report such a label missing with the note `external base not inspected`. When it lives only in CI, record it as present with a `ci-injected (<workflow file>)` note. Record for `version`/`revision`/`created` whether the value is a hard-coded literal (a reproducibility smell the skill scores) versus `ARG`-wired or CI-injected.
 
 Note the SHOULD keys (`licenses`, `url`, `documentation`, `base.name`, `base.digest`) as advisory presence too, but never as mandatory. BuildKit provenance/SBOM attestations MUST NOT be counted toward label presence.
 
@@ -120,7 +120,7 @@ Detect the wiring, scoped to a Dockerfile whose image is **published to GHCR via
    - a `docker/metadata-action` step with an `annotations:` input set **and** the environment variable `DOCKER_METADATA_ANNOTATIONS_LEVELS` containing `index` (e.g. `manifest,index`); and
    - `annotations: ${{ steps.<meta>.outputs.annotations }}` passed to the `docker/build-push-action` step.
    When both are present, record `index-annotation-wiring: present`.
-4. **Emit the finding.** When an index push to GHCR is detected **and** the OCI labels are present (in the final stage or via the workflow `labels:` wiring) **but** the index-annotation wiring is absent or partial (no `DOCKER_METADATA_ANNOTATIONS_LEVELS` including `index`, no `annotations:` on `docker/metadata-action`, or no `annotations:` passthrough to `docker/build-push-action`), record `index-annotation-wiring: MISSING`. Attribute it to the `docker/build-push-action` step's `file:line` (where the `annotations:` passthrough belongs, or the `metadata-action` step where the env/`annotations:` belongs) and tag the finding source `custom` — a static workflow parse, no hadolint rule covers it.
+4. **Emit the finding.** When an index push to GHCR is detected **and** the OCI labels are present (in the final stage, inherited from a parent stage, or via the workflow `labels:` wiring) **but** the index-annotation wiring is absent or partial (no `DOCKER_METADATA_ANNOTATIONS_LEVELS` including `index`, no `annotations:` on `docker/metadata-action`, or no `annotations:` passthrough to `docker/build-push-action`), record `index-annotation-wiring: MISSING`. Attribute it to the `docker/build-push-action` step's `file:line` (where the `annotations:` passthrough belongs, or the `metadata-action` step where the env/`annotations:` belongs) and tag the finding source `custom` — a static workflow parse, no hadolint rule covers it.
 
 Because default provenance makes a default `build-push-action` push an image index, **default to `MISSING` when GHCR publication is detected, the push is not classified manifest-only in step 2, and the annotation wiring is not found** — do not require positive proof that the push is multi-arch before flagging. When any deciding input — `platforms` (templated or fed from a `matrix`), `provenance`, `sbom`, `push`, or `outputs` — is templated or otherwise unresolvable statically (for example `platforms: ${{ matrix.platforms }}` or `provenance: ${{ inputs.provenance }}`), do not classify that step manifest-only: fail toward `MISSING` and say in the finding which input could not be resolved. With several index-push steps, the Dockerfile is `present` only when every one of them carries the wiring; otherwise it is `MISSING`, attributed to each unwired step's `file:line`. This finding says "labels present ⇒ NOT automatically a GHCR-display pass"; leave its severity to the skill, which grounds the tier in the spec.
 
@@ -200,7 +200,7 @@ If a hadolint invocation fails with a non-zero exit and no parsable JSON, record
 - Never report a required label as missing before checking `.github/workflows/` for CI-side injection; a CI-injected label satisfies the requirement.
 - Never flag `index-annotation-wiring` for a Dockerfile with no detected GHCR `docker/build-push-action` publication; record it `n/a-not-ghcr-published` — the label baseline still governs a local/single-manifest build. The same applies to a GHCR push classified manifest-only in Phase 3b step 2 (noted `manifest-only (<deciding input>)`).
 - Never conflate the Phase-3(c) `docker build --annotation` config-label injection with the Phase-3b index-level annotation wiring; they satisfy different surfaces (config labels vs the GHCR package page for an image index).
-- Never evaluate the mandatory labels against a non-final stage; a `LABEL` reachable only via `COPY --from=` is a false positive.
+- Never evaluate the mandatory labels against a stage outside the final stage's `FROM` ancestry; a `LABEL` reachable only via `COPY --from=` is a false positive.
 - Never run a hadolint version other than the pinned one, and never claim hadolint findings when hadolint did not run; record the skip and run the static checks only.
 - Never assign the final pass/fail verdict or the hard-fail policy decision — return the raw findings; the skill triages.
 - Always attribute every finding to its Dockerfile and, where a line is known, to `file:line`, so the report and any apply step act on the right target.

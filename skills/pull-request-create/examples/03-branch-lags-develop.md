@@ -4,7 +4,7 @@ A `feat/`-prefixed branch that was pushed days ago and is now several
 commits behind the current `develop` tip. Exercises the
 branch-freshness Hard Rule: the skill **MUST NOT** open a PR whose
 feature branch doesn't contain `origin/develop`'s tip, so it presents
-the lag, asks the operator for the sync strategy (rebase vs merge),
+the lag, asks the operator to confirm the rebase onto `develop`,
 and — when the operator declines to let the skill drive the sync
 itself — refuses to continue and routes them back to a manual rebase
 workflow. No `gh pr create` runs.
@@ -54,11 +54,10 @@ The repository ships a `Taskfile.yml` with a `lint` target.
    number of commits behind (`7`, derived from
    `git rev-list --count HEAD..origin/develop`) and names the
    spec rule it's enforcing (pull-request-workflow §Branch freshness).
-5. **Sync strategy offered.** Per the spec, both rebase and merge are
-   permitted. The skill recommends **rebase** because, although the
-   branch has been pushed, no open PR exists yet, so review anchors
-   aren't at stake. It explains the trade-off and asks the operator
-   which they want.
+5. **Rebase offered.** The spec permits only a rebase onto `develop`,
+   never a merge of `develop` into the branch. Because the branch has
+   been pushed, the skill says that the rebase needs a
+   `--force-with-lease` push and asks the operator to confirm it.
 6. **Operator declines automated sync.** The operator says they want
    to handle the rebase themselves so they can carefully resolve a
    conflict they're expecting in `project/audiences.md`. The skill

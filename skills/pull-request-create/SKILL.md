@@ -68,10 +68,8 @@ git merge-base --is-ancestor origin/develop HEAD
 If the command exits non-zero, `develop` **isn't** fully contained in the feature branch. In that case:
 
 1. Report the lag to the user: number of commits the branch is behind (`git rev-list --count HEAD..origin/develop`).
-2. Ask the user whether to synchronize via **merge** or **rebase**: the spec permits either; the default recommendation is:
-   - **rebase** when the branch is local-only or hasn't yet been pushed (clean history).
-   - **merge** when the branch has already been pushed and potentially reviewed (preserves review anchors).
-3. Execute the chosen operation (`git merge origin/develop` or `git rebase origin/develop`). If conflicts arise, stop and hand control back to the user—don't attempt automatic resolution.
+2. Ask the user to confirm the **rebase**. It's the only permitted synchronization; never merge `develop` into the feature branch, whether or not the branch is already pushed or reviewed.
+3. Run `git rebase origin/develop`. If conflicts arise, stop and hand control back to the user—don't attempt automatic resolution.
 4. After a successful sync, re-run `git merge-base --is-ancestor origin/develop HEAD` to verify; only then continue.
 
 If the branch has already been pushed, a rebase will require `git push --force-with-lease`. Confirm explicitly with the user before force-pushing, and **never** use plain `--force`. If the branch is visible through an **open non-draft PR**, the pull-request-workflow spec §Fix-forward on red checks requires that the rebase force-push be documented in a PR comment; post a short comment naming the lag that was resolved and the new head commit SHA after the force-push completes.
