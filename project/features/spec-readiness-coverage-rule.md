@@ -48,10 +48,10 @@ A spec author and the `spec-readiness-reviewer` agent read the same coverage rul
 
 - **acceptance-1** — manual: read §Dimension 3 in `spec/project/spec-readiness/en.md` and `de.md`. Read on 2026-12-30 by an independent review agent, both languages — passing
 - **acceptance-2** — manual: read the exception form and its severity in both languages. Read on 2026-12-30 by an independent review agent, both languages — passing
-- **acceptance-3** — manual: dispatch `spec-readiness-reviewer` on a spec with one uncovered MAY bullet, one reasoned exception, and one uncovered MUST bullet; confirm exactly one coverage Warning, on the MUST bullet. Run 2026-12-30 with the changed agent through `claude -p --agent`: one coverage Warning, on the MUST bullet; the exception reported as Info, the MAY bullet not at all — passing
+- **acceptance-3** — manual: dispatch `spec-readiness-reviewer` on a spec with one uncovered MAY bullet, one reasoned exception, and one uncovered MUST bullet; confirm exactly one coverage Warning, on the MUST bullet. Run 2026-12-30 with the changed agent through `claude -p --agent`: one coverage Warning, on the MUST bullet; the exception reported as Info, no coverage finding on the MAY bullet — passing
 - **acceptance-4** — manual: dispatch `spec-readiness-reviewer` on a spec with one uncovered MUST bullet and one uncovered SHOULD bullet; confirm a coverage Warning on each. Run 2026-12-30: a Warning on the MUST bullet, on the SHOULD bullet, and on a SHOULD bullet whose exception only postpones the criterion — passing
 - **acceptance-5** — `tests/test_spec_translation_parity.py` — passing
-- **acceptance-6** — manual: dispatch `spec-readiness-reviewer` over `spec/project/spec-readiness/`; confirm no coverage Warning for the new bullets. Run 2026-12-30: no coverage Warning on the new bullets; the run also found 30 older gaps in the same spec, reported on #893 — passing
+- **acceptance-6** — manual: dispatch `spec-readiness-reviewer` over `spec/project/spec-readiness/`; confirm no coverage Warning for the new bullets. Run 2026-12-30: no coverage Warning on the new bullets; the run also found 30 older coverage gaps and 2 stale restatements in the same spec, reported on #893 — passing
 - **acceptance-7** — manual: read the rollup comment in `skills/spec/templates/spec.template.md`. Read on 2026-12-30 by an independent review agent — passing
 
 ## Consistency notes
