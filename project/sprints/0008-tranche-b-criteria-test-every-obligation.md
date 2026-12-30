@@ -5,7 +5,7 @@ started: 2026-12-30
 ended: null
 value_statement: "Anyone who uses one of the 12 tranche-B specs as a gate finds, for every obligation it states, a criterion in the same spec that tests it, or the stated reason why none can."
 artifact_ref: null
-last_commit: null
+last_commit: 77211232a1c17e3aa4a3db29736014cba7e9e887
 roadmap_items: [R-13]
 features: [F-24]
 ---
@@ -20,7 +20,7 @@ The operator chose tranche B first. By a rough count it has the fewest obligatio
 
 ## Features
 
-- [F-24](../features/spec-ac-coverage-tranche-b.md) — status: in_progress
+- [F-24](../features/spec-ac-coverage-tranche-b.md) — status: done
 
 ## Out of scope
 

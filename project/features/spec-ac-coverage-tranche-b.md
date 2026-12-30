@@ -1,11 +1,11 @@
 ---
 id: F-24
 title: Tranche B acceptance-criterion coverage closed
-status: in_progress
+status: done
 roadmap_item: R-13
 sprint: 8
 created: 2026-12-13
-ended: null
+ended: 2026-12-30
 verifies_sprint_value: acceptance-1
 consistency_check:
   performed_at: 2026-12-13
@@ -80,23 +80,23 @@ The feature also settles a question F-22 left open: whether a criterion in anoth
 
 ## Acceptance criteria
 
-- [ ] **acceptance-1** A `spec-readiness-reviewer` run over the 12 tranche-B specs reports no Requirement-to-acceptance-criterion coverage Warning, except for bullets carrying a reasoned exception in the F-22 form.
-- [ ] **acceptance-2** The same run reports no stale-restatement Warning on a bullet the sweep added a criterion for or sharpened, so no new or changed criterion states a different rule than its bullet.
-- [ ] **acceptance-3** Each tranche-B spec keeps the same requirement bullets and acceptance-criterion checkboxes in English and German.
-- [ ] **acceptance-4** Every reasoned exception left in a tranche-B spec uses the F-22 form and states its reason.
-- [ ] **acceptance-5** `spec/project/spec-readiness/` in English and German and the comment in `skills/spec/templates/spec.template.md` state that only a criterion in the same spec covers a bullet; the spec also says that for an inherited spec this means the effective spec, overrides included.
-- [ ] **acceptance-6** A `spec-readiness-reviewer` run over a spec with a MUST bullet and a SHOULD bullet that only a criterion in another spec tests reports a coverage Warning on each.
-- [ ] **acceptance-7** A `spec-readiness-reviewer` run over `spec/project/spec-readiness/` reports no stale-restatement Warning.
+- [x] **acceptance-1** A `spec-readiness-reviewer` run over the 12 tranche-B specs reports no Requirement-to-acceptance-criterion coverage Warning, except for bullets carrying a reasoned exception in the F-22 form.
+- [x] **acceptance-2** The same run reports no stale-restatement Warning on a bullet the sweep added a criterion for or sharpened, so no new or changed criterion states a different rule than its bullet.
+- [x] **acceptance-3** Each tranche-B spec keeps the same requirement bullets and acceptance-criterion checkboxes in English and German.
+- [x] **acceptance-4** Every reasoned exception left in a tranche-B spec uses the F-22 form and states its reason.
+- [x] **acceptance-5** `spec/project/spec-readiness/` in English and German and the comment in `skills/spec/templates/spec.template.md` state that only a criterion in the same spec covers a bullet; the spec also says that for an inherited spec this means the effective spec, overrides included.
+- [x] **acceptance-6** A `spec-readiness-reviewer` run over a spec with a MUST bullet and a SHOULD bullet that only a criterion in another spec tests reports a coverage Warning on each.
+- [x] **acceptance-7** A `spec-readiness-reviewer` run over `spec/project/spec-readiness/` reports no stale-restatement Warning.
 
 ## Test hooks
 
-- **acceptance-1** — manual: dispatch the changed `spec-readiness-reviewer` over the tranche-B spec list; count coverage Warnings outside reasoned exceptions — pending
-- **acceptance-2** — manual: the same run; count stale-restatement Warnings on bullets the sweep touched — pending
-- **acceptance-3** — `tests/test_spec_translation_parity.py` — pending
-- **acceptance-4** — manual: read each exception in the tranche-B specs, and confirm the list posted on #893 matches them — pending
-- **acceptance-5** — manual: read §Dimension 3 in both languages and the template comment — pending
-- **acceptance-6** — manual: dispatch the changed `spec-readiness-reviewer` on a spec whose MUST and SHOULD bullets point at another spec's criterion; confirm both coverage Warnings — pending
-- **acceptance-7** — manual: the acceptance-1 run; count stale-restatement Warnings on `spec/project/spec-readiness/`, where the F-22 run found two (criterion `:108` against `:28`, `:114` against `:97`) — pending
+- **acceptance-1** — manual: dispatch the changed `spec-readiness-reviewer` over the tranche-B spec list; count coverage Warnings outside reasoned exceptions. Run 2026-12-30 with the changed agent through `claude -p --agent`, each spec last measured on its final English text: no coverage Warning in any of the 12 specs, no exceptions — passing
+- **acceptance-2** — manual: the same run; count stale-restatement Warnings on bullets the sweep touched. Run 2026-12-30: earlier runs reported some, each was corrected, and the last run on every spec reported none — passing
+- **acceptance-3** — `tests/test_spec_translation_parity.py` — passing
+- **acceptance-4** — manual: read each exception in the tranche-B specs, and confirm the list posted on #893 matches them. Read on 2026-12-30: no tranche-B spec carries an exception — passing
+- **acceptance-5** — manual: read §Dimension 3 in both languages and the template comment. Read on 2026-12-30 by an independent review agent — passing
+- **acceptance-6** — manual: dispatch the changed `spec-readiness-reviewer` on a spec whose MUST and SHOULD bullets point at another spec's criterion; confirm both coverage Warnings. Run 2026-12-30 with the changed agent: two coverage Warnings, on the MUST and on the SHOULD bullet — passing
+- **acceptance-7** — manual: the acceptance-1 run; count stale-restatement Warnings on `spec/project/spec-readiness/`, where the F-22 run found two (criterion `:108` against `:28`, `:114` against `:97`). Run 2026-12-30: no stale-restatement Warning — passing
 
 ## Consistency notes
 
