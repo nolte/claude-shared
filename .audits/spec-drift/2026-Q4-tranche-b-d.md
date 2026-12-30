@@ -61,7 +61,7 @@ The pattern is the same throughout: the specs moved, and the skills, agents, and
 - **Planning and release flow:** no skill owns `artifact_ref` (F70) or clears `target_sprint` (F61), and publishing requires an artefact that only publishing creates (F55).
 - **Live state:** the label `nolte-linux` on 17 issues isn't declared and would go with the next settings sync (F43).
 
-No finding blocks a release. Suggested decisions, not yet taken: 98 adjust-impl, 8 adjust-spec, 20 open-question.
+No finding blocks a release. Suggested decisions when the audit was created: 98 adjust-impl, 8 adjust-spec, 20 open-question.
 
 ## Per-criterion results
 
@@ -1699,7 +1699,7 @@ No finding blocks a release. Suggested decisions, not yet taken: 98 adjust-impl,
 ### F70 — No skill owns writing artifact_ref
 
 - **Decision:** adjust-impl
-- **Action:** needed by F55 and F72; `sprint-review` writes `artifact_ref` at the move to `review`.
+- **Action:** needed by F55 and F72; `sprint-review` writes `artifact_ref` at the move to `review` and corrects it there.
 - **Specialist:** nolte-claude-dev:claude-plugin-developer
 - **Resolved:** 2026-12-30, by the pull request that carries this entry
 

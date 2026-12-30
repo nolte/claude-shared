@@ -285,7 +285,10 @@ at each named phase boundary (`admit`, `analyze`, `plan`, `branch`, `implement`,
 `bundle`, `close`). On re-invocation, scan that directory for `status: in_progress`
 files whose `inputs:` snapshot (the group id and member issue numbers) matches; if one
 matches, prompt `Resume run <run_id> from phase <phase> (last checkpoint
-<last_checkpoint_at>)? [resume / start-new / discard]`. A resumed run never re-dispatches
+<last_checkpoint_at>)? [resume / start-new / discard]`. Before the first content edit the
+checkpoint carries the fields that let it stand in for the plan, and a run resumed in
+another session first fills in the plan file, both per `issue-orchestrate`'s
+`references/working-copy.md`. A resumed run never re-dispatches
 a member whose result is already recorded in the artifact. Standalone, the plan gate's
 answer goes under `state.authorisation` (the keys of
 `${CLAUDE_PLUGIN_ROOT}/skills/issue-orchestrate/references/standing-authorisation.md`)

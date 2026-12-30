@@ -76,7 +76,7 @@ Stadium-Form (`feature-consistency-reviewer`) markiert den einzigen Agenten in d
 
 Wird ausschließlich von `feature-decompose` aufgerufen, niemals direkt vom Operator. Read-only-Tools (`Read`, `Grep`, `Glob`, `Bash`); produziert eine strukturierte Findings-Liste, die der Eltern-Skill in das `consistency_check`-Frontmatter und die `## Consistency notes`-Section eines Features schreibt. Das `draft → ready`-Gate des Features bleibt zu, solange ein `overlap`- oder `duplication`-Finding ohne Resolution offen ist.
 
-## Optionale Release-Chain am Sprint-Ende
+## Optionale Release-Chain im Sprint-Review
 
 Solange ein Sprint in `review` ist, kann `sprint-review` optional in zwei bestehende Skills chainen — operator-opt-in, niemals automatisch:
 

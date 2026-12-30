@@ -274,7 +274,8 @@ Per `spec/claude/resumable-work/`, `resumable: true`: state goes to
 phase (`acquire` … `verify`). On re-invocation, a matching `in_progress` file (same
 issue and repository) prompts `Resume run <run_id> from phase <phase> (last checkpoint
 <last_checkpoint_at>)? [resume / start-new / discard]`; the envelope and fail-closed
-rules live in the spec. A resumed run never re-dispatches a package whose result is
+rules live in the spec. A run resumed in another session first fills in the worktree's
+plan file (`references/working-copy.md`). A resumed run never re-dispatches a package whose result is
 already recorded.
 
 ## Hard rules

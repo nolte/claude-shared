@@ -79,7 +79,7 @@ Walk the sprint's feature list and confirm:
 - The named `acceptance-<n>` identifier exists on that feature.
 - The named acceptance-criterion bullet is checked (`- [x] **acceptance-<n>** …`).
 
-On any violation (zero or multiple `verifies_sprint_value` declarations, missing identifier, or unchecked bullet), refuse closure and surface the offence verbatim. Sprint closure with a missing or unchecked verifier is a hard violation per `spec/project/sprint/` §Acceptance Criteria.
+On any violation (zero or multiple `verifies_sprint_value` declarations, missing identifier, or unchecked bullet), refuse the publish and the closure, and route it per `references/failed-check-routing.md`.
 
 ### 4. Operator-opt-in chain into release machinery (optional)
 
@@ -99,13 +99,13 @@ Outcomes to record verbatim in `## Review notes`:
 - "Chained: release-notes-curate (run URL or summary), release-publish-trigger (workflow run URL)" — when the user opts in.
 - "Skipped: release-notes-curate / release-publish-trigger; reason: <one-line rationale>" — when the user declines, naming who or what dispatches publication later (operator manually, automated post-merge job, or a follow-up sprint) per `spec/project/sprint/` §Dispatch into release machinery.
 
-After a dispatch, go on only when the publish has finished: the run concluded successfully and `gh release view <tag> --json isDraft` reports `false`. While it's still running, was superseded, or failed, or when the user declined and the artefact isn't published yet, stop with the sprint in `review` and name the next action; a later run resumes at step 2.
+After a dispatch, go on only when the publish has finished: the run concluded successfully and `gh release view <tag> --json isDraft` reports `false`. While it's still running, was superseded, or failed, or when the user declined and the artefact isn't published yet, stop with the sprint in `review` and name the next action; a later run resumes at step 2. A failed publish run also goes through `references/failed-check-routing.md`.
 
 The recording is mandatory; a sprint that closes without a recorded operator decision on the chain fails validation per `spec/project/sprint/` §Acceptance Criteria.
 
 ### 5. Validate `artifact_ref` per the release-artifact spec
 
-Parse the sprint's `artifact_ref` (string or list of strings) per the detected project type and the optional `artifact_kinds` override. For every component, run the per-kind verification command listed in `spec/project/release-artifact/` §Validation at sprint closure:
+Run `git fetch origin develop --tags` first: the publish creates the tag on GitHub, not locally. Parse the sprint's `artifact_ref` (string or list of strings) per the detected project type and the optional `artifact_kinds` override. For every component, run the per-kind verification command listed in `spec/project/release-artifact/` §Validation at sprint closure:
 
 - Git tag → `git rev-parse <tag>`
 - GitHub release → `gh release view <tag> --json isDraft` (a draft fails)
@@ -122,7 +122,7 @@ A bare commit SHA as `artifact_ref` is rejected unless the project explicitly op
 
 **Tooling (optional GitHub MCP):** prefer `github:get_release_by_tag` for the GitHub-release artefact check when a GitHub MCP server is connected, falling back to `gh release view` otherwise, per `spec/claude/mcp-tool-preference/`; the `git rev-parse <tag>` validations stay local git and the publish dispatch stays `gh`. `gh`/git stays authoritative and output is identical.
 
-Record the verification transcript (commands run, exit codes, key output lines) for later persistence in `## Review notes`. **On any failure, do not proceed to step 6.** Read `references/failed-check-routing.md` when this validation or a pre-publish check in step 4 fails: it routes to staying in `review`, returning to `active`, or step 7.
+Record the verification transcript (commands run, exit codes, key output lines) for later persistence in `## Review notes`. **On any failure, do not proceed to step 6.** Read `references/failed-check-routing.md` when this validation, step 3, a pre-publish check, or the publish run fails: it routes to staying in `review`, returning to `active`, or step 7.
 
 ### 6. Promote `review → closed`
 
@@ -134,7 +134,7 @@ Record the verification transcript (commands run, exit codes, key output lines) 
 
 ### 7. Cancellation path: `review → cancelled` (or earlier)
 
-Triggered when step 4's pre-publish checks or step 5 fail unrecoverably (the underlying release pipeline is broken and re-cutting the artefact isn't feasible at this time) or when the user explicitly cancels at any earlier stage.
+Triggered when step 3, 4, or 5 fails unrecoverably (the underlying release pipeline is broken and re-cutting the artefact isn't feasible at this time) or when the user explicitly cancels at any earlier stage.
 
 1. Set `status: cancelled` and `ended: <today's ISO date>`.
 2. Populate `## Review notes` with a one-paragraph rationale that **MUST** name (a) the lifecycle stage at which cancellation occurred (`planned`, `active`, or `review`), and (b) why recovery wasn't feasible at this time. Add a `Carry-over: <feature-id> — open: acceptance-<n>, …` line for every listed feature still `in_progress` and clear its `sprint` field, per `spec/project/sprint/` §Roadmap and feature linkage. Missing rationale or stage citation is a hard validation failure per `spec/project/sprint/` §Acceptance Criteria.
@@ -145,15 +145,14 @@ Triggered when step 4's pre-publish checks or step 5 fail unrecoverably (the und
 
 - **`artifact_ref` validation is per-project-type.** The skill detects the project type from the marker-file signals of Operation 2 (with the `.github/release-skill-layer.yml` override) and applies the matching artifact-ref shape from the release-artifact spec: a Claude plugin sprint expects a published-release tag, a Python library expects a PyPI version, a documentation-only project expects a deployed-docs commit SHA, and so on. A wrong project-type detection produces a misleading "artifact_ref invalid" refusal. The skill surfaces the detected type before validating so the operator can override.
 - **`active → review` is reversible** (a failed check that a source change can fix routes back to `active`, step 5); `review → closed` and `review → cancelled` are NOT. The skill warns explicitly before either terminal transition and requires verbatim operator confirmation.
-- **The `verifies_sprint_value` acceptance criterion is the load-bearing closure gate.** When the named criterion isn't checked on the carrying feature, the skill refuses `closed` and routes to `cancelled` (with a clear rationale paragraph) — operators sometimes try to argue the criterion "was achieved differently"; the spec is strict that the named criterion is the audit trail, not a related observation.
-- **Optional chaining into `release-notes-curate` and `release-publish-trigger` is operator-opt-in.** Defaulting to chain leads to surprise releases; the skill stays explicit about each chain hop and records the operator's opt-in verbatim in `## Review notes`.
+- **The `verifies_sprint_value` acceptance criterion is the load-bearing closure gate.** When the named criterion isn't checked on the carrying feature, the skill refuses to publish or close and routes the failure, usually back to `active` — operators sometimes try to argue the criterion "was achieved differently"; the spec is strict that the named criterion is the audit trail, not a related observation.
 - **Cancelled sprints leave a value-delivery gap that the next sprint must explain.** When the skill cancels a sprint, the unfinished features need re-targeting (typically to the next sprint or back to the roadmap queue). The skill surfaces the affected feature IDs (an `in_progress` one also gets its `Carry-over:` line, per Operation 7) and asks where each one lands; nothing is silently re-targeted.
 
 ## Examples
 
 - Read `examples/01-clean-close-claude-plugin.md` when closing a sprint cleanly for a Claude plugin project with all features done.
 - Read `examples/02-artifact-validation-fails-cancel.md` when artifact validation fails and the sprint must be cancelled instead of closed.
-- Read `examples/03-chain-into-release-skill-layer.md` when the user opts in to chaining into `release-notes-curate` and `release-publish-trigger` after sprint closure.
+- Read `examples/03-chain-into-release-skill-layer.md` when the user opts in to chaining into `release-notes-curate` and `release-publish-trigger` while the sprint is in `review`.
 
 ## Resumability
 

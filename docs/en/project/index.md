@@ -76,7 +76,7 @@ The stadium shape (`feature-consistency-reviewer`) marks the only agent in the s
 
 Invoked exclusively by `feature-decompose`, never directly by the operator. Read-only tools (`Read`, `Grep`, `Glob`, `Bash`); produces a structured findings list that the parent skill writes into the feature's `consistency_check` frontmatter and `## Consistency notes` section. The feature's `draft → ready` gate stays closed while any `overlap` or `duplication` finding remains unresolved.
 
-## Optional release chain at sprint closure
+## Optional release chain during sprint review
 
 While a sprint is in `review`, `sprint-review` may optionally chain into two existing skills (operator-opt-in, never automatic):
 

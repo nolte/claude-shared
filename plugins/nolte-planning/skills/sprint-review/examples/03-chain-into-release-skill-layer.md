@@ -75,8 +75,8 @@ verifies_sprint_value: acceptance-2
 package — project type: **Python library** per
 `spec/project/release-artifact/` §Project-type detection.
 
-The git tag `v1.4.0` exists locally and points at commit `8e2bd913c4`
-(matches `last_commit`). The PyPI distribution `v1.4.0` is **not yet
+The git tag `v1.4.0` doesn't exist yet: the publish creates it. The
+draft's target commit is `8e2bd913c4` (matches `last_commit`). The PyPI distribution `v1.4.0` is **not yet
 published** (publication is exactly what `release-publish-trigger` will
 dispatch). A draft GitHub release for `v1.4.0` exists on develop
 (release-drafter authored), and `gh release view v1.4.0` returns the
@@ -128,7 +128,7 @@ required status check on `develop` is currently SUCCESS. No
    > Chained: release-notes-curate (run summary: <captured>),
    > release-publish-trigger (workflow run URL: <captured>).
 6. **Operation 5 — artefact validation.** Skill resolves both
-   components: `git rev-parse v1.4.0` (exit 0, prints `8e2bd913c4…`,
+   components after `git fetch origin develop --tags`: `git rev-parse v1.4.0` (exit 0, prints `8e2bd913c4…`,
    matches `last_commit`) and `pip index versions batched-readers`
    (lists `1.4.0`). Both pass. Records the verification transcript.
 7. **Operation 6 — `review → closed`.** Skill writes
