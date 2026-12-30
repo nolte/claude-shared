@@ -64,11 +64,12 @@ The consistency check ran via the `feature-consistency-reviewer` agent (`agent_v
 ## Risks
 
 - Depends on F-22: the exception form and the MAY exemption have to be in `spec/project/spec-readiness/` before this sweep starts.
+- Depends on F-24: the rule that only a criterion in the same spec covers a bullet (requirement R9) has to be there too.
 - Sharpening a bullet's wording can change its meaning without anyone noticing. Each sharpening is named in the pull request so a reviewer can check it.
 - Stale restatements in bullets the sweep doesn't touch stay out of scope. #892 decided the ones the 2026-Q4 audit deferred to it (#899).
 - Size: 10 specs in two languages in one pull request may be hard to review.
 
 ## References
 
-- `project/requirements/spec-ac-coverage.md` R2–R4, R6–R8
+- `project/requirements/spec-ac-coverage.md` R2–R4, R6–R9
 - `.audits/spec-readiness/2026-Q4.md` C-W12–W21
