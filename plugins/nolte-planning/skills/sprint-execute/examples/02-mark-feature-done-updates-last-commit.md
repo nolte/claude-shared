@@ -69,7 +69,7 @@ Repository state: the feature's last pull request, #88, is merged; `gh pr view 8
 1. Skill reads `project/features/auth-flow-refactor.md`; confirms `status: in_progress`, every acceptance-criterion checkbox is `[x]`, and every `## Test hooks` entry's status is `passing` (none `pending` or `failing`). Per `spec/project/feature/` §Lifecycle and gates, the gates pass.
 2. Skill reads `project/sprints/0007-auth-hardening.md`; confirms `status: active` (the sprint named by `F-12.sprint` is in an allowed state for closure of a feature).
 3. Skill mutates `project/features/auth-flow-refactor.md` frontmatter: `status: done`, `ended: 2026-05-10`.
-4. Skill resolves the merge commit of #88, `c4f9e2a1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3`, and confirms with `git merge-base --is-ancestor` that it's on `origin/develop`. It doesn't use the `HEAD` of the current branch.
+4. Skill resolves the merge commit of #88, `c4f9e2a1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3`, runs `git fetch origin develop`, and confirms with `git merge-base --is-ancestor` that it's on `origin/develop`. It doesn't use the `HEAD` of the current branch.
 5. Skill mutates `project/sprints/0007-auth-hardening.md` frontmatter: `last_commit: c4f9e2a1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3` (overwriting the older SHA). This is the sole legitimate write of `last_commit` per the Hard rules.
 6. Skill updates the body bullet for `F-12` in the sprint's `## Features` list to read `done` so the body and frontmatter remain in sync (operation D's atomicity rule applies even within operation C — body and frontmatter must stay coherent).
 7. Skill does **not** touch the sprint's `status`, `started`, `ended`, `artifact_ref`, or `value_statement` fields. The sprint stays `active`; closure is `sprint-review`'s authority.

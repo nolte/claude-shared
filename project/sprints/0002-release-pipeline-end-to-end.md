@@ -30,7 +30,7 @@ Closed on 2026-05-28 following the `sprint-review` flow. The sprint traversed `p
 
 ### Correction of 2026-12-30
 
-`artifact_ref` moved from `nolte-shared@0.1.3` to `nolte-shared@0.1.4`. The sprint was closed under a reading of the release-artifact rule that had the direction reversed; the corrected rule asks that the release contains `last_commit`. `c2e47ee` delivers `acceptance-2` of F-2, so it stays, and `v0.1.4` (`419bf08`, published 2026-05-29 by `github-actions[bot]`) is the first release that contains it (`git merge-base --is-ancestor c2e47ee v0.1.4`). The value statement was already proven by the publish of `v0.1.3`. The sections below record the closure as it was made.
+`artifact_ref` moved from `nolte-shared@0.1.3` to `nolte-shared@0.1.4`. The sprint was closed under a reading of the release-artifact rule that had the direction reversed; the corrected rule asks that the release contains `last_commit`. `c2e47ee` delivers `acceptance-2` of F-2, so it stays, and `v0.1.4` (`419bf08`, published 2026-05-29 by `github-actions[bot]`) is the first release that contains it (`git merge-base --is-ancestor c2e47ee v0.1.4`). The value statement was already proven by the publish of `v0.1.3`. `v0.1.4` was published one day after `ended`, so the artefact wasn't fetchable at the moment of closure; the operator accepted that exception for this record. The sections below record the closure as it was made.
 
 ### Artefact validation
 

@@ -6,16 +6,16 @@ that commit, so no release ever contains it, and two closed sprints named a
 commit newer than their release while the release check still read the ancestry
 the wrong way round.
 
-Selector (G6): every ``project/sprints/*.md`` file whose frontmatter carries a
-non-null ``last_commit``.
+Selector (G6): every ``project/sprints/*.md`` file that is ``closed`` or whose
+frontmatter carries a non-null ``last_commit``.
 
 Predicate (G3), per ``spec/project/sprint/`` and ``spec/project/release-artifact/``:
 
-1. ``last_commit`` is reachable from ``origin/develop``. The guard compares with
+1. ``last_commit`` is a full commit SHA reachable from ``origin/develop``. The guard compares with
    the remote branch, not ``HEAD``: inside the pull request that introduces it, a
    feature-branch commit is an ancestor of ``HEAD`` and would pass.
 2. For a closed sprint, the release tag named by ``artifact_ref``
-   (``nolte-shared@X.Y.Z`` is tag ``vX.Y.Z``) contains ``last_commit``.
+   (``<plugin>@X.Y.Z`` is tag ``vX.Y.Z``, since all plugins share one version) contains ``last_commit``.
 
 Not covered: whether ``last_commit`` is the *last* change of the sprint's
 features. That needs the pull requests, and ``sprint-review`` checks it at closure.
@@ -26,6 +26,7 @@ skipping, so a shallow checkout can't turn the guard into a no-op.
 
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -33,7 +34,9 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-PREFIX = "nolte-shared@"
+SHA = re.compile(r"[0-9a-f]{40}")
+ARTIFACT = re.compile(r"nolte-[a-z-]+@(\d+\.\d+\.\d+)")
+NULL = ("", "null", "~")
 
 
 def _is_ancestor(repo: Path, commit: str, ref: str) -> bool:
@@ -47,14 +50,17 @@ def _is_ancestor(repo: Path, commit: str, ref: str) -> bool:
 
 def _problems(repo: Path, sprint: dict) -> list[str]:
     commit = sprint["last_commit"]
+    if not SHA.fullmatch(commit):
+        return [f"last_commit {commit!r} isn't a full commit SHA"]
     if not _is_ancestor(repo, commit, "origin/develop"):
         return [f"last_commit {commit} isn't on origin/develop"]
     if sprint["status"] != "closed":
         return []
     ref = sprint["artifact_ref"]
-    if not isinstance(ref, str) or not ref.startswith(PREFIX):
-        return [f"artifact_ref {ref!r} isn't of the form {PREFIX}X.Y.Z"]
-    tag = f"refs/tags/v{ref.removeprefix(PREFIX)}"
+    match = ARTIFACT.fullmatch(ref) if isinstance(ref, str) else None
+    if match is None:
+        return [f"artifact_ref {ref!r} isn't of the form <plugin>@X.Y.Z"]
+    tag = f"refs/tags/v{match[1]}"
     if not _is_ancestor(repo, commit, tag):
         return [f"{tag} doesn't exist or doesn't contain last_commit {commit}"]
     return []
@@ -65,7 +71,7 @@ def _sprints() -> dict[str, dict]:
     for path in sorted((ROOT / "project" / "sprints").glob("*.md")):
         # BaseLoader keeps every scalar a string, so an all-digit SHA stays one.
         data = yaml.load(path.read_text(encoding="utf-8").split("---\n")[1], Loader=yaml.BaseLoader)
-        if data["last_commit"] not in ("", "null", "~"):
+        if data["status"] == "closed" or data["last_commit"] not in NULL:
             found[path.name] = data
     return found
 
@@ -107,9 +113,12 @@ def repo(tmp_path):
         ("branch", "active", "null", True),
         ("released", "closed", "nolte-shared@9.9.9", True),
         ("released", "closed", "1.0.0", True),
+        ("released", "closed", "nolte-planning@1.0.0", False),
+        ("null", "closed", "nolte-shared@1.0.0", True),
+        ("v1.0.0", "closed", "nolte-shared@1.0.0", True),
     ],
 )
 def test_the_predicate_refuses_the_class(repo, commit, status, ref, refused):
     path, shas = repo
-    sprint = {"last_commit": shas[commit], "status": status, "artifact_ref": ref}
+    sprint = {"last_commit": shas.get(commit, commit), "status": status, "artifact_ref": ref}
     assert bool(_problems(path, sprint)) is refused

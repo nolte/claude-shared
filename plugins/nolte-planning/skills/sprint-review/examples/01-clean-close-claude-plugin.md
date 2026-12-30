@@ -85,7 +85,8 @@ No `.github/release-skill-layer.yml` override file.
 1. **Preconditions.** Skill confirms it is in a git work tree,
    `project/sprints/0011-skill-orchestration.md` parses, sprint status is
    `active`, the `features` list is non-empty, every listed feature's
-   frontmatter `status` is `done`, `last_commit` is non-null, and
+   frontmatter `status` is `done`, `last_commit` on `develop`
+   and containing every feature's last change, and
    `artifact_ref` is non-null. All pass.
 2. **Operation 1 — `active → review`.** Skill writes
    `status: review` on the sprint frontmatter (does **not** set `ended`
