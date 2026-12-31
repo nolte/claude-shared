@@ -1,14 +1,14 @@
 # E2E reference templates — Selenium + pytest
 
-These files are the normative **Selenium + pytest reference profile** for
-`spec/project/e2e-test-automation/`. They are a starting scaffold, not a drop-in
-library: copy them into a consuming project's `tests/e2e/`, then adapt the
+These files are the **Selenium + pytest reference profile** for
+`spec/project/e2e-test-automation/`, the default suggestion for a project that
+declares no stack. They're a starting scaffold, not a drop-in library: copy them into a consuming project's `tests/e2e/`, then adapt the
 marked spots to that app. The `e2e-test-generator` agent treats them as the
 scaffold to adapt; the `e2e-test-reviewer` agent treats them as the conformance
-baseline.
+baseline for a suite that uses this profile.
 
-A project on a different stack (Playwright, Cypress) ignores these files and
-satisfies the framework-neutral core of the spec with its own equivalents.
+A project on a different stack (Playwright, Cypress), in Python or not, records
+that choice, ignores these files, and satisfies the framework-neutral core of the spec with its own equivalents.
 
 ## Layout
 

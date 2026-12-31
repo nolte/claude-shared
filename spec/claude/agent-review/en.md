@@ -145,7 +145,7 @@ In these criteria, `agents/` means every agent root the repository ships: the ro
 - [ ] Every agent in `agents/` whose `tools` list includes `Edit`, `Write`, `Bash`, or `NotebookEdit` documents the goals and preconditions of those write effects in its system prompt
 - [ ] Every open plan under `.audits/agent-review/` conforms to `review-plan`'s four-section structure and YAML frontmatter
 - [ ] The `agent-management` spec's acceptance criteria cross-reference this spec for the review side of its authoring rules
-- [ ] A spot-check of three closed plan deletions in `git log` shows the commit message format `chore(agent-review): close <agent>—<counts>` exactly, or the former `review(agent-review): close` subject for a deletion made before the pull-request type vocabulary was enforced
+- [ ] A spot-check of three closed plan deletions in `git log` shows the commit message format `chore(agent-review): close <agent>—<counts>` exactly, or the former `review(agent-review): close` subject for a deletion made before the pull-request type vocabulary was enforced; a plan closed together with others or with other work has the line in its pull request's body, per `review-plan` §Lifecycle
 - [ ] No plan under `.audits/agent-review/` closes with an unresolved `Critical` for `distribution: plugin` agents declaring `hooks`, `mcpServers`, or `permissionMode`
 - [ ] Every plan under `.audits/agent-review/` runs the subagent-boundary checks (no agent-spawning, no Skill-tool invocation) against the target agent
 - [ ] Every plan under `.audits/agent-review/` runs the proactive-delegation-intent check against any agent whose `description` contains "use proactively" or an equivalent phrase

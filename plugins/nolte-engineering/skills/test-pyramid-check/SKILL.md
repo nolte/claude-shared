@@ -61,6 +61,7 @@ Report **coverage as information only**: the declared target if the project stat
 
 If an application-UI E2E tier exists for `$ARGUMENTS` (an image boot test follows `spec/project/image-boot-verification/` instead), check it against the spec's disciplines (grep-level, not a deep code review — that is `e2e-test-reviewer`):
 
+- System under test real — no double of its own user interface, services, or datastores (the application's own API calls answered in the browser count as one)
 - Page-object encapsulation — no raw driver element-lookups in test bodies
 - Condition-based waits — no fixed-duration sleeps in tests, no global implicit wait relied on for synchronisation
 - Locators — test hook first, XPath last; no position-based XPath, no unscoped structural or role selector
@@ -112,7 +113,7 @@ Judge both against `spec/project/test-pyramid-foundation/`, from test names, doc
 {fast tiers that gate a pull request yes/no, source; coverage as information: declared target, enforced yes/no}
 
 ## E2E discipline
-{page objects / waits / locators / screenshots / markers / assertions / preconditions / protocol / TC-IDs — per check, with file refs}
+{real system under test / page objects / waits / locators / screenshots / markers / assertions / preconditions / protocol / TC-IDs — per check, with file refs}
 
 ## Tier fit and suite shape
 {misplaced tests: file, current tier, tier it belongs at, or "none found"; suite shape with counts per tier and, for a deviating shape, whether `project/test-strategy.md` records it}

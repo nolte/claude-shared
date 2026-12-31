@@ -90,9 +90,9 @@ The spec requires that every section the skill writes traces back to an audience
 - Grep the repo for an audience artefact: `AUDIENCES.md` at the root, an "Audiences" or "Intended consumers" section in `README.md`, or a dedicated `docs/release-audiences.md`.
 - If found, read it and identify the primary audiences plus the content dimensions each one needs (per `release-notes-audience-analysis`).
 - If not found, dispatch the `audience-identify` skill to produce one before continuing. The skill stops, hands control to `audience-identify`, and resumes when the artefact lands.
-- Compare the artefact with the project type from step 2. When they conflict (the artefact lists "downstream Python integrators", the repo is detected as a Claude plugin), follow the artefact: it's the human-confirmed signal. Record the conflict (the artefact's audience, the detected type, the matching signal) for the block's `## Open questions`, and never override the artefact silently.
+- Compare the artefact with the project type from step 2. When they conflict (the artefact lists "downstream Python integrators", the repo is detected as a Claude plugin), follow the artefact: it's the human-confirmed signal. Record the conflict (the artefact's audience, the detected type, the matching signal) for the block's `### Open questions`, and never override the artefact silently.
 
-The skill **MUST NOT** invent audience entries inline. Missing audiences become an `## Open questions` note inside the augmentation block, not fabricated content.
+The skill **MUST NOT** invent audience entries inline. Missing audiences become an `### Open questions` note inside the augmentation block, not fabricated content.
 
 ### 4. Derive the project-context bundle
 
@@ -108,7 +108,7 @@ For each bundle section, walk the commits since the previous release tag (`git l
 
 Attribute every entry to a concrete commit SHA, PR number, or touched path so reviewers can validate without re-walking `git log`.
 
-**Self-validation pass** before moving to step 5: count required sections vs the audience artefact's primary audiences; verify every primary audience maps to at least one section; if a gap exists, record it in the augmentation block's `## Open questions` subsection rather than fabricating coverage.
+**Self-validation pass** before moving to step 5: count required sections vs the audience artefact's primary audiences; verify every primary audience maps to at least one section; if a gap exists, record it in the augmentation block's `### Open questions` subsection rather than fabricating coverage.
 
 ### 5. Build the augmentation block
 
@@ -142,7 +142,7 @@ Compose the augmentation in this exact shape, between the markers:
 <!-- release-skill-layer:project-context-end -->
 ```
 
-Place the block **below** the `release-drafter` Conventional-Commits sections, separated by a horizontal rule (`---`). Skip the `## Audiences served` subsection when no primary audience is recorded; skip `## Open questions` when neither a gap nor a conflict was detected.
+Place the block **below** the `release-drafter` Conventional-Commits sections, separated by a horizontal rule (`---`). Skip the `### Audiences served` subsection when no primary audience is recorded; skip `### Open questions` when neither a gap nor a conflict was detected.
 
 ### 6. Disclose, confirm, write
 
@@ -203,7 +203,7 @@ Per `spec/claude/research-triangulate/`, before this skill writes any **repo-ext
 
 - Never write to a release outside the open `release-drafter` draft on the default branch.
 - Never call `gh release edit --draft=false`, `gh api -X PATCH /repos/.../releases/<id>` with `draft=false`, or any other body that flips the draft state from this skill.
-- Never invent audience entries inline — missing audiences become `## Open questions` notes, not fabricated content.
+- Never invent audience entries inline — missing audiences become `### Open questions` notes, not fabricated content.
 - Never modify content outside the marker boundaries on re-runs. `release-drafter` owns the body above the markers; this skill owns only the augmentation block.
 - Never write a second marker pair, append the augmentation outside the markers, or duplicate sections.
 - Never write template content in a language other than English.

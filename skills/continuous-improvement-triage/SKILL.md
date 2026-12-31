@@ -95,7 +95,7 @@ Record decisions on open findings and dispatch specialists.
 
 2. **For each unresolved finding in `## Findings`**, present the finding, the current specialist match (from the runtime catalog), and the decision options:
    - **Dispatch specialist**: select the named specialist and record its `subagent_type` in the finding.
-   - **Defer with reason**: record an explicit deferral note (reason + owner + target quarter); at three or more recurrences of the class, also the open Issue that names the owner.
+   - **Defer with reason**: record an explicit deferral note (reason + owner + target quarter); at three or more recurrences of the class, also the open Issue that names the owner. When you open that Issue, or one that collects findings, label it `audit` when `gh label list` shows that label (never create it; report it missing); the PR lint then requires both traceability lines of every PR that links it.
    - **Initiate gap-closure**: if no matching specialist exists and the recurrence threshold is met, dispatch `Agent(subagent_type="nolte-claude-dev:claude-plugin-developer")` (when the nolte-claude-dev plugin is installed; otherwise record the gap and point the operator at installing it) to author a new specialist or extend an existing one's `description`.
    - **Resolve split routing** (split-routing findings only): consolidate on one specialist, extend one specialist's `description`, or keep both with a documented split. Record the choice in `## Decisions`.
 
@@ -146,7 +146,7 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 - **Never** record a gap-closure decision as "no action needed" when the three-recurrence threshold is met; the spec's MUST applies.
 - **Never** close a triage cycle while any finding is still undecided; every finding must carry one of the decisions `close` step 1 lists.
 - **Never** let a fix PR merge without the two required **Risk / rollout notes** fields: `Originating source:` and `Dispatched specialist:` (the latter naming the specialist or the explicit `no matching specialist existed — generalist handled`).
-- **Never** collapse multiple unrelated findings into a single remediation PR; one PR per finding class (same-class grouping is allowed when the fix is genuinely atomic).
+- **Never** collapse multiple unrelated findings into a single remediation PR; one PR per finding class (same-class grouping is allowed when the fix is genuinely atomic; a mixed bundle only with the operator's explicit approval before the PR opens, named in its **Risk / rollout notes**).
 - **Never** use this skill to weaken another spec—a finding whose remediation would require violating another spec is an Open Question, not a shortcut.
 - **Always** prefer a plugin-distributed specialist over a project-local one when the finding class has been observed in two or more repositories.
 - When `spec/project/continuous-improvement/` and this skill disagree, the spec wins.

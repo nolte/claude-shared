@@ -99,7 +99,7 @@ Eine Claude-Code-Session kann einen Worktree programmatisch erzeugen — am prom
 ### Untracked-Konfiguration und lokaler Zustand
 - **MUSS [MUST]** untracked, maschinenlokale Konfigurationsdateien (`.env`, `.claude/settings.local.json`, IDE-Workspace-Dateien, Build-Caches, `node_modules/`, `.venv/`) als worktree-lokal behandeln; jeder Worktree pflegt seine eigene Kopie
 - **DARF NICHT [MUST NOT]** maschinenlokale Konfiguration aus einem Worktree zurück auf das primäre Checkout oder einen anderen Worktree symlinken; Symlinks zwischen Worktrees erzeugen verdeckte Kopplung, die genau die Isolationsgarantie bricht, derentwegen diese Spec existiert
-- **SOLLTE [SHOULD]** sprachspezifische Umgebungen (`uv sync`, `npm install`, `task setup`) bei der ersten Nutzung innerhalb jedes Worktree neu aufbauen, statt das `.venv/` oder `node_modules/` des primären Checkouts wiederzuverwenden
+- **SOLLTE [SHOULD]** sprachspezifische Umgebungen (`uv sync`, `npm install`, `task install`) bei der ersten Nutzung innerhalb jedes Worktree neu aufbauen, statt das `.venv/` oder `node_modules/` des primären Checkouts wiederzuverwenden
 
 ### Audit-Artefakte in mehreren Worktrees
 

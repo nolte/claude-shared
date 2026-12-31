@@ -107,10 +107,10 @@ When the user reports closures:
 ### 3. `close <agent-name>` — delete the plan after full processing
 
 1. **Read** `.audits/agent-review/<name>.md`.
-2. **Refuse if any open `- [ ]` `Critical` remains.** `Warning` / `Suggestion` / `Info` may be closed via `→ deferred: <issue-url>`. Offer to help open tracking issues if missing.
+2. **Refuse if any open `- [ ]` `Critical` remains.** `Warning` / `Suggestion` / `Info` may be closed via `→ deferred: <issue-url>`. Offer to help open tracking issues if missing; label each `audit` when `gh label list` shows that label (never create it; report it missing).
 3. **Count findings at creation time** per severity (from `## Summary`, not current state).
 4. **Delete the plan file.**
-5. **Compose the deletion commit message** exactly: `chore(agent-review): close <agent-name>—<C>C/<W>W/<S>S/<I>I` in the subject, which is also the title of the pull request that squash-merges the deletion; body lists deferred-issue URLs and the `repo-revision`. No hook bypass, no signing skip.
+5. **Compose the deletion commit message** exactly: `chore(agent-review): close <agent-name>—<C>C/<W>W/<S>S/<I>I` in the subject, which is also the title of the pull request that squash-merges the deletion (when one pull request closes several plans or carries other work, put one line per plan in its body instead); body lists deferred-issue URLs and the `repo-revision`. No hook bypass, no signing skip.
 6. **Run the commit only if the user confirms.** Show the message first.
 
 ## Output — plan shape

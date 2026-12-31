@@ -99,10 +99,18 @@ tasks:
       install the git hooks into it. The `install` dependency is what makes
       this runnable in a fresh clone: the hook binary lives in the virtual
       environment, so installing hooks before creating it fails.
+      A linked worktree skips the hooks: all worktrees share one hooks folder,
+      and a hook installed there would name an environment that disappears with
+      the worktree.
     deps:
       - install
     cmds:
-      - "{{.VENV}}/bin/pre-commit install"
+      - |
+        if [ "$(git rev-parse --absolute-git-dir)" = "$(cd "$(git rev-parse --git-common-dir)" && pwd -P)" ]; then
+          {{.VENV}}/bin/pre-commit install
+        else
+          echo "Linked worktree: hooks not installed; run this in the primary checkout."
+        fi
 
   install:
     desc: |

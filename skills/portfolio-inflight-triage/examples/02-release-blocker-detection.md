@@ -112,7 +112,8 @@ No sibling Portfolio-Member's `project/roadmap.md` or
    in `nolte/changelog-bot` for any `Critical` finding the operator
    dispatches against. The skill presents this as an opt-in offer to
    the operator and never opens the issue automatically — operator
-   authority remains intact.
+   authority remains intact. An accepted issue gets the label `audit`
+   when `nolte/changelog-bot` declares it; the skill never creates it.
 9. **Per-severity counts confirmed** in the closing message:
    `Critical: 1, Warning: 0, Suggestion: 0, Info: 0`, with the path
    of the new Findings-Report and the next-step pointer.

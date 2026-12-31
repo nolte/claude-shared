@@ -86,6 +86,7 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 
 - **MUST** keep **real**: the component's own code and its internal wiring; **MUST** double: every external collaborator (other services, third-party APIs, network, and the datastore), using the foundation's **Meszaros vocabulary** (dummy, fake, stub, spy, mock) and stating which kind each double is [R1], [R11].
 - **MAY** use a **fake** (for example an in-memory datastore) in place of a real store when the store isn't the realism the test needs; a test that requires the **real** store crosses into the Integration tier [R3], [R11].
+- **MUST** prefer **state verification**: assert the component's observable result, which is the rendered output, the API response, or the resulting state read through its public surface. Reserve **behaviour verification** (asserting the calls a double received) for the cases where the interaction itself is the contract, such as an outbound call or an emitted event that leaves no other observable trace [R1], [R11]. Over-using it, or doubling the component's own internal wiring, is the **over-mocking** smell that couples the test to implementation.
 - **MUST** apply the foundation's fidelity rule [R1] to the doubles standing at this tier's component boundary, exemption included, rather than restating it. The `MAY` above is what makes an unfaithful double easy to reach for at this tier: it permits an in-memory store precisely where the store isn't the realism the test needs, and a fake that accepts a write the real store would reject on a constraint turns the whole component test into a claim about a system that can't exist. That permission covers the store's setup cost and speed, never its **refusals**. Where the divergence can't be closed, it **MUST** be named in the double itself [R1]; the resulting failure mode is citable as `T9` per [R16].
 
 ### Determinism, speed, and placement
@@ -100,7 +101,7 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 
 ### Anti-patterns
 
-- **MUST** reject, as canonical anti-patterns: asserting on internal state/instances; shallow rendering; snapshot overuse; brittle implementation-coupled selectors; standing up a **real** external collaborator (that's integration); an over-broad component boundary that swallows several components; and flaky components from uncontrolled time or network.
+- **MUST** reject, as canonical anti-patterns: asserting on internal state/instances; shallow rendering; snapshot overuse; brittle implementation-coupled selectors; over-mocking; standing up a **real** external collaborator (that's integration); an over-broad component boundary that swallows several components; and flaky components from uncontrolled time or network.
 
 ### Traceability
 
@@ -120,6 +121,7 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 - [ ] Service component tests are required to drive the service through its own interface with externals doubled, with internal interfaces used only to configure/probe, cited to Fowler/Clemson
 - [ ] The in-process vs out-of-process realism/speed trade-off is an explicit recorded choice
 - [ ] Isolation keeps the component real and doubles externals using the Meszaros vocabulary; a real datastore is declared as crossing into integration
+- [ ] State verification of the observable result is preferred, behaviour verification is reserved for interactions that are themselves the contract, and over-mocking is named as an anti-pattern
 - [ ] The foundation's fidelity rule is applied to the boundary doubles by reference rather than restated, and the in-memory-store permission is bounded to cost and speed rather than to refusals
 - [ ] Determinism (controlled time/randomness/network) and placement (PR-gating CI; fast ones optionally in pre-commit where the verification policy is `local`) are required
 - [ ] Visual-regression and accessibility are placed as cross-cutting at component scope, bounded against `webview-ui-optimization`

@@ -71,7 +71,7 @@ The content comes from a research pass on 2026-11-14 across the systemd document
 
 ### E. Traceability
 
-- Each boot scenario **MUST** name the requirement or TC-ID it verifies, as `spec/project/test-pyramid-foundation/` §"Traceability" requires. At minimum, the smoke scenario names the image's health definition, the rollback scenario the image's rollback requirement, and the identity scenario the image's identity requirement (`spec/project/linux-image-best-practices/` §D). The update-security scenarios name the §F requirement they verify: the downgrade scenario the refusal of a version that isn't newer, the signature-rejection scenario the payload signature, the commit-boundary scenario the failure switch's effect on a committed version, and the interrupted-update scenario the atomic update
+- Each boot scenario **MUST** name the requirement or TC-ID it verifies, which carries the chain of `spec/project/test-pyramid-foundation/` §"Traceability" into this tier. At minimum, the smoke scenario names the image's health definition, the rollback scenario the image's rollback requirement, and the identity scenario the image's identity requirement (`spec/project/linux-image-best-practices/` §D). The update-security scenarios name the §F requirement they verify: the downgrade scenario the refusal of a version that isn't newer, the signature-rejection scenario the payload signature, the commit-boundary scenario the failure switch's effect on a committed version, and the interrupted-update scenario the atomic update
 - The protocol (§G) **MUST** carry those identifiers, so a report maps back to requirements without external bookkeeping
 
 ### F. Readiness and state assertions

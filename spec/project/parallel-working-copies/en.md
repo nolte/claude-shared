@@ -101,7 +101,7 @@ A Claude Code session can create a worktree programmatically—most prominently 
 ### Local state and untracked configuration
 - **MUST** treat untracked, machine-local configuration files (`.env`, `.claude/settings.local.json`, IDE workspace files, build caches, `node_modules/`, `.venv/`) as worktree-local; each worktree maintains its own copy
 - **MUST NOT** symlink machine-local configuration from a worktree back to the primary checkout or to another worktree; symlinks across worktrees create hidden coupling that breaks the isolation guarantee this spec exists to provide
-- **SHOULD** rebuild language-specific environments (`uv sync`, `npm install`, `task setup`) inside each worktree on first use rather than reusing the primary checkout's `.venv/` or `node_modules/`
+- **SHOULD** rebuild language-specific environments (`uv sync`, `npm install`, `task install`) inside each worktree on first use rather than reusing the primary checkout's `.venv/` or `node_modules/`
 
 ### Audit artefacts in multiple worktrees
 

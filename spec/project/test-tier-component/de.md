@@ -86,6 +86,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 - **MUSS [MUST]** **echt** halten: den eigenen Code der Komponente und ihre interne Verdrahtung; **MUSS [MUST]** doubeln: jeden externen Kollaborateur (andere Services, Dritt-APIs, Netzwerk und den Datastore), mit dem **Meszaros-Vokabular** des Fundaments (Dummy, Fake, Stub, Spy, Mock) und nennen, welche Art jedes Double ist [R1], [R11].
 - **KANN [MAY]** einen **Fake** (zum Beispiel einen In-Memory-Datastore) anstelle eines echten Stores verwenden, wenn der Store nicht der Realismus ist, den der Test braucht; ein Test, der den **echten** Store verlangt, überschreitet in die Integration-Stufe [R3], [R11].
+- **MUSS [MUST]** **Zustandsverifikation** bevorzugen: das beobachtbare Ergebnis der Komponente prüfen, also den gerenderten Output, die API-Antwort oder den resultierenden Zustand, gelesen über ihre öffentliche Oberfläche. **Verhaltensverifikation** (die Aufrufe prüfen, die ein Double erhalten hat) für die Fälle reservieren, in denen die Interaktion selbst der Vertrag ist, etwa ein ausgehender Aufruf oder ein emittiertes Event, das keine andere beobachtbare Spur hinterlässt [R1], [R11]. Ihre Über-Nutzung oder das Doubeln der eigenen internen Verdrahtung der Komponente ist der **Over-Mocking**-Geruch, der den Test an die Implementierung koppelt.
 - **MUSS [MUST]** die Treue-Regel des Fundaments [R1] samt ihrer Ausnahme auf die Doubles an der Komponentengrenze dieser Stufe anwenden, statt sie zu wiederholen. Das `KANN [MAY]` oben ist genau das, was ein untreues Double auf dieser Stufe naheliegend macht: Es erlaubt einen In-Memory-Store gerade dort, wo der Store nicht der Realismus ist, den der Test braucht, und ein Fake, der einen Schreibvorgang akzeptiert, den der echte Store an einem Constraint ablehnen würde, macht den ganzen Component-Test zu einer Aussage über ein System, das es nicht geben kann. Jene Erlaubnis deckt Aufsetzkosten und Geschwindigkeit des Stores ab, nie seine **Ablehnungen**. Wo die Abweichung nicht geschlossen werden kann, **MUSS [MUST]** sie im Double selbst benannt werden [R1]; der resultierende Fehlermodus ist als `T9` gemäß [R16] zitierbar.
 
 ### Determinismus, Geschwindigkeit und Platzierung
@@ -100,7 +101,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 ### Anti-Patterns
 
-- **MUSS [MUST]** als kanonische Anti-Patterns ablehnen: Assertions auf internen Zustand/Instanzen; Shallow Rendering; Snapshot-Overuse; brüchige implementierungsgekoppelte Selektoren; das Hochfahren eines **echten** externen Kollaborateurs (das ist Integration); eine zu breite Komponentengrenze, die mehrere Komponenten verschluckt; und flaky Komponenten durch unkontrollierte Zeit oder Netzwerk.
+- **MUSS [MUST]** als kanonische Anti-Patterns ablehnen: Assertions auf internen Zustand/Instanzen; Shallow Rendering; Snapshot-Overuse; brüchige implementierungsgekoppelte Selektoren; Over-Mocking; das Hochfahren eines **echten** externen Kollaborateurs (das ist Integration); eine zu breite Komponentengrenze, die mehrere Komponenten verschluckt; und flaky Komponenten durch unkontrollierte Zeit oder Netzwerk.
 
 ### Traceability
 
@@ -120,6 +121,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 - [ ] Service-Component-Tests sind verpflichtet, den Service durch seine eigene Schnittstelle mit gedoubelten Externen zu treiben, wobei interne Schnittstellen nur zum Konfigurieren/Abfragen dienen, zitiert auf Fowler/Clemson
 - [ ] Der in-process-vs-out-of-process-Realismus-/Geschwindigkeits-Trade-off ist eine explizite festgehaltene Wahl
 - [ ] Isolation hält die Komponente echt und doubelt Externe mit dem Meszaros-Vokabular; ein echter Datastore ist als Überschreiten in die Integration deklariert
+- [ ] Zustandsverifikation des beobachtbaren Ergebnisses wird bevorzugt, Verhaltensverifikation ist Interaktionen vorbehalten, die selbst der Vertrag sind, und Over-Mocking ist als Anti-Pattern benannt
 - [ ] Die Treue-Regel des Fundaments wird per Verweis auf die Grenz-Doubles angewandt statt wiederholt, und die In-Memory-Store-Erlaubnis ist auf Kosten und Geschwindigkeit statt auf Ablehnungen begrenzt
 - [ ] Determinismus (kontrollierte Zeit/Zufall/Netzwerk) und Platzierung (PR-gatende CI; schnelle optional im Pre-Commit, wo die Verification-Policy `local` ist) sind gefordert
 - [ ] Visual-Regression und Accessibility sind als Querschnitt auf Component-Ebene platziert, gegen `webview-ui-optimization` abgegrenzt

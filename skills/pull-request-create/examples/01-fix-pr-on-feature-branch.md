@@ -78,6 +78,10 @@ No open PR exists for this branch yet.
    - **Testing** — names the command run (`task test -- pull-request-create`)
      and the manual smoke step.
    - **Risk / rollout notes** — `None` (allowed literal for this section).
+   - **Class sweep** — the sixth section, because the type is `fix`. Its
+     `Predicate:` is a `git grep` command the skill wrote itself. The skill
+     runs it once against the merge base; it executes and its match count
+     equals `Hits:`, so the run continues. Otherwise it would stop here.
 6. **Title and body presented for approval.** The skill renders the
    draft inline and waits. The operator approves verbatim.
 7. **Pre-push lint executed.** Because the repository ships a
