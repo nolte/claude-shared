@@ -21,13 +21,13 @@ Repository state when the skill is invoked:
   - `plugins/nolte-claude-dev/agents/claude-plugin-developer.md` — description mentions "spec-conformant authoring of Claude Code skills, agents, and plugin manifests".
   - `agents/audience-doc-author.md` — description mentions "audience-aware MkDocs documentation prose".
 - `~/.claude/agents/` empty.
-- No `.audits/continuous-improvement/` directory yet.
+- No `.audits/continuous-improvement/` directory yet: the Q1 review was folded into `.audits/spec-drift/2026-Q1.md`, whose `## Specialist coverage review` section records its scan window and counts.
 
 ## Expected behaviour
 
 1. **Preconditions pass.** The skill confirms `spec/project/continuous-improvement/en.md` exists, `gh auth status` authenticated, triage template readable.
 
-2. **Scan merged PRs.** The skill runs the merge-date query for the quarter (`merged:2026-04-01..2026-05-21`; the Q1 review's window ended on 2026-03-31, so there's no gap) and identifies the four PRs with traceable **Risk / rollout notes**. PR #108 and #117 are already correctly dispatched; no action needed. PRs #112 and #115 carry generalist notes—these become findings.
+2. **Scan merged PRs.** The skill runs the merge-date query for the quarter (`merged:2026-04-01..2026-05-21`; the Q1 review in `.audits/spec-drift/2026-Q1.md` ended its window on 2026-03-31, so there's no gap) and identifies the four PRs with traceable **Risk / rollout notes**. PR #108 and #117 are already correctly dispatched; no action needed. PRs #112 and #115 carry generalist notes—these become findings.
 
 3. **Build the finding list.**
    - **F1 — project-structure-apply gap**: PR #112, 1 generalist-handled occurrence, first observed 2026-Q2. Below threshold.

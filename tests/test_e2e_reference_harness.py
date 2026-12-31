@@ -5,9 +5,16 @@ consumers copy and the baseline their suites are graded against. This copies the
 temporary ``tests/e2e/``, adds probe tests, and runs them in a pytest subprocess with a
 stub in place of Selenium (``tests/data/e2e_reference_harness/selenium_stub.py``).
 
-Not covered here, because this repository's venv has neither: a real browser, and
-pytest-bdd itself. A scenario tag is represented by what pytest-bdd makes of it, a
-marker named after the tag.
+Not covered here, because this repository's venv has none of them:
+
+- a real browser.
+- pytest-bdd itself. A scenario tag is represented by what pytest-bdd makes of it, a
+  marker named after the tag.
+- pytest-xdist itself. Its seams are exercised without it: the hook that hands a worker
+  the run directory (a fake node), the worker's session start, the reports' way through
+  serialisation (JSON instead of execnet), and the report of a crashed worker. That
+  xdist calls these hooks with these values, real parallel workers, and their shared
+  screenshot directory stay uncovered.
 """
 
 from __future__ import annotations
@@ -73,6 +80,19 @@ def test_teardown_error(broken_cleanup):
     """TC-002-006: the cleanup fails."""
 
 
+def test_fail_moving(browser, monkeypatch):
+    """TC-002-007: the assertion fails on a page that never settles."""
+    ticks = iter(range(10**6))
+    monkeypatch.setattr(browser, "execute_script", lambda js: [1, 1, 1, 0, next(ticks), 1, 1])
+    assert False
+
+
+@pytest.mark.xfail(reason="#12 is open")
+def test_xpass():
+    """TC-002-008: passes although marked xfail."""
+
+
+@getattr(pytest.mark, "REQ-013")
 @getattr(pytest.mark, "REQ-012")
 @getattr(pytest.mark, "TC-042")
 @getattr(pytest.mark, "TC-041")
@@ -81,9 +101,14 @@ def test_scenario():
 '''
 
 
-@pytest.fixture
-def run_suite(tmp_path):
-    """Run the copied templates plus *modules*; returns (completed process, protocol or "", stub log)."""
+OUTCOME_MODULES = {"test_req002_outcomes.py": OUTCOMES, "test_req003_broken.py": "import no_such_module\n"}
+
+
+def _suite_runner(tmp_path):
+    """A function that runs the copied templates plus *modules* below *tmp_path*.
+
+    It returns (completed process, protocol or "", stub log).
+    """
     suite = tmp_path / "tests" / "e2e"
     shutil.copytree(TEMPLATES, suite, ignore=shutil.ignore_patterns("__pycache__"))
     log = tmp_path / "stub.log"
@@ -111,6 +136,19 @@ def run_suite(tmp_path):
     return _run
 
 
+@pytest.fixture
+def run_suite(tmp_path):
+    return _suite_runner(tmp_path)
+
+
+@pytest.fixture(scope="module")
+def outcomes_run(tmp_path_factory):
+    """One protocol run over OUTCOMES and a module that can't be imported: (stdout, protocol, screenshot names)."""
+    tmp_path = tmp_path_factory.mktemp("outcomes")
+    done, protocol, _ = _suite_runner(tmp_path)(OUTCOME_MODULES, "--generate-protocol")
+    return done.stdout, protocol, sorted(p.name for p in tmp_path.glob("test-reports/e2e/*/screenshots/*"))
+
+
 def _summary(protocol: str) -> dict[str, int]:
     header, _, values = re.search(r"\| Total .*\n.*\n.*", protocol).group().splitlines()
     cells = [[cell.strip() for cell in line.strip("|").split("|")] for line in (header, values)]
@@ -124,36 +162,94 @@ def _row(protocol: str, test: str) -> list[str]:
     return [cells[1], cells[2], cells[4]]
 
 
-def test_protocol_reports_every_outcome(run_suite):
-    done, protocol, _ = run_suite(
-        {"test_req002_outcomes.py": OUTCOMES, "test_req003_broken.py": "import no_such_module\n"},
-        "--generate-protocol",
-    )
-    assert _summary(protocol) == {"Total": 8, "Passed": 2, "Failed": 1, "Errors": 3, "Skipped": 2}, done.stdout
+def test_protocol_reports_every_outcome(outcomes_run):
+    stdout, protocol, _ = outcomes_run
+    assert _summary(protocol) == {"Total": 10, "Passed": 3, "Failed": 2, "Errors": 3, "Skipped": 2}, stdout
     assert _row(protocol, "test_setup_error")[:2] == ["TC-002-002", "ERROR"]
     assert _row(protocol, "test_teardown_error")[:2] == ["TC-002-006", "ERROR"]
     for detail in ("seed exploded", "cleanup exploded", "No module named 'no_such_module'"):
         assert detail in protocol
     assert "- `test_fixture_skip`: seed absent" in protocol
     assert "- `test_marker_skip`: switched off" in protocol
+    assert _row(protocol, "test_xpass")[1] == "XPASS"
+    assert "- `test_xpass`: unexpectedly passed: #12 is open" in protocol
 
 
-def test_protocol_reads_ids_from_docstrings_and_tags(run_suite):
-    done, protocol, _ = run_suite({"test_req002_outcomes.py": OUTCOMES}, "--generate-protocol")
-    assert _row(protocol, "test_pass") == ["TC-002-001", "PASS", "passes."], done.stdout
+def test_protocol_reads_ids_from_docstrings_and_tags(outcomes_run):
+    stdout, protocol, _ = outcomes_run
+    assert _row(protocol, "test_pass") == ["TC-002-001", "PASS", "passes."], stdout
     assert _row(protocol, "test_scenario") == ["TC-041, TC-042", "PASS", "A plant becomes due"]
-    assert re.findall(r"^\| (\d{3}) \|.*\| (\d+) \|$", protocol, re.M) == [("002", "6"), ("012", "1")]
+    # 003: the module that can't be imported; 012 and 013: the two tags of test_scenario.
+    counts = re.findall(r"^\| (\d{3}) \|.*\| (\d+) \|$", protocol, re.M)
+    assert counts == [("002", "8"), ("003", "1"), ("012", "1"), ("013", "1")]
 
 
-def test_failure_screenshots_begin_with_the_tc_id(run_suite, tmp_path):
-    done, protocol, _ = run_suite({"test_req002_outcomes.py": OUTCOMES}, "--generate-protocol")
-    shots = sorted(p.name for p in tmp_path.glob("test-reports/e2e/*/screenshots/*"))
+def test_failure_screenshots_begin_with_the_tc_id(outcomes_run):
+    stdout, protocol, shots = outcomes_run
     assert shots == [
         "TC-002-002_test_setup_error_state-at-setup-failure.png",
         "TC-002-005_test_fail-a-b-c_state-at-call-failure.png",
         "TC-002-006_test_teardown_error_state-at-teardown-failure.png",
-    ], done.stdout
-    assert all(f"(screenshots/{name})" in protocol for name in shots)
+        "TC-002-007_test_fail_moving_state-at-call-failure.png",
+    ], stdout
+    failures = protocol.split("## Failed tests and errors")[1].split("## Skipped tests")[0]
+    assert all(f"(screenshots/{name})" in failures for name in shots)
+    assert "not captured" not in stdout
+
+
+def _test_lines(protocol: str) -> set[str]:
+    """The lines about single tests, without their durations."""
+    lines = re.findall(r"^(?:\| `test_|- `test_|- \*\*Screenshot).*$", protocol, re.M)
+    return {re.sub(r"\| [\d.]+s \|", "|", line) for line in lines}
+
+
+def test_reports_survive_the_way_from_an_xdist_worker(outcomes_run, run_suite):
+    done, protocol, _ = run_suite(OUTCOME_MODULES, "--generate-protocol", "-p", "report_roundtrip")
+    assert _summary(protocol) == _summary(outcomes_run[1]), done.stdout + done.stderr
+    assert _test_lines(protocol) == _test_lines(outcomes_run[1])
+    assert "seed exploded" in protocol
+
+
+def test_xdist_hooks_without_xdist(run_suite):
+    probe = '''"""REQ-006"""
+from types import SimpleNamespace
+
+import pytest
+
+from . import conftest
+
+
+def test_worker_gets_the_run_directory(monkeypatch, tmp_path):
+    node = SimpleNamespace(workerinput={})
+    config = SimpleNamespace(workerinput=node.workerinput, getoption=lambda *args, **kwargs: True)
+    with monkeypatch.context() as patch:
+        patch.setattr(conftest, "_protocol_output_dir", tmp_path / "x" / ".." / "run")
+        patch.setattr(conftest, "_protocol_generator", None)
+        conftest.pytest_configure_node(node)
+        conftest.pytest_sessionstart(SimpleNamespace(config=config))
+        assert conftest._protocol_generator is None  # only the controller records
+    assert node.workerinput == {"e2e_output_dir": str(tmp_path / "run")}
+    assert conftest._screenshot_dir(config) == tmp_path / "run" / "screenshots"
+
+
+def test_crashed_worker_fails_the_test(monkeypatch):
+    def report(when, outcome, longrepr=None, **extra):
+        location = ("t.py", 0, "test_x")
+        return pytest.TestReport("t.py::test_x", location, {}, outcome, longrepr, when, **extra)
+
+    meta = {"docstring": "", "tc_ids": ["TC-006-001"], "requirements": ["006"], "screenshots": []}
+    generator = conftest.ProtocolGenerator()
+    with monkeypatch.context() as patch:
+        patch.setattr(conftest, "_protocol_generator", generator)
+        patch.setattr(conftest, "_protocol_output_dir", None)
+        conftest.pytest_runtest_logreport(report("setup", "passed", e2e=meta))
+        conftest.pytest_runtest_logreport(report("???", "failed", "worker 'gw0' crashed"))
+    [result] = generator.results
+    assert (result.outcome, result.message) == ("failed", "worker 'gw0' crashed")
+    assert (result.tc_ids, result.requirements) == (["TC-006-001"], ["006"])
+'''
+    done, _, _ = run_suite({"test_req006_xdist.py": probe})
+    assert "2 passed" in done.stdout, done.stdout
 
 
 def test_a_resumed_run_keeps_one_result_per_test(run_suite, tmp_path):
@@ -161,8 +257,8 @@ def test_a_resumed_run_keeps_one_result_per_test(run_suite, tmp_path):
     run_dir = next(tmp_path.glob("test-reports/e2e/*"))
     fixed = OUTCOMES.replace('raise RuntimeError("seed exploded")', "return None")
     done, resumed, _ = run_suite({"test_req002_outcomes.py": fixed}, "--generate-protocol", "--resume", str(run_dir))
-    assert _summary(first) == {"Total": 7, "Passed": 2, "Failed": 1, "Errors": 2, "Skipped": 2}
-    assert _summary(resumed) == {"Total": 7, "Passed": 3, "Failed": 1, "Errors": 1, "Skipped": 2}, done.stdout
+    assert _summary(first) == {"Total": 9, "Passed": 3, "Failed": 2, "Errors": 2, "Skipped": 2}
+    assert _summary(resumed) == {"Total": 9, "Passed": 4, "Failed": 2, "Errors": 1, "Skipped": 2}, done.stdout
 
 
 def test_no_protocol_without_the_flag(run_suite):

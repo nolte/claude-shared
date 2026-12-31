@@ -56,8 +56,8 @@ Triggered as a side effect of the first `ready → in_progress` transition on a 
 
 Steps:
 
-1. Read every `project/sprints/*.md` file's frontmatter. Confirm no sprint is currently `active`. **If another sprint is `active`, refuse the promotion** with a verbatim error naming the conflicting sprint's number and slug, and stop. The at-most-one-active-sprint invariant comes from `spec/project/sprint/` §Lifecycle and is the canonical refusal point.
-2. Confirm the target sprint is the lowest-numbered `planned` sprint. Promoting a higher-numbered `planned` sprint while a lower-numbered one exists is forbidden per the same spec section.
+1. Read every `project/sprints/*.md` file's frontmatter. Confirm no sprint is currently `active`. **If another sprint is `active`, refuse the promotion** with a verbatim error naming the conflicting sprint's number and slug, and stop. The rule comes from `spec/project/sprint/` §Lifecycle.
+2. Confirm the target sprint is the lowest-numbered `planned` sprint. Promoting a higher-numbered `planned` sprint while a lower-numbered one exists is forbidden per the same section. On an explicit start, when the sprint lists no carry-over and every `ready` feature would fail operation 2's step 3, warn that nothing in it can start yet; don't refuse.
 3. Set `status: active` and `started: <today's ISO date>` in the sprint's frontmatter. Listed carry-over features keep `status: in_progress`; nothing is written to them.
 4. Surface a one-line confirmation to the user: "Starting sprint <NNNN> — <slug>".
 
@@ -116,7 +116,7 @@ When the user asks for any of the above, stop and surface the correct skill to i
 
 ## Gotchas
 
-- **The at-most-one-active-sprint invariant is the most common operator stumbling block.** Trying to start a feature whose sprint is `planned` while a different sprint is already `active` is forbidden — the skill refuses with a verbatim error naming the conflicting sprint. Starting a feature on sprint N+1 never auto-closes sprint N. Close the active sprint via `sprint-review` first, then start the next.
+- **The at-most-one-active-sprint invariant is the most common operator stumbling block.** Starting a feature whose sprint is `planned` while another is `active` is refused, naming the conflicting sprint. Starting a feature on sprint N+1 never auto-closes sprint N. Close it via `sprint-review` first.
 - **`last_commit` is updated only when a feature reaches `done`.** A feature transitioning `ready → in_progress` doesn't bump `last_commit`; a sprint mid-progress can have a stale `last_commit` between feature completions, and until the merge when the feature was marked `done` in its own pull request. Don't read `last_commit` as "most recent commit on this branch" — read it as "commit on the integration branch that carries the sprint's last delivered change."
 - **The `## Features` body list and the `features` frontmatter array are kept in lockstep by operation 4.** Partial mutations are refused.
 - **Acceptance criteria and test hooks are gated separately** for the `in_progress → done` transition. Operation 3 confirms both: every acceptance-criterion checkbox is checked AND every test hook reports `passing` or `skipped`.

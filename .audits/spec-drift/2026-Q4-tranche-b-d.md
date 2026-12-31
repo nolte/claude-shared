@@ -1931,14 +1931,14 @@ No finding blocks a release. Suggested decisions when the audit was created: 98 
 
 - **Decision:** adjust-spec
 - **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
-- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Specialist:** nolte-claude-dev:claude-plugin-developer, with `nolte-shared:spec` for the clause
 - **Resolved:** 2026-12-31, by the pull request that carries this entry
 
 ### F24 — needs-review marker is never reported by the freshness audit
 
 - **Decision:** adjust-spec
 - **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
-- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Specialist:** nolte-claude-dev:claude-plugin-developer, with `nolte-shared:spec` for the clause
 - **Resolved:** 2026-12-31, by the pull request that carries this entry
 
 ### F25 — Reference conftest breaks the harness rules of its own spec
@@ -2091,7 +2091,7 @@ No finding blocks a release. Suggested decisions when the audit was created: 98 
 ### F56 — sprint-review teaches artifact_ref shapes outside the taxonomy
 
 - **Decision:** adjust-impl
-- **Action:** approved by the operator on 2026-12-31; the shapes follow the taxonomy; the list in example 03 was already valid.
+- **Action:** approved by the operator on 2026-12-31; the shapes follow the taxonomy; the list in example 03 was already valid. The hybrid example in `release-artifact` now follows its own table (`dist==0.4.0`).
 - **Specialist:** skill: nolte-claude-dev:skill-management
 - **Resolved:** 2026-12-31, by the pull request that carries this entry
 

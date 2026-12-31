@@ -4,7 +4,7 @@ Read at step 4 when any check on the head commit concluded as failed. Rule owner
 
 ## Required check red
 
-1. **Return the PR to Draft.** When the PR is already ready for review, run `gh pr ready <number> --undo` and verify `isDraft` is `true`. It stays a Draft while a required check is red or a fix is in flight, whoever repairs it. Remove an `automerge` label already on it; step 6 applies it again. The draft state isn't a push, so this applies to a dependency bot's PR too; the bot keeps maintaining its branch.
+1. **Return the PR to Draft.** When the PR is already ready for review, run `gh pr ready <number> --undo` and verify `isDraft` is `true`. It stays a Draft while a required check is red or a fix is in flight, whoever repairs it. Remove an `automerge` label already on it; step 6 applies it again. The draft state isn't a push, so this applies to a dependency bot's PR too; the bot keeps maintaining its branch. Whenever this skill then stops and hands a PR over, the report names the Draft state and the removed label, and says that re-running `pull-request-merge <number>` once the required checks are green restores both. A merge train doesn't wait for a drafted bot PR: it halts and reports it.
 2. **Classify.** Hand the failed check to `workflow-health-triage` for the class only: `defect`, `flake`, `infra`, `stale pin`, `secret drift`, or `other`. The repair stays on this PR.
 3. **Act on the class:**
 

@@ -1,6 +1,6 @@
 # The single gate and the standing authorisation
 
-Shared by `issue-orchestrate`, `issue-batch-orchestrate`, `pull-request-create`, and `pull-request-merge`. Rule owner: `spec/project/pull-request-workflow/` §"Serial pull-request flow"; `spec/project/issue-orchestration/` §"Resumption and operator gating" and `spec/project/issue-batch-integration/` §I bind it to the two orchestrators. `backlog-delivery-orchestrate` runs the same model with its own train actions (`skills/backlog-delivery-orchestrate/references/state-and-authorisation.md`).
+Shared by `issue-orchestrate`, `issue-batch-orchestrate`, `pull-request-create`, and `pull-request-merge`. Rule owner: `spec/project/pull-request-workflow/` §"Serial pull-request flow"; `spec/project/issue-orchestration/` §"Resumption and operator gating" and `spec/project/issue-batch-integration/` §I bind it to the two orchestrators. `backlog-delivery-orchestrate` runs the same model with its own train actions (`${CLAUDE_PLUGIN_ROOT}/skills/backlog-delivery-orchestrate/references/state-and-authorisation.md`).
 
 ## Where the gate sits
 
@@ -19,7 +19,7 @@ One `AskUserQuestion` that shows, in its own text:
 2. the classification with its one-line rationale
 3. the plan: the work-package table or the group artifact's members, mode, and order, with the artifact path
 4. the route (direct)
-5. the verification mode (`verification_policy.py mode`, see `skills/pull-request-create/references/verification-policy.md`)
+5. the verification mode (`verification_policy.py mode`, see `${CLAUDE_PLUGIN_ROOT}/skills/pull-request-create/references/verification-policy.md`)
 6. the action list below, by name
 
 The answer "approve" records the standing authorisation; any other answer is handled as a plan revision and the gate is asked again on the revised plan.
@@ -29,9 +29,9 @@ The answer "approve" records the standing authorisation; any other answer is han
 A run that produces more than one change for `develop` in sequence is an orchestrated run by the rule owner's definition, whichever skill started it. Operation 4 of `issue-orchestrate` keeps one issue to one pull-request strand, so this is the exception: the operator approves a second strand (a tranche, a follow-up change) in the same run. From the moment a second pull request is planned:
 
 - The gate, or the plan-deviation question that adds the pull request, shows **every** planned pull request and the action list by name. Its answer rewrites `state.authorisation` as the key list below and adds `state.orchestrated: true`. A row of answers under `decisions:` is no substitute for the key list.
-- Every further pull request passes the slot check as an orchestrated caller: with any other pull request against `develop` open, a dependency bot's included, the branch stays local and unpushed until the slot is free (`skills/pull-request-create/references/open-pr-slot.md`). There's no override.
-- The earlier pull request has merged, and `develop` is healthy (`skills/pull-request-merge/references/develop-health.md`), before the next branch is rebased, pushed, and opened.
-- With more than two changes, or with changes that can run in parallel, hand them to `backlog-delivery-orchestrate`, which owns the merge train.
+- Every further pull request passes the slot check as an orchestrated caller: with any other pull request against `develop` open, a dependency bot's included, the branch stays local and unpushed until the slot is free (`${CLAUDE_PLUGIN_ROOT}/skills/pull-request-create/references/open-pr-slot.md`). There's no override.
+- The earlier pull request has merged, and `develop` is healthy (`${CLAUDE_PLUGIN_ROOT}/skills/pull-request-merge/references/develop-health.md`), before the next branch is rebased, pushed, and opened.
+- Changes that can run in parallel go to `backlog-delivery-orchestrate`, which owns the merge train.
 
 ## Covered by the authorisation
 
@@ -58,7 +58,7 @@ A run that produces more than one change for `develop` in sequence is an orchest
 
 ## Never covered
 
-The list in `skills/backlog-delivery-orchestrate/references/state-and-authorisation.md` §"Never covered" applies unchanged: `--admin`, a merge strategy other than squash, continuing past a red `develop` run, waiving or blindly re-running a red required check, deleting a remote branch, touching an issue or PR outside the run, pushing to `develop`, force-pushing outside the platform's rebase update.
+The list in `${CLAUDE_PLUGIN_ROOT}/skills/backlog-delivery-orchestrate/references/state-and-authorisation.md` §"Never covered" applies unchanged: `--admin`, a merge strategy other than squash, continuing past a red `develop` run, waiving or blindly re-running a red required check, deleting a remote branch, touching an issue or PR outside the run, pushing to `develop`, force-pushing outside the platform's rebase update.
 
 ## Inheritance by the pull-request skills
 

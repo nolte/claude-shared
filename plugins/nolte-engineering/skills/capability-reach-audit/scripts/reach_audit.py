@@ -60,10 +60,9 @@ Exit codes:
      manifest entry, a manifest id listed twice, an id that is both a probe
      file and a manifest entry, an invalid supersedes record, a removed probe
      id, or a retirement record that is invalid, contradicts a probe file, or
-     sits in an unreadable retirement manifest, or a previous report
-     that can't be read or is a symlink. A superseded or a retired probe is no
-     finding, nor is a previous report whose revision is unknown or outside the
-     history of HEAD (a squash merge does that). Takes precedence over 3.
+     sits in an unreadable retirement manifest. A superseded or a retired
+     probe is no finding, nor is a list of probe changes since the previous run
+     that can't be determined. Takes precedence over 3.
   5  PyYAML or jsonschema is not installed
   6  --check-migration only: a migration candidate is not clean (stale,
      weakened, invalid, also a manifest entry, carrying an invalid supersedes
@@ -248,9 +247,6 @@ STATE_REMOVED = "removed"
 FINDING_RETIRED_CONTRADICTION = "retirement contradiction"
 FINDING_RETIRED_INVALID = "invalid retirement record"
 FINDING_RETIRED_MANIFEST = "invalid retirement manifest"
-# The previous report can't be read or is a symlink. A report whose revision can't
-# be compared with HEAD is no finding: squash merges make that the normal case.
-FINDING_REPORT_UNREADABLE = "unreadable previous report"
 RETIREMENT_REASONS = ("capability-removed", "declaration-removed", "duplicate", "derived-in-error")
 
 DECLARATION_SOURCES = ("requirement", "endpoint", "capability", "inventory")
@@ -4533,51 +4529,55 @@ class ChangesSince:
 
     ``report`` is None when there is no previous report. ``problem`` says why
     the list can't be determined; ``changes`` is then empty and means nothing.
-    ``unreadable`` marks the one problem that is a finding: the report itself
-    can't be read or is a symlink.
+    That is stated in the report and is no finding: a squash merge that drops the
+    previous run's commit is the normal case, and no defect of any probe.
     """
 
     report: str | None = None
     base: str = ""
     changes: list[ProbeChange] = field(default_factory=list)
     problem: str | None = None
-    unreadable: bool = False
 
 
-def changes_since_previous(repo: Path, git: Git, reports: Path, head: str, yaml: Any) -> ChangesSince:
-    """Which probes changed since the newest report under ``reports``, and in which commit.
+def changes_since_previous(repo: Path, git: Git, out: Path, head: str, yaml: Any) -> ChangesSince:
+    """Which probes changed since the newest report dated before the one about to be written to ``out``.
 
-    Call it before the new report is written: a second run on one day replaces
-    the first one's file, and that file is then the previous report. The
-    report's revision must resolve and be an ancestor of ``head``; anything else
-    leaves the list undetermined (``problem``) instead of empty.
+    A second run on one day replaces the first one's file, so it compares with
+    the same earlier report again and keeps the change list. Only when no earlier
+    report exists is the file at ``out`` itself the previous one, which is why
+    this runs before write_report(). The report's revision must resolve and be an
+    ancestor of ``head``; anything else, a failing git call included, leaves the
+    list undetermined (``problem``) instead of empty, and never costs the
+    finished run its report.
     """
+    reports = out.parent
     try:
         names = [f.name for f in reports.iterdir() if _REPORT_NAME_RE.match(f.name)] if reports.is_dir() else []
-        if not names:
+        earlier = [name for name in names if name < out.name]
+        if not earlier and out.name not in names:
             return ChangesSince()
-        name = max(names)
+        name = max(earlier, default=out.name)
         result = ChangesSince(f"{REPORT_DIR.as_posix()}/{name}")
         found = set(_REPORT_HEAD_RE.findall(read_inside(repo, reports / name)))
     except (OSError, UnicodeDecodeError, UnsafePathError) as exc:
-        return ChangesSince(
-            REPORT_DIR.as_posix(), problem=f"the previous report can't be read: {safe_text(exc)}", unreadable=True
-        )
+        return ChangesSince(REPORT_DIR.as_posix(), problem=f"the previous report can't be read: {safe_text(exc)}")
     if len(found) != 1:
         result.problem = "the previous report names no single revision it ran at"
         return result
     result.base = found.pop()
-    base = git.resolve_commit(result.base)
-    # A ref named like the abbreviation would win over the commit it abbreviates.
-    if base is None or not base.startswith(result.base):
-        result.problem = f"its revision {result.base} names no commit in this repository"
-        return result
-    if not git.is_ancestor_or_equal(base, head):
-        result.problem = (
-            f"its revision {result.base} is not in the history of HEAD (a squash merge drops branch commits)"
-        )
-        return result
-    result.changes = _changes_between(git, base, head, yaml)
+    try:
+        base = git.resolve_commit(result.base)
+        # A ref named like the abbreviation would win over the commit it abbreviates.
+        if base is None or not base.startswith(result.base):
+            result.problem = f"its revision {result.base} names no commit in this repository"
+        elif not git.is_ancestor_or_equal(base, head):
+            result.problem = (
+                f"its revision {result.base} is not in the history of HEAD (a squash merge drops branch commits)"
+            )
+        else:
+            result.changes = _changes_between(git, base, head, yaml)
+    except AuditError as exc:
+        result.problem = f"the history since its revision {result.base} can't be read: {safe_text(exc)}"
     return result
 
 
@@ -4862,8 +4862,6 @@ def render(
 
     findings = [e for e in entries if e.change.state in FINDING_STATES]
     lines += ["## Findings", ""]
-    if since.unreadable:
-        lines.append(f"- **{FINDING_REPORT_UNREADABLE}** ({cell(since.report)}): {md_text(since.problem)}")
     for text in manifest_findings or []:
         lines.append(f"- **invalid manifest** ({cell(MANIFEST_PATH.as_posix())}): {md_text(text)}")
     for probe, text in supersede_findings or []:
@@ -4883,13 +4881,7 @@ def render(
             kind = "invalid probe" if e.probe.constructible else "invalid manifest entry"
             detail = "; ".join(e.probe.errors)
         lines.append(f"- **{kind}** {code_span(e.probe.pid)} ({cell(e.probe.file)}): {md_text(detail)}")
-    if (
-        not findings
-        and not manifest_findings
-        and not supersede_findings
-        and not retirement_findings
-        and not since.unreadable
-    ):
+    if not findings and not manifest_findings and not supersede_findings and not retirement_findings:
         lines.append("- none")
     lines.append("")
     lines += changes
@@ -4988,7 +4980,7 @@ def run(
             entries.append(entry)
     entries += [not_constructible_entry(item) for item in listed.values()]
     entries += retirement.entries
-    since = changes_since_previous(repo, git, out.parent, head, yaml)
+    since = changes_since_previous(repo, git, out, head, yaml)
     text = render(
         repo,
         head,
@@ -5006,8 +4998,7 @@ def run(
     write_report(out, text)
 
     if (
-        since.unreadable
-        or manifest_findings
+        manifest_findings
         or supersession.findings
         or retirement.findings
         or any(e.change.state in FINDING_STATES for e in entries)
@@ -5191,8 +5182,7 @@ def main(argv: list[str] | None = None) -> int:
         EXIT_OK: "report written",
         EXIT_NO_PROBES: "no probe file, nothing executed; the report says so (not a clean result)",
         EXIT_FINDINGS: "report written with findings (weakened, invalid, removed, or unapproved-content probes, "
-        "a manifest finding, an invalid supersedes record, a retirement-manifest finding, or an unreadable "
-        "previous report)",
+        "a manifest finding, an invalid supersedes record, or a retirement-manifest finding)",
     }
     print(f"reach_audit: {messages[code]}: {out}")
     return code

@@ -66,6 +66,7 @@ Look for these target names, in order of preference:
 Rules for picking targets:
 
 - If a **composite** target exists and clearly wraps lint + typecheck + tests (inspect its description and the commands it runs via `task --summary <name>`), run only that target, then split its result into one row per category it wraps, each with the composite as its **Runner**. When the output doesn't show which category failed, or a failure stopped the run before a later category, run the affected categories through their own targets and name those as the **Runner**. A category that never ran is `skipped` with the reason, never `pass`.
+- A composite that exited non-zero never yields a green verdict, even when every re-run passes: name the composite's failure and exit code in the verdict and append its excerpt. Don't re-run a composite that timed out; report every category without a result as `timeout`.
 - Give every further category the Taskfile declares as part of the gate (schema validation, Helm lint, a coverage run) its own row, whether the composite wraps it or it has its own target.
 - Without a composite, pick one target per category and run them **in parallel**. If a category has no target, fall through to native tooling detection (Step 2) for just that category.
 
@@ -138,8 +139,8 @@ Below the table, for every `fail` or `timeout` row, append a one-paragraph excer
 
 ### 6. Overall verdict
 
-- **All `pass`**: one-line green summary (`Quality gate passed — N checks green.`).
-- **Any `fail` / `timeout`**: red summary naming the failed checks and pointing at the excerpts below the table.
+- **All `pass`** (and the composite, if one ran, exited 0): one-line green summary (`Quality gate passed — N checks green.`).
+- **Any `fail` / `timeout`, or a composite that exited non-zero**: red summary naming the failed checks (or the composite and its exit code, when every category row passes) and pointing at the excerpts below the table.
 - **`fast` scope (tests deliberately skipped)**: when the caller ran the `fast` scope (lint + typecheck, tests skipped), report the Tests row as `skipped` with the **Details** noting the deliberate fast-scope reason (for example `skipped: fast scope (pre-commit), tests deferred`), and have the verdict explicitly state that tests were skipped by design — for example `Quality gate (fast scope) passed — lint + typecheck green; tests skipped (fast scope).`. This is a **distinct** verdict note from `skipped: no tooling detected` below: the fast-scope skip is an intentional scoping decision, not a missing-tooling gap, and the caller must be able to tell the two apart per `spec/project/quality-gate/` §Triggers and §Output shape. A `fast` run is never reported as a full `pass`.
 - **Any `skipped: no tooling detected`**: mention them explicitly in the summary so the caller can decide whether they're acceptable (a pure-Python repo genuinely has no frontend lint) or a misconfiguration (missing `ruff` config). Keep this distinct from the deliberate fast-scope skip above — the two skip reasons must never be collapsed into one undifferentiated `skipped`.
 
@@ -162,7 +163,8 @@ Below the table, for every `fail` or `timeout` row, append a one-paragraph excer
 - **Never** claim `pass` for a check that was skipped. `skipped` is a distinct status.
 - **Never** report a `fast`-scope run (tests deliberately skipped) as a plain `pass`, and never collapse the deliberate fast-scope skip into the same verdict note as `skipped: no tooling detected`. The verdict must distinguish "tests skipped by design (fast scope), with the reason recorded in Details" from "tests skipped because no test tooling was detected." Both surface in the verdict; they are never merged.
 - **Never** apply a project-specific lint ignore the skill guessed at. Respect Taskfile targets; run the raw tool when falling back.
-- **Never** retry a timed-out check; report the timeout so the caller can decide whether the timeout was wrong or the test truly hangs.
+- **Never** report a green verdict when the composite target exited non-zero, whatever the per-category re-runs show.
+- **Never** retry a timed-out check or composite; report the timeout so the caller can decide whether the timeout was wrong or the test truly hangs.
 - **Always** prefer Taskfile targets over direct tool invocation when a suitable target exists. That keeps project conventions in charge.
 - **Always** report exactly what was invoked in the **Runner** column so the caller can reproduce any failure locally.
 - **Always** include enough of the failure output (≤10 lines per failing check) that the caller doesn't need to re-run to triage.

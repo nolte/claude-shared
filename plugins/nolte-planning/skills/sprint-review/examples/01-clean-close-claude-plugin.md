@@ -80,6 +80,8 @@ consistency_check:
 `.claude-plugin/plugin.json` exists with `name: example-plugin` and
 `version: 0.11.0` (project type: Claude plugin).
 
+The GitHub release `v0.11.0` is published, not a draft.
+
 `.claude-plugin/marketplace.json` (at HEAD) lists the plugin at version
 `0.11.0`. The git tag `v0.11.0` exists locally and points at commit
 `9a1c4e2b7f` (matches the sprint's `last_commit` exactly).
@@ -124,6 +126,8 @@ No `.github/release-skill-layer.yml` override file.
    the single string `example-plugin@0.11.0`. Per the Claude-plugin row in
    `references/artifact-validation.md`, the skill runs the checks:
    - `git rev-parse v0.11.0` → exit 0, prints `9a1c4e2b7f...`.
+   - `gh release view v0.11.0 --json isDraft` → exit 0, `isDraft` is
+     `false`.
    - `git show v0.11.0:.claude-plugin/plugin.json` → `version` is
      `0.11.0`. Match.
    - Marketplace-resolution probe: reads `.claude-plugin/marketplace.json`

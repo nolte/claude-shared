@@ -14,7 +14,7 @@ The single gate asks the operator to approve, in one answer:
 
 - create worktrees and branches for approved lanes, and commit in them
 - push the head lane branch and open its PR (`pull-request-create`'s confirmation is answered by this gate)
-- apply the labels `pull-request-merge` derives, flip draft to ready, return the run's own PR to Draft while a required check is red or a fix is in flight, apply `automerge`
+- apply the labels `pull-request-merge` derives, flip draft to ready, return the run's own PR to Draft while a required check is red or a fix is in flight, apply `automerge`; a dependency-bot PR's draft state and labels aren't covered: a red or draft one halts the train and is reported (`merge-train.md`)
 - update the run's own head branch by rebase (`gh pr update-branch --rebase`), and push follow-up fix commits to it
 - tick a dependency bot's rebase checkbox (`- [ ] <!-- rebase-check -->`), at most once per head commit
 - cancel queued and in-progress `pull_request` / `pull_request_target` runs of waiting train branches and of dependency-bot branches, without a per-run confirmation

@@ -43,8 +43,9 @@ tests/e2e/
 ## Traceability in the protocol
 
 The protocol reads a test's TC-IDs from its docstring and from markers of that
-name, and its requirement from a marker, the module name
-(`test_<req>_<topic>.py`), or the docstrings. `pytest-bdd` turns scenario tags
+name, and its requirements from markers, else the module name
+(`test_<req>_<topic>.py`), else the docstrings; a test naming several counts for
+each. `pytest-bdd` turns scenario tags
 into markers, so `@TC-042` and `@REQ-001` in a feature file land there too. Under
 `--strict-markers`, register those tags as markers.
 

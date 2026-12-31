@@ -52,7 +52,7 @@ status: done
 
 Authors scaffold a new skill with one command.
 
-- [x] skill-scaffolding-command
+- [x] F-7 — skill-scaffolding-command
 
 ### R-5 — Mission file authoring flow
 
@@ -68,7 +68,7 @@ status: done
 
 Authors write the mission file in a guided dialogue.
 
-- [x] mission-file-authoring-flow
+- [x] F-8 — mission-file-authoring-flow
 
 ### R-9 — Cross-skill consistency check
 
@@ -84,7 +84,7 @@ status: done
 
 Reviewers see contradictions between skills before a merge.
 
-- [x] cross-skill-consistency-check
+- [x] F-9 — cross-skill-consistency-check
 ````
 
 `project/features/F-7.md` exists; the `## Acceptance criteria`

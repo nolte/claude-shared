@@ -132,7 +132,7 @@ Required MUST files at the repository root:
 - `renovate.json5` (preferred) **or** `renovate.json` — `missing-file` (`severity: Critical`) when neither is present.
 - `.pre-commit-config.yaml` — `missing-file` (`severity: Critical`) when absent.
 - `Taskfile.yml` (or `Taskfile.yaml`) — `missing-file` (`severity: Critical`) when neither variant is present.
-- `Taskfile.yml` targets — `layout-violation` (`severity: Critical`, resolution `dispatch-skill project-structure-apply:apply`) for each of `test`, `lint`, and `docs` the file doesn't declare, and for a missing `check` when the repository has lint, type-check, or test code. An included Taskfile doesn't count unless its tasks are readable on disk.
+- `Taskfile.yml` targets — `layout-violation` (`severity: Critical`, resolution `dispatch-skill project-structure-apply:apply`) for each of `test`, `lint`, and `docs` the file doesn't declare, and for a missing `check` when the repository has lint, type-check, or test code. A target that may come from an included Taskfile you can't read on disk (a remote include) isn't a finding: list it under **Health** → "Deferred scope" as not verifiable.
 - `mkdocs.yml` — `missing-file` (`severity: Critical`) when absent (the docs surface is required per §Documentation).
 
 ### Surface 2 — required directories (per spec §"Claude Code integration", §"Documentation", §"Specifications", §"Tests")

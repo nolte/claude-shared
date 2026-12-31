@@ -48,7 +48,7 @@ status: proposed
 Reviewers subscribe to a roadmap item and get a notification the moment its
 sprint closes.
 
-- [ ] subscribe-to-roadmap-item
+- [ ] F-33 — subscribe-to-roadmap-item
 
 ### R-15 — Notification delivery channel selection
 
@@ -64,7 +64,7 @@ status: proposed
 
 Reviewers choose the channel their subscription notifications arrive on.
 
-- [ ] pick-notification-channel
+- [ ] F-34 — pick-notification-channel
 
 ### R-16 — Bulk-import historical reviewers
 

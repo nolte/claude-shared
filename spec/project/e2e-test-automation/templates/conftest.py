@@ -8,8 +8,8 @@ and crash-resilient checkpointing.
 Adapt the marked spots to your application:
   * `--base-url` default — the host of your running app under test
   * `seed_data` — replace the placeholder with your app's idempotent seeding
-  * `_login` / `authenticated_session` — wire your app's auth flow, or delete
-    both if the app needs no login
+  * login — the commented block in the `browser` fixture: wire your app's auth
+    flow there, or delete it if the app needs no login
 Everything else (options, device profiles, browser/screenshot fixtures, the
 report hook, JSONL checkpointing) is domain-agnostic and works as-is.
 """
@@ -314,6 +314,11 @@ _LAYOUT_JS = (
 )
 
 
+def _save_screenshot(driver: webdriver.Remote, filepath: Path) -> None:
+    if not driver.save_screenshot(str(filepath)):
+        raise RuntimeError(f"screenshot could not be written: {filepath}")
+
+
 def _capture_viewport(driver: webdriver.Remote, filepath: Path, timeout: float = 5) -> None:
     """Save a screenshot and return only once the page is in its prior viewport and settled.
 
@@ -323,9 +328,7 @@ def _capture_viewport(driver: webdriver.Remote, filepath: Path, timeout: float =
     below the fold, scroll to it in the page object and take another checkpoint.
     """
     before = driver.execute_script(_LAYOUT_JS)
-    if not driver.save_screenshot(str(filepath)):
-        raise RuntimeError(f"screenshot could not be written: {filepath}")
-
+    _save_screenshot(driver, filepath)
     last = before
 
     def settled(current_driver: webdriver.Remote) -> bool:
@@ -341,9 +344,16 @@ def _capture_viewport(driver: webdriver.Remote, filepath: Path, timeout: float =
 
 
 def _take_screenshot(item: pytest.Item, name: str, description: str, is_failure: bool = False) -> Path:
-    """Capture *name*.png in the current browser and record it on the test item."""
+    """Capture *name*.png in the current browser and record it on the test item.
+
+    A failure screenshot skips the settle wait: no test step follows that the
+    capture could disturb, and a page that never settles is worth seeing.
+    """
     filepath = _screenshot_dir(item.config) / f"{name}.png"
-    _capture_viewport(_driver, filepath)
+    if is_failure:
+        _save_screenshot(_driver, filepath)
+    else:
+        _capture_viewport(_driver, filepath)
     shots = getattr(item, "_protocol_screenshots", [])
     shots.append(
         ScreenshotEntry(
@@ -411,17 +421,18 @@ def pytest_runtest_makereport(item: pytest.Item) -> None:
         # pytest-bdd's docstring is "<absolute feature path>: <scenario title>"; keep the title.
         "docstring": re.sub(r"^.*\.feature: ", "", test_doc.split("\n")[0]),
         "tc_ids": tc_ids,
-        "requirement": _pp_mod.extract_requirement(markers, item.nodeid, _docstrings(item)),
+        "requirements": _pp_mod.extract_requirements(markers, item.nodeid, _docstrings(item)),
         "screenshots": [asdict(s) for s in getattr(item, "_protocol_screenshots", [])],
     }
 
 
 def _report_message(report: pytest.TestReport | pytest.CollectReport) -> str:
-    """The skip reason, or the error with its location, of a non-passing report."""
+    """The skip reason, the xfail reason, or the error with its location; "" for a plain pass."""
+    if hasattr(report, "wasxfail"):
+        kind = "unexpectedly passed" if report.passed else "expected failure"
+        return f"{kind}: {report.wasxfail or 'no reason given'}"
     if report.passed:
         return ""
-    if hasattr(report, "wasxfail"):
-        return f"expected failure: {report.wasxfail}"
     if report.skipped and isinstance(report.longrepr, (tuple, list)):
         return str(report.longrepr[2]).removeprefix("Skipped: ")
     crash = getattr(report.longrepr, "reprcrash", None)
@@ -446,16 +457,15 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
     if meta is not None:
         result.docstring = meta["docstring"]
         result.tc_ids = meta["tc_ids"]
-        result.requirement = meta["requirement"]
+        result.requirements = meta["requirements"]
         result.screenshots = [ScreenshotEntry(**s) for s in meta["screenshots"]]
     if report.when != "teardown":
         result.duration = report.duration
-    if not report.passed:
-        if report.failed:
-            result.escalate("error" if report.when in ("setup", "teardown") else "failed")
-        else:
-            result.escalate("skipped")
-        result.message = "\n".join(m for m in (result.message, _report_message(report)) if m)
+    if report.failed:
+        result.escalate("error" if report.when in ("setup", "teardown") else "failed")
+    elif report.skipped:
+        result.escalate("skipped")
+    result.message = "\n".join(m for m in (result.message, _report_message(report)) if m)
     if report.when in ("setup", "call"):
         return
     # The teardown ends a test; a report of no phase is xdist's for a crashed worker.
@@ -471,7 +481,14 @@ def pytest_collectreport(report: pytest.CollectReport) -> None:
     if _protocol_generator is None or report.passed:
         return
     outcome = "error" if report.failed else "skipped"
-    _protocol_generator.add_result(TestResult(nodeid=report.nodeid, outcome=outcome, message=_report_message(report)))
+    _protocol_generator.add_result(
+        TestResult(
+            nodeid=report.nodeid,
+            outcome=outcome,
+            message=_report_message(report),
+            requirements=_pp_mod.extract_requirements([], report.nodeid, []),
+        )
+    )
 
 
 def _write_checkpoint(result: TestResult) -> None:
@@ -489,7 +506,7 @@ def _write_checkpoint(result: TestResult) -> None:
         "message": result.message[:500] if result.message else "",
         "docstring": result.docstring,
         "tc_ids": result.tc_ids,
-        "requirement": result.requirement,
+        "requirements": result.requirements,
         "screenshots": [asdict(s) for s in result.screenshots],
     }
     with checkpoint.open("a", encoding="utf-8") as f:
@@ -516,7 +533,7 @@ def _load_checkpoint(checkpoint_path: Path) -> list[TestResult]:
                 message=entry.get("message", ""),
                 docstring=entry.get("docstring", ""),
                 tc_ids=entry.get("tc_ids", []),
-                requirement=entry.get("requirement", ""),
+                requirements=entry.get("requirements", []),
                 screenshots=[
                     ScreenshotEntry(
                         filename=s["filename"],

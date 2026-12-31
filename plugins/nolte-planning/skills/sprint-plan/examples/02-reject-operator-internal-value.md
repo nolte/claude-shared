@@ -32,10 +32,10 @@ status: proposed
 
 Maintainers publish a release without hand-editing workflow YAML.
 
-- [ ] release-pipeline-cleanup
+- [ ] F-41 — release-pipeline-cleanup
 ````
 
-`project/features/release-pipeline-cleanup.md` exists, links
+`project/features/release-pipeline-cleanup.md` (`F-41`) exists, links
 `roadmap_item: R-22`, has `sprint: null`, `status: ready`.
 
 No `sprint_rejection_verbs:` key is set in `.github/release-skill-layer.yml`,

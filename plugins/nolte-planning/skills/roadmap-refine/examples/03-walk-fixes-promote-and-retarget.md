@@ -32,13 +32,13 @@ title: Active-sprint banner on docs landing page
 detail: fine
 outcomes: [O-3]
 target_sprint: 7
-mvp: false
+mvp: true
 status: active
 ```
 
 Der Docs-Header zeigt der Operatorin, welcher Sprint gerade läuft.
 
-- [ ] active-sprint-banner
+- [ ] F-21 — active-sprint-banner
 
 ### R-12 — Release-publish trigger skill rolled out across portfolio
 

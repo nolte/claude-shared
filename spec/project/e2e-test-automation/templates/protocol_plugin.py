@@ -9,7 +9,7 @@ via the ``--generate-protocol`` flag (wired in conftest.py); writes
   * Pass/fail/error/skip summary
   * Per-requirement coverage with links to the requirement / test-case specs
   * Failure and error details with messages and failure screenshots
-  * Skipped tests with their reasons
+  * Skipped tests and unexpected passes (XPASS) with their reasons
   * Per-class result tables and an end-of-report screenshot gallery
 
 Spec resolution is configurable so this file is project-agnostic:
@@ -68,17 +68,19 @@ def _find_tc_spec(req_num: str) -> tuple[str, str] | None:
     return None
 
 
-def extract_requirement(markers: list[str], nodeid: str, docstrings: list[str]) -> str:
-    """The requirement id a test traces to, or "" when it names none.
+def extract_requirements(markers: list[str], nodeid: str, docstrings: list[str]) -> list[str]:
+    """Every requirement id a test traces to, sorted; empty when it names none.
 
-    An explicit tag wins (a BDD ``@REQ-001`` arrives as a marker), then the
-    ``test_<req>_<topic>.py`` module name, then the docstrings, nearest first.
+    The first source that names any decides: the tags (a BDD ``@REQ-001``
+    arrives as a marker), then the node ID without its parameters (the
+    ``test_<req>_<topic>.py`` module name), then the docstrings, nearest first.
     """
-    for source in [*(m for m in markers if _REQ_PATTERN.fullmatch(m)), nodeid, *docstrings]:
-        m = _REQ_PATTERN.search(source)
-        if m:
-            return m.group(1)
-    return ""
+    tags = " ".join(m for m in markers if _REQ_PATTERN.fullmatch(m))
+    for source in [tags, nodeid.split("[")[0], *docstrings]:
+        found = {m.group(1) for m in _REQ_PATTERN.finditer(source)}
+        if found:
+            return sorted(found)
+    return []
 
 
 def extract_tc_ids(markers: list[str], docstring: str) -> list[str]:
@@ -132,7 +134,12 @@ class TestResult:
     docstring: str = ""
     screenshots: list[ScreenshotEntry] = field(default_factory=list)
     tc_ids: list[str] = field(default_factory=list)
-    requirement: str = ""
+    requirements: list[str] = field(default_factory=list)
+
+    @property
+    def unexpected_pass(self) -> bool:
+        """An xfail-marked test that passed; a plain pass carries no message."""
+        return self.outcome == "passed" and bool(self.message)
 
     def escalate(self, outcome: str) -> None:
         """Take over *outcome* when it's more severe than the current one."""
@@ -163,8 +170,11 @@ class ProtocolGenerator:
         return nodeid.split("::")[0]
 
     @staticmethod
-    def _outcome_icon(outcome: str) -> str:
-        return {"passed": "PASS", "failed": "FAIL", "error": "ERROR", "skipped": "SKIP"}.get(outcome, outcome.upper())
+    def _outcome_icon(result: TestResult) -> str:
+        if result.unexpected_pass:
+            return "XPASS"
+        icons = {"passed": "PASS", "failed": "FAIL", "error": "ERROR", "skipped": "SKIP"}
+        return icons.get(result.outcome, result.outcome.upper())
 
     def generate(self, output_dir: Path) -> Path:
         """Write the protocol Markdown file and return its path."""
@@ -224,8 +234,7 @@ class ProtocolGenerator:
         # ── Covered requirements ──────────────────────────────────────────
         req_seen: dict[str, int] = {}
         for r in self.results:
-            rn = r.requirement
-            if rn:
+            for rn in r.requirements:
                 req_seen[rn] = req_seen.get(rn, 0) + 1
         if req_seen:
             lines.extend(
@@ -250,14 +259,13 @@ class ProtocolGenerator:
             lines.extend(["## Failed tests and errors", ""])
             for r in failed_results:
                 test_name = self._test_display_name(r.nodeid)
-                req_num = r.requirement
-                heading = f"### {self._outcome_icon(r.outcome)} `{test_name}`"
+                heading = f"### {self._outcome_icon(r)} `{test_name}`"
                 lines.extend([heading, "", f"- **File:** `{self._file_display(r.nodeid)}`"])
                 if r.docstring:
                     lines.append(f"- **Description:** {r.docstring}")
                 if r.tc_ids:
                     lines.append(f"- **Test case:** {', '.join(r.tc_ids)}")
-                if req_num:
+                for req_num in r.requirements:
                     req_spec = _get_req_spec(req_num)
                     if req_spec:
                         lines.append(f"- **Requirement:** [{req_num} {req_spec[1]}]({req_spec[0]})")
@@ -267,14 +275,16 @@ class ProtocolGenerator:
                     lines.append(f"- **Screenshot:** ![{s.description}](screenshots/{s.filename})")
                 lines.append("")
 
-        # ── Skipped tests ─────────────────────────────────────────────────
+        # ── Skipped tests and unexpected passes ───────────────────────────
         skipped_results = [r for r in self.results if r.outcome == "skipped"]
-        if skipped_results:
-            lines.extend(["## Skipped tests", ""])
-            for r in skipped_results:
-                reason = " ".join(r.message.split()) or "no reason given"
-                lines.append(f"- `{self._test_display_name(r.nodeid)}`: {reason}")
-            lines.append("")
+        unexpected_passes = [r for r in self.results if r.unexpected_pass]
+        for title, listed in (("Skipped tests", skipped_results), ("Unexpected passes", unexpected_passes)):
+            if listed:
+                lines.extend([f"## {title}", ""])
+                for r in listed:
+                    reason = " ".join(r.message.split()) or "no reason given"
+                    lines.append(f"- `{self._test_display_name(r.nodeid)}`: {reason}")
+                lines.append("")
 
         # ── Per-class detail ──────────────────────────────────────────────
         lines.extend(["## Results in detail", ""])
@@ -288,20 +298,19 @@ class ProtocolGenerator:
             cls_errors = sum(1 for r in results if r.outcome == "error")
             cls_skipped = sum(1 for r in results if r.outcome == "skipped")
             cls_total = len(results)
-            req_num = results[0].requirement
             badge = "PASS" if cls_failed + cls_errors == 0 else "FAIL"
             lines.extend([f"### {cls_name} [{badge}]", ""])
 
-            if req_num:
+            refs: list[str] = []
+            for req_num in sorted({rn for r in results for rn in r.requirements}):
                 req_spec = _get_req_spec(req_num)
                 tc_spec = _get_tc_spec(req_num)
-                refs: list[str] = []
                 if req_spec:
                     refs.append(f"**Requirement:** [{req_num} — {req_spec[1]}]({req_spec[0]})")
                 if tc_spec:
                     refs.append(f"**Test cases:** [{req_num} — {tc_spec[1]}]({tc_spec[0]})")
-                if refs:
-                    lines.extend(refs + [""])
+            if refs:
+                lines.extend(refs + [""])
 
             summary = f"*{cls_total} tests: {cls_passed} passed"
             summary += f", {cls_failed} failed" if cls_failed else ""
@@ -323,7 +332,7 @@ class ProtocolGenerator:
                 desc = desc[:100] if desc else ""
                 lines.append(
                     f"| `{self._test_display_name(r.nodeid)}` | {', '.join(r.tc_ids)} | "
-                    f"{self._outcome_icon(r.outcome)} | {r.duration:.2f}s | {desc} |"
+                    f"{self._outcome_icon(r)} | {r.duration:.2f}s | {desc} |"
                 )
             lines.append("")
 

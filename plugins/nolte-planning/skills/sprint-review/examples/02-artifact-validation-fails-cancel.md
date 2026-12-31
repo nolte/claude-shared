@@ -77,14 +77,13 @@ consistency_check:
 `.claude-plugin/plugin.json` exists. `.claude-plugin/marketplace.json`
 **does not** list version `0.8.0` (the marketplace was rolled back). The
 git tag `v0.8.0` exists locally and points at `2d77b41eaa`. The GitHub
-release `v0.8.0` was **deleted out of band** — `gh release view v0.8.0`
-exits with code `1` and prints `release not found`.
+release `v0.8.0` still exists and isn't a draft.
 
 (The project type is Claude plugin, so the per-kind verification rule
-runs `git rev-parse <tag>`, the `plugin.json` version check, and the
-marketplace-resolution probe per
-`spec/project/release-artifact/` §Validation at sprint closure. The
-marketplace probe fails first.)
+runs `git rev-parse <tag>`, the release check, the `plugin.json`
+version check, and the marketplace-resolution probe per
+`spec/project/release-artifact/` §Validation at sprint closure. Only
+the marketplace probe fails.)
 
 No `.github/release-skill-layer.yml` override.
 
@@ -106,6 +105,8 @@ No `.github/release-skill-layer.yml` override.
 5. **Operation 5 — artefact validation FAILS.** Skill runs the
    Claude-plugin verification:
    - `git rev-parse v0.8.0` → exit 0, prints `2d77b41eaa…`. Pass.
+   - `gh release view v0.8.0 --json isDraft` → exit 0, `isDraft` is
+     `false`. Pass.
    - `git show v0.8.0:.claude-plugin/plugin.json` → `version` is
      `0.8.0`. Pass.
    - Marketplace-resolution probe: reads

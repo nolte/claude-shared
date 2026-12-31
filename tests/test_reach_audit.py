@@ -8364,7 +8364,7 @@ def test_a_run_without_probe_commits_in_between_says_no_probe_changed(target):
     ]
 
 
-def test_a_second_run_on_one_day_compares_with_the_first(target):
+def test_a_second_run_on_one_day_compares_with_the_first_when_there_is_no_earlier_report(target):
     """The first run's file is the previous report until the second one replaces it."""
     sha, _ = derived_probe(target)
     run_on(target, 1)
@@ -8372,6 +8372,16 @@ def test_a_second_run_on_one_day_compares_with_the_first(target):
     head = target.commit("second probe")
     _, section, _ = run_on(target, 1)
     assert section[1:] == [f"- `p2` **added** in {head[:12]} (second probe): project/reach-probes/p2.yml"]
+
+
+def test_a_second_run_on_one_day_keeps_the_changes_since_the_earlier_day(target):
+    sha, _ = derived_probe(target)
+    run_on(target, 1)
+    target.write_probe(make_probe("p2", derived_from=sha))
+    head = target.commit("second probe")
+    first = run_on(target, 2)[1]
+    assert first[1:] == [f"- `p2` **added** in {head[:12]} (second probe): project/reach-probes/p2.yml"]
+    assert run_on(target, 2)[1] == first
 
 
 def test_the_newest_report_is_the_previous_one_and_other_files_are_not(target):
@@ -8447,8 +8457,14 @@ def _symlinked(target: Target) -> str:
     return "the previous report can't be read: is a symlink"
 
 
-@pytest.mark.parametrize("lose", [_unreachable, _unknown, _shadowed, _no_revision])
-def test_an_incomparable_previous_revision_is_stated_but_is_no_finding(target, lose):
+def _undecodable(target: Target) -> str:
+    target.write(".audits/capability-reach/2026-09-01.md", "")
+    (target.path / ".audits/capability-reach/2026-09-01.md").write_bytes(b"\xff\n")
+    return "the previous report can't be read: 'utf-8' codec can't decode"
+
+
+@pytest.mark.parametrize("lose", [_unreachable, _unknown, _shadowed, _no_revision, _symlinked, _undecodable])
+def test_an_incomparable_previous_report_is_stated_but_is_no_finding(target, lose):
     """A squash merge drops the previous run's commit: normal, no defect of a probe, and never an empty list."""
     derived_probe(target)
     ignore_reports(target)
@@ -8464,19 +8480,27 @@ def test_an_incomparable_previous_revision_is_stated_but_is_no_finding(target, l
     assert "No probe changed" in section[0]
 
 
-def test_a_symlinked_or_undecodable_previous_report_is_a_finding(target):
-    derived_probe(target)
-    ignore_reports(target)
-    problem = _symlinked(target)
+@pytest.mark.parametrize("command", ["rev-list", "diff-tree"])
+def test_a_git_failure_in_the_change_list_does_not_cost_the_finished_run(target, monkeypatch, command):
+    sha, _ = derived_probe(target)
+    run_on(target, 1)
+    target.write_probe(make_probe("p2", derived_from=sha))
+    target.commit("second probe")
+    real = ra.Git.run
+
+    def run(self, *args):
+        # rev-list serves change detection too; only this section reads a first-parent range without a path.
+        ours = command in args and (command == "diff-tree" or args[-1] == "--" and ".." in args[-2])
+        if ours:
+            raise ra.AuditError(f"`git {command}` timed out after 30s.")
+        return real(self, *args)
+
+    monkeypatch.setattr(ra.Git, "run", run)
     code, section, report = run_on(target, 2)
-    assert code == ra.EXIT_FINDINGS
-    assert section[0].startswith(f"- **Not determined**: {problem}")
-    assert f"- **unreadable previous report** (.audits/capability-reach): {problem}" in report
-    (target.path / ".audits/capability-reach/2026-09-02.md").write_bytes(b"\xff\n")
-    code, _, report = run_on(target, 3)
-    assert code == ra.EXIT_FINDINGS
-    assert "- **unreadable previous report** (.audits/capability-reach): the previous report can't be read" in report
-    assert run_on(target, 4)[0] == ra.EXIT_OK
+    assert code == ra.EXIT_OK
+    assert row_of(report, "p2")[1] == ra.REACHED
+    assert len(section) == 1 and section[0].startswith("- **Not determined**: the history since its revision ")
+    assert f"`git {command}` timed out after 30s." in section[0]
 
 
 def test_a_merged_branch_is_listed_under_the_merge_that_brought_it(target):
