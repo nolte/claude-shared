@@ -144,6 +144,7 @@ For every feature in `features` (capped at the sprint's actual list; hobby-scale
 - **Acceptance criteria:** the feature has at least one entry under `## Acceptance criteria` (the count and shape are governed by `spec/project/feature/`). Missing or empty section is a `feature-not-ready` finding (`severity: Critical`).
 - **Test hooks:** the feature's `## Test hooks` section is non-empty (per `spec/project/feature/`). A missing or empty section is a `feature-not-ready` finding (`severity: Warning`) — the operator may run a sprint without test hooks, but the gate flags the shortfall.
 - **Roadmap trace:** the feature's `roadmap_item` frontmatter field is set and resolves to an `R-<n>` in the sprint's `roadmap_items` list (or to any `R-<n>` in `project/roadmap.md` when the sprint's `roadmap_items` is intentionally empty per `spec/project/sprint/` §"Roadmap and feature linkage"). A missing or non-resolving `roadmap_item` is a `cross-ref-missing` finding (`severity: Critical`).
+- **Post-MVP gate:** when the feature is `ready`, its roadmap item carries `mvp: false`, and `project/mission.md` exists with an `mvp_status` other than `stabilised`, `sprint-execute` will refuse to start it (per `spec/project/roadmap/` §Lifecycle). That's a `lifecycle-violation` finding (`severity: Critical`), `target: <feature-id>`, `resolution: dispatch-skill sprint-plan`.
 
 After the per-feature loop, verify the **value-delivery contract**: exactly one feature in the list **MUST** carry the `verifies_sprint_value: acceptance-<n>` frontmatter field, the named criterion **MUST** exist on that feature, and the criterion text **SHOULD** be substantively about the sprint's `value_statement`. Cases:
 
@@ -153,7 +154,7 @@ After the per-feature loop, verify the **value-delivery contract**: exactly one 
 
 ## Severity assignment
 
-- `Critical`: blockers for `planned → active` — empty `value_statement`, internal-verb-led statement, `missing-verifier` of any class, `feature-not-ready` for `status: draft`, missing acceptance criteria, non-resolving `R-<n>` or feature ID.
+- `Critical`: blockers for `planned → active` — empty `value_statement`, internal-verb-led statement, `missing-verifier` of any class, `feature-not-ready` for `status: draft`, missing acceptance criteria, a post-MVP feature before stabilisation, non-resolving `R-<n>` or feature ID.
 - `Warning`: non-blocking but spec-relevant — sprint already past `planned`, a listed `in_progress` feature that isn't a carry-over, body sections in wrong order, missing `## Test hooks`, mission-outcome trace gap, multiple `verifies_sprint_value` declarations.
 - `Info`: cosmetic or "noted for review" — heuristic-only value-statement matches the operator may override, carry-over features, deferred-scope notes.
 

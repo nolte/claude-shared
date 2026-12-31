@@ -31,7 +31,7 @@ Delta.
 - **Portfolio**: die Menge der `nolte/*`-Repositories, die Konventionen teilen;
   dieses Repo ist ein Mitglied.
 - **Primary checkout (Hauptordner)**: die reine Integrations-Arbeitskopie unter
-  `~/repos/github/claude-shared/`, die auf `develop` bleiben MUSS.
+  `~/repos/github/claude-shared/`, die auf `develop` bleiben MUSS [MUST].
 - **Skill**: ein wiederverwendbarer Slash-Command, definiert in
   `skills/<name>/SKILL.md` eines Plugins, aufrufbar als `/<plugin>:<skill>`.
 - **Spec**: eine zweisprachige Spezifikation unter

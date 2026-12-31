@@ -72,7 +72,12 @@ locked-decision summary as the precondition payload. The agent:
   `src/{{cookiecutter.import_name}}/__init__.py`, and a minimal CI skeleton.
 - Authors `hooks/post_gen_project.py` that removes the CI skeleton when
   `include_ci` is `false` (native-boolean form per Hard rule #4).
-- Bakes locally with `cookiecutter --no-input` and runs the spec-conformance audit.
+- Derives the rendered `Taskfile.yml` from the templates that `spec/project/taskfile/` ships.
+- Writes the `pytest-cookies` suite under `tests/`, which bakes with `include_ci` on
+  and off and asserts that the CI files are present or absent, plus the GitHub Actions
+  matrix that runs it on every Python version the template's `pyproject.toml` declares.
+- Bakes locally with `cookiecutter --no-input`, runs `pytest`, and runs the
+  spec-conformance audit.
 - Returns the structured report.
 
 ### Step 6 — Follow-ups relayed to user

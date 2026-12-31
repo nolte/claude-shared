@@ -2,7 +2,7 @@
 
 The security-relevant path. A handler puts a raw driver exception
 message into the response body, and a second route has no error
-handler at all, so it falls through to the framework default.
+handler at all, so it falls through to a framework default that leaks.
 Exercises the leakage scan, the critical severity, the file:line
 attribution, and the pointer into the security audit.
 
@@ -25,7 +25,8 @@ def create_order(oid):
 
 `services/orders/refunds.py` defines a `POST /refunds` route with **no**
 try/except and **no** registered `@app.errorhandler` — an unhandled
-`DBError` propagates to Flask's default handler.
+`DBError` propagates to Flask's default handler. `services/orders/app.py`
+starts the app with `app.run(debug=True)`.
 
 ## Expected behaviour
 
@@ -38,8 +39,10 @@ try/except and **no** registered `@app.errorhandler` — an unhandled
    it does not replace the whole-codebase security audit.
 3. **Missing handler — critical.** `POST /refunds` has no error path,
    so an exception falls through to Flask's default, which renders a
-   stack trace outside production. Reported as **critical** — a missing
-   handler is worse than a wrong one, not "no findings."
+   stack trace because `app.py` enables debug mode. Reported as
+   **critical** with both locations. Without debug mode, Flask returns a
+   generic 500, and the same gap is a **warning** (a declared contract's
+   required fields are missing) or **info** (no contract declared).
 4. **Verdict: ❌ 2 findings (2 critical).** The summary row shows the
    leakage hit count; the report is sorted severity-then-path so it
    diffs cleanly. No handler code is edited — fixes are the

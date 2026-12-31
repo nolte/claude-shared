@@ -172,7 +172,7 @@ Quality skills and agents run mostly in CI and pre-push contexts. Several are al
 | [`image-boot-verify`](../skills/nolte-linux/image-boot-verify.md) | skill | Boot a built image in a UEFI or U-Boot VM and verify its health report, rollback, update-security scenarios, and identity; `nolte-linux` only. |
 | [`portfolio-audit`](../skills/nolte-shared/portfolio-audit.md) | skill | Audit the cross-repository capability portfolio for duplicates and gaps. |
 | [`vocab-drift-audit`](../skills/nolte-shared/vocab-drift-audit.md) | skill | Diff the local Vale vocabulary against the pinned `nolte/vale-style` release. |
-| [`workflow-health-triage`](../skills/nolte-shared/workflow-health-triage.md) | skill | Triage a failing required workflow on `develop` or `main` and dispatch the appropriate fix lane. |
+| [`workflow-health-triage`](../skills/nolte-shared/workflow-health-triage.md) | skill | Triage a failing workflow run on `develop`, `main`, or a pull request and dispatch the appropriate fix lane. |
 | [`docs-freshness-checker`](../agents/nolte-shared/docs-freshness-checker.md) | agent | Audit MkDocs docs for parity, dead links, stale spec/src references, ADR (Architecture Decision Record) hygiene, and Mermaid-derived drift. |
 | [`prose-vale-curator`](../agents/nolte-shared/prose-vale-curator.md) | agent | Curate prose so it passes Vale; in vocabulary-owning repos, extend `accept.txt` for legitimate technical identifiers. |
 
@@ -197,7 +197,7 @@ Cross-cutting artefacts are phase-agnostic: they're invoked when the situation c
 
 ## Cycle return edges
 
-- **Close → Plan (next sprint).** When a sprint closes, the next sprint is planned (`sprint-plan`) and the roadmap is refined (`roadmap-refine`) for items whose `target_sprint` now points at the upcoming sprint.
+- **Close → Plan (next sprint).** When a sprint closes, the next sprint is planned (`sprint-plan`) and the roadmap is refined (`roadmap-refine`) for items whose `target_sprint` now points at the upcoming sprint. `sprint-plan` also clears or retargets items that still point at the closed sprint without having been picked up.
 - **Close → Vision (MVP achieved).** When the verifying-feature criterion fires and the mission's `mvp_status` is ready to advance, `mission-revise` flips the status along `defining → in_progress → achieved → stabilised`.
 
 ## Not covered here

@@ -186,7 +186,11 @@ def test_cloudflare_missing_creds_setup_hint(state, monkeypatch, capsys):
 
 def test_cloudflare_no_consent_notice(state, cf_env):
     # Cloudflare has a clear licence → no one-time notice, no ack file.
-    run(["--prompt", "x", "--out", str(state / "x.png")], cloudflare_json())
+    out = state / "x.png"
+    code, m = run(["--prompt", "x", "--out", str(out)], cloudflare_json())
+    assert code == 0
+    assert m.call_count == 1
+    assert out.read_bytes() == JPEG
     assert not ig.ack_path("cloudflare").exists()
 
 

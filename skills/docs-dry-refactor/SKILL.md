@@ -49,7 +49,7 @@ Tools this skill uses: `Read`, `Write`, `Edit`, `Glob`, `Grep`, `Bash`.
 - `Read` / `Glob` / `Grep` for repository inspection (page walking, paragraph hashing, marker hunting in candidate canonical sources, existing-include detection).
 - `Edit` for in-place replacement of duplicated paragraph blocks with `{% include-markdown … %}` directives, and for inserting start/end marker comments into canonical sources.
 - `Write` only for creating a new dedicated `docs/<lang>/_snippets/<topic>.md` when no canonical source already exists.
-- `Bash` is necessary for `mkdocs build --strict` post-write verification and for filesystem traversal idioms `Glob` doesn't cover. Bash is never destructive (no `git push`, no `gh pr create`, no `pip install`, no `rm` outside an explicitly scoped scratch path).
+- `Bash` is necessary for `mkdocs build --strict` post-write verification and for filesystem traversal idioms `Glob` doesn't cover. Bash is never destructive (no `git push`, no `gh pr create`, no `pip install`, no `rm` except in a scoped scratch path or on a snippet file this run created, to revert it).
 - No `WebFetch` / `WebSearch`: the spec is the only source of truth.
 
 ## Preconditions
@@ -111,7 +111,7 @@ Writes in this order:
 
 1. Insert the start/end marker comments into the canonical source. When the canonical source is a new dedicated snippet file under `docs/<lang>/_snippets/<topic>.md`, create the file with the snippet body framed by the markers and no per-page frontmatter (Hard rule 11).
 2. Replace each consumer page's duplicated block with the `{% include-markdown … %}` directive, preserving page frontmatter and any surrounding paragraphs untouched (Hard rule 2).
-3. Run `mkdocs build --strict` (Hard rule 5). On non-zero exit, revert every write made for this finding and surface the raw stderr (Hard rule 3); the finding-id stays approved but unapplied so the user can retry after fixing the underlying issue.
+3. Run `mkdocs build --strict` (Hard rule 5). On non-zero exit, or as soon as one language version can't be written (Hard rule 13), revert every write made for this finding in every language tree, report the `apply` as **failed**, and surface the raw error (Hard rule 3).
 
 ## Output contract
 
@@ -123,7 +123,7 @@ The skill returns to the user, in this order:
 4. **Proposed extraction** (for `propose`): full snippet body, canonical source path with marker positions, per-consumer include directive, expected build delta.
 5. **Approval gate** (for `propose`): explicit user-decision point; nothing is written until the user confirms.
 6. **Applied edits** (for `apply`): list of files actually written, with absolute paths and the marker comments inserted (one row per file).
-7. **Build verification** (for `apply`): `mkdocs build --strict` exit code; on failure the raw stderr block verbatim plus the revert log.
+7. **Build verification** (for `apply`): `mkdocs build --strict` exit code; on failure, a failed language write included, the raw error verbatim plus the revert log.
 8. **Caller follow-ups**: explicit list — commit the working-tree edits, optionally re-run `audit` to surface residual findings, optionally route to `mkdocs-structure-apply audit` to verify §Snippet inclusion (DRY) conformance end-to-end, open the PR via `pull-request-create`. Never bump the plugin version, commit, push, tag, or open PRs from this skill.
 
 ## Examples
@@ -142,7 +142,7 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 2. **Never destroy page frontmatter.** When a duplicated block sits next to a page's frontmatter (`title`, `audience`, `last_updated`), preserve the frontmatter intact. Those fields **MUST NOT** ever migrate into a snippet.
 3. **Never commit a page whose `mkdocs build --strict` fails post-extract.** A failing build reverts every write made for the failing finding and surfaces the raw stderr; the finding stays approved but unapplied so the user can retry after fixing the cause.
 4. **Always read the spec at runtime.** Prefer `spec/project/mkdocs-structure/<canonical_language>.md` in the target repo; fall back to the copy shipped by the `nolte-shared` plugin only when the target lacks one. Never bake the DRY thresholds (≥3 lines, ≥2 pages) into the skill. When neither copy is reachable, stop and ask the user which spec source to use.
-5. **Always run `mkdocs build --strict` after every `apply`.** The build is the authoritative rendering gate; a passing local build is the floor, not the ceiling.
+5. **Always run `mkdocs build --strict` after every `apply`.** It's the authoritative rendering gate.
 6. **Never touch generated catalog pages.** `docs/<lang>/skills/SUMMARY.md`, `docs/<lang>/skills/<plugin>/<name>.md`, `docs/<lang>/agents/<plugin>/<name>.md`, `docs/<lang>/tags.md` are emitted by the catalog generator and are excluded from `audit`. The skill never rewrites or proposes extractions over them.
 7. **Never break existing include chains.** Pages already containing `{% include-markdown … %}` are flagged as "partial DRY (existing include)" hints in `audit` and skipped from new findings; the skill never overlays a new include over an existing one.
 8. **Prefer live-source canonical files over dedicated snippet files.** When the duplicated content originates from a non-docs file (CONTRIBUTING.md, `pyproject.toml`, a workflow step name, a source file), surface that file as the canonical source. Only when no such source exists, propose a new `docs/<lang>/_snippets/<topic>.md`.
@@ -150,13 +150,13 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 10. **Never dispatch the `Skill` tool recursively into this skill.** The skill **MAY** orchestrate the `audience-doc-author` agent for snippet-body authoring and chain to the `mkdocs-structure-apply` skill (audit mode) for post-extract verification at the explicit hand-off points named in the Output contract; silent recursion isn't allowed.
 11. **Dedicated snippet files are fragments, not pages.** They **MUST NOT** carry per-page frontmatter (`title`, `audience`, `last_updated`) and **MUST** live under a `_`-prefixed folder inside `docs/<lang>/` (typically `docs/<lang>/_snippets/`) so MkDocs doesn't render them in the nav.
 12. **Marker format is consistent and content-named.** Start and end markers use the canonical source's native comment syntax (`<!-- docs-include-start: <name> -->` for HTML and Markdown, `# docs-include-start: <name>` for YAML and Python, `// docs-include-start: <name>` for JSON-with-comments). Marker names are kebab-case after the content they bracket (`lint-job`, `release-checklist`), never positional (`section-1`, `section-2`).
-13. **Always** apply snippet extractions, marker insertions, and consumer-page rewrites symmetrically across every language tree configured in `spec/.spec-config.yml`'s `languages` list, per `spec/project/docs-multilingual-authoring/` §Authoring protocol. A language-neutral snippet (a code excerpt, a YAML fragment, a CLI transcript) **MAY** live in only one language tree and be included from every other (the spec's preferred shape for non-prose content); a translatable-prose snippet **MUST** exist once per language under `docs/<lang>/_snippets/`. Rewriting a consumer page in `docs/<canonical_language>/` without applying the same include directive to every counterpart in `docs/<other_language>/` is a violation.
+13. **Always** apply snippet extractions, marker insertions, and consumer-page rewrites symmetrically across every language tree configured in `spec/.spec-config.yml`'s `languages` list, per `spec/project/docs-multilingual-authoring/` §Authoring protocol. A language-neutral snippet **MAY** live in only one language tree and be included from every other; a translatable-prose snippet **MUST** exist once per language under `docs/<lang>/_snippets/`. Rewriting a consumer page in `docs/<canonical_language>/` without applying the same include directive to every counterpart in `docs/<other_language>/` is a violation; a version that can't be written fails and reverts the whole `apply`.
 
 ## Gotchas
 
 Per `spec/claude/skill-management/` §Gotchas: concrete corrections to non-obvious environment facts the executing agent would otherwise get wrong.
 
-- **Whitespace-tolerance vs. semantic equality.** Two paragraph blocks are treated as identical only when, after `re.sub(r'\s+', ' ', s).strip()`, their hashes match. Trailing whitespace, mixed indentation, and consecutive blank lines collapse harmlessly; differing words (even one) produce different hashes and aren't deduplicated. That's the desired behaviour—near-duplicates that diverge by design shouldn't be DRY-refactored (per spec §Snippet inclusion (DRY): "if the wording must diverge by design, the divergence is a sign the content isn't really shared").
+- **Whitespace-tolerance vs. semantic equality.** Two paragraph blocks are treated as identical only when, after `re.sub(r'\s+', ' ', s).strip()`, their hashes match. Whitespace differences collapse harmlessly; one differing word already produces a different hash. That's the desired behaviour—near-duplicates that diverge by design shouldn't be DRY-refactored (per spec §Snippet inclusion (DRY): "if the wording must diverge by design, the divergence is a sign the content isn't really shared").
 - **Code-fence awareness.** Blocks inside ```…``` fences count as one indivisible unit and are hashed whole; multi-line code blocks are never split mid-fence. Inline code (single backticks) hashes as part of its containing paragraph, which is the right behaviour for CLI-snippet DRY detection.
 - **Frontmatter is stripped before splitting.** The `---`-delimited YAML block at the page head is removed before paragraph-split, so frontmatter never appears in findings (Hard rule 2 enforces the invariant on the write side; this is the read-side mirror).
 - **`mkdocs-include-markdown-plugin` resolves include paths relative to `docs_dir`, not to the consuming page.** A `{% include-markdown "../CONTRIBUTING.md" %}` from `docs/en/guides/intro.md` resolves from `docs/` outward, not from the page file's directory. The skill computes the include path from `docs_dir` when generating directives so the user doesn't get bitten by the wrong path origin.

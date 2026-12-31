@@ -73,7 +73,7 @@ Read both governing specs fully. Locate the `.feature` files (reference profile:
 
 ### Phase 2 — Grade the scenario layer (`behavior-driven-development`)
 
-Walk each `.feature` file and record a checklist verdict per scenario: declarative not imperative (no click/type/selector mechanics in Gherkin), exactly one behavior (no multi-`When`/multi-`Then` chains hiding distinct behaviors), intention-revealing title (not a restatement of the steps), `Background` limited to setup, `Scenario Outline`+`Examples` for data sets rather than copy-pasted scenarios, ubiquitous domain language, a resolvable `@TC-<id>` tag, no assertions in the Gherkin text, and an English feature file. Grep for the spec's anti-patterns (imperative scenarios, assertions in the scenario file, incidental detail, scenario-per-method, untraceable scenarios) and cite each hit by `file:line`.
+Walk each `.feature` file and record a checklist verdict per scenario: a starting context (its own or its `Background`'s), a triggering event, and an observable outcome stated as Given, When, and Then; declarative not imperative (no click/type/selector mechanics in Gherkin), exactly one behavior (no multi-`When`/multi-`Then` chains hiding distinct behaviors), intention-revealing title (for the feature too; not a restatement of the steps), `Background` limited to setup, `Scenario Outline`+`Examples` for data sets rather than copy-pasted scenarios, ubiquitous domain language, a resolvable `@TC-<id>` tag, no assertions in the Gherkin text, and an English feature file. At the E2E tier, also check tier fit: a scenario that covers a field-level check a lower tier could verify, instead of a user journey, is a finding. Look for skipped or disabled scenarios (`@skip`, `@ignore`, `@wip`, `pytest.mark.skip`, `xfail`, commented-out blocks) that record no reason. Grep for the spec's anti-patterns (imperative scenarios, assertions in the scenario file, incidental detail, scenario-per-method, scripts instead of documentation, untraceable scenarios) and cite each hit by `file:line`.
 
 A `Then` binding that asserts only the absence of an error, or whose expected value equals the reading helper's empty default, is a falsifiability finding per `spec/project/test-falsifiability/`, as is a scenario whose `Then` binding asserts nothing at all — cite it with its T-category (T2/T3/T8) and apply that spec's severity floor (confirmed Critical, suspected at least Warning). Helper-level falsifiability (swallowed signals in page objects, no-op state changers, locator ambiguity) stays with `e2e-test-reviewer`; don't grade it here.
 
@@ -112,10 +112,22 @@ Return one Markdown report:
 ## Info
 
 ## Go / no-go
-{one-line verdict}
+{go | conditional | no-go} — {one line, with the IDs of the rejecting findings}
 ~~~
 
-Severity uses the vocabulary from `spec/claude/review-plan/` §Severity scale verbatim (Critical / Warning / Suggestion / Info) — never P0–P3 or high/medium/low. **Critical:** a broken layering direction (a page object coupled to BDD, an assertion in Gherkin), an untraceable scenario with no resolvable `@TC-<id>`, or a multi-behavior scenario that misreports coverage. **Warning:** a real declarative-design, reuse, or state-scoping defect to fix before the next release. **Suggestion:** a title, tag-vocabulary, or readability improvement. **Info:** an observation.
+Severity uses the vocabulary from `spec/claude/review-plan/` §Severity scale verbatim (Critical / Warning / Suggestion / Info) — never P0–P3 or high/medium/low. **Critical:** a violated MUST of either spec. That covers every defect the two specs say review rejects:
+
+- a scenario without a complete Given/When/Then, with more than one behavior, or with imperative, UI-coupled steps
+- a title that only restates its steps, incidental detail, a scenario that mirrors implementation internals, or a script instead of documentation
+- an assertion in the scenario file, or business logic, a raw selector, or a driver call in a step binding
+- a scenario with no resolvable `@TC-<id>`
+- an E2E scenario for a field-level check that a lower tier could verify
+- a scenario skipped or disabled without a recorded reason
+- a page object coupled to BDD, or any other anti-pattern of `bdd-page-object-integration`
+
+**Warning:** a violated SHOULD, such as a repeated shared precondition, copy-pasted scenarios instead of a `Scenario Outline`, or tags outside a defined vocabulary. **Suggestion:** a wording or readability improvement to a conforming scenario. **Info:** an observation.
+
+The verdict is **no-go** when at least one confirmed Critical exists, and names the finding IDs. A suspected Critical alone makes it conditional on confirming or refuting it.
 
 ## Hard rules
 

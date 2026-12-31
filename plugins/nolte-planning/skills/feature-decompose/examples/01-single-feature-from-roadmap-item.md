@@ -14,15 +14,23 @@ inputs, run a clean consistency check, write one file with
 
 `project/roadmap.md` (excerpt — only the relevant item shown):
 
+````markdown
+### R-12 — Surface the active sprint banner on the docs landing page
+
 ```yaml
-- id: R-12
-  title: Surface the active sprint banner on the docs landing page
-  outcomes: [O-3]
-  detail: fine
-  target_sprint: 7
-  mvp: false
-  status: planned
+id: R-12
+title: Surface the active sprint banner on the docs landing page
+detail: fine
+outcomes: [O-3]
+target_sprint: 7
+mvp: false
+status: proposed
 ```
+
+Readers of the docs landing page see at a glance which sprint is active.
+
+- [ ] active-sprint-banner
+````
 
 `project/goals.md` resolves `O-3` cleanly, `project/mission.md` exists
 with an audience artefact under `project/audiences.md`, and the

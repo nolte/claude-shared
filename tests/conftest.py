@@ -15,6 +15,7 @@ feature) cannot turn a test green by silently skipping. Behavioural evals keep
 skipping, and xfail/xpass results are untouched (they are not skips). Without the
 variable nothing changes. Collection-time skips (``pytest.skip(allow_module_level=True)``,
 ``importorskip``) are not covered; the suite has none.
+Guard origin (spec/project/defect-class-guards/ G5): #766.
 """
 
 from __future__ import annotations

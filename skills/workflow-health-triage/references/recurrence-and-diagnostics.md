@@ -6,7 +6,7 @@ Read at operation 1 (first red vs last green), at operation 2 (recurrence check 
 
 Before the `defect` row attributes the failure to the change under review, find out what else changed between the last green run and the first red one of the same workflow on the same branch:
 
-1. `gh run list --workflow <wf> --branch <branch> --limit 50 --json conclusion,headSha,databaseId,createdAt` — walk back from the run under triage to the most recent `success`; the run right after it is the first red.
+1. `gh run list --workflow <wf> --branch <branch> --limit 50 --json conclusion,headSha,databaseId,createdAt` — walk back from the run under triage to the most recent `success`; the run right after it is the first red. A pull-request branch may have no green run of its own; compare with the latest green run on `develop` then.
 2. `git log --oneline <last-green-sha>..<first-red-sha>` — the commits in between. A single commit narrows the window; several commits widen it.
 3. Diff what the workflow consumes besides the repository code. Compare the two runs' logs (`gh run view <id> --log`) for:
    - **Base-image or container digest:** `FROM` lines, `image:` keys, pulled `sha256:` digests. A floating tag such as `:latest` or `:stable` can change with no commit at all.

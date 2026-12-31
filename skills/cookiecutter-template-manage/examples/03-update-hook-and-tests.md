@@ -80,7 +80,17 @@ if not re.match(MODULE_REGEX, module_name):
     sys.exit(1)
 ```
 
-Agent bakes locally to confirm the hook fires correctly and returns the report.
+The agent adds the covering test in the same dispatch:
+
+```python
+# tests/test_hooks.py
+def test_invalid_import_name_aborts(cookies):
+    result = cookies.bake(extra_context={"import_name": "my-lib"})
+    assert result.exit_code != 0
+```
+
+Agent bakes locally to confirm the hook fires correctly and returns the report. The
+missing CI matrix appears there as Spec drift, with dispatch B as the follow-up.
 
 ### Step 4 — Dispatch B: tests mode
 
@@ -105,10 +115,13 @@ The agent creates:
       assert result.exit_code == 0
       assert result.exception is None
       assert result.project_path.is_dir()
+      ci = result.project_path / ".github" / "workflows" / "ci.yml"
+      assert ci.is_file() is include_ci  # outcome of post_gen_project.py
   ```
 
 - `.github/workflows/test-template.yml` with an OS × Python-version matrix
-  (`ubuntu-latest` / `macos-latest` × `3.11` / `3.12`).
+  (`ubuntu-latest` / `macos-latest` × `3.11` / `3.12`, the Python versions the
+  template's `pyproject.toml` declares).
 
 Agent runs `pytest` in the template root and reports the raw output.
 

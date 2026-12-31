@@ -50,7 +50,7 @@ Detect the user's language from their message and respond in it. The audit artif
 
 ### `audit` (default, read-only)
 
-1. **Dispatch the read-only scan agent.** Dispatch `dockerfile-audit-scanner` (Agent) for the detection pass: it discovers every Dockerfile, evaluates the mandatory OCI labels against the final stage and the local stages it inherits from through `FROM` (crediting CI-side injection in `.github/workflows/`), checks the four mandatory pillars, runs hadolint, checks the GHCR index-annotation wiring (the `index-annotation-wiring` finding: `present` / `MISSING` / `n/a-not-ghcr-published`), and returns a structured per-Dockerfile findings inventory. Wait for its inventory before triaging.
+1. **Dispatch the read-only scan agent.** Dispatch `dockerfile-audit-scanner` (Agent) for the detection pass: it discovers every Dockerfile, evaluates the mandatory OCI labels against the final stage and the local stages it inherits from through `FROM` (crediting CI-side injection in `.github/workflows/`), compares the `source` value with the repository URL, checks the four mandatory pillars and the digest updater, runs hadolint, checks the GHCR index-annotation wiring (the `index-annotation-wiring` finding: `present` / `MISSING` / `n/a-not-ghcr-published` / `not-evaluated`), and returns a structured per-Dockerfile findings inventory. Wait for its inventory before triaging.
 
 2. **Apply the hard-fail policy.** Per `spec/project/dockerfile-best-practices/`, mark a Dockerfile **fail** when any of these is true; otherwise **pass** (advisory findings never flip a pass to fail):
    - Any of the six mandatory OCI core labels (`source`, `title`, `description`, `version`, `revision`, `created`) is present in **neither** the final stage and its `FROM` parents **nor** CI injection. A label that is a static literal, `ARG`-wired, inherited, or CI-injected counts as present. Do **not** hard-fail a required label the scanner credited to CI (`docker/metadata-action` / `docker build --label`). When the scanner notes `external base not inspected`, keep the failure, print the note, and say that the external base may already carry the label (`docker inspect` shows it).
@@ -58,11 +58,13 @@ Detect the user's language from their message and respond in it. The audit artif
    - A secret is introduced into a layer of any stage, discarded ones included (secret via `ARG`/`ENV`, or a credential file `COPY`ed in).
    - A `FROM` base image is not pinned by **tag + digest** (floats on `:latest`, an untagged image, or a tag with no digest).
    - No `.dockerignore` ships in the build context.
-   - The image is **published to GHCR via `docker/build-push-action`** and its OCI labels are present, **but** the workflow does not wire index-level annotations (scanner finding `index-annotation-wiring: MISSING`). This dimension is scoped to a detected GHCR/index publication: a Dockerfile the scanner marked `n/a-not-ghcr-published` — including a GHCR push it noted `manifest-only` (single-platform without attestation, per spec §"OCI image labels") — is governed by the label baseline alone and is **not** failed on it.
+   - The image is **published to GHCR through BuildKit** (`docker/build-push-action`, `docker/bake-action`, `docker buildx build` or `bake`) and its OCI labels are present, **but** the push does not wire index-level annotations (scanner finding `index-annotation-wiring: MISSING`). This dimension is scoped to a detected GHCR index publication; `not-evaluated` neither passes nor fails and is listed under "Not evaluated". A Dockerfile the scanner marked `n/a-not-ghcr-published` — including a GHCR push it noted `manifest-only` (single-platform without attestation, per spec §"OCI image labels") — is governed by the label baseline alone and is **not** failed on it.
 
-   **Severity decision (documented per `spec/project/dockerfile-best-practices/`).** The index-annotation dimension is a **hard fail** for a GHCR/index-published image, and this tier comes directly from the spec — it is not a unilateral promotion. §"OCI image labels" states the annotation rule with a **MUST** ("the OCI core values MUST be propagated as index-level annotations, not only as config `LABEL`s") because `build-push-action@v7`'s default provenance makes the push an OCI image index, and GitHub documents that GHCR reads an index's package-page description from the index annotations, not the config labels. The spec frames the MUST as **additive** for the GHCR/index case (the config-`LABEL` contract is retained as the single-manifest / `docker inspect` baseline), which is exactly why the failure is **scoped** to a detected GHCR index push rather than applied to every Dockerfile. Treating it as a hard fail is what stops a clean label verdict from falsely implying GHCR will display the metadata; the "when spec disagrees, spec wins" rule holds, so if the spec later re-tiers this rule, this skill follows.
+   **Severity decision.** The index-annotation dimension is a hard fail because §"OCI image labels" states it as a **MUST**, additive to the config labels and scoped to a GHCR index push. A clean label verdict alone would falsely imply that GHCR displays the metadata. If the spec re-tiers the rule, this skill follows.
 
-3. **Score the advisory pillars.** The SHOULD items (multi-stage, `COPY` over `ADD`, package hygiene, single-`RUN` update+install, no `apt-get upgrade`, cache-friendly ordering, `HEALTHCHECK`, `pipefail`, exec-form `CMD`, absolute `WORKDIR`, registry allow-list, and the SHOULD labels `licenses`/`url`/`documentation`/`base.name`/`base.digest`) are scored and surfaced by their hadolint rule ID (or as `custom` for the non-mechanizable ones), never promoted to a hard fail. Also surface a hard-coded `version`/`revision`/`created` literal as a **reproducibility smell** (advisory), not a failure. List what the scanner returned under "Recorded deviations" separately, with the reason, and don't count it as a finding.
+   **Reported violations.** Two MUSTs are reported without failing the Dockerfile, because the spec's criteria say an audit *reports* them: a `source` label whose value isn't the repository's `https://github.com/<owner>/<repo>` URL, and a digest pin with no automated updater. List them in their own section, never among the advisory items.
+
+3. **Score the advisory pillars.** The SHOULD items (multi-stage, `COPY` over `ADD`, package hygiene, single-`RUN` update+install, no `apt-get upgrade`, cache-friendly ordering, minimal base, explicitly created user and group, `.dockerignore` contents, `HEALTHCHECK`, `pipefail`, exec-form `CMD`, absolute `WORKDIR`, registry allow-list, and the SHOULD labels `licenses`/`url`/`documentation`/`base.name`/`base.digest`) are scored and surfaced by their hadolint rule ID (or as `custom` for the non-mechanizable ones), never promoted to a hard fail. Also surface a hard-coded `version`/`revision`/`created` literal as a **reproducibility smell** (advisory), not a failure. List what the scanner returned under "Recorded deviations" separately, with the reason, and don't count it as a finding. Copy the scanner's "Not evaluated" entries with their reasons into the report; never render one as a pass.
 
 4. **Render the report** (see Report shape). Sort per-Dockerfile, mandatory pillars before advisory, so the rendered report diffs cleanly across runs.
 
@@ -115,16 +117,21 @@ Git revision: <sha>
 - Secrets in layers: <PASS | FAIL: <what>> [<file:line>]
 - Base pinned tag+digest: <PASS | FAIL: <FROM ref>> [<file:line>]
 - .dockerignore present: <PASS | FAIL>
-- GHCR index-annotation wiring: <PASS (present) | FAIL: labels present, but index-annotation wiring missing → GHCR will show no metadata | n/a (not GHCR-published)> [<workflow file:line>]
+- GHCR index-annotation wiring: <PASS (present) | FAIL: labels present, but index-annotation wiring missing → GHCR will show no metadata | n/a (not GHCR-published) | not evaluated: <reason>> [<file:line>]
+### Reported violations (MUST, no hard fail)
+- Source label value: <ok | MISMATCH: <value>, expected <repository URL>> [<file:line>]
+- Digest updater: <ok (<config file>) | MISSING | n/a (no digest pin)> [<file:line>]
 ### Advisory (scored)
 - <check> (<DL#### | custom>) — <note> [<file:line>]
+### Not evaluated
+- <requirement> — <reason>
 
 ## Health
 - Dockerfiles audited: <list>
 - Dockerfiles skipped (with reason): <list or none>
 - hadolint version: <version | not installed | version mismatch (<installed>, pinned <pin>)>
 - CI-injected labels credited: <list or none>
-- GHCR index-annotation wiring: <per-Dockerfile: present | MISSING | n/a-not-ghcr-published>
+- GHCR index-annotation wiring: <per-Dockerfile: present | MISSING | n/a-not-ghcr-published | not-evaluated>
 ```
 
 ## Gotchas
@@ -135,7 +142,7 @@ Git revision: <sha>
 - **hadolint's rule set drifts, so pin the version.** The `DL3005`/`DL3017`/`DL3031` rules were removed upstream; a floating hadolint gives non-reproducible audits. Record the pin and the version actually run, or the installed version when it differs from the pin and wasn't run, and remember its default `--failure-threshold` is `info` (Info findings already fail a default run).
 - **Three pillars have no hadolint rule.** No `apt-get upgrade`, single-`RUN` update+install, and secret-in-layer detection are prose/custom checks the scanner does statically — a clean hadolint run does **not** mean these passed. Read the scanner's `custom`-sourced findings, not just the `DL####` ones.
 - **BuildKit provenance/SBOM attestations do not satisfy a label requirement.** A required label is satisfied by a label, not by an in-toto attestation; never credit provenance toward OCI-label presence.
-- **A config `LABEL` does not feed the GHCR package page once the artifact is an image index.** GHCR reads a single-manifest image's `description`/`licenses` from the config labels, but GitHub documents that it reads an **image index's** `description` from **index-level annotations** (where an index's `licenses` and `source` come from isn't documented). `docker/build-push-action@v7` attaches a provenance attestation by default, so a default push — even single-platform — becomes an index, and the label-only route leaves the description unread. A clean OCI-label verdict therefore does **not** imply GHCR will display the metadata: for a GHCR image pushed as an index, also require the workflow to wire index annotations (`DOCKER_METADATA_ANNOTATIONS_LEVELS` including `index` on `docker/metadata-action`, and `annotations: ${{ steps.meta.outputs.annotations }}` passed to `docker/build-push-action`). The config-`LABEL` contract stays the single-manifest / `docker inspect` baseline; the annotation wiring is the additive index requirement. A single-platform build without attestation is no index and needs no annotations (spec §"OCI image labels"); for a step that pushes to GHCR that means `provenance: false` without `sbom` — `load: true` or the `docker` exporter exempt only a build with no registry export.
+- **A config `LABEL` does not feed the GHCR package page once the artifact is an image index.** BuildKit attaches a provenance attestation by default, so a default push, even single-platform, is an index, and GHCR reads an index's `description` from the index-level annotations. A clean label verdict therefore does **not** imply that GHCR displays the metadata. Remedy: set `DOCKER_METADATA_ANNOTATIONS_LEVELS` including `index` on `docker/metadata-action` and pass its `annotations` output to the push step; for `docker buildx build`, pass `--annotation "index:<key>=<value>"` per core key. The exemptions for a build without attestation are in spec §"OCI image labels".
 
 ## Resumability
 

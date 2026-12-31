@@ -23,36 +23,65 @@ ends with a clean exit.
 
 `project/roadmap.md` (excerpt — only items in the audit window shown):
 
+````markdown
+### R-11 — Active-sprint banner on docs landing page
+
 ```yaml
-- id: R-11
-  title: Active-sprint banner on docs landing page
-  outcomes: [O-3]
-  detail: fine
-  target_sprint: 7
-  mvp: false
-  status: active
-- id: R-12
-  title: Release-publish trigger skill rolled out across portfolio
-  outcomes: [O-2]
-  detail: coarse
-  target_sprint: 8
-  mvp: true
-  status: planned
-- id: R-13
-  title: Portfolio capability inventory rendered under docs/
-  outcomes: [O-4]
-  detail: coarse
-  target_sprint: 8
-  mvp: false
-  status: planned
-- id: R-14
-  title: Sprint cadence retrospective tooling
-  outcomes: [O-1]
-  detail: backlog
-  target_sprint: 8
-  mvp: false
-  status: proposed
+id: R-11
+title: Active-sprint banner on docs landing page
+detail: fine
+outcomes: [O-3]
+target_sprint: 7
+mvp: true
+status: active
 ```
+
+Der Docs-Header zeigt der Operatorin, welcher Sprint gerade läuft.
+
+- [ ] F-21 — active-sprint-banner
+
+### R-12 — Release-publish trigger skill rolled out across portfolio
+
+```yaml
+id: R-12
+title: Release-publish trigger skill rolled out across portfolio
+detail: coarse
+outcomes: [O-2]
+target_sprint: 8
+mvp: true
+status: proposed
+```
+
+Der Release-Publish-Skill soll auf jedem Portfolio-Repo verfügbar sein.
+
+### R-13 — Portfolio capability inventory rendered under docs/
+
+```yaml
+id: R-13
+title: Portfolio capability inventory rendered under docs/
+detail: coarse
+outcomes: [O-4]
+target_sprint: 8
+mvp: false
+status: proposed
+```
+
+Die Capability-Übersicht des Portfolios soll in den Docs erscheinen.
+
+### R-14 — Sprint cadence retrospective tooling
+
+```yaml
+id: R-14
+title: Sprint cadence retrospective tooling
+detail: backlog
+outcomes: [O-1]
+target_sprint: 8
+mvp: false
+status: proposed
+```
+
+Retrospektiven zur Sprint-Kadenz sollen Werkzeugunterstützung bekommen.
+````
 
 `project/goals.md` resolves `O-1`, `O-2`, `O-3`, `O-4`. `project/mission.md`
 exists. The `roadmap-plan` skill is reachable in the current plugin

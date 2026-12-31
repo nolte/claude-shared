@@ -8,7 +8,7 @@
 
 ## Context
 
-Continuing from Example 01. `docs/audits/2026-Q2.md` has three open findings:
+Continuing from Example 01. `.audits/spec-drift/2026-Q2.md` has three open findings:
 - F1 — Missing feature-request.yml in ISSUE_TEMPLATE (adjust-impl)
 - F2 — Skills missing `phase` frontmatter field (adjust-impl)
 - F3 — Local vocab duplicates not removed post pin-bump (adjust-spec candidate)
@@ -38,7 +38,7 @@ Criterion passes.
 
 **Skill (update, step 3–5):**
 
-Marking F1 and F2 `- [x]` in `docs/audits/2026-Q2.md`.
+Recording F1 and F2 as `adjust-impl` in `## Decisions` of `.audits/spec-drift/2026-Q2.md`, each with the specialist carried over from its finding.
 Flipping `status` → `in-progress`.
 Appending to `## Processing log`:
 
@@ -72,6 +72,7 @@ Recording in `## Decisions`:
 ### F3 — Local vocab duplicates not removed post pin-bump
 Decision: adjust-spec
 Action: Relax prose-style MUST to "local duplicate MUST be removed within one quarter of the upstream release"; tracked in spec-revise PR.
+Specialist: spec (skill: nolte-shared:spec)
 PR/Commit: (pending)
 Resolved: 2026-05-20
 
@@ -99,10 +100,10 @@ Diff shown. Commit?
 
 **Skill (close, step 1–2):**
 
-Reading `docs/audits/2026-Q2.md`…
-F1: `- [x]` adjust-impl — verified.
-F2: `- [x]` adjust-impl — verified.
-F3: decision recorded (adjust-spec); no open `- [ ]` findings remain.
+Reading `.audits/spec-drift/2026-Q2.md`…
+F1: decision recorded (adjust-impl) — verified.
+F2: decision recorded (adjust-impl) — verified.
+F3: decision recorded (adjust-spec).
 
 No open `fail` findings without a decision. Closure is permitted.
 

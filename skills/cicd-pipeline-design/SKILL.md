@@ -133,7 +133,7 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 - Never reference a third-party action, an own-organization (`nolte/*`) action, or a reusable workflow outside the repository by tag or branch. A full-length commit digest with a version comment is the only accepted form.
 - Never grant a blanket write-all permission set to get past an unclear failure; identify the scope the failing step needs.
 - Never patch a consumer repository with a local copy of logic that belongs in `nolte/gh-plumbing`. When the correct remedy is upstream, emit a named upstream work package and leave the consumer alone. A consumer-local workaround is permitted only as a recorded interim measure naming the upstream change it waits for.
-- Never weaken a test or a gate to make a pipeline green. The no-cheating invariant of `spec/project/test-falsifiability/` applies in full under pipeline pressure.
+- Never weaken a test or a gate to make a pipeline green. The no-cheating invariant of `spec/project/test-cycle-foundation/` applies in full under pipeline pressure.
 - Never re-enumerate the artifact taxonomy, the required-workflow list, or the quality-gate composition; read them from `release-artifact`, `branching-model`, and `quality-gate` respectively.
 - Never cache secret material, and never cache a build output or test result the pipeline is supposed to produce and verify.
 - When a spec disagrees with this skill, the spec wins. Propose updating this skill rather than diverging silently.

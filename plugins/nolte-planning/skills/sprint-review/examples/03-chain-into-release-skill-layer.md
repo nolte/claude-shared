@@ -20,30 +20,26 @@ decision fails validation.
 
 ## Input files
 
-`project/sprints/0014-batched-readers.md` (the sprint to close):
+`project/sprints/0014-batched-readers.md` (the sprint to close; frontmatter and `## Features` shown):
 
 ```markdown
 ---
-id: 0014
-slug: batched-readers
+number: 14
 status: active
-value_statement: Bibliotheks-Konsumenten lesen Frontmatter-Batches mit
-  einer einzigen API-Aufruf-Sequenz.
-roadmap_items: [R-19]
-features: [F-31, F-32]
-verifies_sprint_value: F-31
 started: 2026-04-26
 ended: null
-last_commit: 8e2bd913c4
+value_statement: Bibliotheks-Konsumenten lesen Frontmatter-Batches mit
+  einer einzigen API-Aufruf-Sequenz.
 artifact_ref: [v1.4.0, batched-readers==1.4.0]
+last_commit: 8e2bd913c4
+roadmap_items: [R-19]
+features: [F-31, F-32]
 ---
-
-# Sprint 0014 — Batched readers
 
 ## Features
 
-- [F-31](../features/batch-reader-api.md) — done
-- [F-32](../features/batch-reader-perf-tests.md) — done
+- [F-31](../features/batch-reader-api.md) — status: done
+- [F-32](../features/batch-reader-perf-tests.md) — status: done
 ```
 
 `project/features/batch-reader-api.md` (the `verifies_sprint_value`
@@ -52,11 +48,20 @@ feature; relevant excerpt only):
 ```markdown
 ---
 id: F-31
-slug: batch-reader-api
+title: Batch reader API
 status: done
-sprint: 0014
 roadmap_item: R-19
+sprint: 14
+created: 2026-04-20
+ended: 2026-05-07
 verifies_sprint_value: acceptance-2
+consistency_check:
+  performed_at: 2026-04-20
+  agent_version: feature-consistency-reviewer
+  findings:
+    - kind: clean
+      target: project/features/
+      resolution: proceed
 ---
 
 ## Acceptance criteria
@@ -76,7 +81,8 @@ package — project type: **Python library** per
 `spec/project/release-artifact/` §Project-type detection.
 
 The git tag `v1.4.0` doesn't exist yet: the publish creates it. The
-draft's target commit is `8e2bd913c4` (matches `last_commit`). The PyPI distribution `v1.4.0` is **not yet
+draft's target commit is `8e2bd913c4` (matches `last_commit`). The PyPI distribution
+`batched-readers==1.4.0` is **not yet
 published** (publication is exactly what `release-publish-trigger` will
 dispatch). A draft GitHub release for `v1.4.0` exists on develop
 (release-drafter authored), and `gh release view v1.4.0` returns the
@@ -142,7 +148,10 @@ required status check on `develop` is currently SUCCESS. No
    `done` (or `cancelled` with its rationale, with at least one `done`)
    and falls inside this sprint, skill flips `R-19` to
    `status: done` per `spec/project/roadmap/` §Lifecycle.
-9. **Closing summary.** Skill surfaces: path to the closed sprint,
+9. **`target_sprint` hand-off.** Skill looks for roadmap items that still
+   carry `target_sprint: 14` without a feature in this sprint; `R-19` was
+   picked up, so nothing goes to `sprint-plan`.
+10. **Closing summary.** Skill surfaces: path to the closed sprint,
    `ended: 2026-05-10`, both `artifact_ref` entries, the verifying feature
    (`F-31:acceptance-2`), the chain decision (chained, with both
    captured URLs).

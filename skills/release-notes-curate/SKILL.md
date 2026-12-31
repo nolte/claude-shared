@@ -90,16 +90,17 @@ The spec requires that every section the skill writes traces back to an audience
 - Grep the repo for an audience artefact: `AUDIENCES.md` at the root, an "Audiences" or "Intended consumers" section in `README.md`, or a dedicated `docs/release-audiences.md`.
 - If found, read it and identify the primary audiences plus the content dimensions each one needs (per `release-notes-audience-analysis`).
 - If not found, dispatch the `audience-identify` skill to produce one before continuing. The skill stops, hands control to `audience-identify`, and resumes when the artefact lands.
+- Compare the artefact with the project type from step 2. When they conflict (the artefact lists "downstream Python integrators", the repo is detected as a Claude plugin), follow the artefact: it's the human-confirmed signal. Record the conflict (the artefact's audience, the detected type, the matching signal) for the block's `## Open questions`, and never override the artefact silently.
 
 The skill **MUST NOT** invent audience entries inline. Missing audiences become an `## Open questions` note inside the augmentation block, not fabricated content.
 
 ### 4. Derive the project-context bundle
 
-Read `references/project-bundles.md` for the canonical section bundle per project type. Bundles are starting points; the audience artefact may motivate further sections or trim listed sections that no audience needs.
+Read `references/project-bundles.md` for the canonical section bundle per project type. Bundles are starting points; the audience artefact may motivate further sections, but it never removes a change: skip a bundle section only when no change in the release falls under it.
 
 For each bundle section, walk the commits since the previous release tag (`git log <prev-tag>..<draft-target-sha>`) and assemble the per-section content:
 
-- **Claude Code plugin** — diff `skills/`, `agents/`, `spec/` paths between the previous release tag and the draft target SHA; identify breaking changes by inspecting renamed slash commands (description-line changes), removed skills / agents, and plugin manifest version bumps.
+- **Claude Code plugin** — diff `skills/`, `agents/`, `plugins/*/skills/`, `plugins/*/agents/`, and `spec/` paths between the previous release tag and the draft target SHA; identify breaking changes by inspecting renamed slash commands (description-line changes), removed skills / agents, and plugin manifest version bumps.
 - **Python application** — diff `pyproject.toml` for runtime / dependency bumps, walk hardware-touching paths if the application matches the hardware-application heuristic (per `github-issue-templates-apply` references).
 - **Python library / Node / TypeScript** — diff API entry points (public modules, exported symbols), inspect `pyproject.toml` / `package.json` for major-version bumps.
 - **CLI tool** — diff command-line definitions in `pyproject.toml [project.scripts]`, `package.json bin`, or `Cargo.toml [[bin]]`.
@@ -136,12 +137,12 @@ Compose the augmentation in this exact shape, between the markers:
 
 ### Open questions
 
-- <gap noted during step 4 self-validation, when applicable>
+- <gap noted during step 4 self-validation, or artefact-versus-type conflict from step 3, when applicable>
 
 <!-- release-skill-layer:project-context-end -->
 ```
 
-Place the block **below** the `release-drafter` Conventional-Commits sections, separated by a horizontal rule (`---`). Skip the `## Audiences served` subsection when no primary audience is recorded; skip `## Open questions` when no gap was detected.
+Place the block **below** the `release-drafter` Conventional-Commits sections, separated by a horizontal rule (`---`). Skip the `## Audiences served` subsection when no primary audience is recorded; skip `## Open questions` when neither a gap nor a conflict was detected.
 
 ### 6. Disclose, confirm, write
 

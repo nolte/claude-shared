@@ -57,7 +57,7 @@ The skill follows a strict order: value verifier (step 3), publish (step 4), art
 
 1. Confirm every precondition above. On any failure, stop and report; don't write.
 2. Set `status: review` on the sprint's frontmatter. Don't set `ended` yet—the field is reserved for `closed` or `cancelled`.
-3. Surface the sprint summary to the user: number, slug, `value_statement`, the feature list with each feature's `verifies_sprint_value` field, and the current `artifact_ref` (which **MUST** be non-null per `spec/project/sprint/` §Artefact contract). When it's null, or still names an artefact a return to `active` superseded, propose the reference from the detected project type (step 2) and the version of the open draft or the published release, and write it together with `status: review` once the user confirms it; without a confirmed value, refuse the transition. The version may be unpublished at this point.
+3. Surface the sprint summary to the user: number, slug, `value_statement`, the feature list with each feature's `verifies_sprint_value` field, and the current `artifact_ref` (which **MUST** be non-null per `spec/project/sprint/` §Artefact contract). When it's null, or still names an artefact a return to `active` superseded, propose the reference from the detected project type (step 2, shape per `references/artifact-validation.md`) and the version of the open draft or the published release, and write it together with `status: review` once the user confirms it; without a confirmed value, refuse the transition. The version may be unpublished at this point.
 
 ### 2. Detect the project type
 
@@ -102,20 +102,11 @@ Outcomes to record verbatim in `## Review notes`:
 
 After a dispatch, go on only when the publish has finished: the run concluded successfully and `gh release view <tag> --json isDraft` reports `false`. While it's still running, was superseded, or failed, or when the user declined and the artefact isn't published yet, stop with the sprint in `review` and name the next action; a later run resumes at step 2. A failed publish run also goes through `references/failed-check-routing.md`.
 
-The recording is mandatory; a sprint that closes without a recorded operator decision on the chain fails validation per `spec/project/sprint/` §Acceptance Criteria.
+For a project this step applies to, the recording is mandatory; a sprint that closes without a recorded operator decision on the chain fails validation per `spec/project/sprint/` §Acceptance Criteria.
 
 ### 5. Validate `artifact_ref` per the release-artifact spec
 
-Run `git fetch origin develop --tags` first: the publish creates the tag on GitHub, not locally. Parse the sprint's `artifact_ref` (string or list of strings) per the detected project type and the optional `artifact_kinds` override. For every component, run the per-kind verification command listed in `spec/project/release-artifact/` §Validation at sprint closure:
-
-- Git tag → `git rev-parse <tag>`
-- GitHub release → `gh release view <tag> --json isDraft` (a draft fails)
-- Container image → `docker manifest inspect <image>`
-- PyPI distribution → `pip index versions <dist>`
-- npm package → `npm view <pkg>@<version>`
-- Doc-site deploy URL → HEAD request
-- Claude plugin → `git rev-parse <plugin-version-tag>` plus a marketplace-resolution probe (read `.claude-plugin/marketplace.json` at HEAD and confirm the plugin version is listed)
-- HACS integration → `git rev-parse <tag>` plus a `manifest.json` `version`-field equality check at the artefact's commit
+Run `git fetch origin develop --tags` first: the publish creates the tag on GitHub, not locally. Parse the sprint's `artifact_ref` (string or list of strings) per the detected project type and the optional `artifact_kinds` override. Read `references/artifact-validation.md` and, for every component, check the shape and run the verification listed for its type; for a Claude plugin that includes the `version` in `plugin.json` at the tag and the marketplace probe.
 
 Then confirm: the resolved artefact's commit (when applicable) **MUST** equal the sprint's `last_commit` frontmatter field or descend from it (`git merge-base --is-ancestor <last_commit> <artefact-commit>`). A missing or null `last_commit` blocks closure; surface the failure verbatim.
 
@@ -128,10 +119,11 @@ Record the verification transcript (commands run, exit codes, key output lines) 
 ### 6. Promote `review → closed`
 
 1. Set `status: closed` and `ended: <today's ISO date>` on the sprint's frontmatter.
-2. Populate `## Review notes` with: the verification transcript from step 5 (commands and outcomes), the verifying feature's full location (`features/<slug>.md` plus the `acceptance-<n>` ID) per `spec/project/sprint/` §Value-delivery contract, the operator's release-skill-layer chain decision from step 4, every carry-over removed from this sprint while `in_progress` (a `Carry-over: <feature-id> — open: acceptance-<n>, …` line per `spec/project/sprint/` §Roadmap and feature linkage; keep an entry `sprint-execute` already wrote at removal, add a missing one now, using the sprint file's git history to find removed features), and any cross-references to out-of-band artefacts published during the sprint (per `spec/project/release-artifact/` §Out-of-band artefacts).
+2. Populate `## Review notes` with: the verification transcript from step 5 (commands and outcomes), the verifying feature's full location (`features/<slug>.md` plus the `acceptance-<n>` ID) per `spec/project/sprint/` §Value-delivery contract, the operator's chain decision when step 4 ran, every carry-over removed from this sprint while `in_progress` (a `Carry-over: <feature-id> — open: acceptance-<n>, …` line per `spec/project/sprint/` §Roadmap and feature linkage; keep an entry `sprint-execute` already wrote at removal, add a missing one now, using the sprint file's git history to find removed features), and any cross-references to out-of-band artefacts published during the sprint (per `spec/project/release-artifact/` §Out-of-band artefacts).
 3. If the sprint's roadmap items each have every feature `done`, or `cancelled` with its rationale, and at least one `done`, advance their `status` to `done` per `spec/project/roadmap/` §Lifecycle. A roadmap item whose pending features fall outside the sprint stays `active` until a successor sprint closes.
-4. **Surface unconsumed blog-trigger deferrals.** Per `spec/project/blog-author-trigger/` §Deferral artefact (SHOULD: the source consumer's `sprint-review` surfaces unconsumed deferrals at sprint close so they don't accumulate silently), scan `project/blog-triggers/*.yml` for entries with `status: deferred`. List each by `feature-slug` plus its `deferral_reason` and `deferred_at`, so the operator can revisit them (re-invoke `blog-author-trigger` to author / update, or leave deferred). This is a read-only surfacing step; sprint-review never consumes or mutates the deferral artefact (only a later trigger run sets `status: consumed`). When the directory is absent or holds no `deferred` entry, note "no unconsumed blog-trigger deferrals" and move on.
-5. Surface the closed sprint summary to the user: path, ended date, the artefact reference, the verifying feature, the chain decision.
+4. **Hand off `target_sprint`.** Name every roadmap item that still points at this sprint although no listed feature belongs to it, and route it to `sprint-plan` operation 9, which owns clearing or re-targeting per `spec/project/roadmap/` §Sprint and feature linkage. This skill never edits `target_sprint` itself.
+5. **Surface unconsumed blog-trigger deferrals.** Per `spec/project/blog-author-trigger/` §Deferral artefact (SHOULD: the source consumer's `sprint-review` surfaces unconsumed deferrals at sprint close so they don't accumulate silently), scan `project/blog-triggers/*.yml` for entries with `status: deferred`. List each by `feature-slug` plus its `deferral_reason` and `deferred_at`, so the operator can revisit them (re-invoke `blog-author-trigger` to author / update, or leave deferred). This is a read-only surfacing step; sprint-review never consumes or mutates the deferral artefact (only a later trigger run sets `status: consumed`). When the directory is absent or holds no `deferred` entry, note "no unconsumed blog-trigger deferrals" and move on.
+6. Surface the closed sprint summary to the user: path, ended date, the artefact reference, the verifying feature, the chain decision when step 4 ran, and the items handed to `sprint-plan`.
 
 ### 7. Cancellation path: `review → cancelled` (or earlier)
 
@@ -139,12 +131,12 @@ Triggered when step 3, 4, or 5 fails unrecoverably (the underlying release pipel
 
 1. Set `status: cancelled` and `ended: <today's ISO date>`.
 2. Populate `## Review notes` with a one-paragraph rationale that **MUST** name (a) the lifecycle stage at which cancellation occurred (`planned`, `active`, or `review`), and (b) why recovery wasn't feasible at this time. Add a `Carry-over: <feature-id> — open: acceptance-<n>, …` line for every listed feature still `in_progress` and clear its `sprint` field, per `spec/project/sprint/` §Roadmap and feature linkage. Missing rationale or stage citation is a hard validation failure per `spec/project/sprint/` §Acceptance Criteria.
-3. Hand off the `target_sprint` re-targeting of every roadmap item still pointing at the cancelled sprint to `sprint-plan`, which owns clearing or re-targeting terminal-sprint references per `spec/project/roadmap/` §Sprint and feature linkage (valid post-terminal values: `null` or a `planned` successor). Surface the affected roadmap items to the operator and route the fix through `sprint-plan`; this skill doesn't rewrite `target_sprint` itself. Roadmap items **MUST NOT** advance to `done` from a `cancelled` sprint even when every feature is individually `done`; the items remain `active` until a successor sprint reaches `closed`.
+3. Hand every roadmap item still pointing at the cancelled sprint to `sprint-plan` operation 9, as in step 6. Roadmap items **MUST NOT** advance to `done` from a `cancelled` sprint even when every feature is individually `done`; the items remain `active` until a successor sprint reaches `closed`.
 4. Surface the cancelled sprint summary to the user, naming the rationale and the re-targeting outcome.
 
 ## Gotchas
 
-- **`artifact_ref` validation is per-project-type.** The skill detects the project type from the marker-file signals of Operation 2 (with the `.github/release-skill-layer.yml` override) and applies the matching artifact-ref shape from the release-artifact spec: a Claude plugin sprint expects a published-release tag, a Python library expects a PyPI version, a documentation-only project expects a deployed-docs commit SHA, and so on. A wrong project-type detection produces a misleading "artifact_ref invalid" refusal. The skill surfaces the detected type before validating so the operator can override.
+- **`artifact_ref` validation is per-project-type.** Shapes differ per type (`references/artifact-validation.md`): a Claude plugin needs `<plugin>@<version>`, never a bare tag. A wrong project-type detection produces a misleading "artifact_ref invalid" refusal, so the skill surfaces the detected type before validating and the operator can override.
 - **`active → review` is reversible** (a failed check that a source change can fix routes back to `active`, step 5); `review → closed` and `review → cancelled` are NOT. The skill warns explicitly before either terminal transition and requires verbatim operator confirmation.
 - **The `verifies_sprint_value` acceptance criterion is the load-bearing closure gate.** When the named criterion isn't checked on the carrying feature, the skill refuses to publish or close and routes the failure, usually back to `active` — operators sometimes try to argue the criterion "was achieved differently"; the spec is strict that the named criterion is the audit trail, not a related observation.
 - **Cancelled sprints leave a value-delivery gap that the next sprint must explain.** When the skill cancels a sprint, the unfinished features need re-targeting (typically to the next sprint or back to the roadmap queue). The skill surfaces the affected feature IDs (an `in_progress` one also gets its `Carry-over:` line, per Operation 7) and asks where each one lands; nothing is silently re-targeted.
@@ -167,7 +159,7 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 - **Never** close a sprint while any feature in `features` is non-`done`, or while the `features` frontmatter list is empty, or while `last_commit` is null, or while `artifact_ref` is null. Each is a hard refusal point.
 - **Never** close a sprint with zero or more than one `verifies_sprint_value` declarations across its features, or with the named acceptance-criterion bullet unchecked.
 - **Never** accept a bare commit SHA as `artifact_ref` unless the project explicitly opts in via `.github/release-skill-layer.yml`.
-- **Never** chain into `release-notes-curate` or `release-publish-trigger` without the user's explicit opt-in, and never close the sprint without recording the operator's chain decision (chained or skipped) verbatim in `## Review notes`.
+- **Never** chain into `release-notes-curate` or `release-publish-trigger` without the user's explicit opt-in. When the project publishes via `release-publish.yml`, never close the sprint without recording the operator's chain decision (chained or skipped) verbatim in `## Review notes`.
 - **Never** advance a roadmap item to `status: done` from a `cancelled` sprint, even when every feature is individually `done`. Re-target the pending features to a successor sprint instead.
 - **Never** edit any sprint other than the one being reviewed in this run. `sprint-plan` and `sprint-execute` own the other sprints' lifecycles.
 - When `spec/project/sprint/`, `spec/project/release-artifact/`, `spec/project/release-skill-layer/`, or `spec/project/release-automation/` disagrees with this skill, the spec wins. Propose updating this skill rather than silently diverging.

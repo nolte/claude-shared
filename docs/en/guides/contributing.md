@@ -27,10 +27,10 @@ You also need a GitHub account with fork/PR access; no other external accounts a
 First-time bootstrap sequence, run once after cloning:
 
 ```bash
-task setup   # creates .venv from the hashed lock, then installs the pre-commit hooks
+task setup   # creates .venv from the hashed locks, then installs the pre-commit hooks
 ```
 
-`task setup` runs `task install`, which builds the project-local `.venv` from `requirements-dev.lock.txt` with `--require-hashes`, the test-suite dependencies (pytest) and the Python linter (`ruff`) included; no separate `pip install` step is needed.
+`task setup` runs `task install`, which builds the project-local `.venv` from the hashed locks with `--require-hashes`: `requirements-dev.lock.txt` brings the test-suite dependencies (pytest) and the Python linter (`ruff`), `docs/requirements.lock.txt` the MkDocs toolchain; no separate `pip install` step is needed.
 
 The tasks call `python3` and `pre-commit` from `PATH`, so activate the venv in each new shell before running them:
 
@@ -43,7 +43,7 @@ After bootstrap, the day-to-day checks, run inside the activated venv, are:
 ```bash
 task lint     # pre-commit across all files
 task test     # skill/agent frontmatter validation + the eval-harness unit tests
-task check    # the develop quality gate locally: lint + test
+task check    # the develop quality gate locally: lint + test + offline link check
 task docs     # build the bilingual MkDocs site (mkdocs build --strict)
 ```
 

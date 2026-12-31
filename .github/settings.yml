@@ -46,9 +46,9 @@ branches:
           - lint # tier: lint — `task lint` (pre-commit across all files, incl. Vale prose and section references)
           - test # tier: tests — `task test` (skill/agent frontmatter validation + pytest under tests/)
           - docs # tier: docs build — `task docs` (mkdocs build --strict) + the portfolio-inventory freshness diff
-          - links # tier: link validation — `task check:links` (offline internal + cross-tree slice)
-          - pr-lint # tier: pull-request prose — scripts/check_prose.py (Vale on the title)
-          - pr-body / PR Lint # tier: pull-request structure — nolte/gh-plumbing reusable-pr-lint.yaml (five sections, class sweep on `fix`, spec anchor, audit traceability)
+          - links # tier: link validation — `task check:links` (offline internal + cross-tree slice); named after the ci.yml job id, because a job id can't contain the colon of `check:links`
+          - pr-lint # tier: pull-request prose — scripts/check_prose.py (Vale on the title); named after its job, because no Taskfile target runs it: it needs the pull-request event payload
+          - pr-body / PR Lint # tier: pull-request structure — nolte/gh-plumbing reusable-pr-lint.yaml (five sections, class sweep on `fix`, spec anchor, audit traceability); GitHub names a reusable workflow's check `<caller job> / <called job>`, and no Taskfile target runs it
           - cve-scan # tier: supply-chain scan — audit-gates.yml (pip-audit); reports on every PR, scans when a dependency file changed
           - license-drift # tier: supply-chain scan — audit-gates.yml (scripts/check_licenses.py); reports on every PR, scans when a relevant file changed
       enforce_admins: true

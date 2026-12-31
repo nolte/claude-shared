@@ -8283,3 +8283,259 @@ def test_849_show_keeps_normalising_line_endings(target):
     target.write("crlf.yml", "a: 1\r\nb: 2\rc: 3\n")
     commit = target.commit("crlf")
     assert ra.Git(target.path).show(commit, "crlf.yml") == "a: 1\nb: 2\nc: 3\n"
+
+
+# --------------------------------------------------------------------------- #
+# Probes changed since the previous run (spec §"Derivation, approval, and durability")
+# --------------------------------------------------------------------------- #
+CHANGES_HEADING = "## Probe changes since the previous run"
+
+
+def run_on(target: Target, day: int) -> tuple[int, list[str], str]:
+    """One run on ``day``: exit code, the lines of the probe-change section, the whole report."""
+    code, out = ra.run(str(target.path), clock=lambda: datetime(2026, 9, day, 10, 0, 0, tzinfo=timezone.utc))
+    report = out.read_text()
+    assert report.count(f"\n{CHANGES_HEADING}\n") == 1, report
+    section = report.split(f"\n{CHANGES_HEADING}\n", 1)[1].split("\n## ", 1)[0]
+    return code, [line for line in section.splitlines() if line], report
+
+
+def ignore_reports(target: Target) -> None:
+    """Keep the reports out of the commits and checkouts, as a consumer that doesn't commit them does."""
+    target.write(".gitignore", ".audits/\n")
+    target.commit("ignore reports")
+
+
+def test_first_run_says_there_is_no_previous_report(target):
+    derived_probe(target)
+    code, section, _ = run_on(target, 1)
+    assert code == ra.EXIT_OK
+    assert section == [
+        "- No previous report under `.audits/capability-reach/`, so there is no earlier run to compare the probe "
+        "set with. This doesn't say that no probe changed."
+    ]
+
+
+def test_each_change_since_the_previous_report_names_its_probe_and_commit(target):
+    anchor, _ = derived_probe(target, pid="kept")
+    gone = target.write_probe(make_probe("gone", derived_from=anchor))
+    target.write_probe(make_probe("lowered", derived_from=anchor))
+    target.write_probe(make_probe("shifted", derived_from=anchor))
+    base = target.commit("three more probes")
+    assert run_on(target, 1)[0] == ra.EXIT_OK
+
+    target.write_probe(make_probe("fresh", derived_from=anchor))
+    added = target.commit("add <!-- fresh")
+    lowered = make_probe("lowered", derived_from=anchor, expected={"kind": "count", "value": 1, "unit": "collections"})
+    target.write_probe(lowered)
+    (target.path / gone).unlink()
+    mixed = target.commit("lower one, drop one")
+    target.write(DECL, "# Requirements\n\n## Export\n\nExports 3 collections and more.\n")
+    moved_anchor = target.commit("declaration change, no probe")
+    target.write_probe(make_probe("kept", derived_from=moved_anchor))
+    rederived = target.commit("derive kept again")
+    target.git("mv", "project/reach-probes/shifted.yml", "project/reach-probes/elsewhere.yml")
+    head = target.commit("rename")
+
+    code, section, _ = run_on(target, 2)
+    probes = "project/reach-probes"
+    assert section == [
+        f"- 5 probe change(s) in 4 commit(s), from HEAD {base[:12]} (.audits/capability-reach/2026-09-01.md) to HEAD "
+        f"{head[:12]}, newest first:",
+        f"- `shifted` **moved** in {head[:12]} (rename): {probes}/shifted.yml -\\> {probes}/elsewhere.yml",
+        f"- `kept` **edited, derivation anchor changed** in {rederived[:12]} (derive kept again): {probes}/kept.yml",
+        f"- `gone` **removed** in {mixed[:12]} (lower one, drop one): {probes}/gone.yml",
+        f"- `lowered` **edited** in {mixed[:12]} (lower one, drop one): {probes}/lowered.yml",
+        f"- `fresh` **added** in {added[:12]} (add \\<!-- fresh): {probes}/fresh.yml",
+    ]
+    assert code == ra.EXIT_FINDINGS  # the weakened and the removed probe, not the list
+
+
+def test_a_run_without_probe_commits_in_between_says_no_probe_changed(target):
+    _, _ = derived_probe(target)
+    base = target.git("rev-parse", "HEAD")
+    run_on(target, 1)
+    head = target.commit("something else")
+    code, section, _ = run_on(target, 2)
+    assert code == ra.EXIT_OK
+    assert section == [
+        f"- No probe changed in the commits from HEAD {base[:12]} (.audits/capability-reach/2026-09-01.md) to HEAD "
+        f"{head[:12]}."
+    ]
+
+
+def test_a_second_run_on_one_day_compares_with_the_first_when_there_is_no_earlier_report(target):
+    """The first run's file is the previous report until the second one replaces it."""
+    sha, _ = derived_probe(target)
+    run_on(target, 1)
+    target.write_probe(make_probe("p2", derived_from=sha))
+    head = target.commit("second probe")
+    _, section, _ = run_on(target, 1)
+    assert section[1:] == [f"- `p2` **added** in {head[:12]} (second probe): project/reach-probes/p2.yml"]
+
+
+def test_a_second_run_on_one_day_keeps_the_changes_since_the_earlier_day(target):
+    sha, _ = derived_probe(target)
+    run_on(target, 1)
+    target.write_probe(make_probe("p2", derived_from=sha))
+    head = target.commit("second probe")
+    first = run_on(target, 2)[1]
+    assert first[1:] == [f"- `p2` **added** in {head[:12]} (second probe): project/reach-probes/p2.yml"]
+    assert run_on(target, 2)[1] == first
+
+
+def test_the_newest_report_is_the_previous_one_and_other_files_are_not(target):
+    sha, _ = derived_probe(target)
+    run_on(target, 1)
+    target.write_probe(make_probe("p2", derived_from=sha))
+    target.commit("second probe")
+    run_on(target, 2)
+    target.write(".audits/capability-reach/notes.md", "- Run at: x (UTC), HEAD 000000000000\n")
+    code, section, _ = run_on(target, 3)
+    assert code == ra.EXIT_OK
+    assert len(section) == 1 and "No probe changed" in section[0] and "2026-09-02.md" in section[0]
+
+
+def test_a_retired_last_probe_is_still_listed_when_no_probe_file_is_left(target):
+    _, rel = derived_probe(target)
+    run_on(target, 1)
+    head = target.git("rev-parse", "HEAD")
+    (target.path / rel).unlink()
+    record = {
+        "id": "p1",
+        "reason": "capability-removed",
+        "detail": "gone",
+        "recorded_at": "2026-09-01T09:00:00Z",
+        "last_revision": head,
+        "approval": {"approved_at": "2026-09-01T09:00:00Z", "approved_by": "nolte"},
+    }
+    target.write("project/reach-probes/_retired.yml", yaml.safe_dump({"entries": [record]}))
+    removal = target.commit("retire p1")
+    code, section, report = run_on(target, 2)
+    assert code == ra.EXIT_NO_PROBES
+    assert "**Not probed: all. No probe set.**" in report
+    assert section[1:] == [f"- `p1` **removed** in {removal[:12]} (retire p1): {rel}"]
+    # That report names its revision in another line; the next run reads it as well.
+    assert "No probe changed in the commits from HEAD " + removal[:12] in run_on(target, 3)[1][0]
+
+
+def _unreachable(target: Target) -> str:
+    """The previous run's commit was squash-merged away: it exists, but not in the history of HEAD."""
+    target.git("checkout", "-q", "-b", "feature")
+    lost = target.commit("feature work")
+    run_on(target, 1)
+    target.git("checkout", "-q", "main")
+    target.commit("squash")
+    return f"its revision {lost[:12]} is not in the history of HEAD"
+
+
+def _unknown(target: Target) -> str:
+    run_on(target, 1)
+    report = target.path / ".audits/capability-reach/2026-09-01.md"
+    head = target.git("rev-parse", "HEAD")[:12]
+    assert head in report.read_text()
+    report.write_text(report.read_text().replace(head, "0123456789ab"))
+    return "its revision 0123456789ab names no commit in this repository"
+
+
+def _shadowed(target: Target) -> str:
+    """A branch named like the recorded abbreviation must not stand in for the lost commit."""
+    _unknown(target)
+    target.git("branch", "0123456789ab")
+    return "its revision 0123456789ab names no commit in this repository"
+
+
+def _no_revision(target: Target) -> str:
+    target.write(".audits/capability-reach/2026-09-01.md", "# Capability reach audit\n")
+    return "the previous report names no single revision it ran at"
+
+
+def _symlinked(target: Target) -> str:
+    target.write("elsewhere.md", f"- Run at: x (UTC), HEAD {target.git('rev-parse', 'HEAD')[:12]}\n")
+    (target.path / ".audits/capability-reach").mkdir(parents=True)
+    (target.path / ".audits/capability-reach/2026-09-01.md").symlink_to(target.path / "elsewhere.md")
+    return "the previous report can't be read: is a symlink"
+
+
+def _undecodable(target: Target) -> str:
+    target.write(".audits/capability-reach/2026-09-01.md", "")
+    (target.path / ".audits/capability-reach/2026-09-01.md").write_bytes(b"\xff\n")
+    return "the previous report can't be read: 'utf-8' codec can't decode"
+
+
+@pytest.mark.parametrize("lose", [_unreachable, _unknown, _shadowed, _no_revision, _symlinked, _undecodable])
+def test_an_incomparable_previous_report_is_stated_but_is_no_finding(target, lose):
+    """A squash merge drops the previous run's commit: normal, no defect of a probe, and never an empty list."""
+    derived_probe(target)
+    ignore_reports(target)
+    problem = lose(target)
+    code, section, report = run_on(target, 2)
+    assert code == ra.EXIT_OK
+    assert row_of(report, "p1")[1] == ra.REACHED
+    assert len(section) == 1 and section[0].startswith(f"- **Not determined**: {problem}")
+    assert "\n## Findings\n\n- none\n" in report
+    # The report just written names a revision again, so the next run can compare.
+    code, section, _ = run_on(target, 3)
+    assert code == ra.EXIT_OK
+    assert "No probe changed" in section[0]
+
+
+@pytest.mark.parametrize("command", ["rev-list", "diff-tree"])
+def test_a_git_failure_in_the_change_list_does_not_cost_the_finished_run(target, monkeypatch, command):
+    sha, _ = derived_probe(target)
+    run_on(target, 1)
+    target.write_probe(make_probe("p2", derived_from=sha))
+    target.commit("second probe")
+    real = ra.Git.run
+
+    def run(self, *args):
+        # rev-list serves change detection too; only this section reads a first-parent range without a path.
+        ours = command in args and (command == "diff-tree" or args[-1] == "--" and ".." in args[-2])
+        if ours:
+            raise ra.AuditError(f"`git {command}` timed out after 30s.")
+        return real(self, *args)
+
+    monkeypatch.setattr(ra.Git, "run", run)
+    code, section, report = run_on(target, 2)
+    assert code == ra.EXIT_OK
+    assert row_of(report, "p2")[1] == ra.REACHED
+    assert len(section) == 1 and section[0].startswith("- **Not determined**: the history since its revision ")
+    assert f"`git {command}` timed out after 30s." in section[0]
+
+
+def test_a_merged_branch_is_listed_under_the_merge_that_brought_it(target):
+    sha, _ = derived_probe(target)
+    ignore_reports(target)
+    run_on(target, 1)
+    target.git("checkout", "-q", "-b", "side")
+    target.write_probe(make_probe("p2", derived_from=sha))
+    target.commit("probe on a side branch")
+    target.git("checkout", "-q", "main")
+    target.commit("main moves on")
+    target.git("merge", "-q", "--no-ff", "-m", "merge side", "side")
+    merge = target.git("rev-parse", "HEAD")
+    _, section, _ = run_on(target, 2)
+    assert section[1:] == [f"- `p2` **added** in {merge[:12]} (merge side): project/reach-probes/p2.yml"]
+
+
+def test_a_report_from_a_merged_branch_lists_what_the_merge_changed_against_it(target):
+    """The previous run sat on the side branch: main's own probe is new to it, and a dropped edit isn't lost."""
+    sha, _ = derived_probe(target)
+    ignore_reports(target)
+    target.git("checkout", "-q", "-b", "side")
+    target.write_probe(make_probe("dropped", derived_from=sha))
+    target.commit("probe the merge drops")
+    run_on(target, 1)
+    target.git("checkout", "-q", "main")
+    target.write_probe(make_probe("mainline", derived_from=sha))
+    target.commit("probe on main")
+    target.git("merge", "-q", "--no-ff", "-s", "ours", "-m", "merge side", "side")
+    merge = target.git("rev-parse", "HEAD")
+    target.write_probe(make_probe("later", derived_from=sha))
+    later = target.commit("after the merge")
+    _, section, _ = run_on(target, 2)
+    assert section[1:] == [
+        f"- `later` **added** in {later[:12]} (after the merge): project/reach-probes/later.yml",
+        f"- `dropped` **removed** in {merge[:12]} (merge side): project/reach-probes/dropped.yml",
+        f"- `mainline` **added** in {merge[:12]} (merge side): project/reach-probes/mainline.yml",
+    ]

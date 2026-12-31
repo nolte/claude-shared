@@ -263,7 +263,8 @@ integration branch).
 
 As a lane, the orchestrating run closes the members under its standing authorisation.
 Standalone, after the bundle's squash-commit lands on `develop`, close every open member
-under the plan gate's standing authorisation, which names them — the closing keyword does not fire on a `develop` merge.
+under the plan gate's standing authorisation, which names them: the closing
+keyword is unreliable on a `develop` merge, not absent, so check each member's state first.
 Each closure comment names the bundle pull request, the merge-commit SHA, and the group
 id. Never close a member that was dropped. Retire the integration branch and every
 member worktree per `parallel-working-copies` §"Lifecycle: Retire".

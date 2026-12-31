@@ -8,8 +8,8 @@ and crash-resilient checkpointing.
 Adapt the marked spots to your application:
   * `--base-url` default — the host of your running app under test
   * `seed_data` — replace the placeholder with your app's idempotent seeding
-  * `_login` / `authenticated_session` — wire your app's auth flow, or delete
-    both if the app needs no login
+  * login — the commented block in the `browser` fixture: wire your app's auth
+    flow there, or delete it if the app needs no login
 Everything else (options, device profiles, browser/screenshot fixtures, the
 report hook, JSONL checkpointing) is domain-agnostic and works as-is.
 """
@@ -18,8 +18,10 @@ from __future__ import annotations
 
 import importlib.util as _ilu
 import os
+import re
 import shutil
 import sys as _sys
+from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -27,6 +29,7 @@ import pytest
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service as ChromeService
 from selenium.webdriver.firefox.service import Service as FirefoxService
+from selenium.webdriver.support.ui import WebDriverWait
 
 try:
     from webdriver_manager.chrome import ChromeDriverManager
@@ -80,6 +83,9 @@ TestResult = _pp_mod.TestResult
 
 _protocol_generator: ProtocolGenerator | None = None  # type: ignore[assignment]
 _protocol_output_dir: Path | None = None
+_pending_results: dict[str, TestResult] = {}  # nodeid -> result until its teardown is reported
+_resumed_passed: set[str] = set()  # nodeids a --resume checkpoint already lists as passed
+_driver: webdriver.Remote | None = None  # the session's browser, for the failure screenshot
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -175,42 +181,53 @@ def seed_data(base_url: str) -> dict:
     return {}
 
 
-# ── Browser (deterministic, per-test session) ─────────────────────────────
-@pytest.fixture(scope="function")
-def browser(request: pytest.FixtureRequest, seed_data: dict, device_profile: dict) -> webdriver.Remote:
-    """Create a fresh headless browser per test for deterministic isolation.
+# ── Browser (one per session) ─────────────────────────────────────────────
+def _browser_options(browser_name: str, dev: dict) -> webdriver.ChromeOptions | webdriver.FirefoxOptions:
+    """Headless options for *browser_name*, with UI animations off.
 
-    Function scope gives every test a clean cookie/localStorage starting point.
-    When ``SELENIUM_REMOTE_URL`` is set, connects to a Selenium Grid; otherwise
+    The forced reduced-motion preference is the suite-wide animation switch
+    spec/project/e2e-test-stability/ §G requires. ADAPT: if your component
+    library ignores the preference, also switch its animations off in the app.
+    """
+    if browser_name == "firefox":
+        options = webdriver.FirefoxOptions()
+        options.add_argument("--headless")
+        options.add_argument(f"--width={dev['width']}")
+        options.add_argument(f"--height={dev['height']}")
+        options.set_preference("ui.prefersReducedMotion", 1)
+        return options
+    options = webdriver.ChromeOptions()
+    options.add_argument("--headless=new")
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
+    options.add_argument("--disable-gpu")
+    options.add_argument("--force-prefers-reduced-motion")
+    options.add_argument(f"--window-size={dev['width']},{dev['height']}")
+    return options
+
+
+@pytest.fixture(scope="session")
+def browser(request: pytest.FixtureRequest, seed_data: dict, device_profile: dict) -> webdriver.Remote:
+    """Start one headless browser for the whole session (one per xdist worker).
+
+    Tests share its cookies and storage, so a test that changes them (a logout,
+    a stored preference) restores them itself. The conditions for a per-test
+    browser instead are in the spec's reference profile. When
+    ``SELENIUM_REMOTE_URL`` is set, connects to a Selenium Grid; otherwise
     starts a local browser. ``--device`` controls viewport and CDP emulation.
     """
+    global _driver
     browser_name = request.config.getoption("--browser")
     remote_url = os.environ.get("SELENIUM_REMOTE_URL")
     dev = device_profile
-    win_size = f"{dev['width']},{dev['height']}"
+    options = _browser_options(browser_name, dev)
 
     if remote_url:
-        if browser_name == "firefox":
-            options = webdriver.FirefoxOptions()
-            options.add_argument("--headless")
-            options.add_argument(f"--width={dev['width']}")
-            options.add_argument(f"--height={dev['height']}")
-        else:
-            options = webdriver.ChromeOptions()
-            options.add_argument("--headless=new")
-            options.add_argument("--no-sandbox")
-            options.add_argument("--disable-dev-shm-usage")
-            options.add_argument("--disable-gpu")
-            options.add_argument(f"--window-size={win_size}")
         driver = webdriver.Remote(command_executor=remote_url, options=options)
         from selenium.webdriver.remote.file_detector import LocalFileDetector
 
         driver.file_detector = LocalFileDetector()
     elif browser_name == "firefox":
-        options = webdriver.FirefoxOptions()
-        options.add_argument("--headless")
-        options.add_argument(f"--width={dev['width']}")
-        options.add_argument(f"--height={dev['height']}")
         gecko = shutil.which("geckodriver")
         if gecko:
             service = FirefoxService(gecko)
@@ -220,13 +237,7 @@ def browser(request: pytest.FixtureRequest, seed_data: dict, device_profile: dic
             service = FirefoxService()
         driver = webdriver.Firefox(service=service, options=options)
     else:
-        options = webdriver.ChromeOptions()
-        options.add_argument("--headless=new")
-        options.add_argument("--no-sandbox")
-        options.add_argument("--disable-dev-shm-usage")
-        options.add_argument("--disable-gpu")
         options.add_argument("--remote-debugging-port=0")
-        options.add_argument(f"--window-size={win_size}")
         chromium = shutil.which("chromium-browser") or shutil.which("chromium")
         if chromium and not shutil.which("google-chrome"):
             options.binary_location = chromium
@@ -257,20 +268,32 @@ def browser(request: pytest.FixtureRequest, seed_data: dict, device_profile: dic
         except Exception:
             pass
 
-    os.environ["E2E_BROWSER"] = browser_name
-    os.environ["E2E_DEVICE"] = dev["name"]
-    driver.implicitly_wait(10)
+    # Every wait is an explicit condition; a global implicit wait would make each
+    # intentionally negative lookup block for its full timeout.
+    driver.implicitly_wait(0)
 
     # ADAPT: if your app needs a logged-in session for most tests, navigate to
-    # the origin and call your login helper here. Tests marked requires_auth
-    # that drive the login flow themselves should manage their own state.
-    #   driver.get(base_url := os.environ.get("E2E_BASE_URL")
-    #              or request.config.getoption("--base-url"))
-    #   if "requires_auth" not in request.node.keywords:
-    #       _login(driver, base_url)
+    # the origin and call your login helper here, once for the session:
+    #   driver.get(base_url)  # add the base_url fixture to the parameters
+    #   _login(driver, base_url)
 
+    _driver = driver
     yield driver
+    _driver = None
     driver.quit()
+
+
+def _screenshot_dir(config: pytest.Config) -> Path:
+    """The run's screenshot directory, created on first use and then reused."""
+    path: Path | None = getattr(config, "_screenshot_dir", None)
+    if path is None:
+        run_dir: Path | None = getattr(config, "_protocol_output_dir", None)
+        if run_dir is None:
+            run_dir = Path("test-reports") / "e2e" / datetime.now(tz=timezone.utc).strftime("%Y%m%d_%H%M%S")
+        path = run_dir / "screenshots"
+        path.mkdir(parents=True, exist_ok=True)
+        config._screenshot_dir = path  # type: ignore[attr-defined]
+    return path
 
 
 @pytest.fixture(scope="session")
@@ -280,32 +303,76 @@ def screenshot_dir(request: pytest.FixtureRequest) -> Path:
     Under ``--generate-protocol`` screenshots live next to the report in the
     same timestamped folder; otherwise a standalone directory is created.
     """
-    protocol_dir: Path | None = getattr(request.config, "_protocol_output_dir", None)
-    if protocol_dir is not None:
-        path = protocol_dir / "screenshots"
+    return _screenshot_dir(request.config)
+
+
+# Viewport first (width, height, scale), then scroll position and document size.
+_LAYOUT_JS = (
+    "const e = document.documentElement;"
+    "return [window.innerWidth, window.innerHeight, window.devicePixelRatio,"
+    " window.scrollX, window.scrollY, e.scrollWidth, e.scrollHeight];"
+)
+
+
+def _save_screenshot(driver: webdriver.Remote, filepath: Path) -> None:
+    if not driver.save_screenshot(str(filepath)):
+        raise RuntimeError(f"screenshot could not be written: {filepath}")
+
+
+def _capture_viewport(driver: webdriver.Remote, filepath: Path, timeout: float = 5) -> None:
+    """Save a screenshot and return only once the page is in its prior viewport and settled.
+
+    Observation-neutral per spec/project/e2e-test-stability/ §C: it captures the
+    current viewport, never the full page, because a ``captureBeyondViewport``
+    capture stretches the layout viewport under the running test. For content
+    below the fold, scroll to it in the page object and take another checkpoint.
+    """
+    before = driver.execute_script(_LAYOUT_JS)
+    _save_screenshot(driver, filepath)
+    last = before
+
+    def settled(current_driver: webdriver.Remote) -> bool:
+        nonlocal last
+        previous, last = last, current_driver.execute_script(_LAYOUT_JS)
+        return last == previous
+
+    WebDriverWait(driver, timeout, poll_frequency=0.1).until(
+        settled, f"layout still changing {timeout}s after the screenshot {filepath.name}"
+    )
+    if last[:3] != before[:3]:
+        raise RuntimeError(f"viewport changed from {before[:3]} to {last[:3]} during the screenshot {filepath.name}")
+
+
+def _take_screenshot(item: pytest.Item, name: str, description: str, is_failure: bool = False) -> Path:
+    """Capture *name*.png in the current browser and record it on the test item.
+
+    A failure screenshot skips the settle wait: no test step follows that the
+    capture could disturb, and a page that never settles is worth seeing.
+    """
+    filepath = _screenshot_dir(item.config) / f"{name}.png"
+    if is_failure:
+        _save_screenshot(_driver, filepath)
     else:
-        timestamp = datetime.now(tz=timezone.utc).strftime("%Y%m%d_%H%M%S")
-        path = Path("test-reports") / "e2e" / timestamp / "screenshots"
-    path.mkdir(parents=True, exist_ok=True)
-    return path
-
-
-def _cdp_full_page_screenshot(driver: webdriver.Remote, filepath: Path) -> None:
-    """Capture a full-page screenshot via CDP, falling back to viewport-only."""
-    import base64
-
-    try:
-        result = driver.execute_cdp_cmd("Page.captureScreenshot", {"captureBeyondViewport": True})
-        filepath.write_bytes(base64.b64decode(result["data"]))
-    except Exception:
-        driver.save_screenshot(str(filepath))
+        _capture_viewport(_driver, filepath)
+    shots = getattr(item, "_protocol_screenshots", [])
+    shots.append(
+        ScreenshotEntry(
+            filename=filepath.name,
+            description=description or name.replace("_", " "),
+            test_nodeid=item.nodeid,
+            is_failure=is_failure,
+        )
+    )
+    item._protocol_screenshots = shots  # type: ignore[attr-defined]
+    return filepath
 
 
 @pytest.fixture(autouse=True)
-def screenshot(request: pytest.FixtureRequest, browser: webdriver.Remote, screenshot_dir: Path):
+def screenshot(request: pytest.FixtureRequest, browser: webdriver.Remote):
     """Provide a callable ``screenshot(name, description)`` for checkpoints.
 
-    Autouse so a failure screenshot is always captured. Usage::
+    Autouse so the browser runs before a test's own fixtures: a failure in one
+    of them then gets its failure screenshot too. Usage::
 
         def test_loads(self, page, screenshot):
             page.open()
@@ -313,54 +380,115 @@ def screenshot(request: pytest.FixtureRequest, browser: webdriver.Remote, screen
     """
 
     def _capture(name: str, description: str = "") -> Path:
-        filename = f"{name}.png"
-        filepath = screenshot_dir / filename
-        _cdp_full_page_screenshot(browser, filepath)
-        shots = getattr(request.node, "_protocol_screenshots", [])
-        shots.append(
-            ScreenshotEntry(
-                filename=filename,
-                description=description or name.replace("_", " "),
-                test_nodeid=request.node.nodeid,
-            )
-        )
-        request.node._protocol_screenshots = shots  # type: ignore[attr-defined]
-        return filepath
+        return _take_screenshot(request.node, name, description)
 
-    yield _capture
+    return _capture
 
-    report = getattr(request.node, "_report", None)
-    if report and report.failed:
-        test_name = request.node.name.replace("[", "_").replace("]", "_")
-        _capture(f"FAILURE_{test_name}", f"Automatic screenshot after failure in {test_name}")
+
+def _docstrings(item: pytest.Item) -> list[str]:
+    """The docstrings of the test, its class, and its module, nearest first."""
+    owners = (getattr(item, name, None) for name in ("obj", "cls", "module"))
+    return [owner.__doc__ for owner in owners if owner is not None and owner.__doc__]
+
+
+def _failure_screenshot(item: pytest.Item, report: pytest.TestReport, tc_ids: list[str]) -> None:
+    """Capture the browser at the moment a phase failed; never masks the failure."""
+    if _driver is None:  # the browser itself, or a fixture before it, failed
+        return
+    test_name = re.sub(r"[^\w.-]+", "-", item.name, flags=re.ASCII).strip("-")[:120]
+    name = f"{'+'.join(tc_ids) or 'NO-TC-ID'}_{test_name}_state-at-{report.when}-failure"
+    try:
+        _take_screenshot(item, name, f"State when the {report.when} of {item.name} failed", is_failure=True)
+    except Exception as exc:
+        report.sections.append(("e2e failure screenshot", f"not captured: {exc}"))
 
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_runtest_makereport(item: pytest.Item) -> None:
-    """Attach the report to the node (for the failure screenshot) and record it."""
+    """Take the failure screenshot and attach the audit metadata to every phase report.
+
+    The metadata is plain data on the report, so it also reaches the controller
+    of a pytest-xdist run, where the protocol is written.
+    """
     outcome = yield
     report = outcome.get_result()
-    if report.when == "call":
-        item._report = report  # type: ignore[attr-defined]
-        if _protocol_generator is not None:
-            outcome_str = "passed" if not report.failed else "failed"
-            if report.skipped:
-                outcome_str = "skipped"
-            message = str(report.longrepr) if report.failed else ""
-            docstring = ""
-            if item.obj and item.obj.__doc__:
-                docstring = item.obj.__doc__.strip().split("\n")[0]
-            screenshots = getattr(item, "_protocol_screenshots", [])
-            result = TestResult(
-                nodeid=item.nodeid,
-                outcome=outcome_str,
-                duration=report.duration,
-                message=message,
-                docstring=docstring,
-                screenshots=screenshots,
-            )
-            _protocol_generator.add_result(result)
-            _write_checkpoint(result)
+    markers = [marker.name for marker in item.iter_markers()]
+    test_doc = (getattr(getattr(item, "obj", None), "__doc__", None) or "").strip()
+    tc_ids = _pp_mod.extract_tc_ids(markers, test_doc)
+    if report.failed:
+        _failure_screenshot(item, report, tc_ids)
+    report.e2e = {
+        # pytest-bdd's docstring is "<absolute feature path>: <scenario title>"; keep the title.
+        "docstring": re.sub(r"^.*\.feature: ", "", test_doc.split("\n")[0]),
+        "tc_ids": tc_ids,
+        "requirements": _pp_mod.extract_requirements(markers, item.nodeid, _docstrings(item)),
+        "screenshots": [asdict(s) for s in getattr(item, "_protocol_screenshots", [])],
+    }
+
+
+def _report_message(report: pytest.TestReport | pytest.CollectReport) -> str:
+    """The skip reason, the xfail reason, or the error with its location; "" for a plain pass."""
+    if hasattr(report, "wasxfail"):
+        kind = "unexpectedly passed" if report.passed else "expected failure"
+        return f"{kind}: {report.wasxfail or 'no reason given'}"
+    if report.passed:
+        return ""
+    if report.skipped and isinstance(report.longrepr, (tuple, list)):
+        return str(report.longrepr[2]).removeprefix("Skipped: ")
+    crash = getattr(report.longrepr, "reprcrash", None)
+    if crash is not None:
+        return f"{crash.path}:{crash.lineno}: {crash.message}"
+    return (report.longreprtext.strip().splitlines() or [""])[-1]  # an import error ends with its cause
+
+
+def pytest_runtest_logreport(report: pytest.TestReport) -> None:
+    """Record one result per test from all of its phases.
+
+    A setup error and a skip by marker or fixture never reach the ``call``
+    phase, and a teardown error follows it, so ``call`` alone isn't the result.
+    """
+    if _protocol_generator is None:
+        return
+    in_phase = report.when in ("setup", "call", "teardown")
+    meta = getattr(report, "e2e", None)
+    if meta is None and in_phase:  # a test outside this suite
+        return
+    result = _pending_results.setdefault(report.nodeid, TestResult(nodeid=report.nodeid, outcome="passed"))
+    if meta is not None:
+        result.docstring = meta["docstring"]
+        result.tc_ids = meta["tc_ids"]
+        result.requirements = meta["requirements"]
+        result.screenshots = [ScreenshotEntry(**s) for s in meta["screenshots"]]
+    if report.when != "teardown":
+        result.duration = report.duration
+    if report.failed:
+        result.escalate("error" if report.when in ("setup", "teardown") else "failed")
+    elif report.skipped:
+        result.escalate("skipped")
+    result.message = "\n".join(m for m in (result.message, _report_message(report)) if m)
+    if report.when in ("setup", "call"):
+        return
+    # The teardown ends a test; a report of no phase is xdist's for a crashed worker.
+    del _pending_results[report.nodeid]
+    if result.outcome == "skipped" and result.nodeid in _resumed_passed:
+        return  # skipped only because the resumed run already holds its pass
+    _protocol_generator.add_result(result)
+    _write_checkpoint(result)
+
+
+def pytest_collectreport(report: pytest.CollectReport) -> None:
+    """Record a module that failed to import or skipped itself, so it can't go missing."""
+    if _protocol_generator is None or report.passed:
+        return
+    outcome = "error" if report.failed else "skipped"
+    _protocol_generator.add_result(
+        TestResult(
+            nodeid=report.nodeid,
+            outcome=outcome,
+            message=_report_message(report),
+            requirements=_pp_mod.extract_requirements([], report.nodeid, []),
+        )
+    )
 
 
 def _write_checkpoint(result: TestResult) -> None:
@@ -377,7 +505,9 @@ def _write_checkpoint(result: TestResult) -> None:
         "duration": result.duration,
         "message": result.message[:500] if result.message else "",
         "docstring": result.docstring,
-        "screenshots": [{"filename": s.filename, "description": s.description} for s in result.screenshots],
+        "tc_ids": result.tc_ids,
+        "requirements": result.requirements,
+        "screenshots": [asdict(s) for s in result.screenshots],
     }
     with checkpoint.open("a", encoding="utf-8") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -402,11 +532,14 @@ def _load_checkpoint(checkpoint_path: Path) -> list[TestResult]:
                 duration=entry.get("duration", 0.0),
                 message=entry.get("message", ""),
                 docstring=entry.get("docstring", ""),
+                tc_ids=entry.get("tc_ids", []),
+                requirements=entry.get("requirements", []),
                 screenshots=[
                     ScreenshotEntry(
                         filename=s["filename"],
                         description=s["description"],
                         test_nodeid=entry["nodeid"],
+                        is_failure=s.get("is_failure", False),
                     )
                     for s in entry.get("screenshots", [])
                 ],
@@ -432,6 +565,14 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     global _protocol_generator, _protocol_output_dir
     if not session.config.getoption("--generate-protocol", default=False):
         return
+    workerinput = getattr(session.config, "workerinput", None)
+    if workerinput is not None:
+        # pytest-xdist worker: take screenshots into the controller's run directory
+        # and leave recording to the controller, which receives every report.
+        session.config._protocol_output_dir = Path(workerinput["e2e_output_dir"])  # type: ignore[attr-defined]
+        return
+    os.environ["E2E_BROWSER"] = session.config.getoption("--browser")
+    os.environ["E2E_DEVICE"] = session.config.getoption("--device")
 
     resume_dir = session.config.getoption("--resume", default=None)
     if resume_dir:
@@ -441,7 +582,9 @@ def pytest_sessionstart(session: pytest.Session) -> None:
         checkpoint = resume_path / "checkpoint.jsonl"
         if checkpoint.exists():
             loaded = _load_checkpoint(checkpoint)
-            _protocol_generator.results = loaded
+            for result in loaded:
+                _protocol_generator.add_result(result)
+            _resumed_passed.update(r.nodeid for r in loaded if r.outcome == "passed")
             _protocol_generator.start_time = datetime.now(tz=timezone.utc)
             print(f"\nResumed with {len(loaded)} results from {checkpoint}")
     else:
@@ -452,6 +595,13 @@ def pytest_sessionstart(session: pytest.Session) -> None:
 
     session.config._protocol_output_dir = _protocol_output_dir  # type: ignore[attr-defined]
     atexit.register(_generate_protocol_safe)  # safety net on unclean exit
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_configure_node(node) -> None:
+    """pytest-xdist: tell each worker the controller's run directory."""
+    if _protocol_output_dir is not None:
+        node.workerinput["e2e_output_dir"] = str(_protocol_output_dir.resolve())
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:

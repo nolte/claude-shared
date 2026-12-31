@@ -68,7 +68,7 @@ The stadium shape (`feature-consistency-reviewer`) marks the only agent in the s
 | Per-sprint cycle | `roadmap-refine` | enforces the detail-level invariant; emits violations | `roadmap` |
 | Per-sprint cycle | `roadmap-plan` | adds items, promotes detail, flips `mvp` | `roadmap`, `mission` |
 | Per-sprint cycle | `feature-decompose` | writes `project/features/<slug>.md`; dispatches `feature-consistency-reviewer` | `feature` |
-| Per-sprint cycle | `sprint-plan` | writes `project/sprints/<NNNN>-<slug>.md` with `status: planned` | `sprint` |
+| Per-sprint cycle | `sprint-plan` | writes `project/sprints/<NNNN>-<slug>.md` with `status: planned`; clears or re-targets `target_sprint` after a sprint is closed or cancelled | `sprint`, `roadmap` |
 | Per-sprint cycle | `sprint-execute` | promotes `planned → active`, drives feature transitions, writes `last_commit` | `sprint`, `feature` |
 | Per-sprint cycle | `sprint-review` | promotes `active → review → closed` with artefact validation | `sprint`, `release-artifact` |
 
@@ -85,7 +85,7 @@ While a sprint is in `review`, `sprint-review` may optionally chain into two exi
 
 The publish comes first, then the validation of the published artefact, then `closed`. When a check fails and a source change can fix it, the sprint goes back to `active`.
 
-The chain decision (chained or skipped) **MUST** be recorded verbatim in `## Review notes` regardless of which way it falls.
+In a project that publishes via `release-publish.yml`, the chain decision (chained or skipped) **MUST** be recorded verbatim in `## Review notes` regardless of which way it falls.
 
 ## When adoption pays off
 

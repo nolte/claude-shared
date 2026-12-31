@@ -14,15 +14,25 @@ MVP-closer.
 
 `project/roadmap.md` (excerpt):
 
+````markdown
+### R-7 — First-class search across docs, skills, and agents catalogue
+
 ```yaml
-- id: R-7
-  title: First-class search across docs, skills, and agents catalogue
-  outcomes: [O-1, O-4]
-  detail: fine
-  target_sprint: 9
-  mvp: true
-  status: planned
+id: R-7
+title: First-class search across docs, skills, and agents catalogue
+detail: fine
+outcomes: [O-1, O-4]
+target_sprint: 9
+mvp: true
+status: proposed
 ```
+
+End users find any docs page, skill, or agent in one search box.
+
+- [ ] search-index-build
+- [ ] docs-search-box
+- [ ] search-result-ranking
+````
 
 `project/mission.md` declares `R-7` as the MVP-closer via
 `verifies_via: R-7` and `mvp_status: in_progress`. Sprint 9 is the
