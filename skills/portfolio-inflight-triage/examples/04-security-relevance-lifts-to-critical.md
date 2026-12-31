@@ -120,7 +120,9 @@ audit applies the spec defaults.
    continuous-improvement the skill `SHOULD` offer to open a tracking
    issue in `nolte/sensor-bridge` for this `Critical` finding. The
    skill presents this as an opt-in offer and never opens the issue
-   automatically — operator authority remains intact.
+   automatically — operator authority remains intact. An accepted
+   issue gets the label `audit` when `nolte/sensor-bridge` declares
+   it; the skill never creates it.
 9. **Per-severity counts confirmed.** The closing message in the
    operator's language reports the path of the new Findings-Report
    (`.audits/portfolio-inflight/2026-05-23.md`), the per-severity

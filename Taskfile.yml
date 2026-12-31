@@ -37,10 +37,12 @@ tasks:
   setup:
     desc: |
       One-time onboarding: create the project-local .venv (task install), then
-      install the pre-commit hooks from it.
+      install the pre-commit hooks from it. In a linked worktree only the .venv
+      is created: the hook lives in the .git/hooks all worktrees share and would
+      name an environment that disappears with the worktree.
     cmds:
       - task: install
-      - .venv/bin/pre-commit install
+      - ./scripts/install_commit_hooks.sh
 
   install:
     desc: |
@@ -352,8 +354,10 @@ tasks:
       always in the same predictable place: ${NOLTE_WORKTREE_ROOT:-~/repos/.worktrees}/<repo>/<slug>/.
       The branch is created off origin/develop with an explicit base ref.
       Seeds a .resume/<slug>/plan.md plan stub in the worktree (plan-before-work
-      gate) and reminds you to start the work in a fresh, resumable top-level
-      session, per spec/project/parallel-working-copies/ §Lifecycle.
+      gate), builds the worktree's own .venv (task install), and reminds you to
+      start the work in a fresh, resumable top-level session, per
+      spec/project/parallel-working-copies/ §Lifecycle. A failed install leaves
+      the worktree in place and prints the command to retry.
       Usage: task worktree:add -- <branch> [slug]
         task worktree:add -- feat/parser-fix
         task worktree:add -- chore/ci-tidy ci

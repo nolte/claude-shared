@@ -110,7 +110,7 @@ The section **MUST** carry these four fields, as a list, with these exact labels
 - Guard: <the guard that holds the rest, as a path or a required-check context; or `none` plus the reason and what to watch for>
 ```
 
-- **MUST** state `Predicate` as something runnable against the repository: a grep pattern, an AST query, a lint rule, or a named check, rather than a description of the bug. A predicate reads like "every route handler that reads a tenant id from the request body"; "tenant handling" doesn't qualify
+- **MUST** state `Predicate` as something runnable against the repository: a grep pattern, an AST query, a lint rule, or a named check, rather than a description of the bug. A predicate reads like `git grep -nE 'body\.tenant_id' -- src/routes`, the runnable form of "every route handler that reads a tenant id from the request body"; the sentence alone doesn't run, and "tenant handling" doesn't even name the class
 - **MUST** give `Hits` and `Repaired` as integers. This is the whole point of the section: a number is checkable and a sentence of reassurance isn't, and reassurance is the ritual text this rule exists to prevent
 - **MUST** explain, when `Repaired` is less than `Hits`, which of the remaining sites are out of scope and why, on a line below the four fields
 - **MUST** name in `Guard` what stops the class from coming back, or record `none` with the reason why no guard is possible and what a reader should watch for instead. A `fix` whose class has one member and can't recur still states that, in those words

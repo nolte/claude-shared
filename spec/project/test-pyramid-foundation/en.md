@@ -135,7 +135,7 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 
 ### Traceability
 
-- **MUST** preserve an unbroken chain **requirement → abstract test case (TC-ID) → automated test** across tiers: a test names the TC-ID (and through it the requirement) it verifies, so coverage of *requirements*, not just code, is auditable.
+- **MUST** preserve an unbroken chain **requirement → abstract test case (TC-ID) → automated test** across tiers: a test that verifies a derived test case names its TC-ID (and through it the requirement), so coverage of *requirements*, not just code, is auditable. A test that verifies no derived case, such as one for a purely internal unit, needs no TC-ID.
 - **MUST** consume the abstract cases produced under `spec/project/test-case-derivation/` (their TC-IDs) rather than re-deriving them; this spec owns the chain, not the derivation.
 - **SHOULD** make the TC-ID visible in the test itself (name, tag, or docstring) so a run's report maps back to requirements without external bookkeeping.
 
@@ -185,8 +185,8 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 - [ ] The slow or broad tiers (E2E, broad integration, performance, full DAST) run on a schedule or in a dedicated stage and don't block every pull request, unless the project's risk profile justifies gating on them or another reason for the deviation is recorded
 - [ ] The integration branch's required-status-check set is declared as code per `spec/project/pull-request-workflow/`, which owns how the gate is enforced
 - [ ] Every failing required test tier ends in a fix-forward or a `workflow-health` triage, never in a waiver
-- [ ] Every automated test names a TC-ID that leads to a requirement, and that TC-ID comes from the cases produced under `spec/project/test-case-derivation/` rather than from a second derivation
-- [ ] The TC-ID is visible in the test itself (name, tag, or docstring), so a run's report maps back to requirements without external bookkeeping, or the deviation and its reason are recorded
+- [ ] Every automated test that verifies a derived test case names a TC-ID that leads to a requirement, and that TC-ID comes from the cases produced under `spec/project/test-case-derivation/` rather than from a second derivation
+- [ ] Where a test has a TC-ID, it's visible in the test itself (name, tag, or docstring), so a run's report maps back to requirements without external bookkeeping, or the deviation and its reason are recorded
 - [ ] Every test follows Arrange–Act–Assert (or Given–When–Then) with one exercised behaviour and an asserted observable outcome, and its name states that behaviour and the expected outcome, not the method under test
 - [ ] A refactor that preserves behaviour breaks no test, because the tests assert on observable behaviour rather than implementation detail; a lower-tier test may trade this for isolation, and any other deviation is recorded with its reason
 - [ ] No binding requirement of this spec or a per-tier spec demands a named tool; outside an optional reference profile, tool names appear only as examples

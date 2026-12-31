@@ -110,7 +110,7 @@ Der Abschnitt **MUSS [MUST]** diese vier Felder als Liste mit genau diesen Bezei
 - Guard: <der Guard, der den Rest hält, als Pfad oder erforderlicher Check-Kontext; oder `none` plus dem Grund und dem, worauf stattdessen zu achten ist>
 ```
 
-- **MUSS [MUST]** `Predicate` als etwas gegen das Repository Ausführbares angeben: ein Grep-Muster, eine AST-Abfrage, eine Lint-Regel oder einen benannten Check, und nicht als Beschreibung des Bugs. Ein Prädikat liest sich wie „jeder Route-Handler, der eine Tenant-Id aus dem Request-Body liest"; „Tenant-Handling" genügt nicht
+- **MUSS [MUST]** `Predicate` als etwas gegen das Repository Ausführbares angeben: ein Grep-Muster, eine AST-Abfrage, eine Lint-Regel oder einen benannten Check, und nicht als Beschreibung des Bugs. Ein Prädikat liest sich wie `git grep -nE 'body\.tenant_id' -- src/routes`, die ausführbare Form von „jeder Route-Handler, der eine Tenant-Id aus dem Request-Body liest"; der Satz allein läuft nicht, und „Tenant-Handling" benennt nicht einmal die Klasse
 - **MUSS [MUST]** `Hits` und `Repaired` als Ganzzahlen angeben. Genau darum geht es in diesem Abschnitt: eine Zahl ist prüfbar, ein Satz der Beruhigung nicht, und dieser Beruhigungstext ist das Ritual, das die Regel verhindern soll
 - **MUSS [MUST]**, wenn `Repaired` kleiner als `Hits` ist, in einer Zeile unter den vier Feldern erklären, welche der verbleibenden Stellen außerhalb des Scopes liegen und warum
 - **MUSS [MUST]** in `Guard` benennen, was die Klasse am Wiederkommen hindert, oder `none` festhalten, mit dem Grund, warum kein Guard möglich ist, und dem, worauf eine Leserin stattdessen achten sollte. Auch ein `fix`, dessen Klasse ein einziges Mitglied hat und nicht wiederkehren kann, hält genau das fest

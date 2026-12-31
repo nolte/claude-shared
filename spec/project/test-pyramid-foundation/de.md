@@ -135,7 +135,7 @@ Leser: Spec-Autor:innen, die die Stufen-Specs auf diesem Fundament schreiben; Sk
 
 ### Traceability
 
-- **MUSS [MUST]** eine ununterbrochene Kette **Anforderung → abstrakter Testfall (TC-ID) → automatisierter Test** über die Stufen hinweg bewahren: Ein Test benennt die TC-ID (und über sie die Anforderung), die er verifiziert, sodass die Abdeckung von *Anforderungen* — nicht nur Code — auditierbar ist.
+- **MUSS [MUST]** eine ununterbrochene Kette **Anforderung → abstrakter Testfall (TC-ID) → automatisierter Test** über die Stufen hinweg bewahren: Ein Test, der einen abgeleiteten Testfall verifiziert, benennt dessen TC-ID (und über sie die Anforderung), sodass die Abdeckung von *Anforderungen* — nicht nur Code — auditierbar ist. Ein Test, der keinen abgeleiteten Fall verifiziert, etwa für eine rein interne Unit, braucht keine TC-ID.
 - **MUSS [MUST]** die unter `spec/project/test-case-derivation/` erzeugten abstrakten Fälle (ihre TC-IDs) konsumieren, statt sie neu abzuleiten; diese Spec besitzt die Kette, nicht die Ableitung.
 - **SOLLTE [SHOULD]** die TC-ID im Test selbst sichtbar machen (Name, Tag oder Docstring), damit der Bericht eines Laufs ohne externe Buchführung auf Anforderungen zurückgemappt wird.
 
@@ -185,8 +185,8 @@ Leser: Spec-Autor:innen, die die Stufen-Specs auf diesem Fundament schreiben; Sk
 - [ ] Die langsamen oder breiten Stufen (E2E, breite Integration, Performance, volles DAST) laufen nach Zeitplan oder in einer dedizierten Stufe und blockieren nicht jeden Pull Request, es sei denn, das Risikoprofil des Projekts rechtfertigt das Gaten auf ihnen oder ein anderer Grund für die Abweichung ist festgehalten
 - [ ] Die Menge der erforderlichen Status-Checks des Integrations-Branches ist als Code deklariert gemäß `spec/project/pull-request-workflow/`, das besitzt, wie das Gate erzwungen wird
 - [ ] Jede fehlschlagende erforderliche Test-Stufe mündet in Fix-Forward oder `workflow-health`-Triage, nie in einen Waiver
-- [ ] Jeder automatisierte Test benennt eine TC-ID, die zu einer Anforderung führt, und diese TC-ID stammt aus den unter `spec/project/test-case-derivation/` erzeugten Fällen statt aus einer zweiten Ableitung
-- [ ] Die TC-ID ist im Test selbst sichtbar (Name, Tag oder Docstring), sodass der Bericht eines Laufs ohne externe Buchführung auf Anforderungen zurückführt, oder die Abweichung und ihr Grund sind festgehalten
+- [ ] Jeder automatisierte Test, der einen abgeleiteten Testfall verifiziert, benennt eine TC-ID, die zu einer Anforderung führt, und diese TC-ID stammt aus den unter `spec/project/test-case-derivation/` erzeugten Fällen statt aus einer zweiten Ableitung
+- [ ] Hat ein Test eine TC-ID, ist sie im Test selbst sichtbar (Name, Tag oder Docstring), sodass der Bericht eines Laufs ohne externe Buchführung auf Anforderungen zurückführt, oder die Abweichung und ihr Grund sind festgehalten
 - [ ] Jeder Test folgt Arrange–Act–Assert (oder Given–When–Then) mit einem ausgeübten Verhalten und einem geprüften beobachtbaren Ergebnis, und sein Name nennt dieses Verhalten und das erwartete Ergebnis, nicht die getestete Methode
 - [ ] Ein Refactoring, das Verhalten bewahrt, bricht keinen Test, weil die Tests auf beobachtbares Verhalten statt auf Implementierungsdetail prüfen; ein Test einer niedrigeren Stufe darf das gegen Isolation eintauschen, und jede andere Abweichung ist mit Grund festgehalten
 - [ ] Keine bindende Anforderung dieser Spec oder einer Stufen-Spec verlangt ein benanntes Werkzeug; außerhalb eines optionalen Referenzprofils erscheinen Werkzeugnamen nur als Beispiele

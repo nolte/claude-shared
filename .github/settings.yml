@@ -22,6 +22,10 @@ repository:
   allow_squash_merge: true
   allow_merge_commit: false
   allow_rebase_merge: false
+  # The pull-request title is what release-drafter reads, so a manual squash merge
+  # proposes it too, instead of the commit subject of a one-commit pull request
+  # (spec/project/pull-request-workflow/ §Merge strategy).
+  squash_merge_commit_title: PR_TITLE
   # Local override pending an upstream addition in
   # gh-plumbing:.github/commons-settings.yml. Without this, the platform
   # leaves merged feature branches behind, forcing a manual cleanup REST

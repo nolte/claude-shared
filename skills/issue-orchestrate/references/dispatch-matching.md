@@ -54,7 +54,7 @@ high-impact justification) offer to dispatch
 `Agent(subagent_type="nolte-claude-dev:claude-plugin-developer")` (if nolte-claude-dev is
 installed; else record the gap for the operator) to author a new specialist. At three or more, not
 authoring one now is a deferral: record the reason and an open Issue that names an
-owner. Until the gap closes, the generalist may handle the package and the PR records the explicit
+owner, labelled `audit` when the repository declares that label (never create it). Until the gap closes, the generalist may handle the package and the PR records the explicit
 "no matching specialised agent — generalist remediation" note.
 
 **Dispatch in dependency order.** Walk the packages in their DAG ordering. For each,

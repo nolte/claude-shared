@@ -44,9 +44,20 @@ Common failure modes a contributor or operator hits while working on
 - **Cause**: the hooks weren't installed, or the prose violates the pinned
   `nolte/vale-style` vocabulary.
 - **Workaround**: run `task lint` to see every finding before committing.
-- **Resolution**: run `task setup` once after cloning to install the hooks, then
+- **Resolution**: run `task setup` once in the primary checkout to install the hooks, then
   fix each reported finding; for genuine vocabulary gaps follow
   [Contributing](contributing.md).
+
+## The commit hook uses a missing or foreign environment
+
+- **Symptom**: `git commit` reports that `pre-commit` wasn't found, or the checks
+  run with other tool versions than the worktree's `.venv` holds.
+- **Cause**: all worktrees share the hook in the primary checkout's `.git/hooks`,
+  and it names the environment it was installed from. If that was a worktree since
+  removed, the hook falls back to any `pre-commit` on your `PATH`.
+- **Workaround**: activate the worktree's own `.venv` before you commit.
+- **Resolution**: run `task setup` in the primary checkout, which installs the hook
+  again from there. If the worktree has no `.venv`, run `task install` in it.
 
 ## You're on a feature branch in the primary checkout
 
@@ -58,7 +69,7 @@ Common failure modes a contributor or operator hits while working on
 - **Resolution**: set uncommitted changes aside with `git stash -u`, switch the
   primary checkout to `develop`, and reset it to `origin/develop`. Then move the
   branch with `git worktree add <worktree-path> <branch>` and run `git stash pop`
-  in the new worktree. `task worktree:add` doesn't fit here: it creates a new
+  and `task install` in the new worktree. `task worktree:add` doesn't fit here: it creates a new
   branch and fails on an existing one. See
   `spec/project/parallel-working-copies/` §Branch-to-worktree mapping.
 

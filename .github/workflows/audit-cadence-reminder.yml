@@ -123,5 +123,8 @@ jobs:
               repo: context.repo.repo,
               title,
               body,
+              // The PR lint reads this label to require source and specialist
+              // on every pull request that links the issue.
+              labels: ["audit"],
             });
             core.info(`Opened reminder #${created.data.number} for ${quarter}.`);

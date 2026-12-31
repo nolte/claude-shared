@@ -38,6 +38,10 @@ The tasks call `python3` and `pre-commit` from `PATH`, so activate the venv in e
 source .venv/bin/activate
 ```
 
+Every worktree has its own `.venv`; never activate the one of the primary checkout there. `task worktree:add -- <branch> [slug]` builds it by running `task install` inside the new worktree. If only that step fails, the worktree stays usable and the command prints how to retry. For a worktree you created with plain `git worktree add`, run `task install` in it yourself.
+
+The pre-commit hook is shared by all worktrees. Install it with `task setup` in the primary checkout; in a linked worktree, `task setup` builds the `.venv` and skips the hook.
+
 After bootstrap, the day-to-day checks, run inside the activated venv, are:
 
 ```bash

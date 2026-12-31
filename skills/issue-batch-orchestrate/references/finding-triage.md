@@ -51,8 +51,11 @@ spec carries each rule's exact wording.
 | (c) reproduced | the artifact can record a command with its actual output, or a `file:line` that shows it |
 
 **Otherwise file it as its own issue**, referencing the group id, and name it in the
-bundle's Risk / rollout notes. Never widen the bundle to carry it: that is the "unrelated
-changes in one pull request" case the admission predicates exist to prevent.
+bundle's Risk / rollout notes. When the finding comes from an audit, or a member issue
+carries the label `audit`, give the new issue that label too, provided the repository
+declares it (`gh label list`). Never create the label; report a missing one. Never widen
+the bundle to carry it: that's the "unrelated changes in one pull request" case the
+admission predicates exist to prevent.
 
 A finding that is asserted but not reproduced is filed or dismissed together with the
 observation that would settle it. It is never fixed on the reviewer's word alone: an

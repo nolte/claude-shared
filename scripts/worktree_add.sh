@@ -6,7 +6,8 @@
 # Operationalises spec/project/parallel-working-copies/ §Path layout,
 # §Lifecycle: Create, and §Lifecycle: Plan before work (it seeds a
 # .resume/<slug>/plan.md plan stub so the documentary-only plan gate is
-# self-serving). The §Path layout SHOULD places every worktree under a
+# self-serving), and §Local state and untracked configuration (it builds the
+# worktree's own .venv). The §Path layout SHOULD places every worktree under a
 # single centralized root `<root>/<repo>/<short-slug>/`. That root used to be
 # hard-coded as `~/repos/.worktrees`; this helper makes it a per-machine
 # choice via the NOLTE_WORKTREE_ROOT environment variable while keeping
@@ -20,6 +21,9 @@
 #     §Lifecycle: Create, after a fetch, so the worktree starts from the
 #     remote tip and the primary checkout's local develop is irrelevant
 #   - the branch prefix is validated against spec/project/branching-model/
+#   - the worktree gets its own environment through its own `task install`; a
+#     failure there is reported last, with the command to retry, and leaves the
+#     worktree and the exit code (0: the worktree exists) alone
 set -euo pipefail
 
 usage() {
@@ -33,7 +37,7 @@ Usage: task worktree:add -- <branch> [slug]
 
 The worktree is created at:
   \${NOLTE_WORKTREE_ROOT:-~/repos/.worktrees}/<repo>/<slug>/
-based on origin/develop.
+based on origin/develop, with its own .venv (task install).
 EOF
   exit 2
 }
@@ -150,7 +154,25 @@ cat >> "$plan" <<'EOF'
 EOF
 
 echo
-echo "✓ Worktree ready."
+echo "✓ Worktree created: $dest"
+
+# Every worktree carries its own environment, per spec/project/
+# parallel-working-copies/ §Local state and untracked configuration. This runs
+# after the plan stub, so an interrupted install leaves a complete worktree.
+#   - --taskfile pins the worktree's own Taskfile; a bare `task` would search
+#     the parent directories when it is missing.
+#   - --yes accepts the remote include, which a fresh worktree has never
+#     trusted; Taskfile.yml pins it to a commit SHA, as CI relies on.
+echo "→ Building the worktree's own .venv (task install); this can take a few minutes."
+env_ready=1
+TASK_X_REMOTE_TASKFILES=1 task --yes --taskfile "$dest/Taskfile.yml" install </dev/null || env_ready=0
+
+echo
+if [ "$env_ready" -eq 1 ]; then
+  echo "✓ Environment ready: source $dest/.venv/bin/activate"
+else
+  echo "→ The worktree has no usable environment yet; see the end of this output."
+fi
 echo
 echo "→ Plan-before-work gate (spec/project/parallel-working-copies/ §Lifecycle: Plan before work):"
 echo "    A plan stub was written to .resume/$slug/plan.md inside the worktree."
@@ -161,3 +183,14 @@ echo "→ Start the work in a FRESH top-level session scoped to this worktree, s
 echo "  stays resumable via 'task resume' / 'claude --resume' (subagent and"
 echo "  Workflow runs are not independently resumable):"
 echo "    cd $dest && claude"
+
+if [ "$env_ready" -ne 1 ]; then
+  cat >&2 <<EOF
+
+✖ 'task install' failed, so the worktree's .venv is missing or incomplete.
+  The worktree, its branch, and the plan stub exist; don't create them again.
+  Retry the environment on its own:
+
+    TASK_X_REMOTE_TASKFILES=1 task --yes --taskfile "$dest/Taskfile.yml" install
+EOF
+fi

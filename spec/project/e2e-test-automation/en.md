@@ -6,7 +6,7 @@ Status: draft
 
 An end-to-end (E2E) test drives the real user-facing surface of a running system and asserts on what the user can observe. The valuable, reusable part of E2E work isn't the test code itself but the **discipline** that keeps a suite trustworthy: every interaction goes through a page object so selectors live in one place, every wait is a condition rather than a sleep so the suite isn't flaky, every test leaves a screenshot trail and a machine-generated protocol so a run is auditable, every test traces back to the requirement it verifies, and the suite as a whole covers all the test tiers rather than piling everything into slow browser tests. That discipline is framework-independent. The throwaway part is the stack glue: which library drives the browser, which directory holds the suite, which domain selectors and routes a given app exposes.
 
-This spec governs that reusable discipline. It's the generalised core of a project-local E2E toolchain (kamerplanter's `NFR-008` test strategy and `NFR-008a` Selenium standard) that hard-coded one app's Python/Selenium/pytest stack, its German requirement-ID scheme (`REQ-NNN`), its routes (`/pflanzen/…`), and its `http://localhost:5173` dev server. The portfolio form states the discipline framework-neutrally as the binding core, then pins one concrete, fully worked **reference profile** (Selenium + pytest) as a normative appendix so a Python project gets a batteries-included default while other stacks (Playwright, Cypress) implement the same core.
+This spec governs that reusable discipline. It's the generalised core of a project-local E2E toolchain (kamerplanter's `NFR-008` test strategy and `NFR-008a` Selenium standard) that hard-coded one app's Python/Selenium/pytest stack, its German requirement-ID scheme (`REQ-NNN`), its routes (`/pflanzen/…`), and its `http://localhost:5173` dev server. The portfolio form states the discipline framework-neutrally as the binding core, then ships one concrete, fully worked **reference profile** (Selenium + pytest) as the default suggestion. A project that declares no stack gets a batteries-included starting point, while a project on another stack (Playwright, Cypress), in Python or not, implements the same core.
 
 It's operationalised by three agents and one skill:
 
@@ -23,7 +23,7 @@ Readers: agent/skill authors maintaining this toolchain; QA engineers and develo
 
 - State the trustworthy-E2E discipline once, framework-neutrally, as the binding core every consuming project's suite must satisfy
 - Keep the core executable on any browser-automation stack by demoting the concrete library to a swappable reference profile rather than a requirement
-- Ship one fully worked, normative **Selenium + pytest** reference profile so a Python project is productive immediately
+- Ship one fully worked **Selenium + pytest** reference profile as the default suggestion, so a project that declares no stack is productive immediately
 - Make every E2E suite auditable (screenshot checkpoints + machine-generated protocol) and traceable (each test names the requirement it verifies)
 - Keep the E2E tier reserved for user-journey verification, deferring the full tier model and taxonomy to `spec/project/test-pyramid-foundation/`
 - Adapt to the project's stack, paths, routes, and language instead of assuming one app
@@ -44,6 +44,7 @@ Readers: agent/skill authors maintaining this toolchain; QA engineers and develo
 
 - The binding requirements of this spec outside the reference profile, apart from naming that profile as the default, **MUST** be expressed against capabilities every browser-automation stack provides (navigate, locate, wait-for-condition, act, capture screenshot), and **MUST NOT** name a concrete library, language, or runner
 - A consuming project **MUST** declare which stack realises the core; absent a declaration, consumers and the consuming agents **MUST** assume the Selenium + pytest reference profile below
+- The project's programming language doesn't decide the stack: a Python project **MAY** use a stack other than the reference profile when its declaration records that
 - Every concrete artefact this spec ships (directory layout, fixtures, protocol generator, example tests) is part of the **reference profile** and **MAY** be replaced wholesale by a project on a different stack, provided the binding core still holds
 
 ### Test-tier completeness (the pyramid)
@@ -53,6 +54,21 @@ Readers: agent/skill authors maintaining this toolchain; QA engineers and develo
 - The characteristic failure mode is an **over-populated apex**: single-surface, field-level assertions (a field shown/hidden, a button enabled/disabled, an empty state, a label, an i18n string, a validation message, a calculation result) run as slow browser tests instead of fast component/unit tests. A suite drifting into the hundreds of E2E tests is a symptom of this; each such test **MUST** be pushed down to the lowest tier that gives confidence, leaving E2E a lean set of cross-layer journeys
 - Coverage governance (coverage as a guide not a target, mutation score as the stronger signal, no fixed cross-tier ratios) is owned by the foundation; this spec **MUST NOT** set numeric coverage targets
 - The `test-pyramid-check` skill **MUST** audit the **E2E-tier discipline** defined below and report, per feature, whether the E2E tier follows it; the skill's **tier-completeness** axis (which tiers are present, missing, or `n/a`) is bound to `spec/project/test-pyramid-foundation/` [R6], which owns that mandate, and this spec **MUST NOT** restate it
+
+### Isolation, test doubles, and verification
+
+- The system under test **MUST** run with its own parts real: its user interface, its services, and its datastores. A test **MUST NOT** double any of them; answering the application's own API calls inside the browser is such a double, and a behaviour that needs it belongs at the component tier
+- An external system the project doesn't control (a payment provider, an identity provider) **MAY** be doubled at the system's boundary. The suite **MUST** name each such double by its category in `spec/project/test-pyramid-foundation/` §"Test-double taxonomy" and hold it to that spec's §"Arrangement fidelity"
+- A test **MUST** prefer **state verification**: it asserts the state a user can observe after the journey. **Behaviour verification** (asserting which calls were made) is reserved for the case where the interaction with a doubled external system is itself the contract. **Over-mocking** is the smell to reject: a suite that doubles parts of the system under test, or that asserts calls where an observable result exists, verifies its own setup instead of the system
+
+### Speed and determinism budget
+
+- A single test is expected to take on the order of seconds to minutes, a full suite on the order of minutes to tens of minutes per browser profile. This is an expectation, not a limit: when a suite outgrows it, check whether its tests belong at a lower tier
+- A test **MUST** be deterministic: repeated runs against the same build give the same result, whatever the execution order or parallel runs. `spec/project/e2e-test-stability/` owns the runtime rules that achieve this, and a flaky test is handled per `spec/project/test-pyramid-foundation/` §"Determinism and flakiness"
+
+### Execution placement
+
+- The suite **SHOULD** run on a schedule (nightly) or in a dedicated stage, not on every pull request, consistent with the slow-tier placement that `spec/project/test-pyramid-foundation/` §"CI gating model" sets. A project **MAY** gate pull requests on it when its risk profile justifies the runtime
 
 ### Page-object encapsulation
 
@@ -101,9 +117,9 @@ Readers: agent/skill authors maintaining this toolchain; QA engineers and develo
 - Every test **MUST** name, in its docstring/metadata, the TC-ID it realises and the requirement/spec case it traces to; the suite's TC-IDs and the requirement's TC-IDs **MAY** differ in numbering, in which case an explicit mapping **MUST** make the connection
 - Traceability **MUST** be carried in the test artefacts themselves (docstrings, names, protocol coverage table); a separate machine-readable traceability index **MUST NOT** be emitted until a downstream reader declares the schema it needs
 
-### Selenium + pytest reference profile (normative)
+### Selenium + pytest reference profile (default suggestion)
 
-This profile is the binding realisation of the core for Python projects and the default the consuming agents assume when no other stack is declared. A project on another stack replaces this section wholesale but still satisfies the core above.
+This profile is the default suggestion for a project that declares no stack, and the consuming agents assume it in that case. It's a reference, not a requirement: the rules in this section apply only to a suite that uses the profile. A project on another stack, including a Python project that records a different choice (for example Playwright), replaces this section wholesale but still satisfies the core above.
 
 - The suite **MUST** live under `tests/e2e/` with: `conftest.py` (session fixtures, CLI options, idempotent seed data, marker registration), `protocol_plugin.py` (the protocol generator), `requirements.txt`, a `pages/` package with `base_page.py` plus one `<entity>_<view>_page.py` per page, and `test_<req>_<topic>.py` test modules grouped by requirement
 - The browser fixture **MUST** be session-scoped, default to headless Chrome, support Firefox via a `--browser` option, and expose `--base-url` and `--generate-protocol` CLI options; the base URL **MUST** be a configurable option, never a hard-coded host. A project that must drop to a **per-test (function-scoped) browser** to avoid cross-test state bleed **MUST** document the reason and treat the extra per-test session allocation as a known cost to offset elsewhere: fewer journey-only E2E tests and API-provisioned preconditions rather than UI click-through
@@ -123,8 +139,13 @@ This profile is the binding realisation of the core for Python projects and the 
 
 - [ ] Every binding requirement outside the reference-profile section, apart from naming that profile as the default, is expressed in capabilities every browser-automation stack provides, without naming a concrete library, language, or runner
 - [ ] A consuming project names the stack that realises the core; a project that names none is scaffolded and reviewed against the Selenium + pytest reference profile
+- [ ] A Python project on a stack other than the reference profile has recorded that choice and is reviewed against the core alone; no finding demands the reference profile from it
 - [ ] This spec cites `spec/project/test-pyramid-foundation/` as the owner of the tier model, the functional-tier taxonomy, the tier-completeness mandate, and the arrangement-fidelity rule with its exemption, defines none of them itself or differently, and sets no numeric coverage target
 - [ ] Each feature's suite is tier-complete per `spec/project/test-pyramid-foundation/`, with each behaviour tested at the lowest tier that gives confidence: its E2E tests verify user journeys, and none of them checks logic or a single-surface, field-level detail (visibility, enabled state, label, validation message, calculation result) that a lower tier can verify with confidence
+- [ ] The system under test runs with its own user interface, services, and datastores real, and no test doubles any of them; every double stands in for an external system the project doesn't control and is named by its category from `spec/project/test-pyramid-foundation/`
+- [ ] Tests assert the state a user can observe after the journey; an assertion on the calls made appears only where the interaction with a doubled external system is itself the contract, and a review flags over-mocking
+- [ ] A suite that outgrows the order of magnitude of the speed budget has been checked for tests that belong at a lower tier; repeated runs against the same build give the same result, whatever the execution order or parallel runs
+- [ ] The suite runs on a schedule or in a dedicated stage and doesn't block every pull request, unless the project's risk profile justifies gating on it or another reason for the deviation is recorded
 - [ ] No test calls the driver's element-lookup primitives: every UI interaction goes through a page object that derives from the shared base with its navigation, waiting, and interaction helpers and offers page state and interactions as named methods, and tests assert on the state those methods return
 - [ ] Every wait is an explicit condition, and the implicit wait is zero or a small floor that no test relies on; a fixed sleep appears only inside a page object, for a genuinely time-based concern, with a justifying comment and a small bound
 - [ ] Every locator uses the most stable option of the locator hierarchy that its element offers and survives a cosmetic markup change; none is a position-based XPath, and none built on a structural or ARIA role alone is used without the scope of its owning container
@@ -163,4 +184,4 @@ This profile is the binding realisation of the core for Python projects and the 
 
 ## Open Questions
 
-- Whether a second, equally normative Playwright/TypeScript reference profile should ship once a portfolio project needs it, or whether the Selenium profile plus the framework-neutral core is enough guidance for a non-Python stack. Provisional default until a consumer forces the question: ship only the Selenium profile and rely on the core for other stacks.
+- Whether a second, equally worked Playwright reference profile should ship once a portfolio project needs it, or whether the Selenium profile plus the framework-neutral core is enough guidance for another stack. Provisional default until a consumer forces the question: ship only the Selenium profile and rely on the core for other stacks.

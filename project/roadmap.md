@@ -18,7 +18,7 @@ status: done
 
 The plugin demonstrates its own planning-suite specs by self-application: `project/goals.md`, `project/roadmap.md`, `project/features/`, `project/sprints/`, and `project/mission.md` exist as a reference adopter, and at least one sprint runs end-to-end (`planned → active → review → closed`) delivering the mission statement against a verifying acceptance criterion. This satisfies O-3 ("every spec the plugin ships is dogfooded before downstream adoption") because the proof-of-life happens here first.
 
-- [x] mission-statement-published
+- [x] F-1 — Mission statement published
 
 ## Phase 2 — Release & Quality Discipline
 
@@ -36,7 +36,7 @@ status: done
 
 Consumers of the `nolte-shared` plugin install a published, non-draft release of `claude-shared` whose publication was performed by the repo's own pipeline rather than by a manual `gh release edit`. The path runs from a develop merge through `release-drafter` (changelog aggregation) and `release-publish.yml` (the publish workflow), gated by the `release-publish-trigger` skill which validates every pre-publish condition locally before dispatching. Closing the remaining `ci.yml` `workflow_dispatch` gap lets the skill's required-checks gate pass and produces the first end-to-end published release.
 
-- [x] plugin-published-via-automated-release
+- [x] F-2 — Plugin published via automated release pipeline
 
 ### R-3 — Develop branch quality gate hardened
 
@@ -52,7 +52,9 @@ status: done
 
 The lint/test/docs gate already runs on every `develop`-bound PR (per `.github/workflows/ci.yml` jobs `lint`, `test`, `docs` and `.github/settings.yml` `required_status_checks.contexts`), and `.pre-commit-config.yaml` mirrors the lint category locally. The remaining gap is conformance against `spec/project/quality-gate/` §Acceptance criteria #7 (README names the gate target plus expected output shape) and the documented pre-commit-vs-CI scope, so a new contributor can reproduce the gate on day one without reading the source tree.
 
-- [x] quality-gate-spec-conformance-gaps-closed
+- [x] F-3 — Quality-gate documentation and Taskfile composite close the spec gaps
+
+**Notes.** Lifecycle deviation: `proposed → done` skipped the intermediate states when sprint 3 closed on 2026-05-29 (`5cc4dded`, #230); recorded on 2026-12-31, history unchanged.
 
 ### R-8 — Reviewer agent coverage across every skill cluster
 
@@ -68,12 +70,16 @@ status: done
 
 Every skill cluster gets a read-only reviewer agent paired with its existing "apply"-style skill. The six agents follow two templates: `feature-consistency-reviewer` for plan / sprint / quality clusters, and `vocab-drift-scanner` / `docs-freshness-checker` for drift-style audits. Delivers systematic review depth for roadmap, project structure, sprint, quality-gate, Mermaid diagrams, and tech-stack drift — a gap that "apply"-only skills leave open today.
 
-- [x] roadmap-coherence-reviewer agent (#152)
-- [x] project-structure-reviewer agent (#153)
-- [x] sprint-readiness-reviewer agent (#154)
-- [x] quality-gate-enforcer agent (#155)
-- [x] mermaid-diagram-reviewer agent (#156)
-- [x] tech-stack-drift-reviewer agent (#157)
+- [x] F-4 — Reviewer agent coverage across every skill cluster
+
+**Notes.** F-4 delivered these agents:
+
+- roadmap-coherence-reviewer (#152)
+- project-structure-reviewer (#153)
+- sprint-readiness-reviewer (#154)
+- quality-gate-enforcer (#155)
+- mermaid-diagram-reviewer (#156)
+- tech-stack-drift-reviewer (#157)
 
 ## Phase 3 — Documentation Reach
 
@@ -118,6 +124,8 @@ status: proposed
 ```
 
 Capture each repository's tech stack as a two-layer model — a portfolio-wide global stack authored in `claude-shared` itself (e.g. MkDocs as the standard documentation stack, Renovate as the standard dependency-bot) plus per-repository extensions declared in each consumer's `project/portfolio.yml` — driven by a new spec and a Claude Code skill that detects entries from repo signals and confirms them interactively.
+
+**Notes.** Three outcomes, by reason: the captured stack gives consumers reproducible workflows (O-1), gives the maintainer one inventory across the portfolio (O-2), and is captured in this repository first (O-3); splitting the item would separate one manifest from its own first use.
 
 ## Phase 4 — Consumer Adoption Proof
 
@@ -170,7 +178,9 @@ mvp: false
 status: proposed
 ```
 
-GitHub-touching skills and agents shell out to the `gh` CLI and parse its text output; a connected GitHub MCP server exposes the same operations as typed, paginated tools that are cheaper and more reliable for read-heavy comprehension (issue and comments, workflow-run logs, cross-repo issue and PR collection). Make those artefacts optionally prefer the MCP server when present and always fall back to `gh` when absent. It stays strictly additive: no artefact ever requires MCP, and the `gh`-only path produces identical output. Grounded in issue #378 (pre-analysis retired to git history; work packages P1–P9, MVP-first: an authoring-convention spec plus a single Tier-1 pilot before broadening).
+GitHub-touching skills and agents optionally prefer a connected GitHub MCP server for reads and always fall back to `gh`. No artefact ever requires MCP, and the `gh`-only path produces identical output.
+
+**Notes.** Today these artefacts shell out to the `gh` CLI and parse its text output; a connected GitHub MCP server exposes the same operations as typed, paginated tools that are cheaper and more reliable for read-heavy comprehension (issue and comments, workflow-run logs, cross-repo issue and PR collection). Grounded in issue #378 (pre-analysis retired to git history; work packages P1–P9, MVP-first: an authoring-convention spec plus a single Tier-1 pilot before broadening).
 
 ### R-11 — Shared-plugin deep agent/skill rework and finer-grained plugin boundary
 
@@ -184,7 +194,9 @@ mvp: false
 status: done
 ```
 
-The R-9 follow-on: the two strands deferred out of sprint 0005 (which delivered the analysis, description contract, remediation, and budget guardrail, released in v0.1.11). First a candidate-surfacing `skills-agents-sweep` as the analysis gate (F-5 found no duplicate capabilities, so deep rework is candidate-driven, not a blanket sweep), then per-candidate deep rework — merge / split / retire / rewrite beyond descriptions, one feature each, routing preserved. Independently, re-evaluate the finer-grained plugin boundary: whether the plugin/skill-authoring slice should be carved into its own plugin so consumers who never author a plugin stop loading it, decided on a skill-mechanism-budget / consumer-audience axis (F-5 declined it for the agent-description budget; open on the skill axis) and bound by the distribution-contract rule in `spec/claude/plugin-scoping/`. Backlog — not sprint-ready until the candidate sweep runs. Grounded in issue #416 (pre-analysis retired to git history), roadmap R-9 (done), and the F-5 structural analysis (retired to git history); requirements covered by `project/requirements/shared-plugin-restructure.md` (R2/R3/R8).
+Rework shared skills and agents beyond their descriptions where a candidate sweep finds a reason, and decide whether the authoring slice becomes its own plugin.
+
+**Notes.** The R-9 follow-on: the two strands deferred out of sprint 0005 (which delivered the analysis, description contract, remediation, and budget guardrail, released in v0.1.11). First a candidate-surfacing `skills-agents-sweep` as the analysis gate (F-5 found no duplicate capabilities, so deep rework is candidate-driven, not a blanket sweep), then per-candidate deep rework — merge / split / retire / rewrite beyond descriptions, one feature each, routing preserved. Independently, re-evaluate the finer-grained plugin boundary: whether the plugin/skill-authoring slice should be carved into its own plugin so consumers who never author a plugin stop loading it, decided on a skill-mechanism-budget / consumer-audience axis (F-5 declined it for the agent-description budget; open on the skill axis) and bound by the distribution-contract rule in `spec/claude/plugin-scoping/`. Backlog — not sprint-ready until the candidate sweep runs. Grounded in issue #416 (pre-analysis retired to git history), roadmap R-9 (done), and the F-5 structural analysis (retired to git history); requirements covered by `project/requirements/shared-plugin-restructure.md` (R2/R3/R8).
 
 **Delivered 2026-07-20 (ad hoc / operator-driven; R-11 stayed Backlog, never sprint-activated).** *Lifecycle deviation acknowledged (2026-Q3 audit, `project-roadmap.r11-direct-proposed-to-done`, #498): `proposed → done` skipped the legal intermediate states because no feature ever entered `in_progress`; recorded here per the feature files' deviation records, history unchanged.* Both strands closed: **F-17** ran the full `skills-agents-sweep` over all 113 shared artefacts and found **0 deep-rework candidates** (the R-11 deep-rework report (retired to git history)), so the per-candidate-rework strand (P2) closes with no features. **F-18** decided the authoring-slice carve-out is **keep** on the skill axis — the ~10.4 % skill-description saving does not outweigh the standing fourth-plugin lockstep cost absent an acute skill-budget limit; re-open on a stated trigger (the F-18 carve-out decision (retired to git history)). A deferrable Info-level polish backlog (PB-1..PB-6) from the sweep remains, tracked in the sweep report.
 
@@ -224,7 +236,9 @@ mvp: false
 status: active
 ```
 
-Apply the corpus rule for how MUST and SHOULD bullets map to acceptance criteria, anchored on `spec/project/spec-drift-audit/`, which requires a testable outcome per acceptance criterion rather than per MUST. Then sweep the 49 specs that the 2026-Q4 readiness audit flagged (`.audits/spec-readiness/2026-Q4.md` A-W12, B-W8–W18, C-W12–W21, D-W10), with one feature and one PR per tranche. Each tranche is done when a `spec-readiness-reviewer` run over its specs reports no coverage-gap Warning outside a reasoned exception; the next quarterly readiness audit confirms the result. Grounded in issue #893. Requirements: `project/requirements/spec-ac-coverage.md` (elicited 2026-12-13, `U_gate` 0.8). It found the corpus rule already recorded in `spec/project/spec-readiness/` (one testable criterion per requirement bullet), so the decision step becomes a small clarification pull request ahead of the four tranche sweeps. On 2026-12-30 the operator added `spec/project/spec-readiness/` to tranche B, `spec/project/parallel-working-copies/` to tranche D, and `spec/claude/resumable-work/` to tranche A, 52 specs in total, decided that only a criterion in the same spec covers a bullet (R9), and chose the order tranche B, then tranche D.
+Every MUST and SHOULD bullet in the spec corpus has a testable acceptance criterion in the same spec or a reasoned exception. The specs the 2026-Q4 readiness audit flagged are closed in four tranches, one feature and one pull request each.
+
+**Notes.** Apply the corpus rule for how MUST and SHOULD bullets map to acceptance criteria, anchored on `spec/project/spec-drift-audit/`, which requires a testable outcome per acceptance criterion rather than per MUST. Then sweep the 49 specs that the 2026-Q4 readiness audit flagged (`.audits/spec-readiness/2026-Q4.md` A-W12, B-W8–W18, C-W12–W21, D-W10), with one feature and one PR per tranche. Each tranche is done when a `spec-readiness-reviewer` run over its specs reports no coverage-gap Warning outside a reasoned exception; the next quarterly readiness audit confirms the result. Grounded in issue #893. Requirements: `project/requirements/spec-ac-coverage.md` (elicited 2026-12-13, `U_gate` 0.8). It found the corpus rule already recorded in `spec/project/spec-readiness/` (one testable criterion per requirement bullet), so the decision step becomes a small clarification pull request ahead of the four tranche sweeps. On 2026-12-30 the operator added `spec/project/spec-readiness/` to tranche B, `spec/project/parallel-working-copies/` to tranche D, and `spec/claude/resumable-work/` to tranche A, 52 specs in total, decided that only a criterion in the same spec covers a bullet (R9), and chose the order tranche B, then tranche D.
 
 - [x] F-22 — Spec-readiness coverage rule names the bullet reading, the MAY exemption, and reasoned exceptions
 - [ ] F-23 — Tranche A acceptance-criterion coverage closed

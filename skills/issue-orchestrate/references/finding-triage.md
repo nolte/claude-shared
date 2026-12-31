@@ -21,7 +21,9 @@ Every finding lands in exactly one outcome.
 | (c) reproduced | the run records a command with its actual output, or a `file:line` that shows it, per `spec/claude/claim-provenance/` |
 
 **Otherwise file it as its own issue** and reference it in the pull request's
-**Risk / rollout notes**.
+**Risk / rollout notes**. When the finding comes from an audit, or the run's own issue
+carries the label `audit`, give the new issue that label too, provided the repository
+declares it (`gh label list`). Never create the label; report a missing one.
 
 Filing a reproduced finding that meets (a) to (c) is the wrong outcome, not the cautious
 one. Each such issue later costs a partition row, a lane, a pull request, and a close for

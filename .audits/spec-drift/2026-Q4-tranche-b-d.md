@@ -2389,7 +2389,119 @@ No finding blocks a release. Suggested decisions when the audit was created: 98 
 - **Specialist:** skill: nolte-planning:sprint-review
 - **Resolved:** 2026-12-31, by the pull request that carries this entry
 
-F1 waits for one pull request per plan, because the closing line has to be its title. F79, F80, F86, F90, F110, F111, and F125 would change a rule. F8, F12, F84, F99, F101, F104, F106, and F112 concern another repository, settings, local working copies, merged pull requests, or roadmap data. These 16 findings have no decision yet.
+### F1 — Two finished review plans were never closed
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-31; one pull request may close several plans, with one closing line per plan in its body; both plans are deleted here, the six suggestions of the security plan with evidence first.
+- **Specialist:** skill: nolte-claude-dev:agent-review
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F8 — Remediation PRs omit or misstate specialist and source
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; skills that open an issue collecting audit findings label it `audit`, as #893 now is, so the pull-request lint checks source and specialist; merged pull-request bodies stay as they are.
+- **Specialist:** skill: nolte-shared:pull-request-create
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F12 — Portfolio template cookiecutter-gh-project misses mandatory render output and tests
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; handed to the template's own repository as nolte/cookiecutter-gh-project#211.
+- **Specialist:** skill: nolte-shared:cookiecutter-template-manage
+- **Resolved:** 2026-12-31 (nolte/cookiecutter-gh-project#211)
+
+### F79 — Foundation demands a TC-ID from tests the unit spec exempts
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-31; the foundation takes over the exemption of the tier specs: only a test that verifies a derived test case names a TC-ID.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F80 — Per-tier specs leave invariant-shape fields unfilled
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-31; the missing fields are filled, and the Selenium profile is the default suggestion rather than binding.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F84 — Recorded credential gap waits on an issue closed in May
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; the refresh workflow passes the portfolio App's credential; the outdated notes are replaced. Whether the App holds the `Workflows` permission isn't confirmed and stays recorded as an open gap.
+- **Specialist:** nolte-shared:cicd-pipeline-design
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F86 — List of dated records omits link-validation
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-31; a dated record is defined by its owning spec; the list names examples.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F90 — Consumer-finding detector also counts the Renovate dashboard
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-31; bot-authored issues don't count.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F99 — Worktrees and branches of merged PRs not retired
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; three worktrees and seven local branches removed after checking that each was merged and clean.
+- **Specialist:** no matching specialist exists — generalist handled
+- **Resolved:** 2026-12-31, on the operator's machine
+
+### F101 — Worktrees run the gate with the primary checkout's environment
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; each worktree gets its own environment when it's created, and `task setup` installs the shared hook only from the primary checkout; the broken hook is repaired.
+- **Specialist:** no matching specialist exists — generalist handled
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F104 — Squash commit title doesn't default to the PR title
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; `squash_merge_commit_title: PR_TITLE` for this repository.
+- **Specialist:** no matching specialist exists — generalist handled
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F106 — Recent PR bodies miss predicate and mood rules
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; `pull-request-create` runs the predicate once before it opens a `fix` pull request; merged pull-request bodies stay as they are.
+- **Specialist:** no matching specialist exists — generalist handled
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F110 — Several open drafts: gate and release-automation disagree
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-31; the gate reads one open draft, or an explicitly named tag.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F111 — Heading level of Audiences served differs from the spec
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-31; the subsections are level 3.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F112 — roadmap.md deviates in body length, outcomes, and feature IDs
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; feature IDs, short coarse bodies with notes, and recorded reasons for R-3 and R-7.
+- **Specialist:** skill: nolte-planning:roadmap-plan
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F125 — Historic merges without spec anchor or listed as experiments
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-31; the period before the lint of 2026-09-14 and the experiment #220 are recorded as accepted.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+All 126 findings have a decision. #966 fixed 80 findings of different classes in one pull request; on 2026-12-31 the operator approved that bundle afterwards, and the bundle with the 16 decisions above before its pull request opened. `spec/project/continuous-improvement/` §Traceability in remediation artifacts now allows such a bundle with explicit approval.
 
 ## Processing log
 
@@ -2402,3 +2514,4 @@ F1 waits for one pull request per plan, because the closing line has to be its t
 - 2026-12-30 — F30, F67, F73, F92 — adjust-impl — verified: each finding re-read against its sources before the edit
 - 2026-12-30 — F14, F35, F42, F44, F102, F118 — implemented — verified: tests, local gate runs, and an independent review
 - 2026-12-31 — 80 findings (F2, F3, F4, F5, F6, F7, F9, F10, F11, F16, F18, F19, F21, F22, F23, F24, F25, F26, F27, F28, F29, F32, F33, F34, F36, F38, F39, F40, F41, F45, F46, F48, F50, F51, F52, F53, F54, F56, F58, F59, F60, F61, F63, F64, F66, F68, F69, F71, F74, F75, F76, F77, F78, F81, F82, F85, F87, F88, F89, F91, F93, F94, F96, F97, F98, F103, F107, F108, F109, F113, F115, F116, F117, F119, F120, F121, F122, F123, F124, F126) — resolved — verified: each finding re-read before the edit, tests, local gate runs, and an independent review
+- 2026-12-31 — F1, F8, F12, F79, F80, F84, F86, F90, F99, F101, F104, F106, F110, F111, F112, F125 — resolved — verified: operator decision for each finding, both languages changed with acceptance criteria where a rule moved, tests, local gate runs, and an independent review
