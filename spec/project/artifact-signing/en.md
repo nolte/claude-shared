@@ -7,7 +7,7 @@ Portfolio-Scope: portfolio
 
 Portfolio repositories publish container images and Helm charts to the GitHub Container Registry (GHCR) and deploy them to Kubernetes through Argo CD. Nothing in that path proves *who built* an artifact or *rejects* an artifact nobody built: a GHCR tag is a mutable pointer with no registry-side immutability option [R12], a stolen `packages: write` credential can push or re-tag anything, and Argo CD 3.5 verifies neither chart nor image signatures for Helm/OCI sources [R13]. This spec closes that gap. It binds every published image and chart to the GitHub Actions workflow, commit, and ref that produced it—cryptographically, with Sigstore keyless signatures and build attestations—and it names the two places where that binding is enforced: the CI promotion gate and the Kubernetes admission webhook.
 
-The content comes from a dedicated research pass on 2026-08-19 across the Sigstore, OCI, Helm, GitHub, Kyverno, and Argo CD primary sources, including live probes against `ghcr.io`. Three verified findings shape the rules below: GHCR doesn't implement the OCI 1.1 referrers API, so every signature and attestation lands in a client-maintained fallback index tagged `sha256-<digest>` (established by a live probe on 2026-08-19: the referrers endpoint returns `404 MANIFEST_UNKNOWN` while the fallback tag resolves; corroborated by [R11]); Cosign v3 stores signatures as OCI referrer artifacts in the Sigstore bundle format by default [R2]; and Kyverno deprecated `ClusterPolicy` in favor of the CEL-based `ImageValidatingPolicy` [R9].
+The content comes from a dedicated research pass on 2026-08-19 across the Sigstore, OCI, Helm, GitHub, Kyverno, and Argo CD primary sources, including live probes against `ghcr.io`. Three verified findings shape the rules below: GHCR doesn't implement the OCI 1.1 referrers API, so every signature and attestation lands in a client-maintained fallback index tagged `sha256-<digest>` (established by a live probe on 2026-08-19: the referrers endpoint returns `404 MANIFEST_UNKNOWN` while the fallback tag resolves; corroborated by [R11]); Cosign v3 stores signatures as OCI referrer artifacts in the Sigstore bundle format by default [R2]; and Kyverno deprecated `ClusterPolicy` in favor of the CEL-based `ImageValidatingPolicy` [R9] and stopped executing it in v1.20 [R22].
 
 **Boundaries:** `spec/project/continuous-delivery/` owns the delivery discipline—stage sequence, artifact immutability, and the securing-stage matrix; its §C requires a retrievable provenance record, and this spec supplies the concrete signing and verification contract for the OCI artifact classes, answering that spec's open question for images and charts. `spec/project/github-actions-best-practices/` owns workflow hardening (digest-pinned actions, least-privilege permissions, untrusted input); its §H already mandates platform-generated attestations, and this spec doesn't restate it. `spec/project/dockerfile-best-practices/` owns the build artifact itself, including OCI labels and base-image digest pinning. `spec/project/kubernetes-deployment-best-practices/` owns runtime posture, including digest-pinned workload references and `imagePullSecrets`. `spec/project/release-automation/` declares signing a non-goal; this spec is where that non-goal resolves.
 
@@ -44,13 +44,13 @@ The content comes from a dedicated research pass on 2026-08-19 across the Sigsto
 - **MUST** sign and attest by digest (`name@sha256:…`), never by tag; a tag is a mutable pointer with no immutability option on GHCR [R12], while a digest is content-addressed by the OCI image spec [R5]
 - **MUST** capture the digest from the producing step itself—`docker/build-push-action`'s `digest` output for images, the `Digest:` line of `helm push` for charts—rather than re-resolving a tag afterwards
 - **MUST** reference images by digest in deployment manifests and GitOps values, per `spec/project/kubernetes-deployment-best-practices/` §Image supply-chain hygiene; tags remain human-readable annotations
-- **MUST** check that the target version tag doesn't already exist before pushing a release image or chart, and fail the run when it does; GHCR silently overwrites tags and Helm doesn't refuse a re-push [R6]
+- **MUST** check that the target version tag doesn't already exist before pushing a release image or chart, and fail the run when it does; GHCR offers no tag immutability, so a push to an existing tag moves it [R12], [R17], and `helm push` doesn't check for an existing version [R18], [R33], [R34]
 
 ### C. Container images: Sign and attest
 
 - **MUST** publish, per release image digest, all three of: a Cosign keyless signature (`cosign sign --yes <name>@<digest>`), a SLSA v1 provenance attestation produced by the platform's attestation mechanism with `push-to-registry: true`, and an SPDX SBOM signed as a Cosign attestation (`cosign attest --type spdxjson`) [R2], [R7], [R8]
 - **MAY**, in a private repository without GitHub Enterprise Cloud, where the platform attestation mechanism isn't available, publish the SLSA v1 provenance as a Cosign attestation of the pushed digest instead (`cosign attest --type slsaprovenance1`); the signature and SBOM requirements above stay unchanged. The keyless path writes the repository identity and workflow path to the public-good transparency log, so a private publisher that must keep them private can't use it: operating a private Sigstore instance is out of scope (§Non-Goals)
-- **MUST** generate the SBOM against the pushed digest (`syft registry:<name>@<digest>`), not against a local build, so the described bytes are the signed bytes
+- **MUST** generate the SBOM against the pushed digest (`syft registry:<name>@<digest>`), not against a local build, so the described bytes are the signed bytes [R19], [R20], [R21]
 - **MUST** sign only after the security scan of the pushed digest has passed; an unsigned image in GHCR is a safe intermediate state because policy refuses to admit it
 - **MUST** sign the multi-arch index digest; signing each platform manifest additionally (`--recursive`) is a **MAY** reserved for consumers that pin platform digests directly
 - **MUST NOT** use `cosign attach sbom` (deprecated and unsigned [R8]) or treat BuildKit's in-index SBOM/provenance as evidence—they're unsigned build metadata and **MAY** stay enabled as supplementary data
@@ -68,7 +68,7 @@ The content comes from a dedicated research pass on 2026-08-19 across the Sigsto
 - **MUST** treat the `sha256-<digest>` fallback index tags as load-bearing artifacts: GHCR lacks the referrers API, so Cosign, `actions/attest`, and ORAS all store the signature-to-subject link in that client-maintained tag (established by the live probe named in §Context; [R11])
 - **MUST** exclude `sha256-*` tags, multi-arch child manifests, and any digest referenced from GitOps from every GHCR retention or cleanup job; a naive untagged-version cleanup deletes signatures, attestations, and platform manifests
 - **MUST** authenticate registry writes in CI with the workflow's `GITHUB_TOKEN` and link each package to its repository via the `org.opencontainers.image.source` label, per `spec/project/dockerfile-best-practices/`
-- **MUST** provision non-Actions consumers (cluster pull secrets, Argo CD repository credentials, Dependabot) with a classic PAT scoped to `read:packages` under a machine account with a recorded rotation cadence; fine-grained PATs and GitHub App installation tokens can't authenticate to GHCR as of 2026-08 [R16]
+- **MUST** provision non-Actions consumers (cluster pull secrets, Argo CD repository credentials, Dependabot) with a classic PAT scoped to `read:packages` under a machine account with a recorded rotation cadence; as of 2026-12, fine-grained PATs aren't supported, and a GitHub App installation token can't pull private packages, apart from the `GITHUB_TOKEN` inside GitHub Actions [R16], [R25], [R26]
 - **SHOULD** publish signing-relevant release evidence (the digest map of image digest, chart digest, commit, and tag) as an immutable release asset, so audit doesn't depend on GHCR retention
 
 ### F. Verification at promotion
@@ -80,8 +80,8 @@ The content comes from a dedicated research pass on 2026-08-19 across the Sigsto
 
 ### G. Verification at admission
 
-- **MUST** enforce image verification in the cluster with a CEL-based Kyverno `ImageValidatingPolicy`; new `ClusterPolicy`-style `verifyImages` rules **MUST NOT** be written, because Kyverno deprecated them with removal announced for v1.20 [R9]
-- **MUST** restrict admitted images to the portfolio registry namespace and reject images whose signature doesn't match the pinned issuer and release-workflow identity, fail-closed (`failurePolicy: Fail`, deny action), with only cluster bootstrap namespaces exempt
+- **MUST** enforce image verification in the cluster with a CEL-based Kyverno `ImageValidatingPolicy`; new `ClusterPolicy`-style `verifyImages` rules **MUST NOT** be written, because Kyverno deprecated them [R9] and no longer executes them since v1.20.0 (2026-11-12): an existing `ClusterPolicy` stays readable in the cluster but enforces nothing [R22], [R23], [R24]
+- **MUST** restrict admitted images to the portfolio registry namespace and reject images whose signature doesn't match the pinned issuer and release-workflow identity, fail-closed (`spec.failurePolicy: Fail` and `spec.validationActions: [Deny]`), with only cluster bootstrap namespaces exempt [R27], [R28], [R29]
 - **MUST** resolve tags to digests at admission (`mutateDigest`) and reject digest-less references (`verifyDigest`), so a tag moved between promotion and pod creation can't swap content
 - **MUST**, for production namespaces, additionally require the SLSA provenance and SBOM attestations and check the provenance predicate's source repository and release-ref pattern against expectations
 - **MUST** account for the verification cache when revoking trust: a denied digest or narrowed identity takes effect only after the cache TTL, so incident response flushes the cache
@@ -93,7 +93,7 @@ The content comes from a dedicated research pass on 2026-08-19 across the Sigsto
 - **MUST** treat Argo CD as a deployment mechanism, not a verifier: Argo CD 3.5 verifies neither chart nor image signatures for Helm/OCI sources, and its source-integrity feature covers Git GPG only [R13]
 - **MUST** restrict every `AppProject` to the portfolio registry namespace and the GitOps repository as sources, with tight destination lists
 - **MUST** pin chart references to an exact version—never a SemVer range—and **SHOULD** move to digest-pinned chart references once the native OCI source type is adopted, which closes the chart-tag mutability window between promotion and sync
-- **MUST** set server-side diff options (`ServerSideDiff=true,IncludeMutationWebhook=true`, `ServerSideApply=true`) on applications subject to digest mutation, so admission-time mutation doesn't produce permanent drift [R9]
+- **MUST** set the compare options `ServerSideDiff=true,IncludeMutationWebhook=true` on applications subject to digest mutation, so admission-time mutation doesn't produce permanent drift [R30], [R31], [R32]. The sync option `ServerSideApply=true` **MAY** be set as well, but it isn't needed for this: it changes how Argo CD writes to the cluster, which is a decision of its own
 
 ### I. Monitoring, incident containment, and keys
 
@@ -112,11 +112,13 @@ The content comes from a dedicated research pass on 2026-08-19 across the Sigsto
 - [ ] Re-pushing an existing release version tag fails the pipeline before any registry write (§B)
 - [ ] GHCR cleanup configuration demonstrably excludes `sha256-*` tags and multi-arch child manifests (§E)
 - [ ] Argo CD `AppProject` source lists contain only the portfolio registry namespace and the GitOps repository, and chart references are exact versions or digests (§H)
+- [ ] Every Argo CD application subject to digest mutation carries the compare options `ServerSideDiff=true,IncludeMutationWebhook=true` and reports `Synced` after admission has rewritten a tag to a digest (§H)
 - [ ] The transparency-log monitor is running and has alerted at least once in a rehearsed drill on an unexpected signature (§I)
 
 ## References
 
-- Sources retrieved 2026-08-19.
+- Sources [R1] to [R16] retrieved 2026-08-19, [R17] and later 2026-12-31.
+- Two assertions have fewer than three independent sources after a documented search, and the operator confirmed both on 2026-12-31. For tag overwriting on GHCR, searches for GHCR tag immutability and mutable tags found no statement by GitHub itself, and one third-party issue claims the opposite without evidence. For the unsupported token types, searches for fine-grained tokens and App tokens with GHCR found GitHub's documentation and user reports hosted on GitHub; one community reply disagrees.
 - `spec/project/continuous-delivery/`: the delivery discipline whose §C provenance rule and §D securing-stage matrix this spec makes concrete for OCI artifacts
 - `spec/project/github-actions-best-practices/`: workflow hardening and §H platform attestations, which §A and §C build on without restating
 - `spec/project/dockerfile-best-practices/`: the build artifact contract, including the `org.opencontainers.image.source` label §E relies on
@@ -138,6 +140,24 @@ The content comes from a dedicated research pass on 2026-08-19 across the Sigsto
 - [R14] Docker: Content Trust retirement and migration guidance, shutdown 2026-12-08 (**Primary**): <https://www.docker.com/blog/docker-content-trust-retirement-and-migration-guidance/>
 - [R15] `helm-sigstore` maintainer issue questioning project status and the Rekor `helm` entry type (**Primary**): <https://github.com/sigstore/helm-sigstore/issues/426>
 - [R16] GitHub Docs: GitHub Packages authenticates with classic personal access tokens only (**Primary**): <https://docs.github.com/en/packages/learn-github-packages/about-permissions-for-github-packages>
+- [R17] ProactiveOps, 2025-10-22: GHCR lacks immutable tag configuration (**Secondary**): <https://www.proactiveops.io/archive/immutable-container-image-tags/>
+- [R18] Helm source: `Push` has no check for an existing version (**Primary**): <https://github.com/helm/helm/blob/main/pkg/registry/client.go>
+- [R19] Anchore: Syft scan targets, the `registry` source (**Primary**): <https://oss.anchore.com/docs/guides/sbom/scan-targets/>
+- [R20] Stéphane Robert, 2026-10-19: Syft against a registry digest (**Secondary**): <https://www.stephane-robert.info/en/docs/devsecops/supply-chain/cosign/>
+- [R21] Coding Protocols, 2026-10-07: the short form `syft registry:` (**Secondary**): <https://codingprotocols.com/blog/sbom-container-syft-grype-attestations>
+- [R22] Kyverno upgrade documentation: v1.20 no longer executes `ClusterPolicy` (**Primary**): <https://kyverno.io/docs/installation/upgrading/>
+- [R23] The Daily Reconcile, 2026-11-14: Kyverno 1.20.0 drops the legacy policy engine (**Secondary**): <https://buttondown.com/thedailyreconcile/archive/the-daily-reconcile-saturday-november-14-kyverno/>
+- [R24] `collabnix.com`, 2026-09-01: `ImageValidatingPolicy` replaces `verifyImages` (**Secondary**): <https://collabnix.com/kyverno-1-19-deprecates-clusterpolicy-a-hands-on-guide-to-cel-policies/>
+- [R25] GitHub community discussion: App installation tokens can't pull from GHCR (**Secondary**): <https://github.com/orgs/community/discussions/171423>
+- [R26] `camptocamp` pull request, 2026-12-11: only a classic PAT or `GITHUB_TOKEN` pulls private packages (**Secondary**): <https://github.com/camptocamp/github-app-geo-project/pull/1612>
+- [R27] Kyverno documentation: `ImageValidatingPolicy` fields (**Primary**): <https://kyverno.io/docs/policy-types/image-validating-policy/>
+- [R28] Kubernetes documentation: `failurePolicy` semantics for admission webhooks (**Primary**): <https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/>
+- [R29] Docker documentation, 2026-10-15: `validationActions: [Deny]` rejects the request (**Secondary**): <https://docs.docker.com/learn/content/only-run-trusted-images-in-production/>
+- [R30] Argo CD documentation: diff strategies and `IncludeMutationWebhook` (**Primary**): <https://argo-cd.readthedocs.io/en/stable/user-guide/diff-strategies/>
+- [R31] CNCF blog, 2024-01-18: GitOps and mutating policies, without `ServerSideApply` (**Secondary**): <https://www.cncf.io/blog/2024/01/18/gitops-and-mutating-policies-the-tale-of-two-loops/>
+- [R32] OneUptime, 2026-02-26: mutation webhooks in Argo CD diffs (**Secondary**): <https://oneuptime.com/blog/post/2026-02-26-argocd-ignore-mutatingwebhook-fields/view>
+- [R33] `helm-chart-template` issue, 2026-11-02: a repeated `helm push` replaces a released version (**Secondary**): <https://github.com/postmodern-templates/helm-chart-template/issues/75>
+- [R34] `hello-svc` pull request, 2026-12-08: one chart version pushed three times (**Secondary**): <https://github.com/integer00/hello-svc/pull/13>
 
 ## Open Questions
 

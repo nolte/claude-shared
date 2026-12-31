@@ -55,7 +55,7 @@ Die folgenden Mermaid-Diagrammtypen sind der unterstützte Werkzeugkasten für d
 - **`sequenceDiagram`** — Laufzeit-Workflows über Akteure: eine Multi-Skill-Orchestrierung, ein CI-Pipeline-Lauf, ein End-to-End-Anwendungsfall vom User-Trigger bis zum Abschluss
 - **`erDiagram`** — Datenstrukturen mit Kardinalität: Konfigurationsdatei-Schemata (zum Beispiel `.github/settings.yml`), Datenbanktabellen, Message-Verträge
 
-`gitGraph` ist bewusst **nicht** Teil dieses Katalogs: das Rendering unter MkDocs Material ist unzuverlässig (Theme-Bridge-Lücken, Layout-Kollisionen bei nicht-trivialen Branch-Strukturen). Branching- und Release-Flüsse werden stattdessen mit `flowchart LR` illustriert — siehe den Eintrag **Branching-Modell** unter §Anerkannte Ableitungs-Quellen.
+`gitGraph` ist bewusst **nicht** Teil dieses Katalogs: Material unterstützt es offiziell nicht. Laut Material sollte es trotzdem funktionieren, aber Material passt Schriften und Farben nicht an und rät davon ab, weil es auf Mobilgeräten schlecht funktioniert, und Mermaid selbst hat dafür offene Rendering- und Layout-Fehler. Branching- und Release-Flüsse werden stattdessen mit `flowchart LR` illustriert — siehe den Eintrag **Branching-Modell** unter §Anerkannte Ableitungs-Quellen.
 
 ### Diagramm-Quellen
 Jedes Mermaid-Diagramm stammt aus einer von zwei Origins, und diese Origin wird neben dem Diagramm festgehalten, damit zukünftige Updates wissen, was neu zu lesen ist.
@@ -114,3 +114,9 @@ Die folgenden Strukturen in einem Portfolio-Repository sind die typischen Inputs
 
 ## Offene Fragen
 - Keine zum jetzigen Zeitpunkt; die fünf Drafting-Fragen wurden am 2026-05-08 entschieden — Q1 (docs-freshness-Drift): ja, auf `MUSS` gehärtet und in `spec/project/docs-freshness/` gespiegelt; Q2 (`gitGraph`): aus dem Katalog entfernt zugunsten von `flowchart LR`; Q3 (25-Node-Cap): bleibt `SOLLTE`, bis ein zählender Lint existiert; Q4 (Portfolio-Split): Split-per-Konsument ist der Default, mit konsolidierter Sicht nur in `nolte-shared` / `gh-plumbing`; Q5 (SVG-Caching): nein, als Nicht-Ziel verankert
+## Quellen
+
+Die Aussagen über Material for MkDocs und Mermaid in §Anforderungen sind Author-Time-externe Aussagen, trianguliert gemäß `spec/claude/research-triangulate/` §"Author-Time-Aussagen". Abrufdatum für jede Quelle unten: 2026-12-31.
+
+- **Material rendert Mermaid über einen Custom Fence von `pymdownx.superfences` und lädt die Runtime selbst**: Material-Dokumentation, „No further configuration is necessary" (Primary), <https://squidfunk.github.io/mkdocs-material/reference/diagrams/>; Dokumentation von `mkdocs-exporter` (Secondary), <https://github.com/adrienbrignon/mkdocs-exporter/blob/f0127a2788a891330335e8249d94057f1358ec13/docs/examples/content/diagrams.md>; `Alberto-Codes/typevet` Issue 257, 2026-09-29 (Secondary), <https://github.com/Alberto-Codes/typevet/issues/257>
+- **`gitGraph` hat keine offizielle Material-Unterstützung und offene Rendering- und Layout-Fehler**: Material-Dokumentation, „not officially supported by Material for MkDocs" (Primary), <https://squidfunk.github.io/mkdocs-material/reference/diagrams/>; Mermaid-Issues 5898 und 7327, beide offen (Primary), <https://github.com/mermaid-js/mermaid/issues/5898>, <https://github.com/mermaid-js/mermaid/issues/7327>; `AlesInfiny/maris` Issue 1842, eine Material-Site, deren `gitGraph` mit Mermaid 11 brach (Secondary), <https://github.com/AlesInfiny/maris/issues/1842>
