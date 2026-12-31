@@ -21,8 +21,12 @@ common_dir="$(cd "$common_dir" && pwd -P)"
 if [ "$git_dir" != "$common_dir" ]; then
   echo "→ Linked worktree: skipped the pre-commit hook installation."
   echo "  All worktrees share the hook in $common_dir/hooks."
-  echo "  If it's missing or broken, run 'task setup' in the primary checkout:"
-  echo "    $(dirname "$common_dir")"
+  echo "  If it's missing or broken, run 'task setup' in the primary checkout."
+  # Only the ordinary layout keeps the git directory inside the checkout; a
+  # separate git directory or a submodule doesn't.
+  if [ "$(basename "$common_dir")" = ".git" ]; then
+    echo "    $(dirname "$common_dir")"
+  fi
   exit 0
 fi
 

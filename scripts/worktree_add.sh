@@ -169,7 +169,7 @@ TASK_X_REMOTE_TASKFILES=1 task --yes --taskfile "$dest/Taskfile.yml" install </d
 
 echo
 if [ "$env_ready" -eq 1 ]; then
-  echo "✓ Environment ready: source $dest/.venv/bin/activate"
+  echo "✓ Environment ready: source \"$dest/.venv/bin/activate\""
 else
   echo "→ The worktree has no usable environment yet; see the end of this output."
 fi
@@ -182,7 +182,7 @@ echo
 echo "→ Start the work in a FRESH top-level session scoped to this worktree, so it"
 echo "  stays resumable via 'task resume' / 'claude --resume' (subagent and"
 echo "  Workflow runs are not independently resumable):"
-echo "    cd $dest && claude"
+echo "    cd \"$dest\" && claude"
 
 if [ "$env_ready" -ne 1 ]; then
   cat >&2 <<EOF

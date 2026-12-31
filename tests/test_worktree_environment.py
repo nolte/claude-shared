@@ -45,8 +45,18 @@ def _stub(path: Path, body: str) -> None:
 
 @pytest.fixture(autouse=True)
 def _no_inherited_git_dir(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A git hook exports GIT_DIR and friends; they would redirect every git call here."""
-    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX"):
+    """Drop what would falsify a test: git redirects, and the flag the script has to set itself.
+
+    A git hook exports GIT_DIR and friends; CI exports the Taskfile experiment for the whole job.
+    """
+    for name in (
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "GIT_PREFIX",
+        "TASK_X_REMOTE_TASKFILES",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -94,7 +104,7 @@ def test_a_new_worktree_gets_its_own_environment(primary: Path, tmp_path: Path) 
         str(dest / "Taskfile.yml"),
         "install",
     ]
-    assert f"source {dest}/.venv/bin/activate" in done.stdout
+    assert f'source "{dest}/.venv/bin/activate"' in done.stdout
     assert "failed" not in done.stderr
 
 

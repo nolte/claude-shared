@@ -2427,7 +2427,7 @@ No finding blocks a release. Suggested decisions when the audit was created: 98 
 ### F84 — Recorded credential gap waits on an issue closed in May
 
 - **Decision:** adjust-impl
-- **Action:** approved by the operator on 2026-12-31; the refresh workflow passes the portfolio App's credential; the outdated notes are replaced. Whether the App holds the `Workflows` permission isn't confirmed and stays recorded as an open gap.
+- **Action:** approved by the operator on 2026-12-31; the refresh workflow passes the portfolio App's credential; the outdated notes are replaced. The App holds the `Workflows` permission since 2026-12-29 (nolte/gh-plumbing#671).
 - **Specialist:** nolte-shared:cicd-pipeline-design
 - **Resolved:** 2026-12-31, by the pull request that carries this entry
 
@@ -2501,7 +2501,14 @@ No finding blocks a release. Suggested decisions when the audit was created: 98 
 - **Specialist:** skill: nolte-shared:spec
 - **Resolved:** 2026-12-31, by the pull request that carries this entry
 
-All 126 findings have a decision. #966 fixed 80 findings of different classes in one pull request; on 2026-12-31 the operator approved that bundle afterwards, and the bundle with the 16 decisions above before its pull request opened. `spec/project/continuous-improvement/` §Traceability in remediation artifacts now allows such a bundle with explicit approval.
+All 126 findings have a decision.
+
+### Bundled remediation — operator decision beside the findings
+
+- **Decision:** adjust-spec
+- **Action:** decided by the operator on 2026-12-31. `spec/project/continuous-improvement/` §Traceability in remediation artifacts and `spec/project/pull-request-workflow/` §PR preconditions now allow one pull request to bundle audit findings of different classes when the operator approves the bundle before it opens. #966 fixed 80 findings that way without asking first; the operator accepted it afterwards as it is. The pull request that carries this entry was approved before it opened.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
 
 ## Processing log
 

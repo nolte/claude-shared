@@ -135,7 +135,7 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 
 ### Traceability
 
-- **MUST** preserve an unbroken chain **requirement → abstract test case (TC-ID) → automated test** across tiers: a test that verifies a derived test case names its TC-ID (and through it the requirement), so coverage of *requirements*, not just code, is auditable. A test that verifies no derived case, such as one for a purely internal unit, needs no TC-ID.
+- **MUST** preserve an unbroken chain **requirement → abstract test case (TC-ID) → automated test** across tiers: a test that verifies a derived test case names its TC-ID (and through it the requirement), so coverage of *requirements*, not just code, is auditable. A test that verifies no derived case, such as one for a purely internal unit, needs no TC-ID unless its tier spec requires one.
 - **MUST** consume the abstract cases produced under `spec/project/test-case-derivation/` (their TC-IDs) rather than re-deriving them; this spec owns the chain, not the derivation.
 - **SHOULD** make the TC-ID visible in the test itself (name, tag, or docstring) so a run's report maps back to requirements without external bookkeeping.
 

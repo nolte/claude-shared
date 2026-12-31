@@ -68,7 +68,7 @@ Leserschaft: Agent-/Skill-Autoren, die diese Toolchain pflegen; QA-Engineers und
 
 ### Ausführungsort
 
-- Die Suite **SOLLTE [SHOULD]** nach Zeitplan (nächtlich) oder in einer eigenen Stufe laufen, nicht bei jedem Pull Request, entsprechend der Platzierung langsamer Stufen, die `spec/project/test-pyramid-foundation/` §„CI-Gating-Modell“ festlegt. Ein Projekt **KANN [MAY]** Pull Requests daran gaten, wenn sein Risikoprofil die Laufzeit rechtfertigt
+- Die Suite **SOLLTE [SHOULD]** nach Zeitplan (nächtlich) oder in einer eigenen Stufe laufen, nicht bei jedem Pull Request, entsprechend der Platzierung langsamer Stufen, die `spec/project/test-pyramid-foundation/` §„CI-Gating-Modell“ festlegt. Ein Projekt **KANN [MAY]** den Merge von Pull Requests davon abhängig machen, wenn sein Risikoprofil die Laufzeit rechtfertigt
 
 ### Page-Object-Kapselung
 
@@ -145,7 +145,7 @@ Dieses Profil ist der Standardvorschlag für ein Projekt, das keinen Stack angib
 - [ ] Das System unter Test läuft mit echter eigener Benutzeroberfläche, echten Services und echten Datenspeichern, und kein Test doubelt eines davon; jedes Double vertritt ein externes System, das das Projekt nicht kontrolliert, und ist mit seiner Kategorie aus `spec/project/test-pyramid-foundation/` benannt
 - [ ] Tests prüfen den Zustand, den ein Nutzer nach der Journey beobachten kann; eine Assertion auf die erfolgten Aufrufe steht nur dort, wo die Interaktion mit einem gedoubelten externen System selbst der Vertrag ist, und ein Review markiert Over-Mocking
 - [ ] Eine Suite, die über die Größenordnung des Geschwindigkeitsbudgets hinauswächst, wurde auf Tests geprüft, die auf eine tiefere Stufe gehören; wiederholte Läufe gegen denselben Build liefern dasselbe Ergebnis, unabhängig von Ausführungsreihenfolge oder parallelen Läufen
-- [ ] Die Suite läuft nach Zeitplan oder in einer eigenen Stufe und blockiert nicht jeden Pull Request, es sei denn, das Risikoprofil des Projekts rechtfertigt das Gaten auf ihr oder ein anderer Grund für die Abweichung ist festgehalten
+- [ ] Die Suite läuft nach Zeitplan oder in einer eigenen Stufe und blockiert nicht jeden Pull Request, es sei denn, das Risikoprofil des Projekts rechtfertigt es, Pull Requests davon abhängig zu machen, oder ein anderer Grund für die Abweichung ist festgehalten
 - [ ] Kein Test ruft die Element-Suchprimitive des Treibers auf: Jede UI-Interaktion läuft über ein Page Object, das von der gemeinsamen Basis mit ihren Navigations-, Warte- und Interaktions-Helfern abgeleitet ist und Seitenzustand und Interaktionen als benannte Methoden anbietet, und Tests prüfen den Zustand, den diese Methoden zurückgeben
 - [ ] Jedes Warten ist eine explizite Bedingung, und der implizite Wait steht auf null oder einer kleinen Untergrenze, auf die sich kein Test verlässt; eine feste Pause steht nur innerhalb eines Page Objects, für ein echt zeitbasiertes Anliegen, mit begründendem Kommentar und kleiner Obergrenze
 - [ ] Jeder Locator nutzt die stabilste Option der Locator-Hierarchie, die sein Element bietet, und übersteht eine kosmetische Markup-Änderung; keiner ist ein positionsbasiertes XPath, und keiner, der allein auf einer strukturellen oder ARIA-Rolle baut, wird ohne Eingrenzung auf seinen besitzenden Container verwendet

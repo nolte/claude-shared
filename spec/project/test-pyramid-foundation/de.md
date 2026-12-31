@@ -135,7 +135,7 @@ Leser: Spec-Autor:innen, die die Stufen-Specs auf diesem Fundament schreiben; Sk
 
 ### Traceability
 
-- **MUSS [MUST]** eine ununterbrochene Kette **Anforderung → abstrakter Testfall (TC-ID) → automatisierter Test** über die Stufen hinweg bewahren: Ein Test, der einen abgeleiteten Testfall verifiziert, benennt dessen TC-ID (und über sie die Anforderung), sodass die Abdeckung von *Anforderungen* — nicht nur Code — auditierbar ist. Ein Test, der keinen abgeleiteten Fall verifiziert, etwa für eine rein interne Unit, braucht keine TC-ID.
+- **MUSS [MUST]** eine ununterbrochene Kette **Anforderung → abstrakter Testfall (TC-ID) → automatisierter Test** über die Stufen hinweg bewahren: Ein Test, der einen abgeleiteten Testfall verifiziert, benennt dessen TC-ID (und über sie die Anforderung), sodass die Abdeckung von *Anforderungen* — nicht nur Code — auditierbar ist. Ein Test, der keinen abgeleiteten Fall verifiziert, etwa für eine rein interne Unit, braucht keine TC-ID, sofern die Spec seiner Stufe keine verlangt.
 - **MUSS [MUST]** die unter `spec/project/test-case-derivation/` erzeugten abstrakten Fälle (ihre TC-IDs) konsumieren, statt sie neu abzuleiten; diese Spec besitzt die Kette, nicht die Ableitung.
 - **SOLLTE [SHOULD]** die TC-ID im Test selbst sichtbar machen (Name, Tag oder Docstring), damit der Bericht eines Laufs ohne externe Buchführung auf Anforderungen zurückgemappt wird.
 
