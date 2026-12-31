@@ -44,7 +44,7 @@ Der Inhalt stammt aus einem dedizierten Recherchelauf am 2026-08-19 über die Pr
 - **MUSS [MUST]** per Digest (`name@sha256:…`) signieren und attestieren, nie per Tag; ein Tag ist ein veränderlicher Zeiger ohne Unveränderlichkeitsoption auf GHCR [R12], während ein Digest gemäß OCI-Image-Spec content-adressiert ist [R5]
 - **MUSS [MUST]** den Digest aus dem erzeugenden Schritt selbst erfassen — dem `digest`-Output von `docker/build-push-action` für Images, der `Digest:`-Zeile von `helm push` für Charts — statt einen Tag nachträglich erneut aufzulösen
 - **MUSS [MUST]** Images in Deployment-Manifesten und GitOps-Values per Digest referenzieren, gemäß `spec/project/kubernetes-deployment-best-practices/` §Image-Supply-Chain-Hygiene; Tags bleiben menschenlesbare Annotationen
-- **MUSS [MUST]** vor dem Push eines Release-Images oder -Charts prüfen, dass der Ziel-Versions-Tag noch nicht existiert, und den Lauf andernfalls scheitern lassen; GHCR bietet keine Tag-Unveränderlichkeit, sodass ein Push auf einen bestehenden Tag diesen verschiebt [R12], [R17], und `helm push` prüft nicht auf eine bestehende Version [R18]
+- **MUSS [MUST]** vor dem Push eines Release-Images oder -Charts prüfen, dass der Ziel-Versions-Tag noch nicht existiert, und den Lauf andernfalls scheitern lassen; GHCR bietet keine Tag-Unveränderlichkeit, sodass ein Push auf einen bestehenden Tag diesen verschiebt [R12], [R17], und `helm push` prüft nicht auf eine bestehende Version [R18], [R33], [R34]
 
 ### C. Container-Images: Signieren und Attestieren
 
@@ -156,6 +156,8 @@ Der Inhalt stammt aus einem dedizierten Recherchelauf am 2026-08-19 über die Pr
 - [R30] Argo-CD-Dokumentation: Diff-Strategien und `IncludeMutationWebhook` (**Primary**): <https://argo-cd.readthedocs.io/en/stable/user-guide/diff-strategies/>
 - [R31] CNCF-Blog, 2024-01-18: GitOps und mutierende Policies, ohne `ServerSideApply` (**Secondary**): <https://www.cncf.io/blog/2024/01/18/gitops-and-mutating-policies-the-tale-of-two-loops/>
 - [R32] OneUptime, 2026-02-26: Mutations-Webhooks in Argo-CD-Diffs (**Secondary**): <https://oneuptime.com/blog/post/2026-02-26-argocd-ignore-mutatingwebhook-fields/view>
+- [R33] `helm-chart-template`-Issue, 2026-11-02: ein wiederholtes `helm push` ersetzt eine veröffentlichte Version (**Secondary**): <https://github.com/postmodern-templates/helm-chart-template/issues/75>
+- [R34] `hello-svc`-Pull-Request, 2026-12-08: eine Chart-Version dreimal gepusht (**Secondary**): <https://github.com/integer00/hello-svc/pull/13>
 
 ## Offene Fragen
 

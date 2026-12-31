@@ -7,7 +7,7 @@ Architecturally this script writes physical files under ``docs/<lang>/`` rather
 than emitting through ``mkdocs-gen-files``. The reason: the installed
 ``mkdocs-static-i18n`` (1.3.x) only classifies files whose ``abs_src_path`` is
 under ``mkdocs_config.docs_dir``; ``gen-files`` virtual files live in a temp
-directory and are silently dropped from the i18n file set. Writing physical
+directory and are dropped from the i18n file set with a warning. Writing physical
 files satisfies the spec's hard rules just as well — they're gitignored under
 ``/docs/<lang>/skills/`` etc. so the "no committed generated markdown" rule
 still holds.

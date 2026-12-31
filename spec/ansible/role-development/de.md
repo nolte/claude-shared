@@ -41,7 +41,7 @@ Referenzen:
 
 ### Python-Toolchain
 - **MUSS [MUST]** `ansible-core` und jeden Python-Helfer der Toolchain (`ansible-lint`, `yamllint`, `molecule`, zugehörige Plugins) innerhalb einer projektlokalen Python-Virtual-Environment installieren — gemäß `spec/project/project-structure/` §Python-Entwicklung; niemals auf eine systemweite oder user-globale Ansible-Installation verlassen
-- **MUSS [MUST]** Laufzeit-Abhängigkeiten (`ansible-core` plus etwaige Collection-seitige Python-Deps wie `requests`, `netaddr`) in `requirements.txt` pinnen und Tooling-only-Abhängigkeiten (`ansible-lint`, `yamllint`, `molecule`, ein Molecule-Driver-Plugin wie `molecule-plugins[docker]` oder `molecule-plugins[podman]`, `testinfra` wo genutzt) in `requirements-dev.txt` pinnen
+- **MUSS [MUST]** Laufzeit-Abhängigkeiten (`ansible-core` plus etwaige Collection-seitige Python-Deps wie `requests`, `netaddr`) in `requirements.txt` pinnen und Tooling-only-Abhängigkeiten (`ansible-lint`, `yamllint`, `molecule`, ein Molecule-Driver-Plugin wie `molecule-plugins[docker]` oder `molecule-plugins[podman]`, wo ein Szenario diesen Driver nutzt, `testinfra` wo genutzt) in `requirements-dev.txt` pinnen
 - **SOLLTE [SHOULD]** Taskfile-Targets so verkabeln, dass `task install` das venv aus diesen Dateien provisioniert und die CI dasselbe Target vor Lint-, Syntax- und Molecule-Stufen aufruft — sodass Entwicklungs-Workstation und CI denselben Einstiegspunkt teilen
 
 ### Rollen-Schnittstelle
@@ -77,7 +77,7 @@ Referenzen:
 
 ### Linting
 - **MUSS [MUST]** `ansible-lint` und `yamllint` als CI-Gate ausführen; beide müssen grün sein, bevor eine Rollen-Version getaggt werden darf
-- **SOLLTE [SHOULD]** die Prüfung `schema[role-arg-spec]` von `ansible-lint` aktiv halten, die das Format von `meta/argument_specs.yml` validiert, und dessen Opt-in-Regel `role-argument-spec` aktivieren, die verlangt, dass die Datei existiert
+- **SOLLTE [SHOULD]** die Prüfung `schema[role-arg-spec]` von `ansible-lint` aktiv halten, die das Format von `meta/argument_specs.yml` validiert, und dessen Opt-in-Regel `role-argument-spec` aktivieren, die verlangt, dass die Rolle eine Argument-Spec definiert
 - **SOLLTE [SHOULD]** in der CI eine kleine Prüfung ergänzen, die `defaults/main.yml` mit `meta/argument_specs.yml` vergleicht und fehlschlägt, wenn beide auseinanderlaufen. Keine `ansible-lint`-Regel deckt diese Drift ab: Die Regel `args` validiert nur die Argumente von Modulen in Tasks, und Ansible selbst validiert nur die Werte, die der Rolle zur Laufzeit übergeben werden
 - **SOLLTE [SHOULD]** beide Linter in eine `.pre-commit-config.yaml` verkabeln, damit Verstöße lokal vor dem Commit auffallen
 - **SOLLTE [SHOULD]** Linter-Ausnahmen inline (`# noqa`) und eng halten, statt Regeln global zu deaktivieren; den Grund neben jeder Ausnahme dokumentieren
@@ -98,7 +98,7 @@ Referenzen:
 
 ## Akzeptanzkriterien
 - [ ] Rolle enthält `defaults/`, `vars/`, `tasks/main.yml`, `handlers/`, `templates/`, `files/`, `meta/main.yml` (Unterverzeichnisse mit Inhalt nach Bedarf; `meta/main.yml` ist Pflicht)
-- [ ] `requirements.txt` pinnt `ansible-core` (und etwaige Collection-seitige Python-Deps); `requirements-dev.txt` pinnt `ansible-lint`, `yamllint`, `molecule` und ein Molecule-Driver-Plugin (`molecule-plugins[docker]` oder `molecule-plugins[podman]`)
+- [ ] `requirements.txt` pinnt `ansible-core` (und etwaige Collection-seitige Python-Deps); `requirements-dev.txt` pinnt `ansible-lint`, `yamllint`, `molecule` und, wo ein Szenario den `docker`- oder `podman`-Driver nutzt, das passende Driver-Plugin (`molecule-plugins[docker]` oder `molecule-plugins[podman]`)
 - [ ] CI ruft denselben Installations-Pfad auf, den auch lokale Taskfile-Targets nutzen, sodass Entwicklungs-Workstation und CI denselben Einstiegspunkt teilen
 - [ ] `meta/main.yml` deklariert `galaxy_info` (Autor:in, Beschreibung, Lizenz, Plattformen, min_ansible_version) und `dependencies`
 - [ ] `meta/argument_specs.yml` existiert und listet jede öffentliche Variable aus `defaults/main.yml` mit `type`, `description` und `required`

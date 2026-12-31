@@ -89,7 +89,7 @@ Readers: skill and agent authors who maintain the prompt-authoring agent; review
 - [R7] Gemini model-level generation baseline (the prompting rules and hard invariants for Gemini targets): `spec/design/gemini-image-generation/`
 - [R8] OpenAI, image generation guide, text placement and clarity (Primary): <https://developers.openai.com/api/docs/guides/image-generation>
 - [R9] IMG.LY benchmark of text reliability across 31 models (Secondary): <https://img.ly/ai-benchmarks/findings/text-reliability/>
-- [R10] arXiv 2608.14976, exact text rendering on hard prompts (Secondary): <https://www.alphaxiv.org/abs/2608.14976>
+- [R10] arXiv 2608.14976, frontier text-to-image models on image-description prompts, legible text as one aspect (Secondary): <https://www.alphaxiv.org/abs/2608.14976>
 - [R11] Gradually.ai, Midjourney parameters, 2026-12-20 (Secondary): <https://www.gradually.ai/en/midjourney-parameters/>
 - [R12] AlphaSignal, Midjourney's `--no` in V8.1, 2026-05-20 (Secondary): <https://alphasignal.ai/news/midjourney-brings-back-the-no-flag-in-v8-1-after-user-outcry.md>
 - [R13] ASLA, Midjourney parameters; Midjourney's own documentation refused automated access (Secondary): <https://www.asla.org/news-insights/the-field/text-prompting-part-2-unlocking-the-power-of-parameters-in-midjourney>

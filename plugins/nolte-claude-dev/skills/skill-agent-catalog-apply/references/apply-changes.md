@@ -39,7 +39,7 @@ plugins:
       nav_file: SUMMARY.md
 ```
 
-**i18n prohibition (load-bearing).** A repository using `mkdocs-static-i18n` with `docs_structure: folder` **MUST** choose Surface A or B (the two physical-file surfaces). `mkdocs-static-i18n` 1.3.x discards files whose `abs_src_path` isn't under `docs_dir`, so **Surface C drops every generated page with only a log warning → empty catalog**. Detect the i18n mode from `mkdocs.yml` before proposing a surface, and never scaffold Surface C into a folder-mode repo.
+**i18n prohibition (load-bearing).** A repository using `mkdocs-static-i18n` with `docs_structure: folder` **MUST** choose Surface A or B (the two physical-file surfaces). `mkdocs-static-i18n` 1.3.x discards files whose `abs_src_path` isn't under `docs_dir`, so **Surface C drops every generated page with a log warning → empty catalog, or an aborted `--strict` build**. Detect the i18n mode from `mkdocs.yml` before proposing a surface, and never scaffold Surface C into a folder-mode repo.
 
 Preserve every other plugin the repo already declares; only add what's missing. If a surface is already wired (for example `hooks:` already lists `gen_catalog.py`), that is **conformant — report it as `pass`, not drift**. If a surface points at a different script, report the drift and ask whether to merge or replace.
 

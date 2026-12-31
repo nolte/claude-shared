@@ -44,7 +44,7 @@ The content comes from a dedicated research pass on 2026-08-19 across the Sigsto
 - **MUST** sign and attest by digest (`name@sha256:…`), never by tag; a tag is a mutable pointer with no immutability option on GHCR [R12], while a digest is content-addressed by the OCI image spec [R5]
 - **MUST** capture the digest from the producing step itself—`docker/build-push-action`'s `digest` output for images, the `Digest:` line of `helm push` for charts—rather than re-resolving a tag afterwards
 - **MUST** reference images by digest in deployment manifests and GitOps values, per `spec/project/kubernetes-deployment-best-practices/` §Image supply-chain hygiene; tags remain human-readable annotations
-- **MUST** check that the target version tag doesn't already exist before pushing a release image or chart, and fail the run when it does; GHCR offers no tag immutability, so a push to an existing tag moves it [R12], [R17], and `helm push` doesn't check for an existing version [R18]
+- **MUST** check that the target version tag doesn't already exist before pushing a release image or chart, and fail the run when it does; GHCR offers no tag immutability, so a push to an existing tag moves it [R12], [R17], and `helm push` doesn't check for an existing version [R18], [R33], [R34]
 
 ### C. Container images: Sign and attest
 
@@ -156,6 +156,8 @@ The content comes from a dedicated research pass on 2026-08-19 across the Sigsto
 - [R30] Argo CD documentation: diff strategies and `IncludeMutationWebhook` (**Primary**): <https://argo-cd.readthedocs.io/en/stable/user-guide/diff-strategies/>
 - [R31] CNCF blog, 2024-01-18: GitOps and mutating policies, without `ServerSideApply` (**Secondary**): <https://www.cncf.io/blog/2024/01/18/gitops-and-mutating-policies-the-tale-of-two-loops/>
 - [R32] OneUptime, 2026-02-26: mutation webhooks in Argo CD diffs (**Secondary**): <https://oneuptime.com/blog/post/2026-02-26-argocd-ignore-mutatingwebhook-fields/view>
+- [R33] `helm-chart-template` issue, 2026-11-02: a repeated `helm push` replaces a released version (**Secondary**): <https://github.com/postmodern-templates/helm-chart-template/issues/75>
+- [R34] `hello-svc` pull request, 2026-12-08: one chart version pushed three times (**Secondary**): <https://github.com/integer00/hello-svc/pull/13>
 
 ## Open Questions
 

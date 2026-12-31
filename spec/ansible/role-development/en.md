@@ -41,7 +41,7 @@ References:
 
 ### Python toolchain
 - **MUST** install `ansible-core` and every Python helper used by the toolchain (`ansible-lint`, `yamllint`, `molecule`, related plugins) inside a project-local Python virtual environment per `spec/project/project-structure/` §Python development; never rely on a system-wide or user-global Ansible install
-- **MUST** pin runtime dependencies (`ansible-core`, plus any collection-side Python dependencies such as `requests`, `netaddr`) in `requirements.txt`, and pin tooling-only dependencies (`ansible-lint`, `yamllint`, `molecule`, a Molecule driver plugin such as `molecule-plugins[docker]` or `molecule-plugins[podman]`, `testinfra` where used) in `requirements-dev.txt`
+- **MUST** pin runtime dependencies (`ansible-core`, plus any collection-side Python dependencies such as `requests`, `netaddr`) in `requirements.txt`, and pin tooling-only dependencies (`ansible-lint`, `yamllint`, `molecule`, a Molecule driver plugin such as `molecule-plugins[docker]` or `molecule-plugins[podman]` where a scenario uses that driver, `testinfra` where used) in `requirements-dev.txt`
 - **SHOULD** wire Taskfile targets so `task install` provisions the virtual environment from those files and CI invokes the same target before running lint, syntax, and Molecule stages, so developer workstation and CI share one entry point
 
 ### Role interface
@@ -77,7 +77,7 @@ References:
 
 ### Linting
 - **MUST** run `ansible-lint` and `yamllint` as a CI gate; both have to be green before a role version can be tagged
-- **SHOULD** keep `ansible-lint`'s `schema[role-arg-spec]` check active, which validates the format of `meta/argument_specs.yml`, and enable its opt-in rule `role-argument-spec`, which requires that the file exists
+- **SHOULD** keep `ansible-lint`'s `schema[role-arg-spec]` check active, which validates the format of `meta/argument_specs.yml`, and enable its opt-in rule `role-argument-spec`, which requires that the role defines an argument spec
 - **SHOULD** add a small check to CI that compares `defaults/main.yml` with `meta/argument_specs.yml` and fails when they drift apart. No `ansible-lint` rule covers that drift: the `args` rule validates only the arguments of modules in tasks, and Ansible itself validates only the values passed to the role at runtime
 - **SHOULD** wire both linters into a `.pre-commit-config.yaml` so violations are caught locally before commit
 - **SHOULD** keep linter exceptions inline (`# noqa`) and narrow rather than disabling rules globally; document the reason next to each exception
@@ -98,7 +98,7 @@ References:
 
 ## Acceptance Criteria
 - [ ] Role contains `defaults/`, `vars/`, `tasks/main.yml`, `handlers/`, `templates/`, `files/`, `meta/main.yml` (subdirectories with content as needed; `meta/main.yml` is mandatory)
-- [ ] `requirements.txt` pins `ansible-core` (and any collection-side Python dependencies); `requirements-dev.txt` pins `ansible-lint`, `yamllint`, `molecule`, and a Molecule driver plugin (`molecule-plugins[docker]` or `molecule-plugins[podman]`)
+- [ ] `requirements.txt` pins `ansible-core` (and any collection-side Python dependencies); `requirements-dev.txt` pins `ansible-lint`, `yamllint`, `molecule`, and, where a scenario uses the `docker` or `podman` driver, the matching driver plugin (`molecule-plugins[docker]` or `molecule-plugins[podman]`)
 - [ ] CI invokes the same install path that local Taskfile targets use, so developer workstation and CI share one entry point
 - [ ] `meta/main.yml` declares `galaxy_info` (author, description, license, platforms, `min_ansible_version`) and `dependencies`
 - [ ] `meta/argument_specs.yml` exists and lists every public variable from `defaults/main.yml` with `type`, `description`, and `required`

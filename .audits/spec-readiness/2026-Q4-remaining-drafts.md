@@ -135,7 +135,7 @@ Most Warnings are the same kind: a requirement that no acceptance criterion test
 
 #### External statements with fewer than three recorded sources
 
-Measured against `spec/claude/research-triangulate/` §Author-time assertions; the severity list of `spec-readiness` doesn't name this pattern. Decision (operator, 2026-12-31): research the sources and record them. Fixed: every statement carries sources, wrong and outdated ones are corrected, and the operator confirmed the statements that have fewer than three independent sources. Two rules changed with it, in `ansible/role-development` (Molecule driver, `ansible-lint` rules), and one in `project/artifact-signing` (`ServerSideApply` is optional).
+Measured against `spec/claude/research-triangulate/` §Author-time assertions; the severity list of `spec-readiness` doesn't name this pattern. Decision (operator, 2026-12-31): research the sources and record them. Fixed: every statement carries sources, wrong and outdated ones are corrected, and the operator confirmed the statements that have fewer than three independent sources. Rules changed with it: in `ansible/role-development` the Molecule driver and the `ansible-lint` rules, with a new recommendation for a drift check in CI; in `project/artifact-signing` `ServerSideApply` is optional, and the compare options have an acceptance criterion.
 
 - [x] **`design/graphic-prompt-authoring`:** line 46.
 - [x] **`project/artifact-signing`:** lines 47, 53, 71, 83, 84, and 96.
