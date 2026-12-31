@@ -43,7 +43,7 @@ Readers: skill and agent authors who maintain the prompt-authoring agent; review
 - **MUST** treat the per-model style-reference equivalent for sref-less generators (a fixed reference image or a canonical style paragraph) as owned by `corporate-design-colors` §AI image color contract; this spec consumes whatever that contract pins and **MUST NOT** decide the equivalent generator-by-generator on its own
 - **MUST** target exactly one named generator per prompt and use that generator's prompt syntax; a prompt document **MUST** name its target generator (for example `gemini-3.1-flash-image`, `midjourney-v7`) so a downstream consumer knows which tool the prompt is valid for
 - **MUST**, when the named generator is FLUX or Gemini, follow that model's generation baseline and its hard invariants (`spec/design/flux-image-generation/` for FLUX targets, `spec/design/gemini-image-generation/` for Gemini targets), because a prompt isn't model-portable: the FLUX and Gemini prompts for the same asset differ materially (FLUX wants a terse, front-loaded description with `guidance = 0` and no negative prompts; Gemini wants narrative prose plus stated intent and reliably renders quoted in-image text), so the authored prompt **MUST** be optimised for the model it will run on, not merely valid syntax for it
-- **MUST** include an explicit avoidance clause (for example: no embedded text, no other companies' logos, no watermark) appropriate to the target generator, because generated text and stray marks are unreliable across current diffusion models; express it through the generator's own negative mechanism only where one exists (Midjourney's `--no`), and for FLUX and Gemini—which expose no negative-prompt parameter—encode the avoidance as positive phrasing of the desired state per the model baseline (`a clean, uncluttered background` over `no clutter`), never as a negative-prompt parameter
+- **MUST** include an explicit avoidance clause (for example: no embedded text, no other companies' logos, no watermark) appropriate to the target generator, because generated text stays unreliable on complex prompts and weaker models, even though current leading models render short text well [R8], [R9], [R10]; express it through the generator's own negative mechanism only where one exists (Midjourney's `--no` [R11], [R12], [R13]), and for FLUX and Gemini—whose official APIs expose no negative-prompt parameter [R14], [R15], [R16], [R17]—encode the avoidance as positive phrasing of the desired state per the model baseline (`a clean, uncluttered background` over `no clutter`), never as a negative-prompt parameter
 - **MUST NOT** embed legible text or typography as the asset's payload in the prompt; text is added in post-processing, and the prompt document records this as a post-step rather than asking the generator to render copy
 - **SHOULD** produce a light-mode and a dark-mode prompt variant whenever the asset will render against both surfaces, deriving the dark variant by re-pulling the dark-mode brand tokens rather than by inverting the light-mode colors
 - **SHOULD** include scalability guidance for size-sensitive asset types (icons, favicons, badges): note the smallest target size and what to simplify so the motif stays legible
@@ -87,6 +87,18 @@ Readers: skill and agent authors who maintain the prompt-authoring agent; review
 - [R5] Skill-vs-agent decision rule and rationale-section requirement: `spec/claude/skill-vs-agent/`
 - [R6] FLUX model-level generation baseline (the prompting rules and hard invariants for FLUX targets): `spec/design/flux-image-generation/`
 - [R7] Gemini model-level generation baseline (the prompting rules and hard invariants for Gemini targets): `spec/design/gemini-image-generation/`
+- [R8] OpenAI, image generation guide, text placement and clarity (Primary): <https://developers.openai.com/api/docs/guides/image-generation>
+- [R9] IMG.LY benchmark of text reliability across 31 models (Secondary): <https://img.ly/ai-benchmarks/findings/text-reliability/>
+- [R10] arXiv 2608.14976, exact text rendering on hard prompts (Secondary): <https://www.alphaxiv.org/abs/2608.14976>
+- [R11] Gradually.ai, Midjourney parameters, 2026-12-20 (Secondary): <https://www.gradually.ai/en/midjourney-parameters/>
+- [R12] AlphaSignal, Midjourney's `--no` in V8.1, 2026-05-20 (Secondary): <https://alphasignal.ai/news/midjourney-brings-back-the-no-flag-in-v8-1-after-user-outcry.md>
+- [R13] ASLA, Midjourney parameters; Midjourney's own documentation refused automated access (Secondary): <https://www.asla.org/news-insights/the-field/text-prompting-part-2-unlocking-the-power-of-parameters-in-midjourney>
+- [R14] Black Forest Labs, FLUX.2 prompting guide (Primary): <https://docs.bfl.ai/guides/prompting_guide_flux2>
+- [R15] fal.ai, FLUX.2 prompt guide, 2025-12-19 (Secondary): <https://fal.ai/learn/devs/flux-2-max-prompt-guide>
+- [R16] Google, Gemini API image generation, semantic negative prompts (Primary): <https://ai.google.dev/gemini-api/docs/image-generation>
+- [R17] `apiyi.com`, negative prompts with Gemini image models, 2026-05-06 (Secondary): <https://help.apiyi.com/en/nano-banana-pro-api-negative-prompt-guide-en.html>
+
+[R8] and later were retrieved on 2026-12-31. For the missing negative-prompt parameter, searches for negative prompts in the FLUX and Gemini APIs found one independent source each besides the vendor, and the operator confirmed the assertion on 2026-12-31. Third-party runtimes can differ: the Diffusers pipeline for FLUX.1 accepts a negative prompt.
 
 ## Open Questions
 

@@ -71,7 +71,7 @@ The caller (observability-audit skill) provides:
 
 - **Repo root** — the directory to scan. Default: current working directory.
 - **Service scope** (optional) — a subpath or explicit service list to narrow the scan. Default: detect all services (Phase 1).
-- **SemConv/standard version anchors** (optional) — the pinned versions the skill audits against. Default: the spec's anchors (OTel SemConv 1.x line, OTLP 1.10.0, W3C Trace Context L1).
+- **SemConv/standard version anchors** (optional) — the pinned versions the skill audits against. Default: the spec's anchors (OTel SemConv 1.x line, OTLP 1.12.0, W3C Trace Context L1).
 
 No other inputs are required. The agent derives everything else from files on disk.
 
@@ -131,7 +131,7 @@ Return a fenced Markdown block. Section headings are fixed; omit a per-service s
 
 Scope: <repo root>, <n> backend services detected, frontend: <present | none> (skipped: <list with reasons>)
 Stack: <per-service language/framework + detected OTel SDK/exporter | fallback: source-pattern detection>
-Standard anchors: <OTel SemConv 1.x line, OTLP 1.10.0, W3C Trace Context L1 | as pinned by caller>
+Standard anchors: <OTel SemConv 1.x line, OTLP 1.12.0, W3C Trace Context L1 | as pinned by caller>
 Git revision: <sha>
 
 ## <service path>  (<language/framework>)

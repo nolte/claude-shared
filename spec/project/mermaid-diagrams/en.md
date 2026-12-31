@@ -40,7 +40,7 @@ Readers: documentation authors adding a Mermaid diagram, the `mermaid-diagrams-a
   ```
 
 - **MUST** include `pymdown-extensions` in `docs/requirements.txt` (or the equivalent docs install set) with an explicit version specifier per `spec/project/project-structure/` "Requirements file format"
-- **MUST** keep `mkdocs-material` as the configured theme; Mermaid rendering relies on Material's built-in JavaScript bridge that loads the Mermaid runtime on demand
+- **MUST** keep `mkdocs-material` as the configured theme; Mermaid rendering relies on Material's built-in JavaScript bridge that loads the Mermaid runtime on demand, by default from the `unpkg.com` CDN when the page is viewed
 - **MUST NOT** add a separate Mermaid MkDocs plugin (for example, `mkdocs-mermaid2-plugin`); Material's native superfences-based integration is the portfolio standard, and a second plugin only duplicates the runtime
 - **MUST** inject any brand Mermaid theme variables through exactly one global configuration that sets the Mermaid theme config once for the whole site—a single MkDocs hook or a single `extra_javascript` entry in the `mkdocs.yml` config—never through a per-diagram `%%{init: {'theme': …, 'themeVariables': …}}%%` directive inside individual Mermaid blocks; this is the canonical wiring path that `spec/design/corporate-design-colors/` §Per-artifact application points at for the concrete rule, and it keeps the light/dark theme bridge swapping theme variables per mode from one place
 - **SHOULD** rely on Material's automatic light/dark theme bridge for Mermaid rendering rather than overriding Mermaid colors per diagram
@@ -55,7 +55,7 @@ The following Mermaid diagram types are the supported toolkit for portfolio docu
 - **`sequenceDiagram`**: runtime workflows across actors: a multi-skill orchestration, a CI pipeline run, an end-to-end use case from user trigger to completion
 - **`erDiagram`**: data structures with cardinality: configuration file schemas (for example `.github/settings.yml`), database tables, message contracts
 
-`gitGraph` is intentionally **not** part of this catalog: its rendering under MkDocs Material is unreliable (theme-bridge gaps, layout collisions on non-trivial branch structures). Branching and release flows are illustrated with `flowchart LR` instead—see the **Branching model** entry under §Recognized derivation sources.
+`gitGraph` is intentionally **not** part of this catalog: Material doesn't officially support it. The diagram should still render, but Material doesn't adapt its fonts and colors and advises against it because it works poorly on mobile, and Mermaid itself has open layout defects for it. Branching and release flows are illustrated with `flowchart LR` instead—see the **Branching model** entry under §Recognized derivation sources.
 
 ### Diagram sources
 Every Mermaid diagram is sourced from one of two origins, and that origin is captured next to the diagram so future updates know what to re-read.
@@ -114,3 +114,9 @@ The following structures in a portfolio repository are the typical inputs for de
 
 ## Open Questions
 - None at this time; the five drafting questions were resolved on 2026-05-08—Q1 (docs-freshness drift): yes, hardened to `MUST` and reflected in `spec/project/docs-freshness/`; Q2 (`gitGraph`): removed from the catalog in favor of `flowchart LR`; Q3 (25-node cap): stays `SHOULD` until a counting lint exists; Q4 (portfolio split): split-per-consumer is the default with a consolidated view only in `nolte-shared` / `gh-plumbing`; Q5 (SVG caching): no, captured as a Non-Goal
+## Sources
+
+The assertions about Material for MkDocs and Mermaid in §Requirements are author-time external assertions triangulated per `spec/claude/research-triangulate/` §Author-time assertions. Retrieval date for every source below: 2026-12-31.
+
+- **Material renders Mermaid through a `pymdownx.superfences` custom fence and loads the runtime itself**: Material documentation, "No further configuration is necessary" (Primary), <https://squidfunk.github.io/mkdocs-material/reference/diagrams/>; `mkdocs-exporter` documentation (Secondary), <https://github.com/adrienbrignon/mkdocs-exporter/blob/f0127a2788a891330335e8249d94057f1358ec13/docs/examples/content/diagrams.md>; `Alberto-Codes/typevet` issue 257, 2026-09-29, which names the CDN (Secondary), <https://github.com/Alberto-Codes/typevet/issues/257>
+- **`gitGraph` has no official Material support and open layout defects**: Material documentation, "not officially supported by Material for MkDocs" (Primary), <https://squidfunk.github.io/mkdocs-material/reference/diagrams/>; Mermaid issues 5898 and 7327, both open (Primary), <https://github.com/mermaid-js/mermaid/issues/5898>, <https://github.com/mermaid-js/mermaid/issues/7327>; `AlesInfiny/maris` issue 1842, a Material site whose `gitGraph` broke with Mermaid 11 (Secondary), <https://github.com/AlesInfiny/maris/issues/1842>

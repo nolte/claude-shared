@@ -95,7 +95,7 @@ status: in-progress
 | project/test-cycle-code-adaptation | 0 | 3 | 0 | 1 |
 | **Total** | **28** | **155** | **59** | **34** |
 
-**Verdict:** 17 of the 28 Critical findings are simple corrections and are resolved in the change that adds this file. Four are contradictions between two rules; the operator decided each on 2026-12-30, and all four are resolved. Seven are external statements with too few recorded sources. None of the 62 specs is up for promotion, so nothing is blocked; a spec with an open Critical finding can't be promoted.
+**Verdict:** 17 of the 28 Critical findings are simple corrections and are resolved in the change that adds this file. Four are contradictions between two rules; the operator decided each on 2026-12-30, and all four are resolved. Seven are external statements with too few recorded sources; they were researched and resolved on 2026-12-31. None of the 62 specs is up for promotion, so nothing is blocked; a spec with an open Critical finding can't be promoted.
 
 Most Warnings are the same kind: a requirement that no acceptance criterion tests. They belong to the coverage work of issue 893.
 
@@ -135,15 +135,15 @@ Most Warnings are the same kind: a requirement that no acceptance criterion test
 
 #### External statements with fewer than three recorded sources
 
-Measured against `spec/claude/research-triangulate/` §Author-time assertions; the severity list of `spec-readiness` doesn't name this pattern. Decision: open.
+Measured against `spec/claude/research-triangulate/` §Author-time assertions; the severity list of `spec-readiness` doesn't name this pattern. Decision (operator, 2026-12-31): research the sources and record them. Fixed: every statement carries sources, wrong and outdated ones are corrected, and the operator confirmed the statements that have fewer than three independent sources. Two rules changed with it, in `ansible/role-development` (Molecule driver, `ansible-lint` rules), and one in `project/artifact-signing` (`ServerSideApply` is optional).
 
-- [ ] **`design/graphic-prompt-authoring`:** line 46.
-- [ ] **`project/artifact-signing`:** lines 47, 53, 71, 83, 84, and 96.
-- [ ] **`claude/skill-agent-catalog`:** lines 120 and 127.
-- [ ] **`project/mermaid-diagrams`:** lines 31 to 43 and 58.
-- [ ] **`ansible/role-development`:** lines 73 and 80.
-- [ ] **`project/kubernetes-deployment-best-practices`:** lines 85, 121, and 123.
-- [ ] **`project/monitoring-observability`:** lines 40, 41, 103, and 129 to 139.
+- [x] **`design/graphic-prompt-authoring`:** line 46.
+- [x] **`project/artifact-signing`:** lines 47, 53, 71, 83, 84, and 96.
+- [x] **`claude/skill-agent-catalog`:** lines 120 and 127.
+- [x] **`project/mermaid-diagrams`:** lines 31 to 43 and 58.
+- [x] **`ansible/role-development`:** lines 73 and 80.
+- [x] **`project/kubernetes-deployment-best-practices`:** lines 85, 121, and 123.
+- [x] **`project/monitoring-observability`:** lines 40, 41, 103, and 129 to 139.
 
 ### Warning
 
@@ -682,3 +682,4 @@ Audience fit produced no findings.
 - 2026-12-30 — 13 reference findings and 4 false statements resolved — verified: each one read against its target before the edit
 - 2026-12-30 — 4 contradictions and 7 source findings recorded as open; the Warnings go to issue 893
 - 2026-12-30 — 4 contradictions decided by the operator and resolved in specs, skill, and agent
+- 2026-12-31 — 7 source findings resolved: sources recorded, wrong and outdated statements corrected, operator decisions applied
