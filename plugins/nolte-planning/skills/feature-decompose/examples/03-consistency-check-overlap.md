@@ -15,15 +15,23 @@ rationale in `## Consistency notes`.
 
 `project/roadmap.md` (excerpt):
 
+````markdown
+### R-15 — Surface the latest release tag on the docs landing page
+
 ```yaml
-- id: R-15
-  title: Surface the latest release tag on the docs landing page
-  outcomes: [O-2]
-  detail: fine
-  target_sprint: 8
-  mvp: false
-  status: planned
+id: R-15
+title: Surface the latest release tag on the docs landing page
+detail: fine
+outcomes: [O-2]
+target_sprint: 8
+mvp: false
+status: proposed
 ```
+
+Readers of the docs landing page see the latest release tag.
+
+- [ ] latest-release-tag-on-landing-page
+````
 
 `project/features/landing-page-meta-strip.md` already exists with
 `status: draft`, `roadmap_item: R-9`, and a `## Description` that

@@ -45,7 +45,7 @@ status: open
 
 ## Summary
 
-<!-- One-paragraph verdict: overall drift posture, the highest-severity finding, and the go/no-go on the audited surface. Required by spec/project/spec-drift §Artifact contract (## Scope, ## Summary, ## Findings, ## Processing log, in that order); populated after Per-criterion results and Findings are complete. -->
+<!-- One-paragraph verdict: overall drift posture, the highest-severity finding, and the go/no-go on the audited surface. Required by spec/project/spec-drift-audit/ §Audit result artifact (## Scope, ## Summary, ## Findings, ## Processing log, in that order); populated after Per-criterion results and Findings are complete. -->
 
 ## Per-criterion results
 
@@ -68,12 +68,13 @@ status: open
 **Result:** fail | blocked
 **Observed state:** <What the implementation actually does or has>
 **Expected state:** <What the spec requires>
+**Earlier occurrence:** <!-- none | carried over from <artifact> <finding-id> | second occurrence of <artifact> <finding-id> -->
 **Severity:** Critical | Warning | Suggestion | Info <!-- canonical four-level scale, spec/claude/review-plan/ §Severity scale -->
 **Specialist:** <!-- MANDATORY (continuous-improvement). Either: <display-name> (subagent_type: <plugin>:<agent> | skill: <name>) — OR — "no matching specialist exists — generalist handled". A finding without this field is incomplete. -->
 
 ---
 
-<!-- Add F2, F3, … as needed. Remove this section entirely if there are no findings. -->
+<!-- Add F2, F3, … as needed. Keep this section when there are no findings and write "None."; the four required sections always stay. -->
 
 ## Decisions
 
@@ -86,7 +87,7 @@ status: open
 **Action:** <What was changed or will be changed>
 **Specialist:** <carried forward from the finding — <display-name> (subagent_type: <plugin>:<agent> | skill: <name>) OR "no matching specialist exists — generalist handled">
 **PR/Commit:** <link or SHA>
-**Resolved:** YYYY-MM-DD
+**Resolved:** YYYY-MM-DD (open-question or deferral instead: **Waits for:** <issue or event>, **End date:** YYYY-MM-DD)
 -->
 
 <!-- No decisions recorded yet — audit is open. -->

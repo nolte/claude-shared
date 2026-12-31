@@ -65,8 +65,9 @@ Look for these target names, in order of preference:
 
 Rules for picking targets:
 
-- If a **composite** target exists and clearly wraps lint + typecheck + tests (inspect its description and the commands it runs via `task --summary <name>`), run only that target and report its single pass/fail as the whole gate. Record which target was used.
-- Otherwise, pick one target per category and run them **in parallel**. If a category has no target, fall through to native tooling detection (Step 2) for just that category.
+- If a **composite** target exists and clearly wraps lint + typecheck + tests (inspect its description and the commands it runs via `task --summary <name>`), run only that target, then split its result into one row per category it wraps, each with the composite as its **Runner**. When the output doesn't show which category failed, or a failure stopped the run before a later category, run the affected categories through their own targets and name those as the **Runner**. A category that never ran is `skipped` with the reason, never `pass`.
+- Give every further category the Taskfile declares as part of the gate (schema validation, Helm lint, a coverage run) its own row, whether the composite wraps it or it has its own target.
+- Without a composite, pick one target per category and run them **in parallel**. If a category has no target, fall through to native tooling detection (Step 2) for just that category.
 
 Record every chosen target in the report so the caller can see what ran.
 
@@ -124,13 +125,16 @@ When running tools directly (Step 2 fallback), **don't** add project-local ignor
 | Lint | pass/fail | `task lint` | <n> errors, <m> warnings (exit <code>) |
 | Typecheck | pass/fail | `tsc -b` (detected) | <n> type errors (exit <code>) |
 | Tests | pass/fail | `task test` | <passed>/<total> passed (exit <code>) |
+| <further declared category> | pass/fail | `task <target>` | <result> (exit <code>) |
 ```
+
+The table has exactly these four columns and one row per category. In a monorepo, aggregate the subroots into the category's row: `fail` when any subroot failed, else `timeout`, else `skipped`, and `pass` only when every subroot with code for that category passed. **Runner** lists each command with its directory, **Details** the result and exit code per subroot. Never add a stack column or a row per subroot.
 
 The **Runner** column shows exactly what was invoked — the Taskfile target name or the detected command — so the caller can reproduce the failure locally.
 
-The **Details** column **should** surface the underlying tool's exit code (the `EXIT:$?` value captured in Step 4) per `spec/project/quality-gate/` §Timeouts and failure handling, so the caller can tell "lint found 3 errors" (exit 1) apart from "lint crashed" (exit > 1).
+The **Details** column **should** surface the underlying tool's exit code (the `EXIT:$?` value captured in Step 4) per `spec/project/quality-gate/` §Timeouts and failure handling, so the caller can tell "lint found 3 errors" (exit 1) apart from "lint crashed" (exit > 1). `task` itself exits 201 when a command fails; take the tool's code from its `exit status <n>` message.
 
-Below the table, for every `fail` or `timeout` row, append a one-paragraph excerpt from the captured output (≤10 lines, fenced in a code block). Group excerpts by check.
+Below the table, for every `fail` or `timeout` row, append a one-paragraph excerpt from the captured output (≤10 lines, fenced in a code block). Group excerpts by check, and by subroot within it.
 
 ### 6. Overall verdict
 

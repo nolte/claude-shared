@@ -79,7 +79,7 @@ Das Template **DARF NICHT [MUST NOT]** eines der folgenden rendern:
 
 ### Spec-Quelle
 
-Diese Anforderungen binden den `cookiecutter-template-author`-Agent, der diese Spec und das gebundene Spec-Korpus (`project-structure`, `pull-request-workflow`, `branching-model`, `release-automation`, `release-skill-layer`, `audience-identification`) zur Laufzeit liest.
+Diese Anforderungen binden den `cookiecutter-template-author`-Agent, der diese Spec und das gebundene Spec-Korpus (`project-structure`, `pull-request-workflow`, `branching-model`, `release-automation`, `release-skill-layer`, `audience-identification`, `workflow-health`, `github-issue-templates`) zur Laufzeit liest.
 
 - **MUSS [MUST]** diese Spec und das gesamte gebundene Korpus aus dem aufrufenden Repository lesen, sobald dieses `spec/project/cookiecutter-template-authoring/` enthält; das Repository des Aufrufers ist die maßgebliche Quelle, und seine Kopie gilt überall dort, wo sie von einer anderen abweicht
 - **MUSS [MUST]** diese Spec und das gesamte gebundene Korpus nur dann aus dem Spec-Baum des installierten `nolte-shared`-Plugins lesen, wenn das aufrufende Repository überhaupt kein `spec/project/cookiecutter-template-authoring/` enthält, und zwar als versionierte Portfolio-Basis
@@ -116,5 +116,5 @@ _Alle zuvor zurückgestellten offenen Fragen wurden am 2026-06-06 entschieden: j
 <!-- Autoritative externe Referenzen, gegen die die obigen Anforderungen validiert wurden (≥2 unabhängige Quellen pro Aussage). -->
 - Cookiecutter-Dokumentation (cookiecutter.readthedocs.io) — kanonische Referenz für den Hook-Lifecycle (`pre_prompt.py` / `pre_gen_project.py` / `post_gen_project.py`) und die `cookiecutter.json`-Variablenform
 - `pytest-cookies`-Dokumentation (github.com/hackebrot/pytest-cookies) — kanonische Referenz für die Test-Harness-Fixtures, die den gerenderten Output prüfen
-- `spec/project/project-structure/`, `spec/project/pull-request-workflow/`, `spec/project/branching-model/`, `spec/project/release-automation/`, `spec/project/release-skill-layer/`, `spec/project/audience-identification/` — die Portfolio-Specs, aus denen diese Spec Anforderungen hebt
+- `spec/project/project-structure/`, `spec/project/pull-request-workflow/`, `spec/project/branching-model/`, `spec/project/release-automation/`, `spec/project/release-skill-layer/`, `spec/project/audience-identification/`, `spec/project/workflow-health/`, `spec/project/github-issue-templates/` — die Portfolio-Specs, aus denen diese Spec Anforderungen hebt
 - Aktueller Body des cookiecutter-template-author-Agents (`agents/cookiecutter-template-author.md`) — die De-facto-Anforderungsliste, die diese Spec in eine normative Form ratifiziert

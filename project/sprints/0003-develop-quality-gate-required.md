@@ -34,7 +34,7 @@ is named in `## Out of scope` below.
 
 ## Features
 
-- [F-3](`../features/quality-gate-spec-conformance-gaps-closed.md`) — status: done
+- [F-3](../features/quality-gate-spec-conformance-gaps-closed.md) — status: done
 
 ## Out of scope
 

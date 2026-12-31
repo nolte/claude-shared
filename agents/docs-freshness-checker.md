@@ -60,6 +60,7 @@ You **do**:
 - Spot-check content parity on the N most recently modified files per language (size delta, last-commit delta).
 - Follow every internal markdown link and flag broken targets.
 - Check ADR indices against the actual ADR files on disk when ADRs are configured.
+- Flag translations that still carry the `<!-- translation-status: needs-review -->` marker.
 - Flag stale markers: `TODO`, `FIXME`, `XXX`, `TBD`, `coming soon`, `placeholder`, `Lorem ipsum`, and equivalents.
 - Check references from docs into other repo roots (`spec/`, `src/`, `scripts/`, `docker/`, `helm/`) and flag paths that don't exist anymore.
 - Detect Mermaid diagram-source drift on every Mermaid block annotated with `<!-- diagram-source: derived—<path> -->` per `spec/project/mermaid-diagrams/`: the source has been modified more recently than the hosting markdown.
@@ -172,6 +173,10 @@ apply to this repo (for example a parity category in a single-language repo).
 - `<adr file>:<line>` — `<marker>`
 - …
 
+### Translations awaiting review (Stale markers)
+- `<path>:<line>` — `translation-status: needs-review`
+- …
+
 ## Info
 ### Stale markers in prose
 - `<path>:<line>` — `<marker>`
@@ -236,6 +241,7 @@ Only run when at least two language trees exist.
 
 - Compute the relative-path set per tree (strip the leading `docs/<lang>/`).
 - **Missing-in-other** findings: paths present in one tree but absent in the others.
+  - For a path inside a `_`-prefixed snippet folder, read the file first. A language-neutral snippet (a code excerpt, a YAML fragment, a CLI transcript) kept in one tree isn't a finding; a snippet with translatable prose is (`spec/project/docs-multilingual-authoring/` §Snippets).
 - **Content staleness spot-check** on the N most recently modified files per tree (N=5 by default), skipping every page whose `last_updated` is the literal `generated` (its generator's own check covers it):
   - `git log -1 --format=%ai -- <file>` for both sides.
   - If the delta between language counterparts exceeds 30 days, flag as `stale: <lang-A> updated YYYY-MM-DD, <lang-B> updated YYYY-MM-DD`, unless the newer side's commits since then changed wording only (`git log -p`), which `spec/project/docs-multilingual-authoring/` allows in one language.
@@ -334,14 +340,16 @@ coming soon | placeholder | Lorem ipsum |
 \bPLATZHALTER\b | \bbald verfügbar\b | \bKOMMT NOCH\b
 ```
 
-Record each hit as a finding with its file and line. This is lowest severity unless the same marker appears inside an ADR declared `accepted` (which elevates it to medium).
+Record each hit as a finding with its file and line. This is lowest severity unless the same marker appears inside an ADR declared `accepted` (which elevates it to warning).
+
+Then `Grep` the same files for lines that start with `<!-- translation-status: needs-review -->`, ignoring fenced code blocks. Each hit is a **warning** in the **Stale markers** category, in prose and ADRs alike, until a reviewer removes the marker (`spec/project/docs-multilingual-authoring/` §Translation quality and review).
 
 ### Phase 8: Classification and reporting
 
 Assign severity per finding:
 
 - **critical**: broken internal link, broken cross-tree reference, ADR status inconsistency that breaks a supersedes chain, Mermaid `diagram-source: derived` annotation whose named source path doesn't exist on disk (the diagram has lost its origin entirely), unrecognised `track` value, unrecognised `content_mode` value.
-- **warning**: language parity gap (missing file on one side), stale-marker inside an accepted ADR, ADR index drift, content-staleness spot-check > 90 days, Mermaid `diagram-source: derived` drift (source's last-commit date strictly later than the hosting markdown's), missing `track` frontmatter, missing `content_mode` frontmatter, content-mode mixing candidate, audience-track mismatch.
+- **warning**: language parity gap (missing file on one side), stale-marker inside an accepted ADR, `needs-review` marker on a translation, ADR index drift, content-staleness spot-check > 90 days, Mermaid `diagram-source: derived` drift (source's last-commit date strictly later than the hosting markdown's), missing `track` frontmatter, missing `content_mode` frontmatter, content-mode mixing candidate, audience-track mismatch.
 - **info**: stale marker in ordinary prose, content-staleness spot-check 30–90 days, ADR without declared status (treat as info rather than critical — the ADR is still readable).
 
 Cap each category listing within a severity section at 15 entries and summarise the remainder with a count. Repeat every capped listing in full under **Full finding list**, critical first, then warning, then info: the caller persists the report as the audit artifact, and that artifact has to name every finding (`spec/project/docs-freshness/` §Audit artifact).

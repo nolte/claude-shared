@@ -55,9 +55,12 @@ Common failure modes a contributor or operator hits while working on
 - **Cause**: feature work was started in the integration-only primary checkout
   instead of a worktree.
 - **Workaround**: stop committing in the primary checkout.
-- **Resolution**: migrate the branch into a worktree (`task worktree:add --
-  <branch> [slug]`) and reset the primary checkout to `origin/develop`, per
-  `CLAUDE.md` §Parallel working copies.
+- **Resolution**: set uncommitted changes aside with `git stash -u`, switch the
+  primary checkout to `develop`, and reset it to `origin/develop`. Then move the
+  branch with `git worktree add <worktree-path> <branch>` and run `git stash pop`
+  in the new worktree. `task worktree:add` doesn't fit here: it creates a new
+  branch and fails on an existing one. See
+  `spec/project/parallel-working-copies/` §Branch-to-worktree mapping.
 
 ## Sources
 

@@ -17,15 +17,23 @@ rephrase before continuing. No file is written until the rephrase passes.
 
 `project/roadmap.md` (excerpt):
 
-```markdown
-- id: R-22
-  title: Release-pipeline cleanup
-  outcomes: [O-2]
-  status: proposed
-  target_sprint: 12
-  detail: fine
-  mvp: false
+````markdown
+### R-22 — Release-pipeline cleanup
+
+```yaml
+id: R-22
+title: Release-pipeline cleanup
+detail: fine
+outcomes: [O-2]
+target_sprint: 12
+mvp: false
+status: proposed
 ```
+
+Maintainers publish a release without hand-editing workflow YAML.
+
+- [ ] release-pipeline-cleanup
+````
 
 `project/features/release-pipeline-cleanup.md` exists, links
 `roadmap_item: R-22`, has `sprint: null`, `status: ready`.

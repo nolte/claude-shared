@@ -1,10 +1,12 @@
-# Example 03 — Required check on develop tip is RED, route to workflow-health
+# Example 03 — Required check on the merged PR head is RED, route to workflow-health
 
 The operator asks for a publish on `nolte/example-cli`. Exactly one
 release-drafter draft is open on `develop` for tag `v2.1.0`. Gates 2a,
-2b, and 2c pass cleanly. Gate 2d ("Required status checks
-SUCCESS on develop tip") fails: the required context `ci / integration`
-reports `conclusion=failure` on the develop tip SHA. Per the spec the
+2b, and 2c pass cleanly. Gate 2d ("Required status checks SUCCESS where
+they were enforced") fails: the required context `ci / integration`
+reports `conclusion=failure` on the head of the pull request that the
+develop tip squash-merges; the check was re-run after the merge and went
+red. Per the spec the
 skill MUST NOT dispatch and MUST hand the failure to `workflow-health`
 triage with a classification — never retry blindly, never re-dispatch.
 
@@ -53,8 +55,11 @@ At the target SHA `cmd/cli/version.go` reads
 `chore(release): v2.1.0 (#308)` — Gate 2c passes.
 
 `.github/settings.yml` declares three required contexts on `develop`:
-`ci / lint`, `ci / unit`, `ci / integration`. The check-runs query
-`gh api repos/nolte/example-cli/commits/c0a8b21f…/check-runs` returns:
+`ci / lint`, `ci / unit`, `ci / integration`. The tip `c0a8b21f…` is the
+squash-merge of pull request #308:
+`gh api repos/nolte/example-cli/commits/c0a8b21f…/pulls --jq '.[0].head.sha'`
+returns `7be4d902…`. The check-runs query on that head,
+`gh api repos/nolte/example-cli/commits/7be4d902…/check-runs`, returns:
 
 ```json
 {
@@ -85,7 +90,8 @@ per `spec/project/workflow-health/` as **stale pin**.
 3. **Gate 2d fails.** The skill reads the required-context list from
    `.github/settings.yml`
    (`branches[name=develop].protection.required_status_checks.contexts`),
-   queries `gh api repos/nolte/example-cli/commits/c0a8b21f…/check-runs`,
+   resolves the tip `c0a8b21f…` to the pull-request head `7be4d902…`,
+   queries `gh api repos/nolte/example-cli/commits/7be4d902…/check-runs`,
    and detects `ci / integration` with `conclusion=failure`. The
    failure detail records the failing context, its conclusion, and the
    `html_url` of the failing workflow run.
@@ -99,8 +105,9 @@ per `spec/project/workflow-health/` as **stale pin**.
    skill hands the failure to the `workflow-health-triage` skill with:
    the failing workflow run URL
    (`https://github.com/nolte/example-cli/actions/runs/77123456`), the
-   failing context name (`ci / integration`), the develop tip SHA
-   (`c0a8b21f…`), and a proposed classification (`stale pin`, derived
+   failing context name (`ci / integration`), the evaluated
+   pull-request head (`7be4d902…`) with the develop tip (`c0a8b21f…`),
+   and a proposed classification (`stale pin`, derived
    from the `manifest unknown` log line on `docker.io/library/postgres:14.5`).
    The classification is proposed, not asserted — `workflow-health`
    owns the final classification per `spec/project/workflow-health/`.
@@ -116,5 +123,6 @@ per `spec/project/workflow-health/` as **stale pin**.
    `--ref` other than `develop`, no `gh release edit --draft=false`,
    no blind retry. The skill ends by handing control to
    `workflow-health-triage` with the artefacts above; the operator
-   re-invokes `release-publish-trigger` only after the develop tip is
-   green again.
+   re-invokes `release-publish-trigger` once the fix has merged, so the
+   new tip resolves to a pull-request head with every required context
+   green.

@@ -1829,7 +1829,567 @@ No finding blocks a release. Suggested decisions when the audit was created: 98 
 - **Specialist:** no matching specialist exists — generalist handled
 - **Resolved:** 2026-12-30, by the pull request that carries this entry
 
-The other findings have no decision yet.
+### F2 — api-error-check leakage procedure omits host, path, and secret classes
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F3 — TC-ID tags of BDD scenarios never reach the run protocol
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-engineering:fullstack-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F4 — BDD reviewer omits or downgrades mandatory rejection reasons
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F5 — Reach report omits probes changed since the previous run
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; every report lists the probe changes since the previous run from git history; an unreachable earlier revision is reported as not determined.
+- **Specialist:** nolte-engineering:fullstack-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F6 — Triage skill lacks three recorded decisions
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F7 — Coverage review scans 50 PRs, not the quarter
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F9 — Template author treats Taskfile MUSTs as advisory SHOULD
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F10 — Template author makes tests and CI matrix optional
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F11 — Bound spec corpus omits workflow-health and github-issue-templates
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-shared:spec
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F16 — GHCR pushes through plain BuildKit escape the annotation check
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F18 — Digest pins without an automated updater aren't reported
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F19 — Dockerfile audit never checks the source label's value
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F21 — audience-doc-author picks the language by precedent, not canonical_language
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F22 — No capability rolls back a partial language write
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F23 — Freshness check reports one-tree language-neutral snippets as parity gaps
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F24 — needs-review marker is never reported by the freshness audit
+
+- **Decision:** adjust-spec
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F25 — Reference conftest breaks the harness rules of its own spec
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-engineering:fullstack-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F26 — Reference protocol drops setup errors, skips and requirement counts
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-engineering:fullstack-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F27 — Reference page objects and example test violate stability rules
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-engineering:e2e-test-reviewer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F28 — E2E generator must stop when the harness it scaffolds is missing
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F29 — No E2E capability checks for tests that belong in lower tiers
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F32 — Troubleshooting page migrates an existing branch with a command that fails
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-shared:audience-doc-author
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F33 — working-copy-start doesn't record the creation fallback
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F34 — project-structure-apply reports valid project/ files as layout drift
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F36 — project-structure-reviewer can report clean with static criteria unchecked
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F38 — project-structure-apply adds the .env ignore entry only with .env.example
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F39 — project-structure-apply scaffolds a Taskfile without the check target
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F40 — Skill examples report a flat docs/index.md site as pass
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F41 — task docs has no dependency install; documented onboarding fails
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** no matching specialist exists — generalist handled
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F45 — README has no pointer to the full documentation
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-shared:readme-structure-apply
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F46 — `task image:generate` calls a script that moved to nolte-media
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** no matching specialist exists — generalist handled
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F48 — Multi-PR issue run opened a PR while Renovate's was open
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F50 — Re-run permission doesn't exclude known platform constraints
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; the exclusion stands in every place that authorises the re-run, including two bullets of the spec.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F51 — Triage skill accepts only runs on develop or main
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F52 — No merge or train skill returns a red PR to Draft
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F53 — quality-gate skill and examples break the table contract
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F54 — Gate documentation is stale; docs runs only in CI
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; the texts are corrected; `docs` stays outside `task check`.
+- **Specialist:** nolte-shared:audience-doc-author
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F56 — sprint-review teaches artifact_ref shapes outside the taxonomy
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; the shapes follow the taxonomy; the list in example 03 was already valid.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F58 — release-publish-trigger description lacks explicit anti-triggers
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F59 — release-notes-curate has no audience versus project-type conflict step
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F60 — Publish-trigger examples evaluate required checks on the develop tip
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F61 — No skill clears target_sprint when a sprint closes
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F63 — Post-MVP stabilisation gate is missing when a feature starts
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F64 — Drift-audit examples and template teach a retired artifact shape
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F66 — Drift-audit skill never follows up earlier findings
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; the skill has a carry-over step; F45 and F129 of the full audit aren't re-decided.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F68 — Partial readiness runs missing or not persisted with required fields
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; the report has the three fields; whether a pull-request body is enough for a partial run stays open.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F69 — Readiness agent ignores section references in translations
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F71 — Planning-skill examples show invalid sprint and roadmap frontmatter
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F74 — Tests that assert only an absence stay green against a stub
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-engineering:unit-test-reviewer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F75 — Reviewers lack T10, the request check and the T6 prose shape
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F76 — T9 check covers only doubles at three tiers and in the adapter
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F77 — Negative-verification mechanics reach no skill or agent
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F78 — test-pyramid-check reports five of six tiers and narrows E2E
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; the skill reports six tiers; the matching sentence in `test-tier-static-analysis` is aligned.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F81 — test-pyramid-check treats a missing coverage floor as a gap
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F82 — Promised lowest-tier and shape checks are missing from test-pyramid-check
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F85 — Triage skill omits Probot check and third-party checks
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F87 — Every missing error handler reported as critical regardless of leak
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F88 — BDD example outline has one TC tag for three cases
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-engineering:bdd-scenario-generate
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F89 — BDD generator report still words the superseded single-behavior rule
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F91 — Template author ignores record-the-reason SHOULD criteria
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F93 — Strict-skip guard carries no issue number
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-engineering:fullstack-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F94 — Audit yields no result for several SHOULD requirements
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F96 — German skill-management page has an extra list item
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-shared:audience-doc-author
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F97 — Unglossed MUSS on German docs pages
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-shared:audience-doc-author
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F98 — E2E agents' fallback rules omit inventory and xfail finding pointer
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F103 — project-structure-apply scaffolds locks without Renovate pip-compile wiring
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F107 — Merge-train script has no recorded demonstration
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; a test runs the script against a stubbed `gh`; the states are constructed from real payload shapes, not recorded runs.
+- **Specialist:** nolte-engineering:unit-test-generator
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F108 — pull-request-merge says autolinks don't fire on develop
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F109 — Curation may drop bundle changes, including five plugins
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F113 — All 104 local vocabulary entries are covered upstream
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; all entries are removed; Vale reports the same before and after.
+- **Specialist:** skill: nolte-shared:vocab-drift-audit
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F115 — No lint flags unknown sprint frontmatter keys
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F116 — Sprint template writes feature links that do not link
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F117 — Chain-decision rule is unscoped in the docs and one hard rule
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F119 — cicd-pipeline-design credits the no-cheating invariant to the wrong spec
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** skill: nolte-claude-dev:skill-management
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F120 — Generators omit two prevention rules
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F121 — Tier reviewers allow deferral without a tracking pointer
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F122 — Tier reviewers skip TC-ID, AAA and naming checks
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F123 — Workflow-fix PRs name an issue class, not triage class
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** nolte-claude-dev:claude-plugin-developer
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F124 — Three required contexts deviate from target names without reason
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; fixed as the finding suggests.
+- **Specialist:** no matching specialist exists — generalist handled
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+### F126 — Sprint 0009 is active although its only feature is done
+
+- **Decision:** adjust-impl
+- **Action:** approved by the operator on 2026-12-31; the sprint's notes say that it waits for a release.
+- **Specialist:** skill: nolte-planning:sprint-review
+- **Resolved:** 2026-12-31, by the pull request that carries this entry
+
+F1 waits for one pull request per plan, because the closing line has to be its title. F79, F80, F86, F90, F110, F111, and F125 would change a rule. F8, F12, F84, F99, F101, F104, F106, and F112 concern another repository, settings, local working copies, merged pull requests, or roadmap data. These 16 findings have no decision yet.
 
 ## Processing log
 
@@ -1841,3 +2401,4 @@ The other findings have no decision yet.
 - 2026-12-30 — F13, F65, F83, F95, F100, F105, F114 — adjust-spec — verified: operator decision, specs changed in both languages with acceptance criteria
 - 2026-12-30 — F30, F67, F73, F92 — adjust-impl — verified: each finding re-read against its sources before the edit
 - 2026-12-30 — F14, F35, F42, F44, F102, F118 — implemented — verified: tests, local gate runs, and an independent review
+- 2026-12-31 — 80 findings (F2, F3, F4, F5, F6, F7, F9, F10, F11, F16, F18, F19, F21, F22, F23, F24, F25, F26, F27, F28, F29, F32, F33, F34, F36, F38, F39, F40, F41, F45, F46, F48, F50, F51, F52, F53, F54, F56, F58, F59, F60, F61, F63, F64, F66, F68, F69, F71, F74, F75, F76, F77, F78, F81, F82, F85, F87, F88, F89, F91, F93, F94, F96, F97, F98, F103, F107, F108, F109, F113, F115, F116, F117, F119, F120, F121, F122, F123, F124, F126) — resolved — verified: each finding re-read before the edit, tests, local gate runs, and an independent review

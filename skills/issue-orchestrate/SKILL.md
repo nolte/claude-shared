@@ -94,7 +94,8 @@ The six operations are a forward pipeline with **one** operator gate: operations
 draft the analysis, then a single question shows scope, classification, plan, route, and
 action list, and its answer is the run's standing authorisation for everything after it.
 Read `references/standing-authorisation.md` before asking it; it names the actions
-covered, the few cases that ask again, and how the PR skills inherit it. State
+covered (recorded as `state.authorisation`), the cases that ask again, how the PR
+skills inherit it, and the stricter rules once a run plans a second PR. State
 checkpoints at every gate per *Resumability*. When
 `issue-batch-orchestrate` delegates the run with `authorised_by` or
 `requirement_artifact`, read `references/group-delegation.md` first.
@@ -314,7 +315,8 @@ already recorded.
   `bug / feature-request / spec-change / security / docs / refactor / question /
   infra`.
 - **Never** open a PR whose **Risk / rollout notes** don't carry the issue
-  reference, the classification, and the per-package specialist (or the explicit
+  reference, the classification (plus the triage class for a red run,
+  `references/closeout.md`), and the per-package specialist (or the explicit
   "no matching specialised agent" note).
 - **Never** merge the PR (`pull-request-merge` owns that), pass `--admin`, mask a
   required check with `continue-on-error`, or remove a required check.

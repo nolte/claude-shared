@@ -49,6 +49,7 @@ This agent declares `Bash` in its tool list as a deliberate exception under `spe
 
 - `git rev-parse --is-inside-work-tree` — single Precondition check to confirm the working directory is a git repository before the audit begins
 - `git rev-parse HEAD` — capture the Git revision (commit SHA) of the audited working-tree state, recorded in the report so the audit artifact satisfies `spec/project/spec-readiness/` §Audit artifact (MUST: the Git revision audited); read-only, no working-tree mutation
+- `date -u +%F` — read the date the report records per `spec/project/spec-readiness/` §Audit artifact
 - `git rev-parse --git-common-dir` and `git rev-parse --git-dir` — detect whether the audit is running inside a linked worktree (the two paths differ in that case) so the report can carry the §Audit-artifact worktree-disambiguation hint; read-only, no working-tree mutation
 
 The agent body MUST NOT invoke any command that writes to the working tree, mutates git state, or causes external side effects. No `git add`, `git commit`, `git push`, no `gh api -X POST`/`-X PATCH`/`-X DELETE`, no `rm`, no package installs, no file writes, no network mutation.
@@ -91,7 +92,7 @@ If none is supplied and the caller's intent is ambiguous, ask once for a scope a
 Before auditing:
 
 1. Confirm the working directory is a git repository (`git rev-parse --is-inside-work-tree`).
-2. Capture the Git revision of the audited state with `git rev-parse HEAD` and store it for the report's Scope block (per `spec/project/spec-readiness/` §Audit artifact, which MUSTs the Git revision audited into every artifact). If HEAD can't be resolved (for example a freshly initialised repo with no commit), record `unknown`.
+2. Capture the Git revision of the audited state with `git rev-parse HEAD` and store it for the report's Scope block (per `spec/project/spec-readiness/` §Audit artifact, which MUSTs the Git revision audited into every artifact). Capture the date with `date -u +%F` too. If HEAD can't be resolved (for example a freshly initialised repo with no commit), record `unknown`.
 3. Locate `spec/README.md` to read the canonical-language declaration. If it's missing, default to `en` and record that in the report.
 4. Resolve every requested slug to a path `spec/<topic>/<slug>/<canonical>.md`. If any slug doesn't resolve, list the misses and ask the caller whether to proceed with the rest or stop.
 5. Locate `spec/project/spec-readiness/<canonical>.md`. If the spec isn't present in the working tree, stop with a clear message — the audit's rules live in that spec, and running without it would amount to ad-hoc judgement.
@@ -104,7 +105,10 @@ Before auditing:
 # Spec Readiness Audit
 
 ## Scope
+- Date: <YYYY-MM-DD>
+- Trigger: <quarterly | pre-promotion | PR-change (<PR or branch>) | on demand>
 - Specs in scope: <n> (<list of slugs>)
+- Specs narrowed out: <list or group with the reason, or "none">
 - Specs requested but not found: <list or "none">
 - Canonical language: <lang>
 - Git revision audited: <40-char SHA from `git rev-parse HEAD`, or "unknown">
@@ -190,7 +194,7 @@ Omit any severity section that's empty except **Scope**, **Summary**, **Health**
 
 When the caller explicitly asks for a pre-promotion check on one spec, produce the report in the `review-plan` artifact format declared by `spec/claude/review-plan/<canonical>.md`, and return it in your final message for the caller to persist at `.audits/spec-readiness/<slug>.md` (this agent is read-only and **does not** write that file itself — see §Hard rules; persistence is the caller's responsibility).
 
-**Worktree disambiguation (per `spec/project/spec-readiness/` §Audit artifact SHOULD).** When the audit runs inside a linked worktree rather than the primary checkout — detected by the read-only `git rev-parse --git-common-dir` / `--git-dir` pairing from §"Read-only Bash justification" (the two paths differ) — note it in the Scope block and remind the caller to consult `spec/project/parallel-working-copies/` §"Audit artefacts in multiple worktrees" before persisting. Record the §Preconditions Git revision in the `review-plan` `repo-revision` slot (or the Scope section when the format lacks one), satisfying the §Audit artifact MUST in Option B too. Both this agent and `review-plan` share the canonical Title-Case severity scale (`Critical` / `Warning` / `Suggestion` / `Info`), so file each finding under its `### Critical` / `### Warning` / `### Suggestion` / `### Info` subsection in `## Findings`, in that order, with no per-finding remap.
+**Worktree disambiguation (per `spec/project/spec-readiness/` §Audit artifact SHOULD).** When the audit runs inside a linked worktree rather than the primary checkout — detected by the read-only `git rev-parse --git-common-dir` / `--git-dir` pairing from §"Read-only Bash justification" (the two paths differ) — note it in the Scope block and remind the caller to consult `spec/project/parallel-working-copies/` §"Audit artefacts in multiple worktrees" before persisting. Record the §Preconditions Git revision in the `review-plan` `repo-revision` slot (or the Scope section when the format lacks one), satisfying the §Audit artifact MUST in Option B too. The Scope section also carries Option A's date, trigger, and narrowed-out lines. Both this agent and `review-plan` share the canonical Title-Case severity scale (`Critical` / `Warning` / `Suggestion` / `Info`), so file each finding under its `### Critical` / `### Warning` / `### Suggestion` / `### Info` subsection in `## Findings`, in that order, with no per-finding remap.
 
 Don't duplicate the output into both Option A and Option B; pick the one the caller requested.
 
@@ -200,7 +204,7 @@ Don't duplicate the output into both Option A and Option B; pick the one the cal
 
 For each in-scope spec:
 
-- Read the canonical file in full.
+- Read the canonical file in full. Open the other configured language files (`languages` in `spec/.spec-config.yml`) only for their section references; every other check reads the canonical file.
 - Segment it into the conventional sections: `# <Title>`, `Status:`, `## Context`, `## Goals`, `## Non-Goals`, `## Requirements` (with any subsections), `## Acceptance Criteria`, `## Open Questions`. A missing section is itself a potential finding.
 - Extract every RFC-2119 rule into a structured list, annotated with the subsection it's in and whether it's positive (`MUST`, `SHOULD`, `MAY`) or negative (`MUST NOT`, `SHOULD NOT`).
 - Extract every cross-spec reference (any `spec/<topic>/<slug>/` mention, any reference like "per `spec/project/foo/`") for Phase 4's ghost-reference check.
@@ -280,7 +284,7 @@ For each spec:
   - The OQ invalidates an Acceptance Criterion if answered one way vs another
 
   A load-bearing OQ in a draft spec under a pre-promotion run is `Critical`. In every other run, the quarterly audit of a draft included, it's `Warning`; list it there under `## Warning` and say that it blocks promotion.
-- **Ghost references:** for each cross-spec reference in the spec body, verify the target path exists. `spec/project/foo/` missing → `Critical`. Path exists but the implied section doesn't → `Critical`.
+- **Ghost references:** for each cross-spec reference in the spec body, verify the target path exists. `spec/project/foo/` missing → `Critical`. Path exists but the implied section doesn't → `Critical`. Repeat this check for every configured language file of the spec and resolve each reference in the target's file **of the same language**: a section reference in `de.md` that matches only a heading of the target's `en.md` is `Critical` too.
 - **Goal without matching Requirement:** a Goal that the Requirements section never operationalises → `Warning`.
 - **Ambiguous scope with no Non-Goals:** when the spec's domain is broad and the Non-Goals section is absent or empty → `Info`.
 - **AC requires not-yet-portfolio infrastructure:** an AC that names a tool, skill, or artifact the portfolio doesn't currently ship → `Info`; note in the report that it blocks satisfaction.

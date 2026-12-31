@@ -54,9 +54,14 @@ which under the "strip leading `v`" transform equals the target tag.
 alignment-commit gate.
 
 `.github/settings.yml` declares two required contexts on `develop`:
-`ci / lint` and `ci / test`. Both report `conclusion=success` for the
-develop tip SHA via
-`gh api repos/nolte/example-plugin/commits/<sha>/check-runs`.
+`ci / lint` and `ci / test`. The develop tip `9f1c2ab0…` is the
+squash-merge of pull request #187:
+`gh api repos/nolte/example-plugin/commits/9f1c2ab0…/pulls --jq '.[0].head.sha'`
+returns the pull-request head `5d3e8f71…`. Both contexts report
+`conclusion=success` there via
+`gh api repos/nolte/example-plugin/commits/5d3e8f71…/check-runs`. The
+tip itself carries only `ci / lint`, because `ci / test` has a `paths:`
+filter on its `push` trigger; the gate doesn't read the tip.
 
 `.github/workflows/release-publish.yml` exists in the working tree.
 On `origin/develop` it carries a `license-verdict` job, so the license
@@ -91,9 +96,12 @@ already curated the body).
    `chore(release): v0.4.0 (#187)` — prefix match on
    `chore(release): v0.4.0` succeeds (the `(#187)` suffix is accepted
    per `release-automation` §Pre-publish verification).
-6. **Gate 2d passes.** Both required contexts (`ci / lint`, `ci / test`)
-   report `conclusion=success` on the develop tip. No context is
-   `failure`, `cancelled`, `timed_out`, or `in_progress`.
+6. **Gate 2d passes.** The skill resolves the tip to the head of pull
+   request #187 and evaluates the gate there. Both required contexts
+   (`ci / lint`, `ci / test`) report `conclusion=success` on
+   `5d3e8f71…`. No context is `failure`, `cancelled`, `timed_out`,
+   `in_progress`, or absent. The report names both SHAs, so the
+   operator sees which commit was judged.
 7. **Gate 2e passes.** `.github/workflows/release-publish.yml` exists.
 8. **Gate 2f passes.** The workflow carries the `license-verdict` job,
    so the gate is evaluated rather than reported as n/a. The newest

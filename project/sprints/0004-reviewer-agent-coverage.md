@@ -18,7 +18,7 @@ This sprint is framed retroactively: the six reviewer agents already ship on `de
 
 ## Features
 
-- [F-4](`../features/reviewer-agent-coverage.md`) — status: done
+- [F-4](../features/reviewer-agent-coverage.md) — status: done
 
 ## Out of scope
 

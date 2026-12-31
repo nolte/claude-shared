@@ -31,3 +31,5 @@ The operator chose tranche D second. Its specs govern the delivery steps that ev
 ## Review notes
 
 _Populated by `sprint-review` at closure._
+
+F-26 is done; the sprint stays `active` until a release carries it.

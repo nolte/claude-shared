@@ -1,8 +1,8 @@
 # Example 01 — Clean close of a Claude-plugin sprint with operator skipping the release chain
 
 Exercises the happy path through every step of the skill on a Claude-plugin
-project: `active → review → closed` with a valid `artifact_ref` (a published
-git tag that resolves through `.claude-plugin/marketplace.json`), the
+project: `active → review → closed` with a valid `artifact_ref` (`<plugin>@<version>`,
+published and resolvable through `.claude-plugin/marketplace.json`), the
 `verifies_sprint_value` acceptance criterion checked, and the operator
 explicitly **declining** the `release-skill-layer` chain. Confirms the
 artefact-validation transcript and the operator's chain decision are both
@@ -18,31 +18,27 @@ recorded verbatim in `## Review notes` per `spec/project/sprint/`
 
 ## Input files
 
-`project/sprints/0011-skill-orchestration.md` (the sprint to close):
+`project/sprints/0011-skill-orchestration.md` (the sprint to close; frontmatter and `## Features` shown):
 
 ```markdown
 ---
-id: 0011
-slug: skill-orchestration
+number: 11
 status: active
-value_statement: Plugin-Authoren können einen Skill-Orchestrator-Flow
-  innerhalb eines Sprints in Production bringen.
-roadmap_items: [R-14, R-15]
-features: [F-22, F-23, F-24]
-verifies_sprint_value: F-22
 started: 2026-04-26
 ended: null
+value_statement: Plugin-Authoren können einen Skill-Orchestrator-Flow
+  innerhalb eines Sprints in Production bringen.
+artifact_ref: example-plugin@0.11.0
 last_commit: 9a1c4e2b7f
-artifact_ref: v0.11.0
+roadmap_items: [R-14, R-15]
+features: [F-22, F-23, F-24]
 ---
-
-# Sprint 0011 — Skill orchestration
 
 ## Features
 
-- [F-22](../features/orchestrator-skill-shape.md) — done
-- [F-23](../features/chain-dispatch-helper.md) — done
-- [F-24](../features/orchestrator-failure-mode-tests.md) — done
+- [F-22](../features/orchestrator-skill-shape.md) — status: done
+- [F-23](../features/chain-dispatch-helper.md) — status: done
+- [F-24](../features/orchestrator-failure-mode-tests.md) — status: done
 ```
 
 `project/features/orchestrator-skill-shape.md` (the `verifies_sprint_value`
@@ -51,11 +47,20 @@ feature; relevant excerpt only):
 ```markdown
 ---
 id: F-22
-slug: orchestrator-skill-shape
+title: Orchestrator skill shape
 status: done
-sprint: 0011
 roadmap_item: R-14
+sprint: 11
+created: 2026-04-20
+ended: 2026-05-06
 verifies_sprint_value: acceptance-3
+consistency_check:
+  performed_at: 2026-04-20
+  agent_version: feature-consistency-reviewer
+  findings:
+    - kind: clean
+      target: project/features/
+      resolution: proceed
 ---
 
 ## Acceptance criteria
@@ -72,7 +77,8 @@ verifies_sprint_value: acceptance-3
 `project/features/orchestrator-failure-mode-tests.md` are both
 `status: done`, both carry `verifies_sprint_value: null`.
 
-`.claude-plugin/plugin.json` exists (project type: Claude plugin).
+`.claude-plugin/plugin.json` exists with `name: example-plugin` and
+`version: 0.11.0` (project type: Claude plugin).
 
 `.claude-plugin/marketplace.json` (at HEAD) lists the plugin at version
 `0.11.0`. The git tag `v0.11.0` exists locally and points at commit
@@ -92,7 +98,8 @@ No `.github/release-skill-layer.yml` override file.
    `status: review` on the sprint frontmatter (does **not** set `ended`
    yet) and surfaces the sprint summary verbatim: number `0011`, slug,
    `value_statement`, the three-feature list with each feature's
-   `verifies_sprint_value` field, and the current `artifact_ref: v0.11.0`.
+   `verifies_sprint_value` field, and the current
+   `artifact_ref: example-plugin@0.11.0`.
 3. **Operation 2 — project-type detection.** Skill detects
    `.claude-plugin/plugin.json` and resolves the project type as **Claude
    plugin** per `spec/project/release-artifact/` §Project-type detection.
@@ -114,9 +121,11 @@ No `.github/release-skill-layer.yml` override file.
    > gestern publiziert.
    Skill does **not** dispatch either downstream skill.
 6. **Operation 5 — artefact validation.** Skill parses `artifact_ref` as
-   the single string `v0.11.0`. Per the Claude-plugin rule, the skill
-   runs both verification commands:
+   the single string `example-plugin@0.11.0`. Per the Claude-plugin row in
+   `references/artifact-validation.md`, the skill runs the checks:
    - `git rev-parse v0.11.0` → exit 0, prints `9a1c4e2b7f...`.
+   - `git show v0.11.0:.claude-plugin/plugin.json` → `version` is
+     `0.11.0`. Match.
    - Marketplace-resolution probe: reads `.claude-plugin/marketplace.json`
      at HEAD, confirms the plugin version `0.11.0` is listed.
    Skill confirms the resolved tag commit equals the sprint's
@@ -125,7 +134,7 @@ No `.github/release-skill-layer.yml` override file.
 7. **Operation 6 — `review → closed`.** Skill writes
    `status: closed` and `ended: 2026-05-10` on the sprint frontmatter.
    Populates `## Review notes` with: the verification transcript from
-   step 5 (both commands plus their outputs), the verifying-feature
+   step 5 (the commands plus their outputs), the verifying-feature
    pointer (`features/orchestrator-skill-shape.md` plus
    `acceptance-3`), and the operator's chain decision recorded verbatim
    from step 4.
@@ -135,14 +144,20 @@ No `.github/release-skill-layer.yml` override file.
    `spec/project/roadmap/` §Lifecycle. (Out of scope to model the
    roadmap file here; behaviour to confirm: skill **does** make this
    pass.)
-9. **Closing summary.** Skill surfaces: path to the closed sprint,
-   `ended: 2026-05-10`, `artifact_ref: v0.11.0`, the verifying feature
+9. **`target_sprint` hand-off.** Skill looks for roadmap items that still
+   carry `target_sprint: 11` although no feature in this sprint's
+   `features` belongs to them. `R-14` and `R-15` were picked up, so
+   nothing is left to clear. If there were one, skill would name it and
+   route it to `sprint-plan` operation 9.
+10. **Closing summary.** Skill surfaces: path to the closed sprint,
+   `ended: 2026-05-10`, `artifact_ref: example-plugin@0.11.0`, the verifying feature
    (`F-22:acceptance-3`), and the chain decision (skipped, reason
    recorded).
 
 Failure modes that **MUST** be surfaced instead of silently succeeding:
 
-- If `git rev-parse v0.11.0` exits non-zero or the marketplace probe
+- If `git rev-parse v0.11.0` exits non-zero, `plugin.json` at the tag
+  carries another version, or the marketplace probe
   finds no `0.11.0` entry, do **not** proceed to step 6; ask which of
   the failure cases in step 5 applies.
 - If the release turns out to be still a draft, leave the sprint in

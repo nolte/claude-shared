@@ -2,12 +2,12 @@
 
 Exercises the cancellation path (step 7). The operator triggers a sprint
 close, the skill promotes `active → review`, but the per-kind verification
-command for the declared `artifact_ref` (a GitHub release) returns a
-hard 404 because the release was deleted out of band. The operator
+command for the declared `artifact_ref` (a Claude-plugin version) fails
+because the marketplace no longer lists it. The operator
 confirms recovery is not feasible at this time. The skill routes to
 `review → cancelled`, populates `## Review notes` with the mandatory
-one-paragraph rationale naming the lifecycle stage, re-targets every
-roadmap item that pointed at this sprint, and explicitly does **not**
+one-paragraph rationale naming the lifecycle stage, hands every
+roadmap item that still points at this sprint to `sprint-plan`, and explicitly does **not**
 advance any roadmap item to `done` despite every feature being
 individually `done` per `spec/project/sprint/` §Acceptance Criteria
 and `spec/project/roadmap/` §Sprint and feature linkage.
@@ -19,30 +19,26 @@ and `spec/project/roadmap/` §Sprint and feature linkage.
 
 ## Input files
 
-`project/sprints/0008-observability-baseline.md` (the sprint to review):
+`project/sprints/0008-observability-baseline.md` (the sprint to review; frontmatter and `## Features` shown):
 
 ```markdown
 ---
-id: 0008
-slug: observability-baseline
+number: 8
 status: active
-value_statement: Operatoren sehen pro Plugin-Run, welche Skills geladen
-  und welche Tools aufgerufen wurden.
-roadmap_items: [R-9, R-10]
-features: [F-15, F-16]
-verifies_sprint_value: F-15
 started: 2026-04-12
 ended: null
+value_statement: Operatoren sehen pro Plugin-Run, welche Skills geladen
+  und welche Tools aufgerufen wurden.
+artifact_ref: example-plugin@0.8.0
 last_commit: 2d77b41eaa
-artifact_ref: v0.8.0
+roadmap_items: [R-9, R-10]
+features: [F-15, F-16]
 ---
-
-# Sprint 0008 — Observability baseline
 
 ## Features
 
-- [F-15](../features/run-trace-emitter.md) — done
-- [F-16](../features/trace-format-spec.md) — done
+- [F-15](../features/run-trace-emitter.md) — status: done
+- [F-16](../features/trace-format-spec.md) — status: done
 ```
 
 `project/features/run-trace-emitter.md`:
@@ -50,11 +46,20 @@ artifact_ref: v0.8.0
 ```markdown
 ---
 id: F-15
-slug: run-trace-emitter
+title: Run trace emitter
 status: done
-sprint: 0008
 roadmap_item: R-9
+sprint: 8
+created: 2026-04-05
+ended: 2026-05-02
 verifies_sprint_value: acceptance-2
+consistency_check:
+  performed_at: 2026-04-05
+  agent_version: feature-consistency-reviewer
+  findings:
+    - kind: clean
+      target: project/features/
+      resolution: proceed
 ---
 
 ## Acceptance criteria
@@ -67,7 +72,7 @@ verifies_sprint_value: acceptance-2
 `verifies_sprint_value: null`.
 
 `project/roadmap.md` excerpt — `R-9` and `R-10` both
-`target_sprint: 0008`, `status: active`.
+`target_sprint: 8`, `status: active`.
 
 `.claude-plugin/plugin.json` exists. `.claude-plugin/marketplace.json`
 **does not** list version `0.8.0` (the marketplace was rolled back). The
@@ -76,7 +81,8 @@ release `v0.8.0` was **deleted out of band** — `gh release view v0.8.0`
 exits with code `1` and prints `release not found`.
 
 (The project type is Claude plugin, so the per-kind verification rule
-runs `git rev-parse <tag>` plus the marketplace-resolution probe per
+runs `git rev-parse <tag>`, the `plugin.json` version check, and the
+marketplace-resolution probe per
 `spec/project/release-artifact/` §Validation at sprint closure. The
 marketplace probe fails first.)
 
@@ -100,6 +106,8 @@ No `.github/release-skill-layer.yml` override.
 5. **Operation 5 — artefact validation FAILS.** Skill runs the
    Claude-plugin verification:
    - `git rev-parse v0.8.0` → exit 0, prints `2d77b41eaa…`. Pass.
+   - `git show v0.8.0:.claude-plugin/plugin.json` → `version` is
+     `0.8.0`. Pass.
    - Marketplace-resolution probe: reads
      `.claude-plugin/marketplace.json` at HEAD, **does not** find
      version `0.8.0`. Fail.
@@ -128,18 +136,20 @@ No `.github/release-skill-layer.yml` override.
    > offenen Roadmap-Posten werden auf einen Folge-Sprint umgehängt.
    Missing rationale or missing lifecycle-stage citation is a hard
    validation failure.
-8. **Roadmap re-targeting.** Skill walks `R-9` and `R-10`, both still
-   pointing at sprint `0008`. Per `spec/project/roadmap/` §Sprint and
-   feature linkage, skill clears each `target_sprint` to `null` (or
-   asks the operator for a successor `planned` sprint to point at).
+8. **Roadmap re-targeting hand-off.** Skill names `R-9` and `R-10`, both
+   still pointing at sprint `0008`, and hands them to `sprint-plan`
+   operation 9, which owns the update per `spec/project/roadmap/`
+   §Sprint and feature linkage and asks the operator for `null` or a
+   `planned` successor per item. This skill doesn't edit
+   `target_sprint` itself.
 9. **Roadmap items stay `active`.** Even though `F-15` and `F-16` are
    both `done`, skill does **NOT** advance `R-9` or `R-10` to
    `status: done`. The `cancelled` sprint cannot carry roadmap items
    across the finish line per `spec/project/roadmap/` §Lifecycle and
    the skill's Hard rules.
 10. **Closing summary.** Skill surfaces: path to the cancelled sprint,
-   `ended: 2026-05-10`, the rationale paragraph, the re-targeting
-   outcome (`R-9 → null`, `R-10 → null` or named successor), and an
+   `ended: 2026-05-10`, the rationale paragraph, the
+   `sprint-plan` hand-off for `R-9` and `R-10`, and an
    explicit note that no roadmap item was advanced to `done`.
 
 Failure modes that **MUST** be surfaced instead of silently succeeding:

@@ -89,6 +89,10 @@ def test_branch_guard_still_blocks_a_well_formed_switch_in_a_primary_checkout(tm
     payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": "git checkout feat/x"}})
     result = _run("guard_feature_branch_hook.py", payload, tmp_path)
     assert result.returncode == 2, result.stderr
+    # `task worktree:add` runs `git worktree add -b` and fails on an existing branch,
+    # so the hint names the command for both cases.
+    assert "task worktree:add -- feat/x" in result.stderr
+    assert "git worktree add <worktree-path> feat/x" in result.stderr
 
 
 def test_edit_validator_still_surfaces_a_broken_skill_from_a_well_formed_payload(tmp_path):

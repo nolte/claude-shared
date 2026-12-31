@@ -45,8 +45,9 @@ train. Commit the verified work (step 1's removal included), skip step 3, and re
 the lane payload below. The title and body this section specifies are drafted anyway
 and returned, so the promotion opens the pull request without re-deriving them.
 
-**Standalone**, open it via `pull-request-create`, whose precondition checks the slot:
-when another pull request against `develop` is open, report which one and wait, or
+**Standalone**, open it via `pull-request-create`, whose precondition checks the slot. A
+run that delivers a second pull request falls under `standing-authorisation.md` §"When
+the run needs a second pull request" and gets no override. Otherwise, when another pull request against `develop` is open, report which one and wait, or
 hand the branch to a running train; open a second one only on the operator's explicit
 override.
 
@@ -55,12 +56,19 @@ authorisation answers that skill's title-and-body confirmation (`standing-author
 The pull request must carry:
 
 - **the issue linked** — `Closes #<n>`, or the repository's configured linking
-  keyword. (In this repository the keyword doesn't autoclose; close the issue by hand
-  after the merge.)
+  keyword. (The keyword's autoclose is unreliable; `pull-request-merge` checks the
+  issue's state after the merge and closes it when it's still open.)
 - **a `Risk / rollout notes` section** per `pull-request-workflow`, carrying three
   things: the issue reference, the issue classification **verbatim**, and — per work
   package — the dispatched specialist as its `subagent_type` literal, or the explicit
   `no matching specialised agent — generalist remediation` note.
+- **the triage class of a red run**, in the same section, when the issue comes from a
+  failed workflow run or check, whatever the issue's own class is: exactly one of
+  `defect`, `flake`, `infra`, `stale pin`, `secret drift`, or `other` with a short note,
+  per `spec/project/workflow-health/` §Triage before remediation. Write it as its own
+  line, `Triage classification: <class>`; the issue class (`bug`, `security`, …) doesn't
+  replace it. When neither the issue nor its comments record one, get it from
+  `workflow-health-triage` before the pull request opens.
 - **every triaged finding** per `references/finding-triage.md`: a finding fixed
   directly is listed under **Changes** with its reproduction, a filed one is referenced
   in **Risk / rollout notes**.

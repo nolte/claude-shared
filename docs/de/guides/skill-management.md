@@ -12,8 +12,7 @@ Der Skill `skill-management` erstellt und validiert Claude-Code-Skills. Er liegt
 
 ## Wann einsetzen
 
-- "neuen Skill anlegen", "Skill für X erstellen"
-- "create a new skill", "scaffold a skill for X", "add a skill to this repo"
+- "neuen Skill anlegen", "Skill für X erstellen", "create a new skill", "scaffold a skill for X", "add a skill to this repo"
 - "validate this skill", "check if this skill follows the project conventions"
 
 ## Zielort entscheiden

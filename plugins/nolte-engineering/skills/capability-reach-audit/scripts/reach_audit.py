@@ -60,8 +60,10 @@ Exit codes:
      manifest entry, a manifest id listed twice, an id that is both a probe
      file and a manifest entry, an invalid supersedes record, a removed probe
      id, or a retirement record that is invalid, contradicts a probe file, or
-     sits in an unreadable retirement manifest. A superseded or a retired
-     probe is no finding. Takes precedence over 3.
+     sits in an unreadable retirement manifest, or a previous report
+     that can't be read or is a symlink. A superseded or a retired probe is no
+     finding, nor is a previous report whose revision is unknown or outside the
+     history of HEAD (a squash merge does that). Takes precedence over 3.
   5  PyYAML or jsonschema is not installed
   6  --check-migration only: a migration candidate is not clean (stale,
      weakened, invalid, also a manifest entry, carrying an invalid supersedes
@@ -246,6 +248,9 @@ STATE_REMOVED = "removed"
 FINDING_RETIRED_CONTRADICTION = "retirement contradiction"
 FINDING_RETIRED_INVALID = "invalid retirement record"
 FINDING_RETIRED_MANIFEST = "invalid retirement manifest"
+# The previous report can't be read or is a symlink. A report whose revision can't
+# be compared with HEAD is no finding: squash merges make that the normal case.
+FINDING_REPORT_UNREADABLE = "unreadable previous report"
 RETIREMENT_REASONS = ("capability-removed", "declaration-removed", "duplicate", "derived-in-error")
 
 DECLARATION_SOURCES = ("requirement", "endpoint", "capability", "inventory")
@@ -1056,6 +1061,40 @@ class Git:
             if name and len(parts) == 3:
                 entries.append((parts[0], parts[1], parts[2], name))
         return entries
+
+    def tree_changes(self, older: str, newer: str, directory: str) -> list[tuple[str, str, str, str, str]]:
+        """``(old mode, new mode, old blob, new blob, path)`` per file under ``directory`` that differs.
+
+        Compares the two commits' trees; an absent side has an all-zero blob. A
+        rename reads as a deletion and an addition (``--no-renames``).
+        """
+        if older.startswith("-") or newer.startswith("-"):
+            raise AuditError(f"refusing the revisions {safe_text(older)} and {safe_text(newer)}")
+        raw = self.out(
+            "--literal-pathspecs",
+            "diff-tree",
+            "-r",
+            "-z",
+            "--raw",
+            "--no-renames",
+            "--no-abbrev",
+            older,
+            newer,
+            "--",
+            directory,
+        )
+        tokens = raw.split("\x00")
+        changes = []
+        for meta, path in zip(tokens[::2], tokens[1::2]):
+            fields = meta.removeprefix(":").split()
+            if len(fields) != 5:
+                raise AuditError(f"unexpected `git diff-tree -z` record {safe_text(meta)}")
+            changes.append((fields[0], fields[1], fields[2], fields[3], path))
+        return changes
+
+    def subject(self, commit: str) -> str:
+        """The first line of the message of ``commit`` (a resolved commit)."""
+        return self.out("log", "-1", "--no-show-signature", "--no-color", "--format=%s", commit, "--").strip()
 
     def parents(self, commit: str) -> list[str]:
         """The parents of ``commit``, first parent first."""
@@ -4467,6 +4506,189 @@ def write_report(out: Path, text: str) -> None:
         raise AuditError(f"cannot write the report {safe_text(out)}: {exc.strerror}") from exc
 
 
+# --------------------------------------------------------------------------- #
+# Probes changed since the previous run (spec §"Derivation, approval, and durability")
+# --------------------------------------------------------------------------- #
+_REPORT_NAME_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}\.md$")
+# The two lines render() writes the audited revision into, with and without a probe set.
+_REPORT_HEAD_RE = re.compile(
+    r"^- (?:Audited set: .* at HEAD|Run at: \S+ \(UTC\), HEAD) ([0-9a-f]{12,64})\b", re.MULTILINE
+)
+
+
+@dataclass(frozen=True)
+class ProbeChange:
+    """One probe id changed in one commit; ``what`` is a fact read from the two trees, no verdict."""
+
+    commit: str
+    subject: str
+    pid: str
+    what: str
+    path: str
+
+
+@dataclass
+class ChangesSince:
+    """The probe changes since the previous report, newest commit first.
+
+    ``report`` is None when there is no previous report. ``problem`` says why
+    the list can't be determined; ``changes`` is then empty and means nothing.
+    ``unreadable`` marks the one problem that is a finding: the report itself
+    can't be read or is a symlink.
+    """
+
+    report: str | None = None
+    base: str = ""
+    changes: list[ProbeChange] = field(default_factory=list)
+    problem: str | None = None
+    unreadable: bool = False
+
+
+def changes_since_previous(repo: Path, git: Git, reports: Path, head: str, yaml: Any) -> ChangesSince:
+    """Which probes changed since the newest report under ``reports``, and in which commit.
+
+    Call it before the new report is written: a second run on one day replaces
+    the first one's file, and that file is then the previous report. The
+    report's revision must resolve and be an ancestor of ``head``; anything else
+    leaves the list undetermined (``problem``) instead of empty.
+    """
+    try:
+        names = [f.name for f in reports.iterdir() if _REPORT_NAME_RE.match(f.name)] if reports.is_dir() else []
+        if not names:
+            return ChangesSince()
+        name = max(names)
+        result = ChangesSince(f"{REPORT_DIR.as_posix()}/{name}")
+        found = set(_REPORT_HEAD_RE.findall(read_inside(repo, reports / name)))
+    except (OSError, UnicodeDecodeError, UnsafePathError) as exc:
+        return ChangesSince(
+            REPORT_DIR.as_posix(), problem=f"the previous report can't be read: {safe_text(exc)}", unreadable=True
+        )
+    if len(found) != 1:
+        result.problem = "the previous report names no single revision it ran at"
+        return result
+    result.base = found.pop()
+    base = git.resolve_commit(result.base)
+    # A ref named like the abbreviation would win over the commit it abbreviates.
+    if base is None or not base.startswith(result.base):
+        result.problem = f"its revision {result.base} names no commit in this repository"
+        return result
+    if not git.is_ancestor_or_equal(base, head):
+        result.problem = (
+            f"its revision {result.base} is not in the history of HEAD (a squash merge drops branch commits)"
+        )
+        return result
+    result.changes = _changes_between(git, base, head, yaml)
+    return result
+
+
+def _changes_between(git: Git, base: str, head: str, yaml: Any) -> list[ProbeChange]:
+    """Every probe change on the way from ``base`` to its descendant ``head``, newest commit first.
+
+    The steps follow HEAD's first-parent line (as change detection does, #720),
+    each commit compared with its first parent. When ``base`` sits on a merged
+    line instead, the merge that brought it in is compared with ``base`` itself.
+    The steps therefore add up to exactly the difference between the two trees:
+    nothing changed is left out, a merge that drops a probe change included.
+    """
+    line = git.out("rev-list", "--first-parent", f"{base}..{head}", "--").split()
+    if not line:
+        return []
+    # Newest first, so the commits that descend from base come first.
+    low, high = 0, len(line) - 1
+    while low < high:
+        middle = (low + high + 1) // 2
+        if git.is_ancestor_or_equal(base, line[middle]):
+            low = middle
+        else:
+            high = middle - 1
+    first = line[low]
+    directory = PROBE_DIR.as_posix()
+    touched = git.out("--literal-pathspecs", "rev-list", "--first-parent", f"{first}..{head}", "--", directory).split()
+    steps = [(git.parents(commit)[0], commit) for commit in touched] + [(base, first)]
+    changes: list[ProbeChange] = []
+    for older, newer in steps:
+        found = _probe_differences(git, git.tree_changes(older, newer, directory), yaml)
+        if found:
+            subject = git.subject(newer)
+            changes += [ProbeChange(newer, subject, pid, what, path) for pid, what, path in found]
+    return changes
+
+
+def _probe_differences(git: Git, files: list[tuple[str, str, str, str, str]], yaml: Any) -> list[tuple[str, str, str]]:
+    """``(id, what changed, path)`` per probe id among the file differences of one step (Git.tree_changes())."""
+    sides: tuple[dict[str, dict[str, str]], dict[str, dict[str, str]]] = ({}, {})
+    entries = [
+        (side, mode, blob, path)
+        for old_mode, new_mode, old, new, path in files
+        for side, mode, blob in ((0, old_mode, old), (1, new_mode, new))
+        if not _ZERO_OBJECT.match(blob) and _probe_path(mode, path)
+    ]
+    declared: dict[str, str | None] = {}
+    anchors: dict[str, object] = {}
+    readable = [blob for _, mode, blob, _ in entries if mode != _SYMLINK_MODE]
+    for blob, content in git.iter_blobs(readable, MAX_HISTORY_BATCH_BYTES):
+        declared[blob] = _declared_id(content, yaml)
+        if declared[blob] is None:
+            continue  # unreadable, or without an id: no anchor to compare
+        try:
+            anchors[blob] = _derived_from_of(content.decode("utf-8"), yaml)
+        except UnicodeDecodeError:
+            continue
+    for side, mode, blob, path in entries:
+        found = declared.get(blob) if mode != _SYMLINK_MODE else None
+        sides[side].setdefault(found if found is not None else PurePosixPath(path).stem, {})[path] = blob
+    before, after = sides
+    result = []
+    for pid in sorted(before.keys() | after.keys()):
+        old_files, new_files = before.get(pid, {}), after.get(pid, {})
+        where = ", ".join(sorted(new_files or old_files))
+        if not old_files:
+            what = "added"
+        elif not new_files:
+            what = "removed"
+        else:
+            old_blobs, new_blobs = set(old_files.values()), set(new_files.values())
+            moved = old_files.keys() != new_files.keys()
+            if moved:
+                where = f"{', '.join(sorted(old_files))} -> {where}"
+            if old_blobs == new_blobs:
+                what = "moved" if moved else "file mode changed"
+            else:
+                what = "moved and edited" if moved else "edited"
+                if {repr(anchors.get(b)) for b in old_blobs} != {repr(anchors.get(b)) for b in new_blobs}:
+                    what += ", derivation anchor changed"
+        result.append((pid, what, where))
+    return result
+
+
+def _changes_section(since: ChangesSince, head: str) -> list[str]:
+    """The report section naming the probes changed since the previous run, and in which commit."""
+    lines = ["## Probe changes since the previous run", ""]
+    if since.report is None:
+        lines.append(
+            f"- No previous report under `{REPORT_DIR.as_posix()}/`, so there is no earlier run to compare the probe "
+            "set with. This doesn't say that no probe changed."
+        )
+    elif since.problem is not None:
+        lines.append(
+            f"- **Not determined**: {md_text(since.problem)} ({cell(since.report)}). Probes may have changed since "
+            "that run; review `git log -p` on the probe directory."
+        )
+    else:
+        span = f"from HEAD {since.base[:12]} ({cell(since.report)}) to HEAD {head[:12]}"
+        if not since.changes:
+            lines.append(f"- No probe changed in the commits {span}.")
+        else:
+            commits = len({c.commit for c in since.changes})
+            lines.append(f"- {len(since.changes)} probe change(s) in {commits} commit(s), {span}, newest first:")
+        for c in since.changes:
+            lines.append(
+                f"- {code_span(c.pid)} **{c.what}** in {c.commit[:12]} ({md_text(c.subject, 120)}): {md_text(c.path)}"
+            )
+    lines.append("")
+    return lines
+
+
 FINDING_STATES = (STATE_WEAKENED, STATE_INVALID, STATE_CONTRADICTION, STATE_APPROVAL_MISMATCH, STATE_REMOVED)
 
 
@@ -4560,6 +4782,7 @@ def render(
     supersede_findings: list[tuple[Probe, str]] | None = None,
     supersede_notes: list[str] | None = None,
     retirement: Retirement | None = None,
+    since: ChangesSince | None = None,
 ) -> str:
     lines = [f"# Capability reach audit — {repo.name}", ""]
     lines.append(
@@ -4568,6 +4791,8 @@ def render(
     lines.append("")
     total = len(entries)
     not_probed = sum(1 for e in entries if e.outcome.cls == NOT_PROBED)
+    since = since or ChangesSince()
+    changes = _changes_section(since, head)
     if empty_reason is not None:
         lines += [
             "**Not probed: all. No probe set.**",
@@ -4579,6 +4804,8 @@ def render(
             f"- {_manifest_provenance(manifest, 0)}",
             *_retired_provenance(retirement),
             f"- Run at: {run_at} (UTC), HEAD {head[:12]}",
+            "",
+            *changes[:-1],
         ]
         return "\n".join(lines) + "\n"
 
@@ -4635,6 +4862,8 @@ def render(
 
     findings = [e for e in entries if e.change.state in FINDING_STATES]
     lines += ["## Findings", ""]
+    if since.unreadable:
+        lines.append(f"- **{FINDING_REPORT_UNREADABLE}** ({cell(since.report)}): {md_text(since.problem)}")
     for text in manifest_findings or []:
         lines.append(f"- **invalid manifest** ({cell(MANIFEST_PATH.as_posix())}): {md_text(text)}")
     for probe, text in supersede_findings or []:
@@ -4654,9 +4883,16 @@ def render(
             kind = "invalid probe" if e.probe.constructible else "invalid manifest entry"
             detail = "; ".join(e.probe.errors)
         lines.append(f"- **{kind}** {code_span(e.probe.pid)} ({cell(e.probe.file)}): {md_text(detail)}")
-    if not findings and not manifest_findings and not supersede_findings and not retirement_findings:
+    if (
+        not findings
+        and not manifest_findings
+        and not supersede_findings
+        and not retirement_findings
+        and not since.unreadable
+    ):
         lines.append("- none")
     lines.append("")
+    lines += changes
 
     lines += [
         "## Probes",
@@ -4752,6 +4988,7 @@ def run(
             entries.append(entry)
     entries += [not_constructible_entry(item) for item in listed.values()]
     entries += retirement.entries
+    since = changes_since_previous(repo, git, out.parent, head, yaml)
     text = render(
         repo,
         head,
@@ -4764,11 +5001,13 @@ def run(
         supersession.findings,
         supersession.notes,
         retirement,
+        since,
     )
     write_report(out, text)
 
     if (
-        manifest_findings
+        since.unreadable
+        or manifest_findings
         or supersession.findings
         or retirement.findings
         or any(e.change.state in FINDING_STATES for e in entries)
@@ -4952,7 +5191,8 @@ def main(argv: list[str] | None = None) -> int:
         EXIT_OK: "report written",
         EXIT_NO_PROBES: "no probe file, nothing executed; the report says so (not a clean result)",
         EXIT_FINDINGS: "report written with findings (weakened, invalid, removed, or unapproved-content probes, "
-        "a manifest finding, an invalid supersedes record, or a retirement-manifest finding)",
+        "a manifest finding, an invalid supersedes record, a retirement-manifest finding, or an unreadable "
+        "previous report)",
     }
     print(f"reach_audit: {messages[code]}: {out}")
     return code

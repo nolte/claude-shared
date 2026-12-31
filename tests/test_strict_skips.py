@@ -1,5 +1,8 @@
 """Strict-skip mode of tests/conftest.py: ``STRICT_SKIPS=1`` fails non-behavioural skips.
 
+Guard origin (spec/project/defect-class-guards/ G5): #766, a CI job whose missing
+capability turned tests green by skipping them.
+
 Each case runs an inner pytest session (``pytester``) whose conftest re-exports the
 real hooks from tests/conftest.py, so the assertions exercise the shipped code.
 """

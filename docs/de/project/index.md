@@ -68,7 +68,7 @@ Stadium-Form (`feature-consistency-reviewer`) markiert den einzigen Agenten in d
 | Per-sprint cycle | `roadmap-refine` | enforced Detail-Level-Invariante; emittiert Violations | `roadmap` |
 | Per-sprint cycle | `roadmap-plan` | fügt Items hinzu, promoviert Detail, flippt `mvp` | `roadmap`, `mission` |
 | Per-sprint cycle | `feature-decompose` | schreibt `project/features/<slug>.md`; dispatcht `feature-consistency-reviewer` | `feature` |
-| Per-sprint cycle | `sprint-plan` | schreibt `project/sprints/<NNNN>-<slug>.md` mit `status: planned` | `sprint` |
+| Per-sprint cycle | `sprint-plan` | schreibt `project/sprints/<NNNN>-<slug>.md` mit `status: planned`; leert `target_sprint` oder setzt es neu, sobald ein Sprint geschlossen oder abgebrochen ist | `sprint`, `roadmap` |
 | Per-sprint cycle | `sprint-execute` | promoviert `planned → active`, treibt Feature-Übergänge, schreibt `last_commit` | `sprint`, `feature` |
 | Per-sprint cycle | `sprint-review` | promoviert `active → review → closed` mit Artefakt-Validation | `sprint`, `release-artifact` |
 
@@ -85,7 +85,7 @@ Solange ein Sprint in `review` ist, kann `sprint-review` optional in zwei besteh
 
 Zuerst wird veröffentlicht, dann das veröffentlichte Artefakt validiert, danach folgt `closed`. Scheitert eine Prüfung und eine Quellcode-Änderung kann das beheben, geht der Sprint nach `active` zurück.
 
-Die Chain-Entscheidung (chained oder skipped) **MUSS** wortgetreu in `## Review notes` festgehalten werden — egal in welche Richtung.
+In einem Projekt, das über `release-publish.yml` veröffentlicht, **MUSS [MUST]** die Chain-Entscheidung (chained oder skipped) wortgetreu in `## Review notes` festgehalten werden — egal in welche Richtung.
 
 ## Wann Adoption sich lohnt
 

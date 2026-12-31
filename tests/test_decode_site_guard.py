@@ -307,17 +307,18 @@ ALLOWLIST: dict[Key, tuple[int, str]] = {
         1,
         "not a file open: `dashboard_page.open()` is the dashboard page object's navigation method",
     ),
-    (f"{_E2E}/test_example.py", "TestExampleList.test_list_loads", "open"): (
+    (f"{_E2E}/test_req001_item_list.py", "TestExampleList.test_list_loads", "open"): (
         1,
         "not a file open: `items.open()` is ExampleListPage.open, a navigation method",
     ),
-    (f"{_E2E}/test_example.py", "TestExampleList.test_list_renders_rows", "open"): (
+    (f"{_E2E}/test_req001_item_list.py", "TestExampleList.test_list_shows_existing_item", "open"): (
         1,
         "not a file open: `items.open()` is ExampleListPage.open, a navigation method",
     ),
-    (f"{_E2E}/test_example.py", "TestExampleList.test_create_adds_row", "open"): (
-        1,
-        "not a file open: `items.open()` is ExampleListPage.open, a navigation method",
+    (f"{_E2E}/test_req001_item_list.py", "TestExampleList.test_create_adds_item", "open"): (
+        2,
+        "not a file open: `items.open()` is ExampleListPage.open, a navigation method, called "
+        "a second time to reload the list",
     ),
     (f"{_E2E}/conftest.py", "_load_checkpoint", "read_text"): (
         1,

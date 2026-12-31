@@ -14,12 +14,12 @@ The single gate asks the operator to approve, in one answer:
 
 - create worktrees and branches for approved lanes, and commit in them
 - push the head lane branch and open its PR (`pull-request-create`'s confirmation is answered by this gate)
-- apply the labels `pull-request-merge` derives, flip draft to ready, apply `automerge`
+- apply the labels `pull-request-merge` derives, flip draft to ready, return the run's own PR to Draft while a required check is red or a fix is in flight, apply `automerge`
 - update the run's own head branch by rebase (`gh pr update-branch --rebase`), and push follow-up fix commits to it
 - tick a dependency bot's rebase checkbox (`- [ ] <!-- rebase-check -->`), at most once per head commit
 - cancel queued and in-progress `pull_request` / `pull_request_target` runs of waiting train branches and of dependency-bot branches, without a per-run confirmation
 - squash-merge a dependency-bot PR whose required checks are all green (`CLEAN`); squash-merge the run's own PRs via the automerge path
-- one `gh run rerun --failed` of a red check that `workflow-health-triage` classified as flake or infrastructure
+- one `gh run rerun --failed` of a red check that `workflow-health-triage` classified as flake or infrastructure, except where the cause is a known platform constraint, which no re-run changes
 - one repair of the run's own head pull request's title, body, or labels (`gh pr edit`, no commit) when its pull-request lint fails naming them, covered by `open-head-pr`
 - close the member issues of a merged PR; remove a lane worktree that is clean and merged
 

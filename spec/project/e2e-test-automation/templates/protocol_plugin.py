@@ -6,9 +6,10 @@ via the ``--generate-protocol`` flag (wired in conftest.py); writes
 ``test-reports/e2e/<timestamp>/protocol.md`` containing:
 
   * Metadata (date, git commit, branch, OS, browser, Python version)
-  * Pass/fail/skip summary
+  * Pass/fail/error/skip summary
   * Per-requirement coverage with links to the requirement / test-case specs
-  * Failure details with messages and failure screenshots
+  * Failure and error details with messages and failure screenshots
+  * Skipped tests with their reasons
   * Per-class result tables and an end-of-report screenshot gallery
 
 Spec resolution is configurable so this file is project-agnostic:
@@ -67,16 +68,28 @@ def _find_tc_spec(req_num: str) -> tuple[str, str] | None:
     return None
 
 
-def _extract_req_num(nodeid: str) -> str | None:
-    """Extract a requirement id from a pytest nodeid."""
-    m = _REQ_PATTERN.search(nodeid)
-    return m.group(1) if m else None
+def extract_requirement(markers: list[str], nodeid: str, docstrings: list[str]) -> str:
+    """The requirement id a test traces to, or "" when it names none.
+
+    An explicit tag wins (a BDD ``@REQ-001`` arrives as a marker), then the
+    ``test_<req>_<topic>.py`` module name, then the docstrings, nearest first.
+    """
+    for source in [*(m for m in markers if _REQ_PATTERN.fullmatch(m)), nodeid, *docstrings]:
+        m = _REQ_PATTERN.search(source)
+        if m:
+            return m.group(1)
+    return ""
 
 
-def _extract_tc_id(docstring: str) -> str | None:
-    """Extract a TC-ID from a test docstring."""
-    m = _TC_ID_PATTERN.search(docstring)
-    return m.group(1) if m else None
+def extract_tc_ids(markers: list[str], docstring: str) -> list[str]:
+    """The TC-IDs a test realises: its TC markers plus the first ID in its docstring.
+
+    pytest-bdd turns each scenario tag into a marker of the same name, so
+    ``@TC-042`` is read here as the marker ``TC-042``.
+    """
+    found = {m.group(1) for m in map(_TC_ID_PATTERN.fullmatch, markers) if m}
+    in_doc = _TC_ID_PATTERN.search(docstring)
+    return sorted(found | ({in_doc.group(1)} if in_doc else set()))
 
 
 _req_spec_cache: dict[str, tuple[str, str] | None] = {}
@@ -103,16 +116,27 @@ class ScreenshotEntry:
     filename: str
     description: str
     test_nodeid: str
+    is_failure: bool = False  # taken by the harness when the test failed
+
+
+# Least to most severe; a test's outcome is the most severe one of its phases.
+_OUTCOMES = ("passed", "skipped", "error", "failed")
 
 
 @dataclass
 class TestResult:
     nodeid: str
-    outcome: str  # "passed", "failed", "skipped"
+    outcome: str  # one of _OUTCOMES; "error" is a failed setup, teardown, or import
     duration: float = 0.0
     message: str = ""
     docstring: str = ""
     screenshots: list[ScreenshotEntry] = field(default_factory=list)
+    tc_ids: list[str] = field(default_factory=list)
+    requirement: str = ""
+
+    def escalate(self, outcome: str) -> None:
+        """Take over *outcome* when it's more severe than the current one."""
+        self.outcome = max(self.outcome, outcome, key=_OUTCOMES.index)
 
 
 @dataclass
@@ -121,6 +145,8 @@ class ProtocolGenerator:
     start_time: datetime | None = None
 
     def add_result(self, result: TestResult) -> None:
+        """Add *result*, replacing an earlier one of the same test (a resumed run)."""
+        self.results = [r for r in self.results if r.nodeid != result.nodeid]
         self.results.append(result)
 
     @staticmethod
@@ -138,7 +164,7 @@ class ProtocolGenerator:
 
     @staticmethod
     def _outcome_icon(outcome: str) -> str:
-        return {"passed": "PASS", "failed": "FAIL", "skipped": "SKIP"}.get(outcome, outcome.upper())
+        return {"passed": "PASS", "failed": "FAIL", "error": "ERROR", "skipped": "SKIP"}.get(outcome, outcome.upper())
 
     def generate(self, output_dir: Path) -> Path:
         """Write the protocol Markdown file and return its path."""
@@ -147,6 +173,7 @@ class ProtocolGenerator:
 
         passed = sum(1 for r in self.results if r.outcome == "passed")
         failed = sum(1 for r in self.results if r.outcome == "failed")
+        errors = sum(1 for r in self.results if r.outcome == "error")
         skipped = sum(1 for r in self.results if r.outcome == "skipped")
         total = len(self.results)
 
@@ -185,9 +212,9 @@ class ProtocolGenerator:
             [
                 "## Summary",
                 "",
-                "| Total | Passed | Failed | Skipped |",
-                "|-------|--------|--------|---------|",
-                f"| {total} | {passed} | {failed} | {skipped} |",
+                "| Total | Passed | Failed | Errors | Skipped |",
+                "|-------|--------|--------|--------|---------|",
+                f"| {total} | {passed} | {failed} | {errors} | {skipped} |",
                 "",
             ]
         )
@@ -197,7 +224,7 @@ class ProtocolGenerator:
         # ── Covered requirements ──────────────────────────────────────────
         req_seen: dict[str, int] = {}
         for r in self.results:
-            rn = _extract_req_num(r.nodeid)
+            rn = r.requirement
             if rn:
                 req_seen[rn] = req_seen.get(rn, 0) + 1
         if req_seen:
@@ -217,28 +244,37 @@ class ProtocolGenerator:
                 lines.append(f"| {rn} | {req_link} | {tc_link} | {req_seen[rn]} |")
             lines.append("")
 
-        # ── Failed tests ──────────────────────────────────────────────────
-        failed_results = [r for r in self.results if r.outcome == "failed"]
+        # ── Failed tests and errors ───────────────────────────────────────
+        failed_results = [r for r in self.results if r.outcome in ("failed", "error")]
         if failed_results:
-            lines.extend(["## Failed tests", ""])
+            lines.extend(["## Failed tests and errors", ""])
             for r in failed_results:
                 test_name = self._test_display_name(r.nodeid)
-                req_num = _extract_req_num(r.nodeid)
-                tc_id = _extract_tc_id(r.docstring) if r.docstring else None
-                lines.extend([f"### FAIL `{test_name}`", "", f"- **File:** `{self._file_display(r.nodeid)}`"])
+                req_num = r.requirement
+                heading = f"### {self._outcome_icon(r.outcome)} `{test_name}`"
+                lines.extend([heading, "", f"- **File:** `{self._file_display(r.nodeid)}`"])
                 if r.docstring:
                     lines.append(f"- **Description:** {r.docstring}")
-                if tc_id:
-                    lines.append(f"- **Test case:** {tc_id}")
+                if r.tc_ids:
+                    lines.append(f"- **Test case:** {', '.join(r.tc_ids)}")
                 if req_num:
                     req_spec = _get_req_spec(req_num)
                     if req_spec:
                         lines.append(f"- **Requirement:** [{req_num} {req_spec[1]}]({req_spec[0]})")
                 error_msg = r.message.replace("\n", "\n  ") if r.message else "n/a"
                 lines.extend(["- **Error:**", "  ```", f"  {error_msg[:500]}", "  ```"])
-                for s in [s for s in r.screenshots if s.filename.startswith("FAILURE_")]:
+                for s in [s for s in r.screenshots if s.is_failure]:
                     lines.append(f"- **Screenshot:** ![{s.description}](screenshots/{s.filename})")
                 lines.append("")
+
+        # ── Skipped tests ─────────────────────────────────────────────────
+        skipped_results = [r for r in self.results if r.outcome == "skipped"]
+        if skipped_results:
+            lines.extend(["## Skipped tests", ""])
+            for r in skipped_results:
+                reason = " ".join(r.message.split()) or "no reason given"
+                lines.append(f"- `{self._test_display_name(r.nodeid)}`: {reason}")
+            lines.append("")
 
         # ── Per-class detail ──────────────────────────────────────────────
         lines.extend(["## Results in detail", ""])
@@ -249,10 +285,11 @@ class ProtocolGenerator:
         for cls_name, results in class_groups.items():
             cls_passed = sum(1 for r in results if r.outcome == "passed")
             cls_failed = sum(1 for r in results if r.outcome == "failed")
+            cls_errors = sum(1 for r in results if r.outcome == "error")
             cls_skipped = sum(1 for r in results if r.outcome == "skipped")
             cls_total = len(results)
-            req_num = _extract_req_num(results[0].nodeid)
-            badge = "PASS" if cls_failed == 0 else "FAIL"
+            req_num = results[0].requirement
+            badge = "PASS" if cls_failed + cls_errors == 0 else "FAIL"
             lines.extend([f"### {cls_name} [{badge}]", ""])
 
             if req_num:
@@ -268,6 +305,7 @@ class ProtocolGenerator:
 
             summary = f"*{cls_total} tests: {cls_passed} passed"
             summary += f", {cls_failed} failed" if cls_failed else ""
+            summary += f", {cls_errors} errors" if cls_errors else ""
             summary += f", {cls_skipped} skipped" if cls_skipped else ""
             summary += "*"
             lines.extend([summary, "", f"**File:** `{self._file_display(results[0].nodeid)}`", ""])
@@ -279,18 +317,17 @@ class ProtocolGenerator:
                 ]
             )
             for r in results:
-                tc_id = _extract_tc_id(r.docstring) if r.docstring else None
                 desc = r.docstring
-                if desc and tc_id:
+                for tc_id in r.tc_ids:
                     desc = desc.replace(tc_id, "").lstrip(":").lstrip().lstrip("-").strip()
                 desc = desc[:100] if desc else ""
                 lines.append(
-                    f"| `{self._test_display_name(r.nodeid)}` | {tc_id or ''} | "
+                    f"| `{self._test_display_name(r.nodeid)}` | {', '.join(r.tc_ids)} | "
                     f"{self._outcome_icon(r.outcome)} | {r.duration:.2f}s | {desc} |"
                 )
             lines.append("")
 
-            class_shots = [s for r in results for s in r.screenshots if not s.filename.startswith("FAILURE_")]
+            class_shots = [s for r in results for s in r.screenshots if not s.is_failure]
             if class_shots:
                 lines.extend(["**Screenshots:**", ""])
                 for s in class_shots:

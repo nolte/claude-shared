@@ -49,12 +49,13 @@ env:
 # identically from a local workstation and from CI") and §Acceptance Criteria
 # ("The documented invocation for the gate is identical between the README and
 # its CI workflow"): the local gate is `task check`, which is composed of
-# exactly `task lint` and `task test` (see Taskfile.yml `check.deps`). CI runs
-# those same two targets, but as separate jobs rather than the single `task
-# check` aggregate, on purpose:
+# exactly `task lint`, `task test`, and `task check:links` (see Taskfile.yml
+# `check.deps`). CI runs those same three targets, but as separate jobs rather
+# than the single `task check` aggregate, on purpose. The `docs` job runs
+# `task docs`, which is a required check but not part of `task check`:
 #   - each becomes its own named required status check in .github/settings.yml,
 #   - each gets isolated, minimal per-job dependency installs (pre-commit/Vale
-#     for lint; pytest for test; MkDocs for docs),
+#     for lint; pytest for test; MkDocs for docs and links),
 #   - the jobs run in parallel, matching `task check`'s parallel `deps`.
 # No environment branching makes CI stricter or looser than local — the gate is
 # the identical set of Taskfile targets in both places. This comment is the

@@ -18,7 +18,9 @@ definitions here delegate down into that spec's page-object layer.
     no `When`/`Then`),
   - a declarative `Scenario:` (behavior in domain terms, no selectors or clicks),
   - a `Scenario Outline:` with an `Examples:` table for a boundary-value data set,
-  - `@TC-…` tags binding each scenario to its source test-case ID for traceability.
+  - `@TC-…` tags binding each scenario to its source test-case ID, one tag per
+    collapsed case on the outline, and a `@REQ-…` tag naming the feature's
+    requirement; that profile's run protocol reports both.
 - `steps/test_plant_watering_steps.py` — a thin `pytest-bdd` step-definition
   skeleton: each step translates one Gherkin line into a call on the page-object
   layer and holds no business logic; the `Then` binding performs the assertion

@@ -18,7 +18,7 @@ The verifying acceptance criterion is `F-22:acceptance-3`: a `spec-readiness-rev
 
 ## Features
 
-- [F-22](`../features/spec-readiness-coverage-rule.md`) — status: done
+- [F-22](../features/spec-readiness-coverage-rule.md) — status: done
 
 ## Out of scope
 

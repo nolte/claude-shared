@@ -56,7 +56,8 @@ Under the "strip leading `v`" transform the file value `1.6.3` does
 `chore(release): v1.7.0` commit on the path either.
 
 `.github/settings.yml` declares `ci / pytest` and `ci / ruff` as
-required contexts; both report `conclusion=success` on the develop tip.
+required contexts; both report `conclusion=success` on the head of the
+pull request the develop tip squash-merges.
 
 `.github/workflows/release-publish.yml` exists in the working tree.
 

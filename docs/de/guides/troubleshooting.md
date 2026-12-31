@@ -58,9 +58,12 @@ Häufige Fehler, auf die Mitwirkende oder Betreiber bei der Arbeit an
 - **Cause**: Feature-Arbeit wurde im reinen Integrations-Hauptordner statt in
   einem Worktree begonnen.
 - **Workaround**: keine Commits mehr im Hauptordner ausführen.
-- **Resolution**: den Branch in einen Worktree migrieren (`task worktree:add --
-  <branch> [slug]`) und den Hauptordner auf `origin/develop` zurücksetzen, gemäß
-  `CLAUDE.md` §Parallel working copies.
+- **Resolution**: nicht committete Änderungen mit `git stash -u` beiseitelegen,
+  den Hauptordner auf `develop` umschalten und auf `origin/develop` zurücksetzen.
+  Danach den Branch mit `git worktree add <worktree-path> <branch>` umziehen und
+  im neuen Worktree `git stash pop` ausführen. `task worktree:add` passt hier
+  nicht: es legt einen neuen Branch an und scheitert an einem vorhandenen. Siehe
+  `spec/project/parallel-working-copies/` §Branch-to-worktree mapping.
 
 ## Quellen
 

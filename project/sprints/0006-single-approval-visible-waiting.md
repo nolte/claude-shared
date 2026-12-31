@@ -21,8 +21,8 @@ Order inside the sprint: F-20 before F-21, which waits on remote results through
 
 ## Features
 
-- [F-20](`../features/visible-waiting-status-lines.md`) — status: done
-- [F-21](`../features/per-repository-verification-policy.md`) — status: done
+- [F-20](../features/visible-waiting-status-lines.md) — status: done
+- [F-21](../features/per-repository-verification-policy.md) — status: done
 
 ## Out of scope
 

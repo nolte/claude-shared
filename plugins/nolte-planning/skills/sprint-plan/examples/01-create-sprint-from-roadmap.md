@@ -11,7 +11,7 @@ Exercises operations 1, 2, 3, 4, 5, 6, 7, 8 of `SKILL.md` end-to-end.
 
 ## Input files
 
-`project/sprints/0007-curate-release-notes.md` (existing, `status: closed`):
+`project/sprints/0007-curate-release-notes.md` (existing, `status: closed`; frontmatter and `## Features` shown):
 
 ```markdown
 ---
@@ -20,7 +20,7 @@ status: closed
 started: 2026-04-12
 ended: 2026-04-26
 value_statement: Maintainers ship release notes audiences can actually read.
-artifact_ref: v0.7.0
+artifact_ref: example-plugin@0.7.0
 last_commit: 9c1f4a2
 roadmap_items: [R-12]
 features: [F-31, F-32]
@@ -32,46 +32,82 @@ features: [F-31, F-32]
 
 `project/roadmap.md` (excerpt):
 
-```markdown
-- id: R-14
-  title: Roadmap-item subscription notifications
-  outcomes: [O-3]
-  status: proposed
-  target_sprint: 8
-  detail: fine
-  mvp: false
-- id: R-15
-  title: Notification delivery channel selection
-  outcomes: [O-3]
-  status: proposed
-  target_sprint: 8
-  detail: fine
-  mvp: false
-- id: R-16
-  title: Bulk-import historical reviewers
-  outcomes: [O-4]
-  status: proposed
-  target_sprint: 9
-  detail: coarse
-  mvp: false
+````markdown
+### R-14 — Roadmap-item subscription notifications
+
+```yaml
+id: R-14
+title: Roadmap-item subscription notifications
+detail: fine
+outcomes: [O-3]
+target_sprint: 8
+mvp: false
+status: proposed
 ```
+
+Reviewers subscribe to a roadmap item and get a notification the moment its
+sprint closes.
+
+- [ ] subscribe-to-roadmap-item
+
+### R-15 — Notification delivery channel selection
+
+```yaml
+id: R-15
+title: Notification delivery channel selection
+detail: fine
+outcomes: [O-3]
+target_sprint: 8
+mvp: false
+status: proposed
+```
+
+Reviewers choose the channel their subscription notifications arrive on.
+
+- [ ] pick-notification-channel
+
+### R-16 — Bulk-import historical reviewers
+
+```yaml
+id: R-16
+title: Bulk-import historical reviewers
+detail: coarse
+outcomes: [O-4]
+target_sprint: 9
+mvp: false
+status: proposed
+```
+
+Existing reviewers are imported in one step instead of signing up one by one.
+````
 
 `project/features/subscribe-to-roadmap-item.md` (excerpt):
 
 ```markdown
 ---
 id: F-33
+title: Subscribe to a roadmap item
+status: ready
 roadmap_item: R-14
 sprint: null
-status: ready
+created: 2026-04-28
+ended: null
 verifies_sprint_value: null
-acceptance:
-  - id: acceptance-1
-    text: A reviewer can subscribe to R-<n> from the roadmap UI.
-  - id: acceptance-2
-    text: A subscribed reviewer receives a notification within 60s of the
-      hosting sprint flipping to `closed`.
+consistency_check:
+  performed_at: 2026-04-28
+  agent_version: feature-consistency-reviewer
+  findings:
+    - kind: clean
+      target: project/features/
+      resolution: proceed
 ---
+
+## Acceptance criteria
+
+- [ ] **acceptance-1** — A reviewer can subscribe to a roadmap item from the
+      roadmap UI.
+- [ ] **acceptance-2** — A subscribed reviewer receives a notification within
+      60s of the hosting sprint flipping to `closed`.
 ```
 
 `project/features/pick-notification-channel.md` (excerpt):
@@ -79,15 +115,26 @@ acceptance:
 ```markdown
 ---
 id: F-34
+title: Pick a notification channel
+status: ready
 roadmap_item: R-15
 sprint: null
-status: ready
+created: 2026-04-28
+ended: null
 verifies_sprint_value: null
-acceptance:
-  - id: acceptance-1
-    text: A reviewer can pick email, in-app, or webhook as the delivery
-      channel for their subscriptions.
+consistency_check:
+  performed_at: 2026-04-28
+  agent_version: feature-consistency-reviewer
+  findings:
+    - kind: clean
+      target: project/features/
+      resolution: proceed
 ---
+
+## Acceptance criteria
+
+- [ ] **acceptance-1** — A reviewer can pick email, in-app, or webhook as the
+      delivery channel for their subscriptions.
 ```
 
 ## Expected behaviour

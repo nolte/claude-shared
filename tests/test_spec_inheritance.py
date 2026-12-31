@@ -78,15 +78,17 @@ def codes(findings):
 
 def test_no_config_is_warning_not_critical(tmp_path):
     findings = csi.run(tmp_path, None)
-    assert "Critical" not in severities(findings)
+    assert [(f.severity, f.rule) for f in findings] == [("Warning", "no-config")]
 
 
 def test_hub_mode_no_inherits_clean(tmp_path):
     write_config(tmp_path, inherits=None)
     make_spec(tmp_path / "spec", "project/foo", scope="portfolio")
     make_spec(tmp_path / "spec", "project/bar", scope="local")
-    findings = csi.run(tmp_path, None)
-    assert findings == []
+    assert csi.run(tmp_path, None) == []
+    # The clean result comes from reading the headers: one bad header is found in the same tree.
+    make_spec(tmp_path / "spec", "project/bar", scope="global")
+    assert [(f.target, f.rule) for f in csi.run(tmp_path, None)] == [("project/bar", "scope-header-malformed")]
 
 
 def test_hub_mode_malformed_scope_is_warning(tmp_path):
@@ -101,8 +103,10 @@ def test_clean_inherit_no_local_copy(tmp_path):
     hub = make_hub(tmp_path)
     consumer = tmp_path / "consumer"
     write_config(consumer, inherits=[{"source": "nolte-shared", "ref": "v0.1.9"}])
-    findings = csi.run(consumer, hub)
-    assert "Critical" not in severities(findings)
+    assert csi.run(consumer, hub) == []
+    # Clean because no local copy exists: adding one to the same consumer is found.
+    make_spec(consumer / "spec", "project/branching-model", scope="local", section="Branch roles")
+    assert codes(csi.run(consumer, hub)) == {"undeclared-divergence"}
 
 
 def test_undeclared_divergence_is_critical(tmp_path):
@@ -168,8 +172,10 @@ def test_clean_override_no_critical(tmp_path):
             }
         ],
     )
-    findings = csi.run(consumer, hub)
-    assert "Critical" not in severities(findings)
+    assert csi.run(consumer, hub) == []
+    # The declared file is what makes it clean: without it the same override is reported.
+    ov_file.unlink()
+    assert codes(csi.run(consumer, hub)) == {"missing-override-file"}
 
 
 def test_empty_reason_and_missing_file_are_warnings(tmp_path):
@@ -215,8 +221,10 @@ def test_cross_ref_to_inherited_resolves(tmp_path):
     make_spec(
         consumer / "spec", "project/mine", scope="local", body="Follows spec/project/branching-model/ from the hub."
     )
-    findings = csi.run(consumer, hub)
-    assert "ghost-reference" not in codes(findings)
+    assert csi.run(consumer, hub) == []
+    # It resolves through the inherited set only: the hub's repo-local spec stays a ghost.
+    make_spec(consumer / "spec", "project/mine", scope="local", body="Follows spec/project/repo-only/ from the hub.")
+    assert codes(csi.run(consumer, hub)) == {"ghost-reference"}
 
 
 def test_floating_ref_is_warning(tmp_path):
@@ -343,8 +351,10 @@ def test_section_with_anchor_resolves(tmp_path):
             }
         ],
     )
-    findings = csi.run(consumer, hub)
-    assert "stale-override" not in codes(findings)
+    assert csi.run(consumer, hub) == []
+    # The heading was matched, not skipped: renaming it in the hub makes the same override stale.
+    (d / "en.md").write_text((d / "en.md").read_text(encoding="utf-8").replace("## Roles {", "## Duties {"), "utf-8")
+    assert codes(csi.run(consumer, hub)) == {"stale-override"}
 
 
 def test_schemas_reference_is_not_ghost(tmp_path):
@@ -352,8 +362,10 @@ def test_schemas_reference_is_not_ghost(tmp_path):
     consumer = tmp_path / "consumer"
     write_config(consumer, inherits=[{"source": "nolte-shared", "ref": "v0.1.9"}])
     make_spec(consumer / "spec", "project/mine", scope="local", body="See spec/schemas/spec-config/ for the schema.")
-    findings = csi.run(consumer, hub)
-    assert "ghost-reference" not in codes(findings)
+    assert csi.run(consumer, hub) == []
+    # Only the schemas directory is exempt: the same reference to a missing spec is a ghost.
+    make_spec(consumer / "spec", "project/mine", scope="local", body="See spec/project/spec-config/ for the schema.")
+    assert codes(csi.run(consumer, hub)) == {"ghost-reference"}
 
 
 def test_hub_itself_passes(tmp_path):

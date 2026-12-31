@@ -37,23 +37,55 @@ revised_at: 2026-05-02
 
 `project/roadmap.md` (excerpt — only `mvp: true` items shown):
 
+````markdown
+### R-2 — Skill scaffolding command
+
 ```yaml
-- id: R-2
-  title: Skill scaffolding command
-  mvp: true
-  status: done
-  target_sprint: 4
-- id: R-5
-  title: Mission file authoring flow
-  mvp: true
-  status: done
-  target_sprint: 5
-- id: R-9
-  title: Cross-skill consistency check
-  mvp: true
-  status: done
-  target_sprint: 6
+id: R-2
+title: Skill scaffolding command
+detail: fine
+outcomes: [O-1]
+target_sprint: 4
+mvp: true
+status: done
 ```
+
+Authors scaffold a new skill with one command.
+
+- [x] skill-scaffolding-command
+
+### R-5 — Mission file authoring flow
+
+```yaml
+id: R-5
+title: Mission file authoring flow
+detail: fine
+outcomes: [O-1]
+target_sprint: 5
+mvp: true
+status: done
+```
+
+Authors write the mission file in a guided dialogue.
+
+- [x] mission-file-authoring-flow
+
+### R-9 — Cross-skill consistency check
+
+```yaml
+id: R-9
+title: Cross-skill consistency check
+detail: fine
+outcomes: [O-3]
+target_sprint: 6
+mvp: true
+status: done
+```
+
+Reviewers see contradictions between skills before a merge.
+
+- [x] cross-skill-consistency-check
+````
 
 `project/features/F-7.md` exists; the `## Acceptance criteria`
 checklist shows `- [x] **acceptance-2** A freshly-scaffolded skill

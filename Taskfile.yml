@@ -49,19 +49,20 @@ tasks:
       §Python development: dependencies live in a project-local venv, never
       system-wide. Installs the script/test toolchain (it covers the evals set)
       from the hashed lock requirements-dev.lock.txt with --require-hashes, as
-      CI does (.github/workflows/ci.yml). The runtime set is installed
-      independently, with no -r chaining, from its own hashed lock
-      requirements.lock.txt. No pip self-upgrade: the
+      CI does (.github/workflows/ci.yml). The runtime set and the docs-build
+      toolchain `task docs` needs are installed independently, with no -r
+      chaining, from their own hashed locks requirements.lock.txt and
+      docs/requirements.lock.txt. No pip self-upgrade: the
       venv's bundled pip supports hash checking, and an unhashed upgrade is the
-      very install this task avoids (#908). Both installs also pass
+      very install this task avoids (#908). All installs also pass
       --only-binary :all:, so a package without a wheel aborts the install
       instead of building from an sdist, whose build backend (setuptools and
-      the like) pip would fetch from the index without hashes. The docs-build
-      toolchain has its own install set in docs/requirements.txt.
+      the like) pip would fetch from the index without hashes.
     cmds:
       - python3 -m venv .venv
       - '.venv/bin/python -m pip install --require-hashes --only-binary :all: -r requirements.lock.txt'
       - '.venv/bin/python -m pip install --require-hashes --only-binary :all: -r requirements-dev.lock.txt'
+      - '.venv/bin/python -m pip install --require-hashes --only-binary :all: -r docs/requirements.lock.txt'
       - 'echo "Virtual environment ready: source .venv/bin/activate"'
 
   install:vale:
@@ -301,14 +302,14 @@ tasks:
   image:generate:
     desc: |
       Generate an image from a text prompt via a pluggable provider backend
-      (skills/image-generate/scripts/image_generate.py). Default provider is
+      (plugins/nolte-media/skills/image-generate/scripts/image_generate.py). Default provider is
       cloudflare (free tier, needs CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID);
       --provider pollinations is auth-free; --provider gemini requires billing.
       Pass script args after `--`, e.g.:
         task image:generate -- --prompt "a teal fox icon, flat" --out fox.png
         task image:generate -- --provider pollinations --prompt "a tree" --out tree.jpg
     cmds:
-      - python3 skills/image-generate/scripts/image_generate.py {{.CLI_ARGS}}
+      - python3 plugins/nolte-media/skills/image-generate/scripts/image_generate.py {{.CLI_ARGS}}
 
   docs:catalog:
     desc: >-
