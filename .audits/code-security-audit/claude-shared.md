@@ -52,27 +52,27 @@ Whole-repository OWASP audit of `nolte/claude-shared` at `516c091b`, run on 2026
 
 ### Suggestion
 
-- [ ] [code-security-audit.resilience] SEC-004, A05, confirmed: `urlopen(req)` has no timeout, so a hanging endpoint blocks the tool indefinitely.
+- [x] [code-security-audit.resilience] SEC-004, A05, confirmed: `urlopen(req)` has no timeout, so a hanging endpoint blocks the tool indefinitely.
       Where: `plugins/nolte-media/skills/image-generate/scripts/image_generate.py:324`.
       Fix: pass a timeout to `urlopen` (#883).
       Verify: a test with a stalled server returns within the timeout.
-- [ ] [code-security-audit.input-validation] SEC-005, A05, confirmed: `CLOUDFLARE_ACCOUNT_ID` enters the URL path unvalidated (host fixed, so no credential leak); `URLError.reason` bypasses `_safe_text`.
+- [x] [code-security-audit.input-validation] SEC-005, A05, confirmed: `CLOUDFLARE_ACCOUNT_ID` enters the URL path unvalidated (host fixed, so no credential leak); `URLError.reason` bypasses `_safe_text`.
       Where: `image_generate.py:504`, `:330`.
       Fix: validate the ID's shape; route the reason through `_safe_text` (#883).
       Verify: a malformed ID is rejected before any request; a test asserts the reason is sanitised.
-- [ ] [code-security-audit.integrity] SEC-006, A08, confirmed: lock files carry no hashes and installs run without `--require-hashes`.
+- [x] [code-security-audit.integrity] SEC-006, A08, confirmed: lock files carry no hashes and installs run without `--require-hashes`.
       Where: `.github/workflows/ci.yml:89,121,144,189`, `.github/workflows/audit-gates.yml:64,85`.
       Fix: generate hashes and install with `--require-hashes`, keeping Renovate's pip-compile manager working (#883).
       Verify: CI installs fail on a tampered hash.
-- [ ] [code-security-audit.integrity] SEC-007, A08, confirmed: third-party pre-commit hooks pinned by tag, not by commit.
+- [x] [code-security-audit.integrity] SEC-007, A08, confirmed: third-party pre-commit hooks pinned by tag, not by commit.
       Where: `.pre-commit-config.yaml:4,18,114`.
       Fix: commit pins, for example `pre-commit autoupdate --freeze` (#883).
       Verify: every `rev:` is a 40-hex SHA.
-- [ ] [code-security-audit.injection] SEC-008, A03, suspected: the ref goes to `git show` without `--end-of-options` (defence in depth; CI passes event SHAs only).
+- [x] [code-security-audit.injection] SEC-008, A03, suspected: the ref goes to `git show` without `--end-of-options` (defence in depth; CI passes event SHAs only).
       Where: `scripts/validate_mission.py:483`.
       Fix: insert `--end-of-options` before the ref (#883).
       Verify: a ref starting with `-` is read as a ref, not an option.
-- [ ] [code-security-audit.design] SEC-009, A04, confirmed: the probe approval gate is self-declared in the committed probe file and probes inherit the full environment; the trust model isn't stated in the skill.
+- [x] [code-security-audit.design] SEC-009, A04, confirmed: the probe approval gate is self-declared in the committed probe file and probes inherit the full environment; the trust model isn't stated in the skill.
       Where: `plugins/nolte-engineering/skills/capability-reach-audit/scripts/reach_audit.py:369-381,584,3241-3250`.
       Fix: state the trust model in the skill, or narrow the probe environment (#883).
       Verify: the skill names the trust model; or a probe sees only an allowlisted environment.
@@ -117,3 +117,9 @@ Whole-repository OWASP audit of `nolte/claude-shared` at `516c091b`, run on 2026
 - 2026-12-12 — report written from the `code-security-reviewer` run; the orchestrating session confirmed the three Warnings before acting on them.
 - 2026-12-12 — Warnings fixed in #880 (operator decision: fix before publishing), with the class guard `tests/test_shell_execution_surface_guard.py`.
 - 2026-12-12 — six Suggestions deferred to #883; the Info items need no action.
+- 2026-12-31 — SEC-004 — closed by #901 — verified: `urlopen` passes `REQUEST_TIMEOUT_SECONDS`; `tests/test_urlopen_timeout_guard.py` passes.
+- 2026-12-31 — SEC-005 — closed by #901 — verified: the account ID must be 32 hex characters before any request, and the reason goes through `_safe_text`.
+- 2026-12-31 — SEC-006 — closed by #909 and #914 — verified: every install in CI uses `--require-hashes`, and a lock entry with a changed hash is refused by pip while the original installs.
+- 2026-12-31 — SEC-007 — closed by #901 — verified: all three `rev:` values are 40-hex SHAs.
+- 2026-12-31 — SEC-008 — closed by #901 — verified: `git show --end-of-options` in `scripts/validate_mission.py`.
+- 2026-12-31 — SEC-009 — closed by #901 — verified: the skill's Hard rules state what approving a probe means.
