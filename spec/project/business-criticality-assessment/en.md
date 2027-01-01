@@ -96,7 +96,7 @@ Readers: teams that need one agreed rating per requirement; the authors of the f
 ### G. Effects on sub-processes
 
 - G0. The effects below are this spec's side of the contract: what each sub-process does with a level once it reads the criticality artifact. An effect binds a sub-process from the moment its own spec references this one. As of 2026-12-10 no consumer spec does: `grep -rl business-criticality-assessment spec/` returns only this spec's own files, the core-function spec, and the index `spec/README.md`. Until a consumer is wired, its effect is applied by the operator from the artifact's section E5. Where no criticality artifact exists, every sub-process behaves as before
-- G1. **Requirements elicitation** [R2]. A requirement at `vital` or `high` that is still tagged `assumed` **MUST** be listed as an open item in the artifact, and **SHOULD** be confirmed by teach-back before work on it starts. At `moderate` and `low` an `assumed` tag has no consequence here
+- G1. **Requirements elicitation** [R2]. A requirement at `vital` or `high` still tagged `assumed` **MUST** be listed as an open item in the artifact, and **SHOULD** be confirmed by teach-back before work on it starts. At `moderate` and `low` an `assumed` tag has no consequence here
 - G2. **Test-case determination** [R3]. The level **MUST** be used as the *impact* factor of risk-based selection; the consumer supplies the likelihood. Cases for `vital` requirements are determined first and **SHOULD** include failure and boundary cases; `low` requirements **MAY** be left at the happy path
 - G3. **Test tiers and build maturity** [R4], [R6]. A capability's roll-up level sets its **target tier** in the maturity assessment: `vital` targets Gold, `high` Silver, `moderate` Bronze, `low` none. A capability below its target **SHOULD** be reported as a gap. The mapping is a default a project **MAY** change, as long as a higher level never gets a lower target
 - G4. **Release regression scope** [R7]. A missing verifying test for an impacted area that contains a `vital` or `high` requirement **MUST** be surfaced as a release blocker, not as an accepted risk. For `moderate` and `low` the consumer's own choice between blocker and explicit risk stands. Residual-risk notes **SHOULD** be ordered by level. The level never adds an area that the change-set doesn't impact
@@ -138,14 +138,14 @@ Readers: teams that need one agreed rating per requirement; the authors of the f
 - [R7] `spec/project/release-regression-scope/`: owns the release regression scope and its coverage-gap rule
 - [R8] `spec/project/portfolio-inherited-spec-layer/`: defines how a consumer repository inherits this spec by reference
 - [R9] ISTQB, risk level and risk-based testing. The official glossary wasn't retrieved; the entry rests on secondary copies of its definitions
-  - Software Test Pilot, ISTQB glossary entry "risk level": the importance of a risk as defined by its characteristics, such as likelihood and impact (S): <https://softwaretestpilot.com/istqb/glossary/risk-level>
-  - imbus, ISTQB glossary entry "product risk" (S): <https://www.imbus.de/en/glossar/term/product-risk>
-- [R10] AIAG & VDA FMEA Handbook, 1st edition 2019. The handbook is paywalled; the entry rests on secondary descriptions of its separate severity, occurrence, and detection ratings and of the action priority that weights severity highest
-  - IBM, "What is FMEA?" (S): <https://www.ibm.com/think/topics/fmea>
-  - Umbrex, "AIAG & VDA Seven-Step FMEA," noting that action priority sets the urgency of action and isn't a release decision (S): <https://umbrex.com/resources/frameworks/automotive-mobility-frameworks/aiag-vda-seven-step-fmea/>
-- [R11] RTCA DO-178C, software levels A to E. The standard is paywalled; the entry rests on secondary tables that map the levels to failure-condition severities (catastrophic, hazardous, major, minor, no effect) and give 71, 69, 62, 26, and 0 objectives
-  - Ansys, "What is DO-178C?" (S): <https://www.ansys.com/simulation-topics/what-is-do-178c>
-  - Overview article with the objective counts per level (S): <https://en.wikipedia.org/wiki/DO-178C>
+  - Software Test Pilot, ISTQB glossary entry "risk level": the importance of a risk as defined by its characteristics, such as likelihood and impact (Secondary): <https://softwaretestpilot.com/istqb/glossary/risk-level>
+  - `imbus`, ISTQB glossary entry "product risk" (Secondary): <https://www.imbus.de/en/glossar/term/product-risk>
+- [R10] AIAG & VDA FMEA Handbook, 1st edition 2019. The handbook sits behind a paywall; the entry rests on secondary descriptions of its separate severity, occurrence, and detection ratings and of the action priority that weights severity highest
+  - IBM, overview article on FMEA (Secondary): <https://www.ibm.com/think/topics/fmea>
+  - `Umbrex`, "AIAG & VDA Seven-Step FMEA," noting that action priority sets the urgency of action and isn't a release decision (Secondary): <https://umbrex.com/resources/frameworks/automotive-mobility-frameworks/aiag-vda-seven-step-fmea/>
+- [R11] RTCA DO-178C, software levels A to E. The standard sits behind a paywall; the entry rests on secondary tables that map the levels to failure-condition severities (catastrophic, hazardous, major, minor, no effect) and give 71, 69, 62, 26, and 0 objectives
+  - `Ansys`, overview article on DO-178C (Secondary): <https://www.ansys.com/simulation-topics/what-is-do-178c>
+  - Overview article with the objective counts per level (Secondary): <https://en.wikipedia.org/wiki/DO-178C>
 
 ## Open Questions
 

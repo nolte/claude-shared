@@ -138,14 +138,14 @@ Leser: Teams, die eine abgestimmte Bewertung je Anforderung brauchen; die Autore
 - [R7] `spec/project/release-regression-scope/`: verantwortet den Release-Regressionsumfang und seine Regel für Abdeckungslücken
 - [R8] `spec/project/portfolio-inherited-spec-layer/`: definiert, wie ein Consumer-Repository diese Spec by-reference erbt
 - [R9] ISTQB, Risikostufe und risikobasiertes Testen. Das offizielle Glossar wurde nicht abgerufen; der Eintrag stützt sich auf Sekundärkopien seiner Definitionen
-  - Software Test Pilot, ISTQB-Glossareintrag „risk level": die Bedeutung eines Risikos, bestimmt durch seine Merkmale wie Wahrscheinlichkeit und Auswirkung (S): <https://softwaretestpilot.com/istqb/glossary/risk-level>
-  - imbus, ISTQB-Glossareintrag „product risk" (S): <https://www.imbus.de/en/glossar/term/product-risk>
+  - Software Test Pilot, ISTQB-Glossareintrag „risk level": die Bedeutung eines Risikos, bestimmt durch seine Merkmale wie Wahrscheinlichkeit und Auswirkung (Secondary): <https://softwaretestpilot.com/istqb/glossary/risk-level>
+  - `imbus`, ISTQB-Glossareintrag „product risk" (Secondary): <https://www.imbus.de/en/glossar/term/product-risk>
 - [R10] AIAG & VDA FMEA Handbook, 1. Auflage 2019. Das Handbuch liegt hinter einer Bezahlschranke; der Eintrag stützt sich auf Sekundärbeschreibungen seiner getrennten Bewertungen für Schwere, Auftreten und Entdeckung und der Aufgabenpriorität, die die Schwere am höchsten gewichtet
-  - IBM, „What is FMEA?" (S): <https://www.ibm.com/think/topics/fmea>
-  - Umbrex, „AIAG & VDA Seven-Step FMEA", mit dem Hinweis, dass die Aufgabenpriorität die Dringlichkeit des Handelns festlegt und keine Freigabeentscheidung ist (S): <https://umbrex.com/resources/frameworks/automotive-mobility-frameworks/aiag-vda-seven-step-fmea/>
+  - IBM, Übersichtsartikel zu FMEA (Secondary): <https://www.ibm.com/think/topics/fmea>
+  - `Umbrex`, „AIAG & VDA Seven-Step FMEA", mit dem Hinweis, dass die Aufgabenpriorität die Dringlichkeit des Handelns festlegt und keine Freigabeentscheidung ist (Secondary): <https://umbrex.com/resources/frameworks/automotive-mobility-frameworks/aiag-vda-seven-step-fmea/>
 - [R11] RTCA DO-178C, Software-Level A bis E. Der Standard liegt hinter einer Bezahlschranke; der Eintrag stützt sich auf Sekundärtabellen, die die Level den Schweregraden der Ausfallbedingung zuordnen (catastrophic, hazardous, major, minor, no effect) und 71, 69, 62, 26 und 0 Ziele angeben
-  - Ansys, „What is DO-178C?" (S): <https://www.ansys.com/simulation-topics/what-is-do-178c>
-  - Übersichtsartikel mit den Zielzahlen je Level (S): <https://en.wikipedia.org/wiki/DO-178C>
+  - `Ansys`, Übersichtsartikel zu DO-178C (Secondary): <https://www.ansys.com/simulation-topics/what-is-do-178c>
+  - Übersichtsartikel mit den Zielzahlen je Level (Secondary): <https://en.wikipedia.org/wiki/DO-178C>
 
 ## Offene Fragen
 

@@ -9,11 +9,11 @@ Every statement about how *critical* a part of an application is rests on an uns
 
 This spec defines that method. It governs how to take the application's business-facing capabilities, **test** each against a small fixed set of questions, **classify** it as `core`, `enabling`, or `supporting`, and **record** the classification with its rationale in `project/core-functions/<slug>.md`. It fixes the *tests and the contract*, not a list of functions: every application produces its own set.
 
-The method isn't invented from nothing. Three established practices ask the same question from different angles: IT service management singles out the **vital business function**, the part of a business process that is critical to the success of the business [R6]; site reliability engineering scopes its objectives to **critical user journeys**, the interactions a user performs to reach an end result [R7]; business-continuity practice runs a **business impact analysis** to determine which activities are prioritized [R8]. All three separate *naming the functions that matter* from *measuring how much they matter*. The external sources were retrieved on 2026-12-10; §References records what was and wasn't reachable.
+The method isn't invented from nothing. Three established practices ask the same question from different angles: IT service management singles out the **vital business function**, the part of a business process critical to the success of the business [R6]; site reliability engineering scopes its objectives to **critical user journeys**, the interactions a user performs to reach an end result [R7]; business-continuity practice runs a **business impact analysis** to determine which activities are prioritized [R8]. All three separate *naming the functions that matter* from *measuring how much they matter*. The external sources were retrieved on 2026-12-10; §References records what was and wasn't reachable.
 
 Boundaries: this spec identifies core functions and stops. Grading *how* critical each one is (levels, impact, likelihood) belongs to `spec/project/business-criticality-assessment/`, which consumes this spec's artifact. The capability unit and its inventory rules are owned by `spec/project/capability-maturity-assessment/` [R1]; audiences by `spec/project/audience-identification/` [R2]; requirements by `spec/project/requirements-elicitation/` [R3]; the mission by `spec/project/mission/` [R4], and the goals by `spec/project/roadmap/`.
 
-Readers: teams that need an agreed answer to "what is this application for"; the authors of the `core-function-identify` skill and of the criticality assessment that consumes its output; reviewers checking a core-function artifact.
+Readers: teams that need an agreed answer to "which functions is this application for"; the authors of the `core-function-identify` skill and of the criticality assessment that consumes its output; reviewers checking a core-function artifact.
 
 ## Goals
 
@@ -114,7 +114,7 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 - [ ] Beyond P1, a missing source warns and records a baseline without blocking; an unanswerable audience test leaves the entry `proposed` (A4, B3)
 - [ ] No class is `confirmed` without an operator decision, and `proposed` is distinguishable from `confirmed` (D1–D3)
 - [ ] The artifact path, header, and per-entry fields are specified, and unresolved audience or trace references count as defects, and a re-run's artifact carries its changes and retired identifiers (E1–E6)
-- [ ] A re-run reports additions, removals, and reclassifications with reasons, and identifiers stay stable (F1–F3)
+- [ ] A re-run reports added, removed, and reclassified capabilities with reasons, and identifiers stay stable (F1–F3)
 - [ ] Criticality grading, prioritisation, maturity grading, and gating are stated as out of scope
 - [ ] The spec is application-agnostic and inheritable by reference per [R9] (H1, H2)
 - [ ] EN and DE versions are structurally identical (same headings, requirement count, and acceptance-criteria count)
@@ -129,14 +129,14 @@ Readers: teams that need an agreed answer to "what is this application for"; the
 - [R5] `spec/project/test-cycle-case-determination/`: requires risk-based case selection by likelihood × impact
 - [R9] `spec/project/portfolio-inherited-spec-layer/`: defines how a consumer repository inherits this spec by reference
 - [R6] ITIL, vital business function. The official ITIL text wasn't reachable; the entry rests on a mirrored copy of the ITIL V3 glossary and one secondary article
-  - ITIL V3 Glossary, mirrored by the University of Utah; its business-impact-analysis entry describes the analysis as identifying vital business functions and their dependencies (S): <https://it.utah.edu/_resources/documents/itil/ITILV3_Glossary.pdf>
-  - Advisera, "Vital Business Function according to ITIL principles," quoting the definition and noting that it leaves "critical" undefined (S): <https://advisera.com/20000academy/?p=4476>
+  - ITIL V3 Glossary, mirrored by the University of Utah; its business-impact-analysis entry describes the analysis as identifying vital business functions and their dependencies (Secondary): <https://it.utah.edu/_resources/documents/itil/ITILV3_Glossary.pdf>
+  - `Advisera`, "Vital Business Function according to ITIL principles," quoting the definition and noting that it leaves "critical" undefined (Secondary): <https://advisera.com/20000academy/?p=4476>
 - [R7] Google SRE, critical user journey
-  - Google SRE, "Product-Focused Reliability for SRE," modelling a journey as a user goal with a set of tasks or steps (P): <https://sre.google/resources/practices-and-processes/product-focused-reliability-for-sre/>
-  - Google Cloud Blog, "A practical guide to setting SLOs," describing a critical user journey as a set of interactions a user has with a service to achieve an end result (P): <https://cloud.google.com/blog/products/management-tools/practical-guide-to-setting-slos>
-- [R8] ISO/TS 22317:2021, guidelines for business impact analysis. The normative text is paywalled; the entry rests on ISO's catalogue page and the published table of contents, whose clause 5.5 is "Determine the prioritized activities"
-  - ISO catalogue entry (P): <https://www.iso.org/standard/79000.html>
-  - ANSI preview of ISO/TS 22317:2021 with the table of contents (P): <https://webstore.ansi.org/preview-pages/ISO/preview_ISO+TS+22317-2021.pdf>
+  - Google SRE, "Product-Focused Reliability for SRE," modelling a journey as a user goal with a set of tasks or steps (Primary): <https://sre.google/resources/practices-and-processes/product-focused-reliability-for-sre/>
+  - Google Cloud Blog, "A practical guide to setting SLOs," describing a critical user journey as a set of interactions a user has with a service to achieve an end result (Primary): <https://cloud.google.com/blog/products/management-tools/practical-guide-to-setting-slos>
+- [R8] ISO/TS 22317:2021, guidelines for business impact analysis. The normative text sits behind a paywall; the entry rests on ISO's catalogue page and the published table of contents, whose clause 5.5 is "Determine the prioritized activities"
+  - ISO catalogue entry (Primary): <https://www.iso.org/standard/79000.html>
+  - ANSI preview of ISO/TS 22317:2021 with the table of contents (Primary): <https://webstore.ansi.org/preview-pages/ISO/preview_ISO+TS+22317-2021.pdf>
 
 ## Open Questions
 

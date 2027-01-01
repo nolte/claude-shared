@@ -129,14 +129,14 @@ Leser: Teams, die eine abgestimmte Antwort auf die Frage „Wofür ist diese Anw
 - [R5] `spec/project/test-cycle-case-determination/`: verlangt risikobasierte Fallauswahl nach Wahrscheinlichkeit × Auswirkung
 - [R9] `spec/project/portfolio-inherited-spec-layer/`: definiert, wie ein Consumer-Repository diese Spec by-reference erbt
 - [R6] ITIL, Vital Business Function. Der offizielle ITIL-Text war nicht erreichbar; der Eintrag stützt sich auf eine gespiegelte Kopie des ITIL-V3-Glossars und einen Sekundärartikel
-  - ITIL V3 Glossary, gespiegelt von der University of Utah; der Eintrag zur Business-Impact-Analyse beschreibt die Analyse als Identifikation der Vital Business Functions und ihrer Abhängigkeiten (S): <https://it.utah.edu/_resources/documents/itil/ITILV3_Glossary.pdf>
-  - Advisera, „Vital Business Function according to ITIL principles", zitiert die Definition und merkt an, dass sie „critical" undefiniert lässt (S): <https://advisera.com/20000academy/?p=4476>
+  - ITIL V3 Glossary, gespiegelt von der University of Utah; der Eintrag zur Business-Impact-Analyse beschreibt die Analyse als Identifikation der Vital Business Functions und ihrer Abhängigkeiten (Secondary): <https://it.utah.edu/_resources/documents/itil/ITILV3_Glossary.pdf>
+  - `Advisera`, „Vital Business Function according to ITIL principles", zitiert die Definition und merkt an, dass sie „critical" undefiniert lässt (Secondary): <https://advisera.com/20000academy/?p=4476>
 - [R7] Google SRE, Critical User Journey
-  - Google SRE, „Product-Focused Reliability for SRE", modelliert eine Journey als Nutzerziel mit einer Menge von Aufgaben oder Schritten (P): <https://sre.google/resources/practices-and-processes/product-focused-reliability-for-sre/>
-  - Google Cloud Blog, „A practical guide to setting SLOs", beschreibt eine Critical User Journey als Menge von Interaktionen eines Nutzers mit einem Dienst, um ein Ergebnis zu erreichen (P): <https://cloud.google.com/blog/products/management-tools/practical-guide-to-setting-slos>
+  - Google SRE, „Product-Focused Reliability for SRE", modelliert eine Journey als Nutzerziel mit einer Menge von Aufgaben oder Schritten (Primary): <https://sre.google/resources/practices-and-processes/product-focused-reliability-for-sre/>
+  - Google Cloud Blog, „A practical guide to setting SLOs", beschreibt eine Critical User Journey als Menge von Interaktionen eines Nutzers mit einem Dienst, um ein Ergebnis zu erreichen (Primary): <https://cloud.google.com/blog/products/management-tools/practical-guide-to-setting-slos>
 - [R8] ISO/TS 22317:2021, Leitlinien für die Business-Impact-Analyse. Der normative Text liegt hinter einer Bezahlschranke; der Eintrag stützt sich auf die Katalogseite der ISO und das veröffentlichte Inhaltsverzeichnis, dessen Abschnitt 5.5 „Determine the prioritized activities" lautet
-  - ISO-Katalogeintrag (P): <https://www.iso.org/standard/79000.html>
-  - ANSI-Vorschau auf ISO/TS 22317:2021 mit Inhaltsverzeichnis (P): <https://webstore.ansi.org/preview-pages/ISO/preview_ISO+TS+22317-2021.pdf>
+  - ISO-Katalogeintrag (Primary): <https://www.iso.org/standard/79000.html>
+  - ANSI-Vorschau auf ISO/TS 22317:2021 mit Inhaltsverzeichnis (Primary): <https://webstore.ansi.org/preview-pages/ISO/preview_ISO+TS+22317-2021.pdf>
 
 ## Offene Fragen
 
