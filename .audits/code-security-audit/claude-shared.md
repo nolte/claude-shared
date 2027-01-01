@@ -63,16 +63,16 @@ status: complete
       Verify: `tests/test_hashed_install_guard.py` requires the option on every direct hashed install. → deferred: <https://github.com/nolte/claude-shared/issues/974>
 - [ ] [code-security-audit.integrity] SEC-002, A08, confirmed: integrity of downloaded packages
       Where: `.vale.ini`.
-      Fix: see the tracked issue.
-      Verify: see the tracked issue. → deferred: <https://github.com/nolte/claude-shared/issues/974>
+      Fix: n/a, withheld from the public record while unfixed.
+      Verify: n/a, withheld likewise. → deferred: <https://github.com/nolte/claude-shared/issues/974>
 - [ ] [code-security-audit.injection] SEC-003, A03, confirmed: guard coverage; no current file violates the rule
       Where: `tests/test_shell_execution_surface_guard.py`.
-      Fix: see the tracked issue.
-      Verify: see the tracked issue. → deferred: <https://github.com/nolte/claude-shared/issues/974>
+      Fix: n/a, withheld from the public record while unfixed.
+      Verify: n/a, withheld likewise. → deferred: <https://github.com/nolte/claude-shared/issues/974>
 - [ ] [code-security-audit.ssrf] SEC-004, A10, confirmed: request-target validation in a local tool
       Where: `scripts/check_links.py`.
-      Fix: see the tracked issue.
-      Verify: see the tracked issue. → deferred: <https://github.com/nolte/claude-shared/issues/974>
+      Fix: n/a, withheld from the public record while unfixed.
+      Verify: n/a, withheld likewise. → deferred: <https://github.com/nolte/claude-shared/issues/974>
 
 ### Info
 
@@ -90,24 +90,24 @@ status: complete
       Verify: n/a, accepted observation.
 - [ ] [code-security-audit.integrity] SEC-009, A08, confirmed: integrity of a gate script
       Where: `.github/workflows/audit-gates.yml`.
-      Fix: see the tracked issue.
-      Verify: see the tracked issue. → deferred: <https://github.com/nolte/claude-shared/issues/974>
+      Fix: n/a, withheld from the public record while unfixed.
+      Verify: n/a, withheld likewise. → deferred: <https://github.com/nolte/claude-shared/issues/974>
 - [ ] [code-security-audit.design] SEC-010, A04, confirmed: commit pinning at merge
       Where: `skills/backlog-delivery-orchestrate/scripts/merge-train.sh`.
-      Fix: see the tracked issue.
-      Verify: see the tracked issue. → deferred: <https://github.com/nolte/claude-shared/issues/974>
+      Fix: n/a, withheld from the public record while unfixed.
+      Verify: n/a, withheld likewise. → deferred: <https://github.com/nolte/claude-shared/issues/974>
 - [ ] [code-security-audit.ai] SEC-011, LLM, confirmed: delimiter handling in the eval judge
       Where: `evals/harness/judge.py`.
-      Fix: see the tracked issue.
-      Verify: see the tracked issue. → deferred: <https://github.com/nolte/claude-shared/issues/974>
+      Fix: n/a, withheld from the public record while unfixed.
+      Verify: n/a, withheld likewise. → deferred: <https://github.com/nolte/claude-shared/issues/974>
 - [x] [code-security-audit.reporting] SEC-012, A09, confirmed: the supported versions were out of date
       Where: `SECURITY.md`.
       Fix: names the latest release and `develop` (#972).
       Verify: read the section.
 - [ ] [code-security-audit.integrity] SEC-013, A08, suspected: integrity of a driver download
       Where: `spec/project/e2e-test-automation/templates/conftest.py`.
-      Fix: see the tracked issue.
-      Verify: see the tracked issue. → deferred: <https://github.com/nolte/claude-shared/issues/974>
+      Fix: n/a, withheld from the public record while unfixed.
+      Verify: n/a, withheld likewise. → deferred: <https://github.com/nolte/claude-shared/issues/974>
 
 ## Processing log
 

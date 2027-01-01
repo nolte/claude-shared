@@ -4,8 +4,9 @@ Guard origin (spec/project/defect-class-guards/ G5): the 2027-Q1 code-security
 audit (#972). `check_suite` runs carry write secrets even for fork commits, and
 the merge action falls back to a lookup by commit SHA when `head_branch` is
 empty, which also finds fork pull requests. `check_run`, `workflow_run` and
-further triggers reach the same lookup, so a merge job may use only the four
-reviewed triggers.
+further triggers can reach fork pull requests too, so a merge job may use only
+the four reviewed triggers. Limit: a merge job is one that uses an action in
+`MERGE_ACTORS`; a `gh pr merge` in a `run:` step is not recognised.
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ def unreviewed_merge_triggers(text: str) -> set[str]:
     names = {triggers} if isinstance(triggers, str) else set(triggers)
     uses = [job.get("uses", "") for job in workflow["jobs"].values()]
     uses += [step.get("uses", "") for job in workflow["jobs"].values() for step in job.get("steps", [])]
-    merges = any(actor in use for use in uses for actor in MERGE_ACTORS)
+    merges = any(actor in use.lower() for use in uses for actor in MERGE_ACTORS)
     return names - MERGE_TRIGGERS if merges else set()
 
 

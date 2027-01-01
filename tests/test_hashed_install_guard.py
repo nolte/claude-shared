@@ -246,6 +246,10 @@ Not covered (check by hand):
   delimiter isn't a plain word;
 - whether the hashed lock itself is complete (that is ``pip``'s job at install
   time) and whether ``--require-hashes`` is honoured by the tool version run.
+
+Wheels only (#972). Every recognised command with ``--require-hashes`` must also
+carry ``--only-binary :all:``, because a lock doesn't cover an sdist's build
+backend; see ``_wheels_only``.
 """
 
 from __future__ import annotations
@@ -1152,6 +1156,15 @@ def test_walk_recognises_the_existing_hashed_installs():
     assert len(sites) >= 11, sites
 
 
+def _wheels_only(tokens: list[str]) -> bool:
+    """`--only-binary :all:` (or `=:all:`), not weakened by any `--no-binary`.
+
+    uv's `--no-build` is not accepted: the repository uses one spelling.
+    """
+    command = " ".join(tokens).replace("--only-binary=", "--only-binary ")
+    return "--only-binary :all:" in command and "--no-binary" not in command
+
+
 def source_build_findings(rel: str, text: str) -> list[str]:
     """Hashed installs that still allow an sdist, whose build backend carries no hash (#972)."""
     return [
@@ -1159,7 +1172,7 @@ def source_build_findings(rel: str, text: str) -> list[str]:
         for node in command_scalars(text)
         for number, line in logical_lines(_scalar_lines(node))
         for tokens in simple_commands(line)
-        if "--require-hashes" in tokens and recognised(tokens) and "--only-binary :all:" not in " ".join(tokens)
+        if "--require-hashes" in tokens and recognised(tokens) and not _wheels_only(tokens)
     ]
 
 
@@ -1176,6 +1189,9 @@ def test_a_hashed_install_that_allows_source_builds_is_flagged():
     broken = text.replace(" --only-binary :all:", "")
     assert source_build_findings("x.yml", text) == []
     assert len(source_build_findings("x.yml", broken)) == 2
+    weakened = text.replace("--only-binary :all:", "--only-binary=:all: --no-binary foo")
+    assert len(source_build_findings("x.yml", weakened)) == 2
+    assert source_build_findings("x.yml", text.replace("--only-binary :all:", "--only-binary=:all:")) == []
 
 
 # --- the predicate, on synthetic inputs -------------------------------------------
