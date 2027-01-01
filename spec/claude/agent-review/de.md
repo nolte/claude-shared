@@ -65,7 +65,7 @@ Die `agent-management`-Spec definiert, wie ein Agent *erstellt* wird — Dateina
 
 - **MUSS [MUST]** bestätigen, dass der Agent-Body einen **Rationale-Abschnitt** enthält, der mindestens eine entscheidende Dimension für die Agent-statt-Skill-Wahl benennt; dessen Fehlen ist ein `Critical`
 - **SOLLTE [SHOULD]** verifizieren, dass mindestens eine Gegen-Dimension benannt ist, wenn die Entscheidung knapp war — Fehlen ist ein `Suggestion`, kein `Critical`, konsistent zur SHOULD-Formulierung in `skill-vs-agent`
-- **MUSS [MUST]** einen Duplikat-Capability-Check fahren: jede andere `agents/*.md` und `skills/*/SKILL.md` `description`-Zeile auf semantische Überlappung grepen; jede plausible Überlappung erzeugt ein `Warning`, das das Peer-Artefakt und die Überlappung benennt, damit der Autor vor dem Landen einen Merge, Rename oder klareren Split vorschlagen kann. Der Check ist auf den reviewten Quellbaum beschränkt (repo-interne `agents/*.md` und `skills/*/SKILL.md`); Cross-Plugin-Äquivalenz wird gemäß `skill-vs-agent` §Duplikat-Prävention ausdrücklich toleriert und ist kein Finding
+- **MUSS [MUST]** einen Duplikat-Capability-Check fahren: jede andere `agents/*.md` und `skills/*/SKILL.md` `description`-Zeile auf semantische Überlappung grepen; jede plausible Überlappung erzeugt ein `Warning`, das das Peer-Artefakt und die Überlappung benennt, damit der Autor vor dem Landen einen Merge, Rename oder klareren Split vorschlagen kann. Der Check ist auf den reviewten Quellbaum beschränkt (repo-interne `agents/*.md` und `skills/*/SKILL.md`); Cross-Plugin-Äquivalenz wird gemäß `skill-vs-agent` §Duplikat-Vermeidung ausdrücklich toleriert und ist kein Finding
 
 ### Checks aus Spec-Driven-Development
 

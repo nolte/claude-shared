@@ -171,7 +171,7 @@ Spezialisten-Remediation nie selbst aus, wenn ein passender Spezialist existiert
   Bearbeitung eines dispatchten Spezialisten und den Feature-Branch, aus dem der Pull
   Request geöffnet wird — in einem **dedizierten, off `origin/develop` erzeugten
   Worktree** ausführen, gemäß `spec/project/parallel-working-copies/`
-  §Branch-to-worktree mapping und §Lifecycle: Create; der Referenz-Erzeugungspfad ist
+  §"Branch-zu-Worktree-Zuordnung" und §"Lebenszyklus: Anlegen"; der Referenz-Erzeugungspfad ist
   `task worktree:add -- <branch> [slug]`; ein Repository ohne dieses Target nutzt den `git worktree add -b`-Fallback aus `spec/project/parallel-working-copies/` §Lebenszyklus: Anlegen und hält ihn im Voranalyse-Artefakt fest. Der Primary-Checkout **MUSS [MUST]** auf `develop`
   bleiben und **DARF NICHT [MUST NOT]** auf den Feature-Branch umgeschaltet werden, auch nicht
   für ein Ein-Paket-Issue
@@ -184,9 +184,9 @@ Spezialisten-Remediation nie selbst aus, wenn ein passender Spezialist existiert
   Agenten ausführen, der die Issue-ID als Parameter übernimmt**
   (`Agent(..., isolation: "worktree")`), als sanktionierte Alternative zum
   Fresh-Top-Level-Session-Default von `spec/project/parallel-working-copies/`
-  §Claude Code session scoping. Wenn er das tut, **MUSS [MUST]** er den Worktree-Root des
+  §Claude-Code-Session-Scoping. Wenn er das tut, **MUSS [MUST]** er den Worktree-Root des
   Agenten auf den spec-konformen Pfad
-  `${NOLTE_WORKTREE_ROOT:-~/repos/.worktrees}/<repo>/agents/` gemäß §Path layout zeigen
+  `${NOLTE_WORKTREE_ROOT:-~/repos/.worktrees}/<repo>/agents/` gemäß §Pfad-Layout zeigen
   (nie unter `.claude/worktrees/`), und er akzeptiert den Resumability-Trade-off, dass
   ein Subagent-Transkript nicht eigenständig `claude --resume`-bar ist — der Per-Run-
   Checkpoint unter `.resume/issue-orchestrate/` (siehe §Wiederaufnehmbarkeit und Operator-Gating)
@@ -386,7 +386,7 @@ verifiziert und gemergt ist.
   --name-only origin/HEAD...`, `git log --no-decorate origin/HEAD...`, `git diff
   origin/HEAD...`), die weder ein `-C` noch einen Argument-Platzhalter tragen; sie
   lösen deshalb gegen das Arbeitsverzeichnis der Session auf, und nichts am Aufruf
-  lenkt sie um. Unter §Arbeitskopien-Isolation ist dieses Verzeichnis der
+  lenkt sie um. Unter §Working-Copy-Isolation ist dieses Verzeichnis der
   Primärcheckout auf einem sauberen `develop`, wo alle vier leer zurückkommen. Genau
   eines davon macht die Verifikation konform: Sie läuft aus einer Session, die
   **innerhalb** des Worktrees wurzelt, gemäß `spec/project/parallel-working-copies/`
@@ -456,7 +456,7 @@ verifiziert und gemergt ist.
   `spec/project/issue-batch-integration/` §F. **Direkt beheben** in derselben
   Änderung, aufgeführt unter **Changes** des Pull Requests, wenn alle drei Bedingungen
   gelten: (a) der Befund liegt in den Dateien oder Artefakten, die die Arbeitspakete
-  des Issues berühren (§Zerlegung in Arbeitspakete), oder ist ein Geschwister
+  des Issues berühren (§Dekomposition in Arbeitspakete), oder ist ein Geschwister
   desselben Musters wie der Defekt, den der Lauf behebt; (b) seine Behebung braucht
   keine Operator-Entscheidung und lässt den begrenzten Umfang (§Routing in die formale
   Pipeline), die Route und die freigegebene Zerlegung gültig; (c) er ist **reproduziert**, das heißt,

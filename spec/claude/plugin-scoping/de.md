@@ -49,7 +49,7 @@ Dieser Abschnitt ist eine **lokale `nolte-shared`-Konvention**, abgeleitet aus d
 Dieser Abschnitt ist eine **lokale `nolte-shared`-Konvention**.
 
 - **MUSS [MUST]** ein wachsendes Plugin durch die *Intra*-Plugin-Organisationsschichten überschaubar halten statt durch Aufteilung: `phase`-Klassifikation, `tags`, Index-Seiten pro Abschnitt und aufgabenorientierte Landing-Pages (alle gehören zu `skill-agent-catalog` [R5](#referenzen)), plus die Benennungs-Disziplin, die zu `skill-management` und `agent-management` gehört
-- **MUSS [MUST]** das Duplikat-Präventions-Invariant (eine Capability pro Artefakt, gemäß `skill-vs-agent` §Duplikat-Prävention) als primäre Verteidigung der Klarheit eines Plugins behandeln: Capability-**Überlappung**, nicht Capability-**Anzahl**, ist das, was die Navigierbarkeit erodiert
+- **MUSS [MUST]** das Duplikat-Präventions-Invariant (eine Capability pro Artefakt, gemäß `skill-vs-agent` §Duplikat-Vermeidung) als primäre Verteidigung der Klarheit eines Plugins behandeln: Capability-**Überlappung**, nicht Capability-**Anzahl**, ist das, was die Navigierbarkeit erodiert
 - **SOLLTE [SHOULD]** die aufgabenorientierten Landing-Pages des Katalogs als menschlichen Einstiegspunkt behandeln, der ein breites Plugin nach Nutzer-Absicht navigierbar hält („Ich möchte ein Release veröffentlichen") statt durch das Durchblättern Dutzender Artefakte
 - **SOLLTE [SHOULD]**, wenn ein Reviewer das Plugin als schwer navigierbar empfindet, zuerst nach fehlender oder schwacher `phase`-/`tags`-/Landing-Page-Abdeckung und nach Duplikat-Capability-Drift suchen, bevor eine Plugin-Aufteilung erwogen wird
 
