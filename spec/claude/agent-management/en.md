@@ -86,7 +86,7 @@ An agent is authored for exactly one of two delivery forms. The choice is made u
 
 Every agent declares this intent so authors, reviewers, and consumers all see from the file itself whether it belongs to a plugin bundle or is meant for standalone project use.
 
-Agents carry no per-file version metadata; versioning is handled at the plugin level (`.claude-plugin/plugin.json`) and via git history. A per-agent `version` frontmatter field is deferred until the distribution mechanism supports independent per-agent pinning (see `plugin-scoping`).
+Agents carry no per-file version metadata; versioning is handled at the plugin level (`.claude-plugin/plugin.json`) and via git history. A per-agent `version` frontmatter field is deferred until the distribution mechanism supports independent per-agent pinning (see `spec/project/release-automation/`, which owns the plugin-version bump).
 
 ### Tool access
 - **MUST** declare a `tools` field in frontmatter when the agent should be restricted; omit the field only when the agent genuinely needs the full tool surface, because **omitting `tools` implicitly grants every tool inherited from the caller**, which is a permission-sprawl trap, not a safe default ([R1](#references), [R3](#references))
@@ -187,7 +187,7 @@ In both cases the agent **MUST NOT** assume a particular absolute install locati
 - [ ] If `distribution: plugin`, the agent is dispatchable via `subagent_type: <name>` in a project where the containing plugin is installed, without manually copying the file
 - [ ] If `distribution: project`, the agent is dispatchable via `subagent_type: <name>` after being deployed to `.claude/agents/<name>.md` or `~/.claude/agents/<name>.md`, with no plugin required
 - [ ] If `tools` is set, the listed tools are sufficient for the agent's stated responsibility and contain no unused entries
-- [ ] Read-only agents have no write/edit/execution tools in their `tools` list
+- [ ] Read-only agents have no write/edit/execution tools in their `tools` list, except `Bash` under the narrow exception (the body carries a `## Read-only Bash justification` section)
 - [ ] Agent works when invoked in a downstream project that doesn't contain `claude-shared`-specific context
 - [ ] No hard-coded absolute paths; all internal references are relative to the agent file or the project it operates on
 - [ ] If the agent writes files or performs side effects, the targets and preconditions are documented in the system prompt

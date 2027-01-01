@@ -7,6 +7,7 @@
   path of the image (here an overlay health unit) is stale.
 - linux-image-scanner's tool surface (#731): no write or execution tool.
 """
+
 from __future__ import annotations
 
 import copy
@@ -74,20 +75,43 @@ def _mutate(base: dict, fn) -> dict:
 
 
 MUTATIONS = {
-    "max_boot_attempts=0": (FIELD_UPDATED, lambda d: d["update"].__setitem__("max_boot_attempts", 0),
-                            "schema.minimum", "/update/max_boot_attempts"),
-    "empty image.name": (FIELD_UPDATED, lambda d: d["image"].__setitem__("name", ""),
-                         "schema.minLength", "/image/name"),
-    "extra key in $ref HostSwitch": (FIELD_UPDATED, lambda d: d["update"]["source_switch"].__setitem__("extra", "x"),
-                                     "schema.additionalProperties", "/update/source_switch"),
-    "max_boot_attempts as string": (FIELD_UPDATED, lambda d: d["update"].__setitem__("max_boot_attempts", "3"),
-                                    "schema.type", "/update/max_boot_attempts"),
-    "field-updated without update": (FIELD_UPDATED, lambda d: d.pop("update"),
-                                     vd.RULE_UPDATE, "/update_model"),
-    "field-updated without failure_switch": (FIELD_UPDATED, lambda d: d["health"].pop("failure_switch"),
-                                             vd.RULE_FAILURE_SWITCH, "/health"),
-    "reflash-only with update": (REFLASH_ONLY, lambda d: d.__setitem__("update", copy.deepcopy(FIELD_UPDATED["update"])),
-                                 vd.RULE_REFLASH, "/update"),
+    "max_boot_attempts=0": (
+        FIELD_UPDATED,
+        lambda d: d["update"].__setitem__("max_boot_attempts", 0),
+        "schema.minimum",
+        "/update/max_boot_attempts",
+    ),
+    "empty image.name": (
+        FIELD_UPDATED,
+        lambda d: d["image"].__setitem__("name", ""),
+        "schema.minLength",
+        "/image/name",
+    ),
+    "extra key in $ref HostSwitch": (
+        FIELD_UPDATED,
+        lambda d: d["update"]["source_switch"].__setitem__("extra", "x"),
+        "schema.additionalProperties",
+        "/update/source_switch",
+    ),
+    "max_boot_attempts as string": (
+        FIELD_UPDATED,
+        lambda d: d["update"].__setitem__("max_boot_attempts", "3"),
+        "schema.type",
+        "/update/max_boot_attempts",
+    ),
+    "field-updated without update": (FIELD_UPDATED, lambda d: d.pop("update"), vd.RULE_UPDATE, "/update_model"),
+    "field-updated without failure_switch": (
+        FIELD_UPDATED,
+        lambda d: d["health"].pop("failure_switch"),
+        vd.RULE_FAILURE_SWITCH,
+        "/health",
+    ),
+    "reflash-only with update": (
+        REFLASH_ONLY,
+        lambda d: d.__setitem__("update", copy.deepcopy(FIELD_UPDATED["update"])),
+        vd.RULE_REFLASH,
+        "/update",
+    ),
 }
 
 
@@ -110,13 +134,22 @@ NEGATIVES = {
     "required": (lambda d: d.pop("boot_chain"), "schema.required", "/"),
     "enum": (lambda d: d["image"].__setitem__("toolchain", "gentoo"), "schema.enum", "/image/toolchain"),
     "type": (lambda d: d.__setitem__("boot_chain", "implemented"), "schema.type", "/boot_chain"),
-    "minLength": (lambda d: d["health"]["definition"].__setitem__("name", ""), "schema.minLength",
-                  "/health/definition/name"),
-    "minimum": (lambda d: d["update"].__setitem__("max_boot_attempts", -1), "schema.minimum",
-                "/update/max_boot_attempts"),
+    "minLength": (
+        lambda d: d["health"]["definition"].__setitem__("name", ""),
+        "schema.minLength",
+        "/health/definition/name",
+    ),
+    "minimum": (
+        lambda d: d["update"].__setitem__("max_boot_attempts", -1),
+        "schema.minimum",
+        "/update/max_boot_attempts",
+    ),
     "additionalProperties top level": (lambda d: d.__setitem__("notes", "x"), "schema.additionalProperties", "/"),
-    "additionalProperties via $ref": (lambda d: d["health"]["failure_switch"].__setitem__("default", "1"),
-                                      "schema.additionalProperties", "/health/failure_switch"),
+    "additionalProperties via $ref": (
+        lambda d: d["health"]["failure_switch"].__setitem__("default", "1"),
+        "schema.additionalProperties",
+        "/health/failure_switch",
+    ),
 }
 # `const` needs the explicit schema, since the lookup follows schema_version: see test_const_violation.
 
@@ -191,7 +224,8 @@ def test_audited_repository_schema_is_never_used(tmp_path, capsys, monkeypatch):
 
 def test_yaml_alias_is_rejected(tmp_path, capsys):
     bomb = "a0: &a0 [x, x, x, x, x, x, x, x, x, x]\n" + "".join(
-        f"a{i}: &a{i} [{', '.join([f'*a{i - 1}'] * 10)}]\n" for i in range(1, 8))
+        f"a{i}: &a{i} [{', '.join([f'*a{i - 1}'] * 10)}]\n" for i in range(1, 8)
+    )
     code, payload = _run(tmp_path, bomb, capsys)
     assert code == 1 and _rules(payload) == {"yaml.alias"}
 
@@ -241,7 +275,10 @@ def test_missing_dependencies_exit_2_never_valid(tmp_path, blocked):
     )
     proc = subprocess.run(
         [sys.executable, "-I", "-c", bootstrap],
-        capture_output=True, text=True, check=False, env={"PYTHONPATH": "", "PATH": "/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+        check=False,
+        env={"PYTHONPATH": "", "PATH": "/usr/bin:/bin"},
     )
     assert proc.returncode == 2, proc.stderr
     assert "valid" not in proc.stdout
@@ -254,11 +291,19 @@ def test_missing_dependencies_exit_2_never_valid(tmp_path, blocked):
 # --------------------------------------------------------------------------- #
 def _git(repo: Path, *args: str) -> str:
     return subprocess.run(
-        ["git", "-C", str(repo), *args], check=True, capture_output=True, text=True,
-        env={"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
-             "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
-             "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null",
-             "PATH": "/usr/bin:/bin"},
+        ["git", "-C", str(repo), *args],
+        check=True,
+        capture_output=True,
+        text=True,
+        env={
+            "GIT_AUTHOR_NAME": "t",
+            "GIT_AUTHOR_EMAIL": "t@example.invalid",
+            "GIT_COMMITTER_NAME": "t",
+            "GIT_COMMITTER_EMAIL": "t@example.invalid",
+            "GIT_CONFIG_GLOBAL": "/dev/null",
+            "GIT_CONFIG_SYSTEM": "/dev/null",
+            "PATH": "/usr/bin:/bin",
+        },
     ).stdout.strip()
 
 
@@ -378,8 +423,10 @@ def test_symlink_is_reported_by_its_real_name(image_repo, name):
     _git(repo, "commit", "-q", "-m", "link")
     head = _git(repo, "rev-parse", "HEAD")
     code, lines = pf.check(repo, head, "HEAD", ["images/edge-appliance"])
-    assert (code, lines) == (2, [f"not-decidable: images/edge-appliance/{name} is a symbolic link; "
-                                 "its target's history isn't covered"])
+    assert (code, lines) == (
+        2,
+        [f"not-decidable: images/edge-appliance/{name} is a symbolic link; its target's history isn't covered"],
+    )
 
 
 def test_freshness_cli_prints_result(image_repo, capsys):

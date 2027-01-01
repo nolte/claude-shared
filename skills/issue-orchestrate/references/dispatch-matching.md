@@ -52,12 +52,14 @@ note the pull request must record).
 generalist-handled recurrences of the class, and at three or more (or with a recorded
 high-impact justification) offer to dispatch
 `Agent(subagent_type="nolte-claude-dev:claude-plugin-developer")` (if nolte-claude-dev is
-installed; else record the gap for the operator) to author a new specialist. Until the
-gap closes, the generalist may handle the package and the PR records the explicit
+installed; else record the gap for the operator) to author a new specialist. At three or more, not
+authoring one now is a deferral: record the reason and an open Issue that names an
+owner, labelled `audit` when the repository declares that label (never create it). Until the gap closes, the generalist may handle the package and the PR records the explicit
 "no matching specialised agent — generalist remediation" note.
 
 **Dispatch in dependency order.** Walk the packages in their DAG ordering. For each,
-gate on operator confirmation, then dispatch via `Agent(subagent_type="<plugin>:<agent>")`
+dispatch under the single gate's standing authorisation (ask only when the package
+deviates from the approved plan) via `Agent(subagent_type="<plugin>:<agent>")`
 or the matching skill invocation, passing the package's problem statement, acceptance
 criteria, touched files, and the issue reference. A package's problem statement is a
 hypothesis, so its dispatch brief **MUST** authorise refutation per

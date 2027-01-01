@@ -1,0 +1,18 @@
+id: F-20
+slug: visible-waiting-status-lines
+title: "Status lines instead of silent waits during long checks and merges"
+description: >-
+  While a delivery run waits for checks, a merge, or a dispatched workflow run, the operator sees what is happening without having to ask. Exactly one background watcher observes each pull request or dispatched workflow run, and the run doesn't poll in the foreground. Each time the watched state changes (a check turns green or red, the merge lands, the run halts), one status line names the change, the next expected event, and an estimated remaining time. Between changes nothing is printed.
+
+  The watcher grows out of the existing `merge-train.sh`, which already prints only on a state change, and replaces the line-per-round contract of `pull-request-merge`'s wait mode. The estimate is the median wall-clock duration, queue wait included, of the last successful runs of the same workflow; without such runs, the line says that no estimate is available. Release dispatches waited on by `release-publish-trigger` follow the same pattern.
+acceptance_criteria:
+  - "While a run waits on a pull request or a dispatched workflow run, exactly one background watcher observes it, and the run makes no foreground polling calls for its checks."
+  - "Each state change of the watched object produces exactly one status line that names the change and the next expected event."
+  - "The status line carries a remaining-time estimate equal to the median duration from queueing to completion of the last N successful runs of the same workflow, with N stated in the pattern's documentation; without such runs it states that no estimate is available."
+  - "No status line is printed while the watched state doesn't change."
+roadmap_item: R-12
+repo: nolte/claude-shared
+done_commit: 3e4952351018ad3bd6198945d351906eed366628
+deferred_at: 2026-12-10T20:10:00Z
+deferral_reason: "F-20 is not the value-verifying feature of sprint 0006 (F-19 is, still open); one post about the whole sprint reads better than a post per feature."
+status: deferred

@@ -76,7 +76,7 @@ Remaining spec criteria evaluated manually:
 
 | Spec | Criterion | Result | Notes |
 |------|-----------|--------|-------|
-| `spec/project/spec-drift-audit/` | AC1: traceable audit history ≥1/quarter | pass | `docs/audits/` has entries for 2026-Q1 |
+| `spec/project/spec-drift-audit/` | AC1: traceable audit history ≥1/quarter | pass | `.audits/spec-drift/2026-Q1.md` exists |
 | `spec/project/spec-drift-audit/` | AC3: no undecided fail findings | pass | prior audit closed cleanly |
 | `spec/project/pull-request-workflow/` | AC: PR title follows Conventional Commits | pass | recent PRs conform |
 | `spec/project/project-structure/` | AC: ISSUE_TEMPLATE/ complete | fail | see F1 |
@@ -85,9 +85,15 @@ Remaining spec criteria evaluated manually:
 
 ---
 
+**Skill (step 5c — earlier findings):**
+
+`.audits/spec-drift/2026-Q1.md`: every finding resolved and verified; none to carry over, no missed response window.
+
+---
+
 **Skill (step 6–7 — artifact):**
 
-Writing `docs/audits/2026-Q2.md`…
+Writing `.audits/spec-drift/2026-Q2.md`… (excerpt; the per-criterion table above goes between Summary and Findings)
 
 ```markdown
 ---
@@ -106,6 +112,12 @@ status: open
 
 # Spec Drift Audit — 2026-Q2
 
+## Scope
+Trigger: quarterly. Scope: full, eight in-scope specs. Earlier findings followed up: 2026-Q1, none open.
+
+## Summary
+Three findings, highest severity Warning. No security or release blocker.
+
 ## Findings
 
 ### F1 — Missing feature-request.yml in ISSUE_TEMPLATE
@@ -113,21 +125,33 @@ Spec: spec/project/project-structure/en.md §Issue templates
 Result: fail
 Observed: .github/ISSUE_TEMPLATE/ has bug.yml only
 Expected: feature-request.yml required per project-structure AC
+Severity: Warning
+Specialist: project-structure-apply (skill: nolte-shared:project-structure-apply)
 
 ### F2 — Skills missing `phase` frontmatter field
 Spec: spec/claude/skill-management/en.md §Structure
 Result: fail
 Observed: plugins/nolte-planning/skills/roadmap-init/SKILL.md has no `phase` field
 Expected: every skill declares phase from the eight-value vocabulary
+Severity: Warning
+Specialist: claude-plugin-developer (subagent_type: nolte-claude-dev:claude-plugin-developer)
 
 ### F3 — Local vocab duplicates not removed post pin-bump
 Spec: spec/project/prose-style/en.md §Vocabulary maintenance
 Result: fail
 Observed: 2 entries in accept.txt already accepted upstream at v0.1.9
 Expected: local duplicates removed once upstream accepts the term
+Severity: Suggestion
+Specialist: vocab-drift-audit (skill: nolte-shared:vocab-drift-audit)
+
+## Decisions
+_None yet._
+
+## Processing log
+2026-05-20 — artifact created, status: open
 ```
 
-Artifact written. Ready to commit? (Confirm to stage `docs/audits/2026-Q2.md`.)
+Artifact written. Ready to commit? (Confirm to stage `.audits/spec-drift/2026-Q2.md`.)
 
 **User:** Yes, commit it.
 

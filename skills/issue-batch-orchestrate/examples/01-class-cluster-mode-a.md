@@ -75,6 +75,6 @@ same thing.
 
 ## 7. close
 
-After the squash-commit lands, each of #623, #624 and #625 is closed on one operator
-confirmation for the set, with a comment naming the bundle pull request and the merge SHA. The
+After the squash-commit lands, each of #623, #624 and #625 is closed under the plan
+gate's standing authorisation, which named all three, without a further question, with a comment naming the bundle pull request and the merge SHA. The
 process finding stays open: repairing the members did not add the missing validation.

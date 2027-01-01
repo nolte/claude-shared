@@ -72,7 +72,7 @@ The skill collects every briefing input listed in `spec/project/blog-author/` §
 - **At least one grounded artefact** — a repo reference (name plus commit SHA or release tag), a diff, command output, a screenshot, a README citation, or an explicit operator briefing. Without this the run stops per the consumer repository's `Never invent technical facts` hard rule.
 - **Primary audience** — exactly one of the consumer's direct-end-reader-subgroup identifiers (reference: `A` technical readers, `B` portfolio reviewers, `C` author as knowledge-base reader). The named-third-parties identifier (reference: `L`) and the search-engine identifier (reference: `M`) are never primary audiences.
 - **Source list** — URLs to primary sources against which every concrete technical claim in the post can be verified. The list may grow during drafting; it cannot be empty when the post contains any named-project, named-library, or named-tool claim.
-- **Slug** — ASCII kebab-case derived from the English title, stable post-publish, ≤ 60 characters.
+- **Slug** — ASCII kebab-case from the feature-derived briefing, else the English title; stable once published, ≤ 60 characters.
 - **Cross-language binding key** (reference: `translationKey`) — the cross-language binding contract; identical in both files of the pair.
 
 Optional inputs: `secondaryAudiences` (subset of the consumer's end-reader subgroups, excluding the primary value), `portfolioProject` slug, Diataxis hint (`explanation` / `how-to` / `blend`), hero / OG image path plus descriptive alt text.

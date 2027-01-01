@@ -1,8 +1,12 @@
 """Strict-skip mode of tests/conftest.py: ``STRICT_SKIPS=1`` fails non-behavioural skips.
 
+Guard origin (spec/project/defect-class-guards/ G5): #766, a CI job whose missing
+capability turned tests green by skipping them.
+
 Each case runs an inner pytest session (``pytester``) whose conftest re-exports the
 real hooks from tests/conftest.py, so the assertions exercise the shipped code.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -85,7 +89,7 @@ def run(pytester, monkeypatch):
 def _outcome(result, name: str) -> str:
     """Return the verbose-mode outcome word (PASSED, FAILED, ERROR, SKIPPED, XFAIL) of a test."""
     prefix = f"test_cases.py::{name} "
-    hits = [line[len(prefix):].split()[0] for line in result.outlines if line.startswith(prefix)]
+    hits = [line[len(prefix) :].split()[0] for line in result.outlines if line.startswith(prefix)]
     assert hits, f"{name} not in output:\n{result.stdout.str()}"
     return hits[0]
 
@@ -144,9 +148,7 @@ def test_a_directory_named_behavioural_is_not_an_eval(pytester, monkeypatch):
     pytester.makeconftest(INNER_CONFTEST)
     pytester.mkpydir("behavioural")
     pytester.path.joinpath("behavioural", "test_in_dir.py").write_text(
-        "import pytest\n\n"
-        "def test_runs():\n    pass\n\n"
-        f"def test_skips():\n    pytest.skip('{REASON}')\n"
+        f"import pytest\n\ndef test_runs():\n    pass\n\ndef test_skips():\n    pytest.skip('{REASON}')\n"
     )
     result = pytester.runpytest("-v", "-p", "no:cacheprovider")
     result.assert_outcomes(passed=1, failed=1)

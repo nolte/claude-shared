@@ -71,7 +71,7 @@ Readers: prompt authors and skill/agent authors targeting FLUX; operators tuning
 
 - [ ] A FLUX prompt under review reads as natural-language sentences, not a comma-tag list.
 - [ ] No prompt weights (`(word:1.3)`, `++`) appear in FLUX prompts.
-- [ ] A schnell call sets guidance to `0` where the serving path exposes a guidance parameter (the Cloudflare endpoint doesn't), keeps `steps ≤ 8`, and passes no `negative_prompt`.
+- [ ] A schnell call sets guidance to `0` where the serving path exposes a guidance parameter (the Cloudflare endpoint doesn't), keeps `steps` within 1–4, and passes no `negative_prompt`.
 - [ ] In-image text is quoted in the prompt.
 - [ ] Unwanted attributes are phrased positively, not as negative prompts.
 - [ ] FLUX.1-dev isn't the default for commercial or published assets; its non-commercial licence is respected.
@@ -102,6 +102,8 @@ The model-licensing and hosting assertions in §"Model selection" are author-tim
 - [E13] Cloudflare `flux-1-schnell` model page re-read 2026-09-19: no deprecation notice; same parameters as [E4] (Primary): <https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/>
 
 Verified 2026-07-24: FLUX.1-dev's restriction sits on the model, not on the output. An earlier revision of this spec stated that the licence forbids commercial use of *outputs*; the licence text in force contradicts that ([E5], [E6], [E7]), so §"Model selection" is corrected above rather than merely cited. Two licence versions circulate in parallel—v2.0 on Black Forest Labs' legal site and v1.1.1 in the inference repository and on the model card—and they agree on the output grant. Black Forest Labs has since shipped the FLUX.2 family with a split licence: Klein 4B under Apache-2.0 ([E10]), Klein 9B and [dev] under the consolidated non-commercial terms (carried forward from `black-forest-labs/flux2` issue #32 and `LICENSE-FLUX-DEV`, not re-read on 2026-09-19). Verified 2026-09-19: this spec governs FLUX.1-schnell and FLUX.2 Klein 4B, the two models the `image-generation` tool reaches.
+
+*Unverified per `spec/claude/research-triangulate/`: the Cloudflare request-shape, parameter, and pricing facts ([E4], [E8], [E11]–[E13]) rest on one origin, `developers.cloudflare.com`, which counts as one source however many of its pages are cited; no independent second source was sought (operator decision 2026-12-13, #892: accepted, rules unchanged).*
 
 ## Open Questions
 

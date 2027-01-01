@@ -20,7 +20,7 @@ last_updated: 2026-06-06
 
 How do the plugins get from this repository into the projects that use them?
 
-<!-- diagram-source: user-described — claude-shared source repo packaged as six plugins, delivering skills/agents/specs to downstream consumer projects -->
+<!-- diagram-source: user-described—claude-shared source repo packaged as six plugins, delivering skills/agents/specs to downstream consumer projects -->
 ```mermaid
 flowchart LR
     CS["claude-shared\nsource repo"] -->|"bundled as"| PL["six plugins\nnolte-shared + 5"]

@@ -12,6 +12,7 @@ Exit status: 0 no regression, 1 regression, 2 a scorecard can't be read (missing
 not UTF-8, not JSON, or not a scorecard of this harness's schema), so a broken
 input never reads as a regression.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -64,10 +65,7 @@ def diff_scorecards(base: Scorecard, head: Scorecard, tolerance: float = 0.0) ->
     base_rates = {s.id: s.pass_rate for s in base.scenarios}
     head_rates = {s.id: s.pass_rate for s in head.scenarios}
     ids = sorted(set(base_rates) | set(head_rates))
-    rows = tuple(
-        Row(scenario_id=i, base_rate=base_rates.get(i), head_rate=head_rates.get(i))
-        for i in ids
-    )
+    rows = tuple(Row(scenario_id=i, base_rate=base_rates.get(i), head_rate=head_rates.get(i)) for i in ids)
     return Diff(rows=rows, tolerance=tolerance)
 
 
@@ -83,14 +81,10 @@ def render(diff: Diff) -> str:
         d = r.delta
         delta = "—" if d is None else f"{d:+.0%}"
         lines.append(
-            f"{r.scenario_id:<48} {fmt(r.base_rate):>6} {fmt(r.head_rate):>6} "
-            f"{delta:>7}  {r.status(diff.tolerance)}"
+            f"{r.scenario_id:<48} {fmt(r.base_rate):>6} {fmt(r.head_rate):>6} {delta:>7}  {r.status(diff.tolerance)}"
         )
     lines.append("-" * 84)
-    lines.append(
-        "regression detected" if diff.has_regression else "no regression "
-        f"(tolerance {diff.tolerance:.0%})"
-    )
+    lines.append("regression detected" if diff.has_regression else f"no regression (tolerance {diff.tolerance:.0%})")
     return "\n".join(lines)
 
 
@@ -113,9 +107,7 @@ def _read(path: Path) -> Scorecard:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("base", type=Path, help="baseline scorecard.json")
     parser.add_argument("head", type=Path, help="change scorecard.json")
     parser.add_argument(

@@ -156,7 +156,6 @@ Readers: teams that need to know how complete and trustworthy each of their appl
 - [ ] The **tooling shape** is specified: an interactive `maturity-assess` skill + one read-only `capability-maturity-scanner` agent in `nolte-engineering`, with the skill owning inventory/mapping/judgement/assignment/write and the scanner read-only
 - [ ] The **delimitations** against `quality-gate` (graded ≠ gate), `test-pyramid-foundation` (consume ≠ redefine), `kpi-definition-process` (build maturity ≠ business outcome), CMMI (product ≠ process), and `audience-identification` (consume ≠ produce) are each stated
 - [ ] The spec is **application-agnostic and portfolio-inheritable** (prescribes method/axes/rubric/contract, not a fixed capability, audience, or threshold list) and remains referenceable per `portfolio-inherited-spec-layer`
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, and acceptance-criteria count) and the spec index lists the new slug
 
 ## Open Questions
 
@@ -187,7 +186,7 @@ The external framework anchors [R8]–[R12] are author-time external assertions 
   - Microsoft Learn, "Code metrics—cyclomatic complexity," documenting the metric as a testability and maintainability signal with a practical ceiling (Secondary): <https://learn.microsoft.com/en-us/visualstudio/code-quality/code-metrics-cyclomatic-complexity>
   - Overview of cyclomatic complexity, with the full bibliographic record of the 1976 paper (Tertiary): <https://en.wikipedia.org/wiki/Cyclomatic_complexity>
 - [R10] Martin Fowler, *TestCoverage* (coverage as a guide, not a target): <https://martinfowler.com/bliki/TestCoverage.html> (Primary)
-  - `Laura Inozemtseva` and Reid Holmes, *Coverage Is Not Strongly Correlated with Test Suite Effectiveness*, ICSE 2014 (*"should not be used as a quality target"*) (Primary, peer-reviewed): <https://www.cs.ubc.ca/~rtholmes/papers/icse_2014_inozemtseva.pdf>
+  - Laura Inozemtseva and Reid Holmes, *Coverage Is Not Strongly Correlated with Test Suite Effectiveness*, ICSE 2014 (*"should not be used as a quality target"*) (Primary, peer-reviewed): <https://www.cs.ubc.ca/~rtholmes/papers/icse_2014_inozemtseva.pdf>
   - Google Testing Blog, "Code Coverage Goal: 80% and No Less!," the parable against rigid coverage mandates (Primary, independent practitioner org): <https://testing.googleblog.com/2010/07/code-coverage-goal-80-and-no-less.html>
 - [R11] OpenSSF Best Practices Badge Program. The graded metal series runs **passing / silver / gold** and is cumulative (gold requires silver); since the OpenSSF adoption the programme also carries a separate Baseline series (levels 1–3), so "the badge levels" is no longer a single ladder.
   - OpenSSF Best Practices Badge criteria, listing both series (Primary): <https://www.bestpractices.dev/en/criteria>

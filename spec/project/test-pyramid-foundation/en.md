@@ -46,12 +46,12 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 - **MUST** treat the pyramid as a **decision heuristic, not a quota**: the governing rule is *"write the test at the lowest tier that still gives you the confidence you need"* [R5], [R7]. A higher-tier test is justified only when no lower-tier test can establish the same confidence.
 - **MUST NOT** encode a fixed cross-tier ratio (such as 70-20-10) as a normative requirement in this or any derived spec; fixed distributions are explicitly an anti-pattern [R7], [R8].
 - **MUST** recognise that the shape debate is incoherent without shared tier definitions—"unit" and "integration" are used inconsistently across teams [R8]—and therefore **MUST** bind to this spec's §"Functional tier taxonomy" definitions whenever a tier name is used in a derived spec, skill, or agent.
-- **SHOULD** document the recognised **architecture-specific variants** and when each fits, without treating any as a competitor to the anchor:
+- **SHOULD** document the recognised **architecture-specific variants** and when each fits, each with a citation to a primary source or marked unverified, without treating any as a competitor to the anchor:
   - *Testing Trophy* (Dodds [R9])—static → unit → integration → E2E with the **integration tier the largest**, justified by "the more your tests resemble the way your software is used, the more confidence they give"; fits **frontend / UI-heavy** code.
   - *Testing Honeycomb* (Spotify [R10])—a small core of isolated tests, a **large integrated-test middle**, few implementation-detail tests; fits **microservices**, where most complexity is *between* services and a classic pyramid can be actively misleading.
-  - *Ice-cream cone*: pyramid inverted (many manual/E2E, few unit); named explicitly as an **anti-pattern** to detect and correct.
-  - *Testing Diamond*: a fat integration middle with thin unit and E2E ends; a recognised shape for integration-dominant systems.
-- **MUST** let each consuming project **choose its shape per evidence** (architecture, change-failure data, flake rate) and record that choice; the choice is a per-project decision, not a portfolio mandate.
+  - *Ice-cream cone*: pyramid inverted (many manual/E2E, few unit); named explicitly as an **anti-pattern** to detect and correct. *Unverified per `spec/claude/research-triangulate/`: no source cited; accepted by operator decision 2026-12-13, #892.*
+  - *Testing Diamond*: a fat integration middle with thin unit and E2E ends; a recognised shape for integration-dominant systems. *Unverified per `spec/claude/research-triangulate/`: no source cited; accepted by operator decision 2026-12-13, #892.*
+- **MUST** let each consuming project **choose its shape per evidence** (architecture, change-failure data, flake rate); the choice is a per-project decision, not a portfolio mandate. A project whose suite has the anchor shape and every tier of §"Functional tier taxonomy" needs no record. A project that chooses another shape, or omits a tier, **MUST** record the shape, the evidence behind it, and each omitted tier with its reason in `project/test-strategy.md`.
 
 ### Functional tier taxonomy
 
@@ -63,7 +63,7 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
   5. **Contract**: verifies the agreement at a service boundary without standing up both sides. **Consumer-driven contracts** [R12], [R13] let a consumer's expectations be verified against a provider independently; in microservice architectures contract tests **SHOULD** replace broad integration tests across service boundaries [R13], [R14]. Its tier contract is `spec/project/test-tier-contract/`.
   6. **End-to-end / system**: drives the real user-facing surface of a running system and asserts on observable behaviour. Few, slow, and the most flake-prone; governed by `spec/project/e2e-test-automation/` for application user interfaces and by `spec/project/image-boot-verification/` for booting a whole operating-system image.
 - **MUST NOT** introduce a new functional tier in a derived spec without amending this taxonomy first; the closed set prevents the murky-definitions problem [R8].
-- **MAY** omit any tier that doesn't apply to a given project (for example, no contract tier when the system exposes and consumes no service boundary), recorded as a deliberate, justified omission rather than a silent gap.
+- **MAY** omit any tier that doesn't apply to a given project (for example, no contract tier when the system exposes and consumes no service boundary), recorded in `project/test-strategy.md` as a deliberate, justified omission rather than a silent gap.
 
 ### Per-tier invariant shape (the meta-contract)
 
@@ -117,7 +117,7 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 
 - **MUST** isolate test data per test so that no test depends on the residue of another; shared mutable fixtures across tests are forbidden.
 - **SHOULD** prefer ephemeral, programmatically seeded data (for example, per-test factories, ephemeral containers at the integration tier) over shared long-lived fixtures.
-- **MUST** scope external real resources (databases, message brokers) to the narrow-integration tier and tear them down deterministically.
+- **MUST** scope external real resources (databases, message brokers) to the integration tier, narrow or broad, and the tiers above it, never to a tier below it, and tear them down deterministically.
 
 ### Coverage and suite-quality metrics
 
@@ -135,7 +135,7 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 
 ### Traceability
 
-- **MUST** preserve an unbroken chain **requirement → abstract test case (TC-ID) → automated test** across tiers: a test names the TC-ID (and through it the requirement) it verifies, so coverage of *requirements*, not just code, is auditable.
+- **MUST** preserve an unbroken chain **requirement → abstract test case (TC-ID) → automated test** across tiers: a test that verifies a derived test case names its TC-ID (and through it the requirement), so coverage of *requirements*, not just code, is auditable. A test that verifies no derived case, such as one for a purely internal unit, needs no TC-ID unless its tier spec requires one.
 - **MUST** consume the abstract cases produced under `spec/project/test-case-derivation/` (their TC-IDs) rather than re-deriving them; this spec owns the chain, not the derivation.
 - **SHOULD** make the TC-ID visible in the test itself (name, tag, or docstring) so a run's report maps back to requirements without external bookkeeping.
 
@@ -155,21 +155,44 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 
 ## Acceptance Criteria
 
-- [ ] The spec defines the Test Pyramid as the anchor model and documents the Trophy, Honeycomb, ice-cream-cone, and diamond variants with their architecture fit, each cited to a primary source
-- [ ] The spec states the lowest-tier-that-gives-confidence rule and explicitly forbids encoding a fixed cross-tier ratio as a requirement
-- [ ] The functional-tier taxonomy is a closed, ordered list of exactly six tiers (static analysis, unit, component, integration, contract, end-to-end), each with a one-line scope and an owning or to-be-created spec
-- [ ] The per-tier invariant shape enumerates every field a derived per-tier spec must fill (purpose/boundary, isolation/doubles, speed/determinism, placement, traceability, anti-patterns, optional reference profile)
-- [ ] The five Meszaros test-double categories are defined with the state-vs-behaviour-verification distinction
-- [ ] Arrangement fidelity is required portfolio-wide (no test-controlled arrangement is more permissive than what production would enforce along a relied-on dimension), the exemption requires both that the arrangement can't be made faithful there and that the divergence is declared in the arrangement, and the rule binds at every tier directly, with per-tier elaboration optional and forbidden from restating it
-- [ ] The rule's subject is the arrangement rather than the double: a seeding fixture, a factory and a provider state are covered by the same requirement, and §"Test-double taxonomy" fixes only the reference point for a double (the collaborator it replaces) rather than carrying a second copy of the rule
-- [ ] Cross-cutting dimensions (performance, a11y, security SAST/DAST, mutation, visual regression, exploratory) are defined as orthogonal layers that name the tiers they attach to, never as a pyramid level
-- [ ] Determinism is required, flakiness is defined as a defect with a quarantine rule, and fixed `sleep` synchronisation is forbidden
-- [ ] Coverage is bound as a guide-not-target with the Goodhart caveat, and mutation score is named as the stronger suite-quality signal
-- [ ] The CI-gating model assigns fast tiers to PR gating and slow/broad tiers to scheduled runs, and defers gate *enforcement* to `spec/project/pull-request-workflow/`
-- [ ] The traceability chain requirement→TC-ID→test is required, consuming `test-case-derivation` output rather than re-deriving it
+- [ ] The spec defines the Test Pyramid as the anchor model and documents the Trophy, Honeycomb, and diamond variants with their architecture fit and the ice-cream cone as an anti-pattern to correct; Trophy and Honeycomb are each cited to a primary source, and the two variants without a citation are marked unverified, or the deviation and its reason are recorded
+- [ ] Every derived spec, skill, and agent that judges a suite's shape measures it against the Test Pyramid as the anchor—lower layers more numerous, faster, cheaper, and more isolated than higher ones—and treats a documented variant as a fit for an architecture, not as a competing anchor, and the ice-cream cone as an anti-pattern
+- [ ] Each consuming project whose suite deviates from the anchor shape or omits a functional tier has a `project/test-strategy.md` that names the shape, the evidence behind it (architecture, change-failure data, flake rate), and the reason for each omitted tier; a project without that file has the anchor shape and every tier, and no portfolio rule prescribes a shape
+- [ ] Every behaviour is tested at the lowest applicable tier: a higher-tier test for which a lower-tier test would establish the same confidence is reported as misplaced
+- [ ] Neither this spec nor a derived spec contains a fixed cross-tier ratio as a normative requirement
+- [ ] The functional-tier taxonomy is a closed, ordered list of exactly six tiers (static analysis, unit, component, integration, contract, end-to-end), each with a one-line scope and an owning spec; no derived spec introduces a tier that's missing from it
+- [ ] Every tier name in a derived spec, skill, or agent carries the meaning §"Functional tier taxonomy" gives it; a diverging definition is a finding
+- [ ] Every per-tier spec, skill, and agent maps to exactly one entry of the taxonomy, and every derived skill or agent declares the functional tier or cross-cutting dimension and the triad role (develop, execute, analyse) it occupies
+- [ ] No broad integration test remains where a narrow integration test or a contract test gives the same confidence
+- [ ] In a microservice architecture, contract tests rather than broad integration tests verify the service boundaries, or the deviation and its reason are recorded
+- [ ] Every per-tier spec defines each field of the invariant shape: purpose and scope boundary including what the tier must not assert, isolation level and permitted doubles, speed and determinism budget, execution placement, traceability, and canonical anti-patterns; a reference profile, where one is pinned, is marked as reference and not as a requirement
+- [ ] Every per-tier spec declares its boundaries against its neighbouring tiers by responsibility, and no two per-tier specs claim the same behaviour
+- [ ] No test-controlled arrangement—a double, a seeding fixture, a factory, a provider state, a pre-loaded row—is more permissive than what production would enforce along a dimension the test relies on, unless it can't be made faithful along that dimension and names the divergence in the arrangement itself; for a double, the reference point is the collaborator it replaces
+- [ ] A finding on a permissive arrangement names the setup as the defect, even for a correct, specific, and falsifiable assertion
+- [ ] The arrangement-fidelity rule is applied at every tier, including one whose per-tier spec doesn't mention it, and neither a per-tier spec nor §"Test-double taxonomy" restates the rule or its exemption
+- [ ] Tier specs and reviews name a double by one of the five Meszaros categories (dummy, fake, stub, spy, mock) in the meaning this spec defines
+- [ ] Every per-tier spec states whether it expects state or behaviour verification, and a review flags over-used behaviour verification (over-mocking) as the smell that couples tests to implementation
+- [ ] No cross-cutting dimension (performance, a11y, security SAST/DAST, mutation, visual regression, exploratory) appears as a pyramid level, and a spec for one names the functional tiers it attaches to, which are those this spec lists for the dimension where it lists any, and redefines none of them; exploratory and manual testing is recorded and gates nothing
+- [ ] Repeated runs of a test on the same input give the same result, whatever the execution order, wall-clock time, network conditions, or concurrent runs
+- [ ] Every known flaky test is excluded from the gating signal and tracked as a defect; none is left to fail intermittently or silently re-run
+- [ ] No test synchronises with a fixed time delay (`sleep`); every wait is condition-based
+- [ ] No test depends on the execution order or the residue of another test, and no mutable state or fixture is shared across tests
+- [ ] Each test sets up and tears down its own state, so the suite also passes in parallel, and test data is ephemeral and programmatically seeded rather than held in shared long-lived fixtures; or the deviation and its reason are recorded
+- [ ] Real external resources (databases, message brokers) appear only at the integration tier, narrow or broad, and the tiers above it, and are torn down deterministically
+- [ ] No fixed coverage percentage is set as a target, and no pull request is gated solely on a coverage percentage threshold as the primary quality signal; a coverage gap is answered with the decision whether the risk is worth a test
+- [ ] Where the toolchain supports it, mutation score is used as the stronger suite-quality signal, or the deviation and its reason are recorded
+- [ ] A failure in any fast tier the project has (static analysis, unit, component, narrow integration, contract) blocks the pull request
+- [ ] The slow or broad tiers (E2E, broad integration, performance, full DAST) run on a schedule or in a dedicated stage and don't block every pull request, unless the project's risk profile justifies gating on them or another reason for the deviation is recorded
+- [ ] The integration branch's required-status-check set is declared as code per `spec/project/pull-request-workflow/`, which owns how the gate is enforced
+- [ ] Every failing required test tier ends in a fix-forward or a `workflow-health` triage, never in a waiver
+- [ ] Every automated test that verifies a derived test case names a TC-ID that leads to a requirement, and that TC-ID comes from the cases produced under `spec/project/test-case-derivation/` rather than from a second derivation
+- [ ] Where a test has a TC-ID, it's visible in the test itself (name, tag, or docstring), so a run's report maps back to requirements without external bookkeeping, or the deviation and its reason are recorded
+- [ ] Every test follows Arrange–Act–Assert (or Given–When–Then) with one exercised behaviour and an asserted observable outcome, and its name states that behaviour and the expected outcome, not the method under test
+- [ ] A refactor that preserves behaviour breaks no test, because the tests assert on observable behaviour rather than implementation detail; a lower-tier test may trade this for isolation, and any other deviation is recorded with its reason
+- [ ] No binding requirement of this spec or a per-tier spec demands a named tool; outside an optional reference profile, tool names appear only as examples
 - [ ] The relationship section maps the three existing test specs as tier/function realisations without restating them, and records the migration of the e2e "pyramid" subsection into this foundation as a follow-up
-- [ ] The derived-artefacts section declares the develop/execute/analyse triad, names the existing E2E artefacts as its template, and binds `test-pyramid-check`'s tier-completeness axis to this foundation while its E2E-discipline axis stays bound to `e2e-test-automation`
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, and acceptance-criteria count) and the spec index lists the new slug
+- [ ] For each functional tier, skills and agents authored under `spec/claude/` exist or are planned for the develop, execute, and analyse roles, following the existing E2E artefacts as their template
+- [ ] `test-pyramid-check` reports per feature each of the six functional tiers as present, missing, or `n/a` with a reason, judged against this foundation's taxonomy and lowest-tier rule, and judges E2E discipline against `spec/project/e2e-test-automation/`; neither spec restates the other's half
 
 ## References
 
@@ -199,4 +222,4 @@ Readers: spec authors writing the per-tier specs on top of this foundation; skil
 - **Settled 2026-09-13: one spec per tier.** The corpus answered the granularity question in practice: `test-tier-static-analysis`, `test-tier-unit`, `test-tier-component`, `test-tier-integration`, and `test-tier-contract` each own one tier and `e2e-test-automation` owns the sixth, as §Functional tier taxonomy now names.
 - ~~When the e2e spec's embedded §"Test-tier completeness (the pyramid)" subsection is reduced to a reference to this foundation, does `test-pyramid-check` retarget to this spec, or stay pointed at the e2e spec for E2E-tier discipline only?~~ **Settled (2026-07-24): both, split by axis.** Tier completeness retargets here; E2E discipline stays on `e2e-test-automation` [R1]. This is what the shipped skill already does—its frontmatter and its read step name both specs, and its conflict rule names each as the authority for its own half—so the decision ratifies the real wiring instead of inventing a target. The alternative single-target readings both break something: pointing wholly at the e2e spec would leave a UI-less project's tier audit governed by an E2E spec, while pointing wholly here would orphan the E2E-discipline checks the foundation deliberately doesn't own. The mandate at §"Tool-agnosticism and derived artefacts" above and the corresponding requirement in the e2e spec are migrated to match, so the skill's two axes each have exactly one owner.
 - Do the cross-cutting dimensions (performance, a11y, security, mutation, visual regression) each warrant their own spec, or a single "non-functional testing" spec that enumerates them? Several already have partial homes (security overlaps `dependency-audit`; a11y overlaps `webview-ui-optimization`).
-- Should a per-project "test strategy record" (the chosen shape + justified tier omissions) be a required artefact (for example, under `project/`) or an optional note?
+- ~~Should a per-project "test strategy record" (the chosen shape + justified tier omissions) be a required artefact (for example, under `project/`) or an optional note?~~ **Settled (2026-12-30): required on deviation only.** A project that deviates from the anchor shape or omits a tier records it in `project/test-strategy.md`; for every other project the record would only repeat this spec.

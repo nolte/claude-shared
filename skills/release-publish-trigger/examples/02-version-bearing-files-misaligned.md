@@ -56,7 +56,8 @@ Under the "strip leading `v`" transform the file value `1.6.3` does
 `chore(release): v1.7.0` commit on the path either.
 
 `.github/settings.yml` declares `ci / pytest` and `ci / ruff` as
-required contexts; both report `conclusion=success` on the develop tip.
+required contexts; both report `conclusion=success` on the head of the
+pull request the develop tip squash-merges.
 
 `.github/workflows/release-publish.yml` exists in the working tree.
 
@@ -73,7 +74,7 @@ required contexts; both report `conclusion=success` on the develop tip.
    the file (`pyproject.toml`), the selector (`[project].version`),
    the current value (`1.6.3`), and the expected value (`1.7.0`).
 4. **Skill stops at the first failed gate.** Per the spec the skill
-   MUST NOT proceed past a failed gate; Gates 2c, 2d, and 2e are not
+   MUST NOT proceed past a failed gate; Gates 2c, 2d, 2e, and 2f are not
    evaluated (the alignment-commit gate would also fail, but the
    version-mismatch detail is the actionable signal — the report does
    not pretend to have walked the remaining gates).

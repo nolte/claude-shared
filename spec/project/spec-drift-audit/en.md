@@ -31,6 +31,7 @@ Readers: auditors running the recurring spec-versus-implementation reconciliatio
 
 ### Triggers and cadence
 - **MUST** perform a full-scope audit at least once per calendar quarter; the audit calendar follows calendar quarters, not individual availability
+- **MAY** pull a quarter's full-scope audit forward into the preceding quarter. The artifact is then named after the quarter it covers and records why it was pulled forward, and the quarter after the covered one **MUST** have its full-scope audit within its own calendar dates, so two audits in a row are never pulled forward
 - **MUST** additionally trigger a thematically matching partial audit whenever a spec changes significantly (a new MUST rule, a modified acceptance criterion, a shift in scope boundaries): at the latest in the follow-up merge after the spec update
 - **SHOULD** include the spec coupling of every newly introduced skill or agent in the same audit cycle, so new artifacts don't start their life already drifting
 - **MUST** run as a local, operator-invoked audit per repository (quarterly plus spec-change-triggered); cross-repository aggregation is out of scope here and is governed by `spec/portfolio/portfolio-management`, so this audit **MUST NOT** be wired to a cron-triggered central run
@@ -47,7 +48,7 @@ Readers: auditors running the recurring spec-versus-implementation reconciliatio
 - **SHOULD** address repeating findings at the same location with a structural fix (an automated check, a stricter pre-commit rule, a spec clarification) after the second occurrence, instead of shipping another one-off fix
 
 ### Audit result artifact
-- **MUST** persist the result of every audit as a Markdown file tracked in git at `.audits/spec-drift/<YYYY>-Q<n>.md` (a PR body counts only when the PR is merged); this is the portfolio-wide standard artifact location, replacing any prior `docs/audits/` convention
+- **MUST** persist the result of every audit as a Markdown file tracked in git at `.audits/spec-drift/<YYYY>-Q<n>.md`, or `.audits/spec-drift/<YYYY>-Q<n>-<topic>.md` for a partial audit (a PR body counts only when the PR is merged); this is the portfolio-wide standard artifact location, replacing any prior `docs/audits/` convention
 - **MUST** structure the artifact per the four required sections (`## Scope`, `## Summary`, `## Findings`, `## Processing log`, in that order, with those exact English headings) and the canonical four-level severity scale (`Critical`, `Warning`, `Suggestion`, `Info`) mandated by `spec/claude/review-plan` §Severity scale and §Plan body structure (the same artifact contract that `spec/portfolio/portfolio-management` persists under `.audits/portfolio/`), so spec-drift findings read identically to every other audit artifact in the portfolio
 - **MAY** additionally surface the result as a GitHub issue with label `audit` as a secondary, human-facing form, but the git-tracked `.audits/spec-drift/` file remains the authoritative artifact
 - **MUST** record at least: date, trigger (quarterly, spec-change, new skill), scope, tools executed, per-criterion results, and the decisions taken per §Feedback loop
@@ -59,11 +60,20 @@ Readers: auditors running the recurring spec-versus-implementation reconciliatio
 - **MUST** defer cross-repository, portfolio-wide aggregation to `spec/portfolio/portfolio-management` (the centralized, quarterly + on-demand portfolio audit that runs from `claude-shared`, never via cron); this spec stays repo-local and the two **MUST NOT** be conflated
 
 ## Acceptance Criteria
-- [ ] The repository contains a traceable audit history (commits, issues, or audit files) with at least one entry per calendar quarter since this spec was introduced—or a documented exception stating why a given quarter was skipped
-- [ ] The most recent audit entry covers every spec under `spec/<topic>/<slug>/` whose `## Requirements` or `## Acceptance Criteria` section is non-empty, or explicitly lists which specs were omitted and why
-- [ ] No `fail` finding from the most recent audit sits in the repository without a documented decision (adjust implementation / adjust spec / open question)
-- [ ] Every significant spec change (new MUST rule or modified acceptance criterion) has a thematically matching partial audit recorded in its follow-up merge or a follow-up PR
-- [ ] Audit entries reference the Git revision of the audited repository state and the version of the audit skills used, so the audit can be reproduced
+- [ ] The repository contains a traceable audit history of git-tracked `.audits/spec-drift/<YYYY>-Q<n>.md` files, optionally `<YYYY>-Q<n>-<topic>.md` for partial audits, with at least one full-scope audit per calendar quarter since this spec was introduced; an audit that ran in the preceding quarter counts for the quarter it's named after when it records the reason, and the audit of the following quarter ran within that quarter; the result of every other audit, partial ones included, is in such a file too
+- [ ] The most recent audit entry covers every spec under `spec/<topic>/<slug>/` whose `## Requirements` or `## Acceptance Criteria` section is non-empty, drafts included, plus the inheritance drift class: the findings of the `spec` skill's local-vs-inherited drift check where `spec/.spec-config.yml` carries `inherits:`, and those of `scripts/check_spec_inheritance.py` in the hub. Only an audit with a narrow trigger covers less, and its entry records the narrowing
+- [ ] Every `fail` finding in the audit history has a documented decision (adjust implementation / adjust spec / open question) and was addressed within the documented response window, critical findings immediately and others at the latest by the next quarter; none is deferred without an end date, and none drops out of the next audit without a decision
+- [ ] Every significant spec change (new MUST rule, modified acceptance criterion, or shift in scope boundaries) has a thematically matching partial audit recorded at the latest in the follow-up merge after the spec update
+- [ ] Audit entries name the exact Git revision of the audited repository state and the tools used, so the audit can be reproduced
+- [ ] The scope recorded for a full-scope audit covers source code, configuration files, documentation, and workflows plus hooks, as far as the repository has them
+- [ ] The spec coupling of every newly introduced skill or agent is checked in the audit cycle of its introduction, or the reason for postponing the check is recorded
+- [ ] An operator started every audit locally in the repository it covers; no cron-triggered central run starts this audit, and none of its entries aggregates findings across repositories, which `spec/portfolio/portfolio-management` does
+- [ ] Every acceptance criterion of an audited spec has the outcome `pass`, `fail`, `blocked`, or `not-applicable` in the audit entry, `not-applicable` with a reason, and the results of manual checks are recorded in the same structure as those of tools
+- [ ] The audit runs its automatable parts through a skill or workflow, with `project-structure-apply` and `vocab-drift-audit` among the partial auditors, and its entry notes that each of the two covers only one slice of the surface; otherwise the entry records the reason for deviating
+- [ ] A finding that occurs a second time at the same location is addressed with a structural fix (an automated check, a stricter pre-commit rule, a spec clarification), or the reason for another one-off fix is recorded
+- [ ] Every audit artifact has the sections `## Scope`, `## Summary`, `## Findings`, and `## Processing log` in that order and with those exact headings, rates its findings only as `Critical`, `Warning`, `Suggestion`, or `Info`, and records the date, trigger, scope, tools executed, per-criterion results, and decisions taken
+- [ ] No audit entry counts as the continuous health check of `spec/project/workflow-health/`, and no CI triage under that spec counts as a drift audit
+- [ ] Every change that resolves an audit finding reached the repository through the regular pull-request process, and no audit entry is cited as grounds for bypassing another spec
 
 ## Open Questions
 _None at this time._

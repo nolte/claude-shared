@@ -65,21 +65,30 @@ Leser: Skill-Autoren, die den Checker pflegen; Reviewer, die seine Befunde prüf
 
 - **MUSS [MUST]** strikt read-only sein: nie Handler-Code, das Fehler-Contract-Modul oder eine andere Datei editieren; die einzige Ausgabe ist ein Report
 - **MUSS [MUST]** einen einzigen nach Schweregrad sortierten Report ausgeben, geordnet **critical** (Leckage interner Details; unbehandelte Fehlerpfade, die auf einen leckenden Default durchfallen), dann **warning** (falscher Status-Code; fehlendes Pflicht-Contract-Feld; statischer Fehler-Identifier), dann **info** (Body-Form-Drift, wo kein Contract deklariert ist; dynamisch, statisch nicht verifizierbar), angeführt von einer Übersichtstabelle (geprüfte Endpunkte, konform, abweichend, Leckage-Treffer, dynamisch-übersprungen)
+- **MUSS [MUST]** diese Kleinschreibungs-Namen (`critical` / `warning` / `info`) als die Serialisierung behandeln, sanktioniert durch den Editorial-Sub-Skala-Carve-out in `spec/claude/review-plan/` §Schweregrad-Skala; jeder bildet eins-zu-eins auf die Title-Case-Stufen jener Spec ab
 - **MUSS [MUST]** die Ausgabe pro Kategorie deckeln (die ersten N Einträge zeigen und den Rest als „… und {n} weitere“ zusammenfassen), sodass ein großer Drift keine unlesbare Wand von Befunden erzeugt
 - **MUSS [MUST]** jeden Befund einer Quell-Position (Datei und Zeile) zuordnen, damit er handlungsfähig ist
 - **MUSS [MUST]** berichten, welches Ziel, Framework, Fehlerbehandlungs-Standard-Dokument und welchen Fehlerantwort-Contract es verwendet hat, sodass der Umfang der Prüfung auditierbar und reproduzierbar ist
 - **MUSS [MUST]**, wenn kein Projekt-Fehler-Contract entdeckbar ist, den HTTP-Default angeben, auf den es zurückgefallen ist (einheitliche Form plus Standard-Status-Code-Semantik, RFC 9457 Problem Details als empfohlene Baseline), statt still ein projektspezifisches Schema zu erfinden
+- **MUSS [MUST]** den umsetzenden Skill diese Spec in seinem Body oder seiner `description` zitieren lassen, damit Lesende des Skills die Regeln finden, die er anwendet
 
 ## Akzeptanzkriterien
 
-- [ ] Die Ausführung der Prüfung auf einem Ziel mit abweichenden Fehlerantworten erzeugt einen nach Schweregrad sortierten Report, dessen Übersichtstabelle geprüfte Endpunkte, konform, abweichend, Leckage-Treffer und dynamisch-übersprungen auflistet
-- [ ] Ein Endpunkt, dessen Fehler-Body vom deklarierten Fehler-Contract abweicht, wird mit einer file:line-Attribution berichtet
+- [ ] Die Prüfung akzeptiert einen Dateipfad, einen Verzeichnispfad und einen Anforderungs- oder Feature-Identifier und löst einen Identifier über das Layout des Projekts zu den besitzenden Handler-Dateien auf, nicht über einen hartcodierten Pfad
+- [ ] In einem Projekt mit einem Dokument, das Fehlerantworten regelt, und einem deklarierten Fehler-Contract findet ein Lauf, dem keiner der beiden Orte genannt wurde, beide, beurteilt die Handler dagegen und nimmt die Felder des Contracts als geforderte Form
+- [ ] Die Prüfung sucht Handler und Exception-auslösende Call-Sites mit den Patterns des erkannten Frameworks; ist das Framework nicht bestimmbar, nennt der Report das angenommene Pattern-Set
+- [ ] Die Ausführung der Prüfung auf einem Ziel mit abweichenden Fehlerantworten erzeugt einen einzigen, nach `critical`, `warning`, `info` geordneten Report, dessen vorangestellte Übersichtstabelle geprüfte Endpunkte, konform, abweichend, Leckage-Treffer und dynamisch-übersprungen auflistet
+- [ ] Der Report verwendet keine anderen Schweregrad-Namen als `critical`, `warning` und `info`, und jeder bedeutet die gleichnamige Stufe in `spec/claude/review-plan/` §Schweregrad-Skala
+- [ ] Jeder Befund nennt Datei und Zeile, und eine Kategorie mit mehr Befunden, als der Deckel zulässt, zeigt die ersten N und fasst den Rest als „… und {n} weitere“ zusammen
+- [ ] Ein Endpunkt, dessen Fehler-Body vom deklarierten Fehler-Contract abweicht, wird mit einer file:line-Attribution berichtet; ohne deklarierten Contract wird ein Endpunkt, der von der einen konsistenten Form der Oberfläche abweicht, als `info` berichtet
+- [ ] Ein Fehlerpfad, der ein Pflichtfeld des deklarierten Fehler-Contracts unbefüllt lässt, wird als Warning berichtet
 - [ ] Ein Fehlerpfad, der einen der Situation widersprechenden Status-Code zurückgibt (zum Beispiel `500` für ein Not-Found), wird als Warning mit file:line berichtet
-- [ ] Ein Handler, der eine rohe Exception-Meldung, einen Stack-Trace oder eine gerenderte Datenbank-Query im Antwort-Body zurückgibt, wird als kritischer Leckage-Befund berichtet, der auf `spec/project/code-security-audit/` zeigt
+- [ ] Ein Handler, der eine rohe Exception-Meldung, einen Stack-Trace, eine gerenderte Datenbank-Query, einen internen Host-, Pfad- oder Config-Wert oder ein Secret im Antwort-Body zurückgibt, wird als kritischer Leckage-Befund mit file:line berichtet, der auf `spec/project/code-security-audit/` zeigt
 - [ ] Ein deklarierter eindeutiger Fehler-Identifier, der als statische Konstante ausgegeben wird, wird als Warning berichtet
-- [ ] Ein statisch unentscheidbarer Fehlerpfad wird als „dynamisch, statisch nicht verifizierbar“ berichtet und aus den konform/abweichend-Zahlen ausgeschlossen
+- [ ] Ein Endpunkt ohne Fehler-Branch und ohne absichernden Framework-Exception-Handler wird berichtet, und zwar als kritisch, wenn der Framework-Default, auf den er durchfällt, interne Details leakt, oder der Report nennt den Grund, aus dem die Prüfung solche Endpunkte ausgelassen hat
+- [ ] Ein statisch unentscheidbarer Fehlerpfad wird als „dynamisch, statisch nicht verifizierbar“ auf der Stufe `info` berichtet und aus den konform/abweichend-Zahlen ausgeschlossen
 - [ ] Der Report nennt das aufgelöste Ziel, das erkannte Framework, das Fehlerbehandlungs-Standard-Dokument und den Ort des Fehlerantwort-Contracts sowie ob jedes aus einem Argument, der Discovery oder einem Default stammt
-- [ ] Wenn kein Projekt-Fehler-Contract entdeckbar ist, nennt der Report den HTTP-Default, gegen den gemessen wurde
+- [ ] Wenn kein Projekt-Fehler-Contract entdeckbar ist, nennt der Report den HTTP-Default, gegen den gemessen wurde (einheitliche Form, Standard-Status-Code-Semantik, RFC 9457 als empfohlene Baseline), und gibt kein projektspezifisches Schema aus
 - [ ] Der Skill nimmt keine Datei-Änderungen vor (read-only)
 - [ ] Der Skill zitiert diese Spec in seinem Body oder seiner `description`
 

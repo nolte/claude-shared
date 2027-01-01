@@ -39,6 +39,15 @@ Write the Findings-Report at `.audits/portfolio-inflight/<YYYY-MM-DD>.md` in the
 - **`## Findings`** — structured **first by severity** (`### Critical` → `### Warning` → `### Suggestion` → `### Info`, omitting empty subsections), **within each severity by repository name alphabetical**, **within each per-repository block by data source** (issues → PRs → branches → review-comments → discussions), **within each data source by ascending finding identifier**. Per-finding format follows `spec/claude/review-plan/` §Findings format (four-line checkbox structure: opening statement + `Where` / `Fix` / `Verify`). The bracketed prefix cites the originating spec rule verbatim, for example `[portfolio-inflight-management §Classification and prioritisation]`. Per-finding fields enumerated by §Findings-Report shape `MUST`: identifier `<repo>/<source>/<id>`, data-source label, staleness measure (days open, days since last activity), recommended specialist slug (or "no specialist matches" with roster-gap note), recommended-action sentence with slash-command verbatim when applicable, severity classification with all four matrix-axes input values (for example `security_relevance: false, release_blocking: true, age_multiplier: 3×, cross_repo_blocking: false`).
 - **`## Processing log`** — append-only; seed with the audit-run line `<YYYY-MM-DD>—audit-run—collected from <n> repositories—<actor>` and the per-confirmation-gate decisions from steps 3 and 7.
 
+## Tracking issue for a dispatched `Critical`
+
+`spec/portfolio/portfolio-inflight-management/` §Integration with continuous-improvement
+says a `Critical` finding the operator dispatches against SHOULD get a tracking issue in
+the affected repository. Offer it; open it only on the operator's word. Give it the label
+`audit` when that repository declares it (`gh label list --repo nolte/<repo>`), so its PR
+lint can require the traceability lines of the fix. Never create the label; report a
+missing one.
+
 ## Spec anchors recap
 
 The rules this reference distils are owned by:

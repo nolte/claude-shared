@@ -2,7 +2,7 @@
 
 Read this file in step 4 (Derive the project-context bundle) of the skill's operation.
 
-Each bundle lists the canonical section headings to compose for one detected project type. Bundles are starting points: the audience artefact may motivate further sections or trim listed sections that no audience needs. Never copy a bundle that does not match the detected project type.
+Each bundle lists the canonical section headings to compose for one detected project type. Bundles are starting points: the audience artefact may motivate further sections. Every change in the release that falls under a listed section is listed there; leave out only a section that no change falls under. Never copy a bundle that does not match the detected project type.
 
 All section headings stay in English regardless of the repo's documentation language (the GitHub release UI is English-only in practice).
 
@@ -14,10 +14,10 @@ All section headings stay in English regardless of the repo's documentation lang
 
 **Sections to compose:**
 
-- **Skills changed** — list `skills/<name>/` entries added, renamed, or removed since the previous release tag. Source: `git diff --stat <prev-tag>..<draft-sha> -- skills/`. Renames are detected via `git log --follow` on `skills/<old>/SKILL.md`.
-- **Agents changed** — same shape for `agents/`.
+- **Skills changed** — list `skills/<name>/` entries added, renamed, or removed since the previous release tag. In a plugin monorepo, cover every plugin and name it in the entry. Source: `git diff --stat <prev-tag>..<draft-sha> -- skills/ ':(glob)plugins/*/skills/**'`. Renames are detected via `git log --follow` on the old `SKILL.md`; a move between plugins counts as a rename.
+- **Agents changed** — same shape for `agents/` and `':(glob)plugins/*/agents/**'`.
 - **Specs changed** — same shape for `spec/`. Subdivide by topic when the diff touches multiple topics (`spec/claude/`, `spec/project/`).
-- **Breaking changes for plugin consumers** — only when the diff renames a slash command (frontmatter `name` change), removes a skill / agent, or bumps `.claude-plugin/plugin.json` `version` across a major boundary. List each breaking change with a one-line migration hint.
+- **Breaking changes for plugin consumers** — only when the diff renames a slash command (frontmatter `name` change), removes a skill / agent, or bumps the `version` of `.claude-plugin/plugin.json` (or of a `plugins/*/.claude-plugin/plugin.json`) across a major boundary. List each breaking change with a one-line migration hint.
 - **Required plugin re-install** — only when skill / agent artefacts moved or were renamed in a way that consumers cannot pick up via plugin auto-update. Default: omit unless explicitly required.
 
 ## Python application

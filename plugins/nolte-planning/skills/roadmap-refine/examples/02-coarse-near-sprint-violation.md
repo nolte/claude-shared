@@ -21,25 +21,38 @@ defers the fix.
 `project/roadmap.md` (excerpt — only the items in the audit window
 shown):
 
-```yaml
-- id: R-11
-  title: Active-sprint banner on docs landing page
-  outcomes: [O-3]
-  detail: coarse
-  target_sprint: 7
-  mvp: false
-  status: planned
+````markdown
+### R-11 — Active-sprint banner on docs landing page
 
-  Banner soll der Operatorin im Docs-Header zeigen, welcher Sprint
-  gerade läuft. Konkrete Akzeptanzkriterien stehen noch nicht.
-- id: R-12
-  title: Release-publish trigger skill rolled out across portfolio
-  outcomes: [O-2]
-  detail: fine
-  target_sprint: 8
-  mvp: true
-  status: planned
+```yaml
+id: R-11
+title: Active-sprint banner on docs landing page
+detail: coarse
+outcomes: [O-3]
+target_sprint: 7
+mvp: false
+status: proposed
 ```
+
+Banner soll der Operatorin im Docs-Header zeigen, welcher Sprint
+gerade läuft. Konkrete Akzeptanzkriterien stehen noch nicht.
+
+### R-12 — Release-publish trigger skill rolled out across portfolio
+
+```yaml
+id: R-12
+title: Release-publish trigger skill rolled out across portfolio
+detail: fine
+outcomes: [O-2]
+target_sprint: 8
+mvp: true
+status: proposed
+```
+
+Operatorinnen lösen den Release-Publish-Skill auf jedem Portfolio-Repo aus.
+
+- [ ] release-publish-trigger-rollout
+````
 
 `project/goals.md` resolves both `O-2` and `O-3`; `project/mission.md`
 exists. No other items target sprints `7` or `8`.

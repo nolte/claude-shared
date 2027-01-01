@@ -14,17 +14,10 @@
 name: audit-gates
 
 on:
+  # No `paths:` filter: both jobs are required checks, and a filtered workflow
+  # reports nothing, which would block every other pull request. Each job decides
+  # its relevance in its first step instead (scripts/audit_gates_relevant.sh).
   pull_request:
-    paths:
-      - "requirements*.txt"
-      - "**/*.lock.txt"
-      - "docs/requirements.txt"
-      - "evals/requirements-*.txt"
-      - "LICENSE"
-      - "design/**"
-      - ".audits/license-check/license-baseline.json"
-      - "scripts/check_licenses.py"
-      - ".github/workflows/audit-gates.yml"
 
 permissions:
   contents: read
@@ -39,9 +32,9 @@ permissions:
 #
 # The group below comes from §F's cancel-on-new-run SHOULD for pre-merge lanes
 # instead: a superseded run keeps consuming capacity while reporting a verdict
-# about a commit nobody is waiting on any more. Neither job is a required context
-# on `develop` (.github/settings.yml names only `lint`, `test`, `docs`, `links`),
-# so superseding one cannot leave a commit carrying a `cancelled` required check.
+# about a commit nobody is waiting on any more. Both jobs are required contexts on
+# `develop` (.github/settings.yml). Superseding stays safe: only a new head commit
+# starts another run, so the cancelled check sits on a commit that can't merge.
 #
 # The `github.run_id` fallback is inert under the current `pull_request`-only
 # trigger, where the pull-request number is always populated. It is there so that
@@ -56,37 +49,83 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The merge commit and its first parent: what the next step compares.
+          fetch-depth: 2
+      - name: Decide whether this pull request changes an audited input
+        id: relevance
+        run: scripts/audit_gates_relevant.sh cve-scan >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        if: steps.relevance.outputs.relevant == 'true'
         with:
           python-version: "3.14"
       - name: pip-audit over every Python manifest
+        if: steps.relevance.outputs.relevant == 'true'
         run: |
-          pip install --quiet pip-audit==2.10.1
-          pip-audit --progress-spinner=off \
+          # The scanner and its transitive dependencies come from a hashed lock
+          # (#904), so nothing reaches the runner unverified.
+          python -m venv .audit-venv
+          .audit-venv/bin/pip install --quiet --require-hashes -r requirements-audit.lock.txt
+          # Separate runs: pip-audit installs all -r files in one pip call, and a
+          # single hashed file switches that call into hash-checking mode, which
+          # rejects the unpinned, unhashed source manifests. The tool manifests
+          # requirements-audit.txt and requirements-sbom.txt stay out of this
+          # run: here pip-audit would resolve both tool trees unpinned and
+          # unhashed, and their locks are scanned hashed in the runs below.
+          # This run's unhashed resolution is kept on purpose (#911): auditing
+          # what the source manifests resolve to today is the tool's purpose.
+          # pip-audit resolves them in its own throwaway venv in this read-only
+          # job, installs nothing the build or the docs use, and its own install
+          # above comes from a hashed lock. The resolution can build sdists, so
+          # it may run third-party build code; here that runs under the job's
+          # read-only token, which is accepted for the audit's purpose.
+          .audit-venv/bin/pip-audit --progress-spinner=off \
             -r requirements.txt \
             -r requirements-dev.txt \
             -r docs/requirements.txt \
             -r evals/requirements-dev.txt \
-            -r evals/requirements-eval.txt \
+            -r evals/requirements-eval.txt
+          # requirements-sbom.lock.txt is compiled against the project locks,
+          # and requirements.lock.txt pins the same PyYAML, so all resolve together.
+          .audit-venv/bin/pip-audit --progress-spinner=off \
+            -r requirements.lock.txt \
             -r requirements-dev.lock.txt \
             -r docs/requirements.lock.txt \
-            -r evals/requirements-dev.lock.txt
+            -r evals/requirements-dev.lock.txt \
+            -r requirements-sbom.lock.txt
+          # The scanner's own lock gets its own run: it isn't compiled against
+          # the project locks, so a shared package may carry a different pin.
+          .audit-venv/bin/pip-audit --progress-spinner=off -r requirements-audit.lock.txt
 
   license-drift:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The merge commit and its first parent: what the next step compares.
+          fetch-depth: 2
+      - name: Decide whether this pull request changes an audited input
+        id: relevance
+        run: scripts/audit_gates_relevant.sh license-drift >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        if: steps.relevance.outputs.relevant == 'true'
         with:
           python-version: "3.14"
       - name: Build the CycloneDX SBOM (same install set as task license:sbom)
+        if: steps.relevance.outputs.relevant == 'true'
         run: |
           python -m venv .sbom-venv
-          .sbom-venv/bin/pip install --quiet \
+          # One hashed install: requirements-sbom.lock.txt (cyclonedx-bom) is
+          # compiled with the project locks as constraints, so a package
+          # they share carries the same pin and hashes in each file. Same venv,
+          # so cyclonedx-bom and its dependencies stay in the SBOM.
+          .sbom-venv/bin/pip install --quiet --require-hashes \
+            -r requirements.lock.txt \
             -r docs/requirements.lock.txt \
             -r evals/requirements-dev.lock.txt \
             -r requirements-dev.lock.txt \
-            cyclonedx-bom==7.3.1
+            -r requirements-sbom.lock.txt
           .sbom-venv/bin/cyclonedx-py environment .sbom-venv -o sbom.cdx.json
       - name: License-drift gate against the adjudicated baseline
+        if: steps.relevance.outputs.relevant == 'true'
         run: python3 scripts/check_licenses.py

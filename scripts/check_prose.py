@@ -105,8 +105,9 @@ def run_vale(text: str, runner=subprocess.run) -> list[dict]:
         path = Path(tmpdir, "prose.md")
         path.write_text(text, encoding="utf-8")
         try:
-            proc = runner([vale, "--output=JSON", str(path)], cwd=REPO, capture_output=True, text=True,
-                          encoding="utf-8")
+            proc = runner(
+                [vale, "--output=JSON", str(path)], cwd=REPO, capture_output=True, text=True, encoding="utf-8"
+            )
         except UnicodeDecodeError as exc:
             raise CheckUnavailable(f"vale output is not valid UTF-8 ({exc})") from exc
         try:
@@ -128,8 +129,13 @@ def run_vale(text: str, runner=subprocess.run) -> list[dict]:
 
 def _release_body(tag: str, runner) -> str:
     try:
-        proc = runner(["gh", "release", "view", tag, "--json", "body", "--jq", ".body"],
-                      cwd=REPO, capture_output=True, text=True, encoding="utf-8")
+        proc = runner(
+            ["gh", "release", "view", tag, "--json", "body", "--jq", ".body"],
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
     except UnicodeDecodeError as exc:
         raise CheckUnavailable(f"gh output for release {tag} is not valid UTF-8 ({exc})") from exc
     if proc.returncode != 0:

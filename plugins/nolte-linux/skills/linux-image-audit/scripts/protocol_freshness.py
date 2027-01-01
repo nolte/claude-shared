@@ -56,11 +56,13 @@ def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
     # Decoded here, not with text=True: its newline translation turns a \r inside a -z name into \n (#849).
     res = subprocess.run(
         ["git", "-C", str(repo), "-c", "core.quotepath=off", *args],
-        capture_output=True, check=False,
+        capture_output=True,
+        check=False,
         env={**os.environ, "GIT_LITERAL_PATHSPECS": "1"},
     )
-    return subprocess.CompletedProcess(res.args, res.returncode, res.stdout.decode("utf-8", "replace"),
-                                       res.stderr.decode("utf-8", "replace"))
+    return subprocess.CompletedProcess(
+        res.args, res.returncode, res.stdout.decode("utf-8", "replace"), res.stderr.decode("utf-8", "replace")
+    )
 
 
 def _verify_commit(repo: Path, ref: str) -> str | None:
@@ -124,8 +126,7 @@ def check(repo: Path, commit: str, rev: str, paths: list[str]) -> tuple[int, lis
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check a boot protocol's freshness.")
     parser.add_argument("--repo", type=Path, default=Path.cwd(), help="Repository root.")
-    parser.add_argument("--commit", required=True,
-                        help="The image-definition commit the protocol records.")
+    parser.add_argument("--commit", required=True, help="The image-definition commit the protocol records.")
     parser.add_argument("--rev", default="HEAD", help="The audited revision (default HEAD).")
     parser.add_argument("paths", nargs="+", help="The image's path set.")
     args = parser.parse_args(argv)

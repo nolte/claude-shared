@@ -81,7 +81,7 @@ The spec requires an identified *reporter* audience and *triager* audience befor
 
 ### 3. Derive templates and fields
 
-For each baseline template plus any project-type-specific extras, list the questions a triager will ask within the first five minutes after the issue arrives. Those questions become required Issue Forms fields.
+For each baseline template plus any project-type-specific extras, list the questions a triager will ask within the first five minutes after the issue arrives. Those questions become required Issue Forms fields, except on `feature_request.yml`, where the required-field cap in §Field hygiene holds and further triage questions become optional fields.
 
 Read `references/project-type-fields.md` when deriving project-type-specific fields — it bundles the canonical extra components per project type (Claude plugin, Python application, Python library, Node / TypeScript, CLI tool, documentation-only) and keeps the SKILL.md compact.
 

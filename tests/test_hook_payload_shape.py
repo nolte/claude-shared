@@ -9,6 +9,7 @@ list, `null`, a non-object `tool_input`) must do the same.
 - scripts/validate_edited_artifact.py: PostToolUse, exit 0 allow / 2 surface.
 - scripts/wip_journal.py: SessionStart/PostToolUse/PreCompact, always exit 0.
 """
+
 from __future__ import annotations
 
 import json
@@ -21,7 +22,7 @@ import pytest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
-NON_OBJECT = ["1", "[]", '"x"', "null", "[{\"tool_name\": \"Bash\"}]"]
+NON_OBJECT = ["1", "[]", '"x"', "null", '[{"tool_name": "Bash"}]']
 
 
 def _run(script: str, payload: str, tmp_path: Path, *args: str) -> subprocess.CompletedProcess:
@@ -29,27 +30,40 @@ def _run(script: str, payload: str, tmp_path: Path, *args: str) -> subprocess.Co
     env["CLAUDE_PROJECT_DIR"] = str(tmp_path)
     return subprocess.run(
         [sys.executable, str(SCRIPTS / script), *args],
-        input=payload, capture_output=True, text=True, timeout=60, cwd=tmp_path, env=env,
+        input=payload,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        cwd=tmp_path,
+        env=env,
     )
 
 
-@pytest.mark.parametrize("payload", NON_OBJECT + [
-    json.dumps({"tool_name": "Bash", "tool_input": "git checkout feat/x"}),
-    json.dumps({"tool_name": "Bash", "tool_input": ["git checkout feat/x"]}),
-    json.dumps({"tool_name": "Bash", "tool_input": {"command": 5}}),
-    json.dumps({"tool_name": "Bash", "tool_input": {"command": ["git", "checkout", "feat/x"]}}),
-])
+@pytest.mark.parametrize(
+    "payload",
+    NON_OBJECT
+    + [
+        json.dumps({"tool_name": "Bash", "tool_input": "git checkout feat/x"}),
+        json.dumps({"tool_name": "Bash", "tool_input": ["git checkout feat/x"]}),
+        json.dumps({"tool_name": "Bash", "tool_input": {"command": 5}}),
+        json.dumps({"tool_name": "Bash", "tool_input": {"command": ["git", "checkout", "feat/x"]}}),
+    ],
+)
 def test_branch_guard_fails_open_on_a_non_object_payload(tmp_path, payload):
     result = _run("guard_feature_branch_hook.py", payload, tmp_path)
     assert (result.returncode, "Traceback" in result.stderr) == (0, False), result.stderr
 
 
-@pytest.mark.parametrize("payload", NON_OBJECT + [
-    json.dumps({"tool_name": "Edit", "tool_input": "skills/x/SKILL.md"}),
-    json.dumps({"tool_name": "Edit", "tool_input": ["skills/x/SKILL.md"]}),
-    json.dumps({"tool_name": "Edit", "tool_input": {"file_path": 5}}),
-    json.dumps({"tool_name": "Edit", "tool_input": {"file_path": ["skills/x/SKILL.md"]}}),
-])
+@pytest.mark.parametrize(
+    "payload",
+    NON_OBJECT
+    + [
+        json.dumps({"tool_name": "Edit", "tool_input": "skills/x/SKILL.md"}),
+        json.dumps({"tool_name": "Edit", "tool_input": ["skills/x/SKILL.md"]}),
+        json.dumps({"tool_name": "Edit", "tool_input": {"file_path": 5}}),
+        json.dumps({"tool_name": "Edit", "tool_input": {"file_path": ["skills/x/SKILL.md"]}}),
+    ],
+)
 def test_edit_validator_fails_open_on_a_non_object_payload(tmp_path, payload):
     result = _run("validate_edited_artifact.py", payload, tmp_path)
     assert (result.returncode, "Traceback" in result.stderr) == (0, False), result.stderr
@@ -75,6 +89,10 @@ def test_branch_guard_still_blocks_a_well_formed_switch_in_a_primary_checkout(tm
     payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": "git checkout feat/x"}})
     result = _run("guard_feature_branch_hook.py", payload, tmp_path)
     assert result.returncode == 2, result.stderr
+    # `task worktree:add` runs `git worktree add -b` and fails on an existing branch,
+    # so the hint names the command for both cases.
+    assert "task worktree:add -- feat/x" in result.stderr
+    assert "git worktree add <worktree-path> feat/x" in result.stderr
 
 
 def test_edit_validator_still_surfaces_a_broken_skill_from_a_well_formed_payload(tmp_path):

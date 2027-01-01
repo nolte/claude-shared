@@ -39,6 +39,7 @@ across a line break, a stale plugin count written as a number ("ships two
 plugins"), and files outside spec/ and docs/ (skills, agents, README,
 CLAUDE.md).
 """
+
 from __future__ import annotations
 
 import subprocess
@@ -64,18 +65,23 @@ def prose_files(root: Path, use_git: bool = True) -> list[str]:
     listed = None
     if use_git:
         try:
-            listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", *SELECTED_ROOTS],
-                                    capture_output=True, timeout=60)
+            listed = subprocess.run(
+                ["git", "-C", str(root), "ls-files", "-z", "--", *SELECTED_ROOTS], capture_output=True, timeout=60
+            )
         except (OSError, subprocess.TimeoutExpired):
             listed = None
     if listed is not None and listed.returncode == 0:
         rels = [rel for rel in listed.stdout.decode("utf-8").split("\0") if rel]
     else:
-        rels = [p.relative_to(root).as_posix()
-                for top in SELECTED_ROOTS if (root / top).is_dir()
-                for p in (root / top).rglob("*.md")]
-    return sorted(rel for rel in rels
-                  if rel.endswith(".md") and EXCLUDED_SEGMENT not in f"/{rel}" and (root / rel).is_file())
+        rels = [
+            p.relative_to(root).as_posix()
+            for top in SELECTED_ROOTS
+            if (root / top).is_dir()
+            for p in (root / top).rglob("*.md")
+        ]
+    return sorted(
+        rel for rel in rels if rel.endswith(".md") and EXCLUDED_SEGMENT not in f"/{rel}" and (root / rel).is_file()
+    )
 
 
 def single_plugin_claims(text: str, name: str) -> list[str]:
@@ -110,6 +116,7 @@ def test_selector_reaches_the_index_and_the_scoping_spec():
 
 # --- the predicate, on synthetic input --------------------------------------------
 
+
 @pytest.mark.parametrize("phrase", PHRASES)
 def test_each_phrase_is_refused_with_file_and_line(phrase):
     problems = single_plugin_claims(f"# Title\n\nThe repo is {phrase} here.\n", "docs/x.md")
@@ -129,12 +136,15 @@ def test_every_occurrence_on_a_line_is_reported():
     assert problems == ["f.md:1: 'nolte-shared:<skill>'"] * 2
 
 
-@pytest.mark.parametrize("line", [
-    "The supporting skills keep the `/nolte-shared:<name>` prefix.",
-    "Skills are invoked as `/<plugin>:<skill>`, e.g. `/nolte-planning:sprint-plan`.",
-    "The repository ships six Claude Code plugins.",
-    "Ein einzelnes Plugin bleibt überschaubar.",
-])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "The supporting skills keep the `/nolte-shared:<name>` prefix.",
+        "Skills are invoked as `/<plugin>:<skill>`, e.g. `/nolte-planning:sprint-plan`.",
+        "The repository ships six Claude Code plugins.",
+        "Ein einzelnes Plugin bleibt überschaubar.",
+    ],
+)
 def test_correct_forms_pass(line):
     assert single_plugin_claims(f"{line}\n", "f.md") == []
 
@@ -147,8 +157,15 @@ def test_matching_is_case_sensitive():
 
 @pytest.mark.parametrize("use_git", [True, False])
 def test_selector_excludes_research_and_non_markdown(tmp_path, use_git):
-    for rel in ("spec/a/en.md", "spec/a/research/notes.md", "docs/en/index.md",
-                "docs/en/research/x.md", "docs/en/img.svg", "skills/s/SKILL.md", "README.md"):
+    for rel in (
+        "spec/a/en.md",
+        "spec/a/research/notes.md",
+        "docs/en/index.md",
+        "docs/en/research/x.md",
+        "docs/en/img.svg",
+        "skills/s/SKILL.md",
+        "README.md",
+    ):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text("single Claude Code plugin\n", encoding="utf-8")
     if use_git:

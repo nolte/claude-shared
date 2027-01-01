@@ -53,12 +53,13 @@ tasks:
 4. Render the result table with the **Runner** column showing the exact `task <name>` invocation:
 
    ```
-   | Check     | Status | Runner          | Details                       |
-   |-----------|--------|-----------------|-------------------------------|
-   | Lint      | pass   | `task lint`     | 0 errors, 0 warnings          |
-   | Typecheck | pass   | `task typecheck`| 0 type errors                 |
-   | Tests     | pass   | `task test`     | 12/12 passed                  |
+   | Check     | Status | Runner           | Details                       |
+   |-----------|--------|------------------|-------------------------------|
+   | Lint      | pass   | `task lint`      | 0 errors, 0 warnings (exit 0) |
+   | Typecheck | pass   | `task typecheck` | 0 type errors (exit 0)        |
+   | Tests     | pass   | `task test`      | 12/12 passed (exit 0)         |
    ```
 
 5. Localise the prose around the table to the user's language (here: English) and emit the green one-line summary `Quality gate passed — 3 checks green.` per Step 6.
 6. If any check fails, append a ≤10-line excerpt of the captured stderr/stdout below the table, grouped per failing check. Never auto-fix.
+7. If the Taskfile also declared a composite `check` that wraps the three targets, the skill would run only `task check` and render the same three rows with `task check` as the **Runner**, never a single row for the whole gate.

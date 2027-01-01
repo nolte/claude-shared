@@ -1,6 +1,6 @@
 ---
 name: sprint-plan
-description: "Creates a new sprint file under project/sprints/ per the project sprint spec. Invoke when the user asks to plan a sprint, open a sprint, draft the next sprint, schedule a sprint, or pull roadmap items into a sprint. Also handles equivalent German-language requests. Resolves the next monotonic sprint number, walks the value-delivery contract (rejects operator-internal verbs in `value_statement`), pulls in roadmap items whose `target_sprint` matches, populates the `features` list (delegating to `feature-decompose` when decompositions are missing), names the value-verifying feature, and writes the file with `status: planned`. Supports resume on re-invocation per `spec/claude/resumable-work/`."
+description: "Creates a new sprint file under project/sprints/ per the project sprint spec. Invoke when the user asks to plan a sprint, open a sprint, draft the next sprint, schedule a sprint, or pull roadmap items into a sprint. Also handles equivalent German-language requests. Resolves the next monotonic sprint number, walks the value-delivery contract (rejects operator-internal verbs in `value_statement`), pulls in roadmap items whose `target_sprint` matches, populates the `features` list (delegating to `feature-decompose` when decompositions are missing), names the value-verifying feature, and writes the file with `status: planned`. Also clears or re-targets `target_sprint` on roadmap items a closed or cancelled sprint left behind. Supports resume on re-invocation per `spec/claude/resumable-work/`."
 tags: [scaffolding]
 phase: plan
 summary: "Creates a new sprint file under project/sprints/ with value statement, features, and value-verifying acceptance criterion."
@@ -9,6 +9,7 @@ use_when:
   - "you want to plan or open a new sprint"
   - "you want to draft the next sprint with roadmap items pulled in"
   - "you want to schedule a sprint and populate the features list"
+  - "you want to clear or re-target target_sprint after a sprint closed or was cancelled"
 dont_use_when:
   - situation: "You want to drive an already-planned sprint day-to-day"
     alternative: sprint-execute
@@ -26,7 +27,7 @@ resumable: true
 
 # Sprint Plan
 
-Creates `project/sprints/<NNNN>-<slug>.md` per `spec/project/sprint/<canonical_language>.md`. This skill owns the `planned` state of the sprint lifecycle: it resolves the sprint number, captures the `value_statement` from the operator, pins the value-verifying feature, and writes the planned-state markdown. It deliberately doesn't activate the sprint or move features—`sprint-execute` owns those transitions.
+Creates `project/sprints/<NNNN>-<slug>.md` per `spec/project/sprint/<canonical_language>.md`. This skill owns the `planned` state of the sprint lifecycle: it resolves the sprint number, captures the `value_statement` from the operator, pins the value-verifying feature, and writes the planned-state markdown. It deliberately doesn't activate the sprint or move features—`sprint-execute` owns those transitions. It also owns the `target_sprint` update once a sprint is closed or cancelled (operation 9).
 
 ## Why this is a skill, not an agent
 
@@ -41,7 +42,7 @@ Detect the user's language and respond in it. The sprint markdown itself is writ
 
 ## Preconditions
 
-Before drafting any file, confirm:
+Before drafting any file, confirm (operation 9 runs on its own and needs only the first bullet):
 
 - Current working directory is inside a git repository whose `project/` planning suite is adopted (at minimum `project/roadmap.md` and `project/goals.md` exist per `spec/project/roadmap/`). If `project/` is missing entirely, stop and report—planning hasn't been bootstrapped.
 - A `project/sprints/` directory exists or can be created. List the existing sprint files (`ls project/sprints/*.md` or equivalent) to read every present `number` from frontmatter.
@@ -86,7 +87,9 @@ For each roadmap item collected in step 4, walk `project/features/` and find fea
 
 After confirming the final feature list with the user, set each chosen feature's `sprint` frontmatter field to the new sprint number in the same write operation that adds the feature's `id` to the sprint's `features` list. The bidirectional invariant (feature side ↔ sprint side) is the canonical check per `spec/project/feature/` §Frontmatter schema; partial updates are forbidden.
 
-**Flip `draft → ready` under the gate.** Setting `feature.sprint = N` is the moment a `draft` feature becomes schedulable, so this skill is the canonical write authority for the `draft → ready` transition per `spec/project/feature/` §Lifecycle and gates. For every feature pulled in whose `status` is `draft`, before flipping it to `ready` verify the full gate: a non-empty `## Description`, at least one `**acceptance-<n>**` criterion bullet, a populated `consistency_check` frontmatter object whose `findings` array is non-empty, and a populated `## Consistency notes` section. If any gate condition fails, **don't flip the status and don't pull the feature in** — surface the missing precondition and route the operator back to `feature-decompose` to complete the decomposition (the consistency check in particular is `feature-decompose`'s territory, never something to fabricate here). Flip `status: draft → ready` only on features that clear the gate, in the same write that assigns `sprint`. A feature already in `ready` (or any later state) keeps its status; only `draft` features are flipped here.
+**Flip `draft → ready` under the gate.** Setting `feature.sprint = N` is the moment a `draft` feature becomes schedulable, so this skill is the canonical write authority for the `draft → ready` transition per `spec/project/feature/` §Lifecycle and gates. For every feature pulled in whose `status` is `draft`, before flipping it to `ready` verify the full gate: a non-empty `## Description`, at least one `**acceptance-<n>**` criterion bullet, a populated `consistency_check` frontmatter object whose `findings` array is non-empty, and a populated `## Consistency notes` section. If any gate condition fails, **don't flip the status and don't pull the feature in** — surface the missing precondition and route the operator back to `feature-decompose` to complete the decomposition (the consistency check in particular is `feature-decompose`'s territory, never something to fabricate here). Flip `status: draft → ready` only on features that clear the gate, in the same write that assigns `sprint`. A feature already in `ready` keeps its status; only `draft` features are flipped here.
+
+**Adopt carry-overs, refuse other `in_progress` features.** A feature with `status: in_progress` and `sprint: null` is pulled in only when an earlier sprint's `## Review notes` carries a `Carry-over: <feature-id>` line for it (per `spec/project/sprint/` §Roadmap and feature linkage); adopt it by assigning `sprint` without changing its status — the `draft → ready` flip doesn't apply. Refuse any other `in_progress` feature, and tell the operator that a sprint listing only carry-overs starts by an explicit `sprint-execute` start.
 
 This skill only assigns `sprint` and flips the gate-clearing status; it never edits a pulled-in feature's description, acceptance criteria, or consistency check. When a feature's decomposition itself needs revising, route the operator back to `feature-decompose` rather than editing the feature here.
 
@@ -104,7 +107,7 @@ Write the file with this exact shape (frontmatter keys in the declared order fro
 
 ```text
 ---
-number: <NNNN>
+number: <integer without leading zeros, e.g. 7 for file 0007>
 status: planned
 started: null
 ended: null
@@ -121,8 +124,8 @@ features: [<F-a>, <F-b>]
 
 ## Features
 
-- [<F-a>](`../features/<slug-a>.md`) — status: ready
-- [<F-b>](`../features/<slug-b>.md`) — status: ready
+- [<F-a>](../features/<slug-a>.md) — status: ready
+- [<F-b>](../features/<slug-b>.md) — status: ready
 
 ## Out of scope
 
@@ -145,13 +148,24 @@ Diff the planned file content back to the user before writing. Confirm:
 
 Only write the file once the user approves. Report back: the path written, the sprint number, the named verifying feature's `id` plus `acceptance-<n>`.
 
+### 9. Clear or re-target `target_sprint` at sprint closure
+
+Runs on its own, without operations 1–8: when `sprint-review` hands over a sprint it just closed or cancelled, or when the operator reports a `target_sprint` pointing at a terminal sprint. This skill owns the update per `spec/project/roadmap/` §Sprint and feature linkage.
+
+1. Read the sprint's frontmatter. Refuse when its `status` is neither `closed` nor `cancelled`.
+2. Collect every item in `project/roadmap.md` whose `target_sprint` equals its `number`, then leave out every item the sprint picked up (its `features` list names a feature with that `roadmap_item`): there the reference records where the item was worked on. This exception doesn't hold for a `cancelled` sprint while the item isn't `done` or `cancelled`: its pending features need a new sprint.
+3. When nothing is left, report that and stop without a write.
+4. Per remaining item, ask the operator for `null` or the number of a `planned` sprint; accept nothing else. When the new sprint is the current or the next one and the item isn't `detail: fine`, refuse that number and route to `roadmap-plan` (`promote`) first.
+5. Show the diff and write after approval. Change `target_sprint` only, never the item's `status` or any other field.
+6. Report each item with its old and new value. An item the operator leaves undecided stays a lint violation; name it.
+
 ## Gotchas
 
 - **`value_statement` must avoid operator-internal verbs.** "Refactor the release pipeline" reads as internal work; "Operators run a single command to ship a release" is the user-visible value the spec demands. The skill's heuristic flags imperative-form verbs that don't name a user benefit and asks the operator to rephrase before write.
 - **The `## Features` body list and the `features` frontmatter array MUST stay in lockstep.** `sprint-execute` enforces the bidirectional invariant later, but this skill creates the initial pair; an asymmetric write (only frontmatter, only body) leaves the sprint malformed and blocks subsequent `sprint-execute` runs.
 - **`verifies_sprint_value` lives on a feature, not on the sprint.** Exactly one feature in the sprint's `features` list carries the `verifies_sprint_value: acceptance-<m>` field per the feature spec; the sprint frontmatter has **no** `verifies_sprint_value` key of its own. The sprint schema is fixed at the nine fields written in step 7 (plus the optional `cancelled_reason`), and lints reject any unknown key — so the value-verifying feature is identified only through the `features` list (named in step 6), never by adding a verifier key to the sprint frontmatter.
 - **Sprint numbers are monotonic, never reused.** The skill resolves the next sprint number by reading the highest existing `<NNNN>` under `project/sprints/` plus the highest deleted number from `git log -- project/sprints/`. A retired sprint number isn't available for reuse, even after a `cancelled` sprint.
-- **At most one sprint is `active` at a time.** Creating a `planned` sprint while another is `active` is fine (planned sprints are queue items, not active commitments). The at-most-one invariant only applies to `status: active`; this skill writes `status: planned` and lets `sprint-execute` perform the `planned → active` promotion when the operator starts the first feature.
+- **At most one sprint is `active` at a time.** Creating a `planned` sprint while another is `active` is fine (planned sprints are queue items, not active commitments). The at-most-one invariant only applies to `status: active`; this skill writes `status: planned` and lets `sprint-execute` perform the `planned → active` promotion when the operator starts the first feature (or, for a sprint listing a carry-over, explicitly starts the sprint).
 
 ## Examples
 
@@ -172,5 +186,6 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 - **Never** persist a `value_statement` that begins with an operator-internal verb without an explicit user-supplied override rationale recorded in `## Goal`.
 - **Never** write a `features` frontmatter list that diverges from the `## Features` body bullet list at initial creation.
 - **Never** set `verifies_sprint_value` on more than one feature in the sprint, or leave it unset on every feature when the sprint is intended to close eventually.
+- **Never** write a `target_sprint` other than `null` or the number of a `planned` sprint in operation 9, and never without the operator's choice per item.
 - **Never** edit any sprint other than the one being planned in this run; lifecycle transitions on existing sprints are `sprint-execute` and `sprint-review` territory.
 - When `spec/project/sprint/` disagrees with this skill, the spec wins. Propose updating this skill rather than silently diverging.

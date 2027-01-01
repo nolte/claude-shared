@@ -47,7 +47,7 @@ Expected skill behavior (`update`):
 
 Expected skill behavior (`update`, deferral path):
 
-1. Help draft a GitHub issue body, open it via `gh issue create` — or wait for the user to open it manually and report back the URL.
+1. Help draft a GitHub issue body, open it via `gh issue create` (with `--label audit` when the repository declares that label) — or wait for the user to open it manually and report back the URL.
 2. Annotate item 5 in place: append `→ deferred: https://github.com/<owner>/<repo>/issues/<n>` to the item's trailing line.
 3. Leave the item `- [ ]` — it is *not* checked, but the deferral annotation satisfies the close-lifecycle rule.
 

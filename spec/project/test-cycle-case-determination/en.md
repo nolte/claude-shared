@@ -109,7 +109,6 @@ Readers: spec authors writing the sibling phase specs; skill and agent authors b
 - [ ] The iterative-feedback rule is binding: a regression case for every confirmed defect (write the failing case first), plus coverage-gap, exploratory, and requirement-change cases
 - [ ] The case quality bar (independent, deterministic-by-design, one behaviour, intention-revealing, observable behaviour, non-redundant, no over-specification) is required
 - [ ] A requirement → TC-ID traceability matrix is required as a single central project-level artefact (per-case frontmatter is its source, not a substitute)
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

@@ -43,6 +43,8 @@ export CLOUDFLARE_API_TOKEN="your_token"
 export CLOUDFLARE_ACCOUNT_ID="your_account_id"
 ```
 
+The account ID is the 32-character hex value from the dashboard; the tool refuses any other shape before it sends a request.
+
 The free tier resets daily. FLUX.1-schnell costs about 58 neurons per 1024x1024 image (4.8 per 512x512 tile plus 9.6 per step), FLUX.2 Klein 4B about 104 (26 per output tile), so 10,000 neurons/day is roughly 170 schnell images or 95 Klein 4B images.
 
 ### Pollinations (auth-free)

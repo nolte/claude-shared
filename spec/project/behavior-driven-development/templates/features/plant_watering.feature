@@ -6,6 +6,9 @@
 # ubiquitous language and never mention a selector, a click, or a wait. Those
 # live in the step layer, which delegates to e2e-test-automation's page objects.
 
+# @REQ-… on the feature names the requirement, @TC-… on a scenario its source test
+# case; the E2E run protocol reports both.
+@REQ-012
 Feature: Watering reminders for houseplants
   As a plant owner
   I want to be reminded when a plant is due for watering
@@ -36,7 +39,8 @@ Feature: Watering reminders for houseplants
 
   # One behavior exercised across a boundary-value data set: the due/not-due edge
   # around the interval. One row per source test case, one scenario, no copy-paste.
-  @TC-044
+  # The outline carries the tag of every case it collapses, in row order.
+  @TC-044 @TC-045 @TC-046
   Scenario Outline: Due status around the watering interval boundary
     Given "Monstera" was last watered <days> days ago
     When I open my watering dashboard

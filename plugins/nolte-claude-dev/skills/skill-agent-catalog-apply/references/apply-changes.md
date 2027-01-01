@@ -39,7 +39,7 @@ plugins:
       nav_file: SUMMARY.md
 ```
 
-**i18n prohibition (load-bearing).** A repository using `mkdocs-static-i18n` with `docs_structure: folder` **MUST** choose Surface A or B (the two physical-file surfaces). `mkdocs-static-i18n` 1.3.x discards files whose `abs_src_path` isn't under `docs_dir`, so **Surface C silently drops every generated page → empty catalog**. Detect the i18n mode from `mkdocs.yml` before proposing a surface, and never scaffold Surface C into a folder-mode repo.
+**i18n prohibition (load-bearing).** A repository using `mkdocs-static-i18n` with `docs_structure: folder` **MUST** choose Surface A or B (the two physical-file surfaces). `mkdocs-static-i18n` 1.3.x discards files whose `abs_src_path` isn't under `docs_dir`, so **Surface C drops every generated page with a log warning → empty catalog, or an aborted `--strict` build**. Detect the i18n mode from `mkdocs.yml` before proposing a surface, and never scaffold Surface C into a folder-mode repo.
 
 Preserve every other plugin the repo already declares; only add what's missing. If a surface is already wired (for example `hooks:` already lists `gen_catalog.py`), that is **conformant — report it as `pass`, not drift**. If a surface points at a different script, report the drift and ask whether to merge or replace.
 
@@ -105,6 +105,15 @@ Add `mkdocs-literate-nav` and `pyyaml` (needed for **every** surface — literat
 - `docs/requirements.txt`: append the packages, pinned to a minor range.
 - `pyproject.toml` with `[project.optional-dependencies] docs = [...]`: append the entries.
 - `requirements/docs.txt`: same as above.
+
+**Lock step.** After an approved append to a `requirements*.txt` input (`docs/requirements.txt` or `requirements/docs.txt`), refresh the hashed lock beside it (`<set>.lock.txt`, for example `docs/requirements.lock.txt`) per `spec/project/project-structure/` §Requirements file format:
+
+- When the lock exists, regenerate it by re-running the command its generated header names, so the platform, Python version, and `--constraint` flags it was resolved with are preserved. When that header names its output with the short `-o <lock>` form, re-run the same command with `-o <lock>` replaced by `--output-file=<lock>`, and report the header as `drift`.
+- When the lock has no header, or no lock exists and the set now lists at least one dependency, generate it with `uv pip compile --python-version=<x.y> <set>.txt --output-file=<set>.lock.txt --generate-hashes`, where `<x.y>` is the Python version the repo's docs build runs; report a missing header on an existing lock as `drift`.
+- Never edit the lock by hand. Ask before running the command, like every other write. When the command's tool (`uv` or `pip-compile`) isn't available or the compile fails, print the exact command for the operator and leave the item at `drift`, never `pass`.
+- Tell the operator to commit the input and the lock together.
+
+The `pyproject.toml` extras shape gets no lock step from this skill; the spec rule covers `requirements*.txt` sets only.
 
 ## 2.5 Reconcile the committed-catalog policy with the deploy surface
 

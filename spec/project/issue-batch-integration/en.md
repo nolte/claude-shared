@@ -22,7 +22,7 @@ Readers: operators running a grouped backlog pass, skill and agent authors imple
 - The group is understood and planned **once**, at group level, before any member is implemented
 - The plan makes completeness checkable: every member traces to every artifact class it has to change, so a missing spec, test, doc, or index update is visible before the bundle opens rather than after the merge
 - The group reaches `develop` as exactly one pull request, so the cluster costs one review context, one gate, one merge
-- However many members a group has, it costs the operator two confirmations before the merge: one approval of the plan, which also authorises the member dispatches, and one for the bundle pull request
+- However many members a group has, it costs the operator one approval: the plan, which also authorises the member dispatches, the bundle pull request, its merge path, and closing the members
 - The choice between the two strand modes is deterministic rather than a judgement call
 - Every member issue is closed after the integration, with a trail back to the bundle that produced it
 - A cluster is read as evidence about the process that produced it, not only as a queue of work: a recurring pattern questions the rule or the gate that let it recur
@@ -121,11 +121,11 @@ Readers: operators running a grouped backlog pass, skill and agent authors imple
 - **MUST**, where the group is a class cluster (§E), elicit **one** group-wide requirement artifact for the group's logical change with `requirements-elicit`, after the structural analysis and before the plan is approved, store it per `spec/project/requirements-elicitation/` §G, and record its path and `U_gate` in the group artifact. Where the group is a symptom cluster, each member keeps its own elicitation unless the root cause the plan targets is the single requirement, in which case one artifact for that root cause serves the group
 - **MUST** pass that artifact's path to each delegated run as `requirement_artifact`. The run **re-checks** that the artifact covers its member (each of the member's acceptance conditions traces to a requirement in it) and that `U_gate` meets `τ_high`, and **MUST NOT** elicit again for a covered member. A member whose issue states a requirement the artifact doesn't cover **MUST** fall back to its own elicitation, and the group artifact records which members were covered and which fell back
 - **MUST** run every check the completeness matrix declares for a member and record the check's **actual output**, not an assertion that it passed; `spec/claude/research-plan-implement/` §"Verification belongs inside the plan" states that obligation, and a recorded pass whose check never ran is worse than no record at all, because it reads as evidence
-- **MUST** run `quality-gate` against the **integration branch tip** before the bundle pull request opens. A green gate on a member sub-branch isn't evidence for the bundle, for the same reason `parallel-working-copies` §"Interaction with other portfolio specs" gives: a green gate in a different worktree isn't evidence for this one
+- **MUST** run `quality-gate` against the **integration branch tip** before the bundle pull request opens. A green gate on a member sub-branch isn't evidence for the bundle, for the same reason `parallel-working-copies` §"Interaction with other portfolio specs" gives: a green gate in a different worktree isn't evidence for this one. Under `verification: remote` (`spec/portfolio/verification-policy/`), that run is the gate's `fast` scope and the heavy tiers run on the draft bundle pull request
 
 ### G. Bundling and integration
 
-- **MUST** reach `develop` as exactly one pull request, opened from the integration branch and satisfying `pull-request-workflow` in full; its title type equals the integration branch's prefix
+- **MUST** reach `develop` as exactly one pull request, opened from the integration branch (as a lane: opened by the orchestrating run, §J) and satisfying `pull-request-workflow` in full; its title type equals the integration branch's prefix
 - **MUST** list every member under `## Linked issues` with the repository's closing keyword, and **MUST** record in **Risk / rollout notes**: the group id, the admitting predicate per member, the mode with its reason, and per member the dispatched specialist or the explicit no-matching-specialist note that `issue-orchestration` §"Verification and traceability" already requires per issue
 - **MUST**, where the bundle's type is `fix`, carry exactly **one** `## Class sweep` section per `pull-request-workflow` §"Class sweep" covering the group's defect class as a whole. A group admitted on thematic coupling of one defect class has one predicate by construction; one sweep per member would restate it `n` times and measure nothing extra
 - **MUST** remove every transient artifact (§D) before the bundle merges, so the durable trail is the pull-request body plus the per-issue comments
@@ -135,7 +135,7 @@ Readers: operators running a grouped backlog pass, skill and agent authors imple
 
 ### H. Closeout
 
-- **MUST** close every member issue after the bundle's squash-commit lands on `develop`, with explicit operator confirmation, given once for the whole set of open members (§I). `pull-request-workflow` §"Linked-issue closure on develop merge" establishes that the closing keyword doesn't fire on a `develop` merge, so closure is an act of this process rather than a platform side effect
+- **MUST** close every member issue after the bundle's squash-commit lands on `develop`, under the standing authorisation of the plan gate (§I), which names the open members. `pull-request-workflow` §"Linked-issue closure on develop merge" establishes that the closing keyword doesn't fire on a `develop` merge, so closure is an act of this process rather than a platform side effect
 - **MUST** name, in each closure comment, the bundle pull request, the merge-commit SHA on `develop`, and the group id, so a member issue leads back to the bundle that resolved it
 - **MUST NOT** close a member that was dropped from the group
 - **MUST** retire the integration branch and its worktree after the merge, per `parallel-working-copies` §Lifecycle: Retire
@@ -143,8 +143,8 @@ Readers: operators running a grouped backlog pass, skill and agent authors imple
 ### I. Resumption and operator gating
 
 - **MUST** be resumable per `spec/claude/resumable-work/`, with checkpoints at every phase boundary—admit, analyse, plan, per-member implement, bundle, close—as `spec/claude/research-plan-implement/` §"Binding on skill and agent authoring" requires at minimum
-- **MUST** gate the group on exactly two operator confirmations before the merge: the **plan gate**, the approval of the group artifact (§D), which fixes membership, mode, and member order and authorises the member dispatches per §F, and the **bundle gate**, the opening of the bundle pull request. Nothing between them asks again unless a structural regression returns the group to Plan
-- **MUST** confirm issue closure (§H) once for the set of open members, naming each, and never per issue
+- **MUST** gate the group on exactly one operator confirmation: the **plan gate**, the approval of the group artifact (§D), which fixes membership, mode, and member order, authorises the member dispatches per §F, and is the run's standing authorisation (`spec/project/pull-request-workflow/` §"Serial pull-request flow") for opening the bundle pull request, its merge path, and closing the open members. Nothing after it asks again unless a structural regression returns the group to Plan, a `security` member's classification is confirmed, or a red check lacks a classification
+- **MUST** name, in the plan gate's authorisation, the open members whose closure (§H) it covers, and never ask per issue
 
 ### J. Backlog partition
 
@@ -194,7 +194,7 @@ The partition is the step before §A: it takes the whole open backlog of one rep
 - [ ] `quality-gate` reported green on the integration branch tip before the bundle pull request opened, and that result wasn't inherited from a member sub-branch
 - [ ] Every member issue was closed after the `develop` merge with a comment naming the bundle pull request, the merge-commit SHA, and the group id; none was closed silently by the platform autolink
 - [ ] After the merge, neither `git worktree list` nor `git branch --list` mentions the integration branch or any member sub-branch
-- [ ] The checkpoint under `.resume/` records a decision entry for every gate: the plan approval (naming the members, the mode, and the order it authorises), the bundle pull request, and the single issue-closure confirmation; each member dispatch is recorded as an execution entry that references the plan approval, not as a decision of its own
+- [ ] The checkpoint under `.resume/` records a decision entry for the plan gate, naming the members, the mode, the order, and the actions its standing authorisation covers (the bundle pull request, its merge path, and the member closure); each member dispatch is recorded as an execution entry that references the plan approval, not as a decision of its own
 - [ ] No member dispatch inside a group run waited for a confirmation of its own, every delegated run's checkpoint carries the `authorised_by` reference of its group, and a `security` member has its own classification confirmation recorded
 - [ ] Every structural regression recorded in a group artifact is followed by a re-approval before the next not-yet-dispatched member starts
 - [ ] Every finding raised against a member's change during a group run is recorded in the group artifact with its source and outcome; each directly fixed finding carries its reproduction output, and each filed one is its own issue referencing the group id

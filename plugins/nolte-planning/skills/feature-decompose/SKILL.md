@@ -1,6 +1,6 @@
 ---
 name: feature-decompose
-description: Decomposes a roadmap item into feature files under project/features/ per spec/project/feature/. Invoke when the user asks to decompose a roadmap item, break down a roadmap entry into features, draft features, scaffold a feature file, plan features for the next sprint, or write a new feature. Also handles equivalent German-language requests. Walks the operator through title, description, 3-7 testable acceptance criteria, and test hooks per feature; identifies which carries `verifies_sprint_value`; dispatches `feature-consistency-reviewer` (or records a manual fallback) before allowing the feature to leave `draft`. Don't use to transition feature status (`ready → in_progress` / `in_progress → done` is `sprint-execute` / `sprint-review`) or to author roadmap items, sprints, or the mission file. Supports resume on re-invocation per `spec/claude/resumable-work/`.
+description: Decomposes a roadmap item into feature files under project/features/ per spec/project/feature/. Invoke when the user asks to decompose a roadmap item, break down a roadmap entry into features, draft features, scaffold a feature file, plan features for the next sprint, or write a new feature. Also handles equivalent German-language requests. Walks the operator through title, description, 3-7 testable acceptance criteria, and test hooks per feature; identifies which carries `verifies_sprint_value`; dispatches `feature-consistency-reviewer` before allowing the feature to leave `draft`. Don't use to transition feature status (`ready → in_progress` / `in_progress → done` is `sprint-execute` / `sprint-review`) or to author roadmap items, sprints, or the mission file. Supports resume on re-invocation per `spec/claude/resumable-work/`.
 tags: [scaffolding]
 phase: plan
 summary: "Decomposes a roadmap item into feature files with testable acceptance criteria and test hooks."
@@ -49,7 +49,7 @@ Before any write, confirm:
 - `project/goals.md` exists and the roadmap item's `outcomes` list resolves; if not, stop and surface the broken outcome reference rather than guessing.
 - An audience artefact exists when the project carries `project/mission.md`; missing audiences block feature authoring the same way they block outcome and mission authoring (per `spec/project/roadmap/` and `spec/project/mission/`). Dispatch `audience-identify` first if needed.
 - A requirement artefact under `project/requirements/` covers the work being decomposed, with `U_gate ≥ τ_high`, per `spec/project/requirements-elicitation/` § Consumer contract. When none exists or it is below threshold, dispatch `requirements-elicit` first, or record an explicit operator override; decomposing against unstated or weakly-understood requirements is the failure this gate prevents.
-- The `feature-consistency-reviewer` agent is reachable in the current plugin runtime, **or** the operator explicitly acknowledges the manual-fallback path and provides a manual-pass identifier of the form `manual-<YYYY-MM-DD>` (per `spec/project/feature/` §Consistency check). The fallback is permitted only until the agent ships; once the agent is reachable, refuse to fall back.
+- The `feature-consistency-reviewer` agent is reachable in the current plugin runtime; when it isn't, stop and report (per `spec/project/feature/` §Consistency check, a manual pass doesn't satisfy the check).
 - The next free `F-<n>` ID is determinable by reading the highest existing ID under `project/features/`; never reuse a retired ID.
 
 ## Operations
@@ -129,22 +129,13 @@ feature is malformed.
    repository (`git rev-parse --is-inside-work-tree`) before invoking
    the agent — the agent has no shell access, so this
    skill owns that precondition.
-2. **Manual fallback (deprecated, transitional only).** The agent ships
-   with this skill, so the fallback is reached only when a plugin
-   runtime predating it can't resolve the agent at all: walk the
-   same investigation surface yourself — read every existing feature's
-   frontmatter and `## Description`, scan the project's primary source
-   roots for already-implemented behaviour, and grep `spec/` for prior
-   decisions that constrain the new feature. Capture findings in the
-   same shape the agent would emit. Acceptance of this path **MUST** be
-   explicit: ask the operator before proceeding, and surface the runtime
-   version gap so they know the right long-term fix is upgrading the
-   plugin runtime, not normalising the manual pass.
+2. **Agent unreachable: stop and report.** The feature stays `draft`; the
+   skill and agent ship together in `nolte-planning` in lockstep, so the
+   fix is installing or upgrading that plugin, never a manual pass.
 3. **Persist findings on the feature** in two places:
    - **Frontmatter** — populate the `consistency_check` object with
-     `performed_at: <ISO date>`, `agent_version: <agent-id>` (or
-     `manual-<YYYY-MM-DD>` for the fallback), and a non-empty `findings`
-     list. Each finding carries `kind` (`overlap`, `duplication`, `drift`,
+     `performed_at: <ISO date>`, `agent_version: <agent-id>`, and a
+     non-empty `findings` list. Each finding carries `kind` (`overlap`, `duplication`, `drift`,
      `prior-art`, or `clean`), `target` (file path or feature ID), and
      `resolution` (`merge-into <id>`, `supersede <id>`,
      `split-out <ids>`, `proceed`, or `revisit-after <event>`). A clean
@@ -165,17 +156,6 @@ feature is malformed.
    `merge-into <id>` resolution is a first-class outcome and may end the
    decomposition for that feature; record the choice and skip writing the
    redundant file.
-5. **Record the manual-pass author** in `## Consistency notes` when
-   `agent_version` starts with `manual-`. The spec's §Consistency check
-   requires naming the operator who performed the fallback; capture it as
-   a dedicated line of the exact form `Manual pass performed by: <name>`
-   at the top of `## Consistency notes`, so an auditor can attribute the
-   resolution decisions without parsing prose. Every manual pass on a repo
-   whose plugin runtime can resolve the agent is a workflow-health
-   finding per `spec/project/feature/` §Consistency check; the right
-   resolution is to upgrade the plugin runtime and rerun the check via
-   the agent path.
-
 ### 3. Re-run the consistency check on a material change
 
 The consistency check is not a one-shot at decomposition. Per
@@ -212,7 +192,6 @@ than re-running the check itself.
 ## Gotchas
 
 - **The `feature-consistency-reviewer` agent has no shell access** (per `agent-management` §Tool access — read-only invariant). The dispatching call from this skill **MUST** confirm the working tree is a git repository (`git rev-parse --is-inside-work-tree`) and pass the short SHA (`git rev-parse --short HEAD`) as a dispatch argument; the agent uses the SHA to populate `agent_version` in its findings report. Skipping this step and dispatching anyway produces an `agent_version: unknown` field in every consistency-check result.
-- **The manual-fallback path is deprecated, not removed.** When the agent dispatch in Operation 2 step 1 fails because the plugin runtime predates the agent's release, the operator can still walk the investigation surface manually — but the skill **MUST** ask explicit permission before falling back, and the resulting `consistency_check` block carries `agent: manual-<YYYY-MM-DD>` instead of an agent name. Auditing later that bypasses surface as if it were a regular agent run mis-attributes the resolution decisions.
 - **`verifies_sprint_value` is a feature-side invariant, not a sprint-side one.** At most one feature per sprint carries a non-null `verifies_sprint_value`; setting it on two features in the same sprint is a hard violation per `spec/project/feature/` §Frontmatter schema. The skill defaults the field to `null` on every new feature; the operator opts in explicitly when authoring or when `sprint-plan` reassigns the verifier.
 - **The `R-<n>` and `F-<n>` ID counters are monotonic across the project's lifetime, never reused** even after deletion. Deriving the next ID from "max existing ID + 1" without checking the git history's deleted IDs would silently re-use a retired ID. The skill reads the highest existing ID under `project/features/` plus the highest deleted ID from `git log` before assigning.
 
@@ -256,9 +235,8 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 - **Never** write the feature file when the operator declines to resolve an
   `overlap` or `duplication` finding; the partial write would silently
   break the `draft → ready` gate downstream.
-- **Never** record a manual-fallback consistency pass without a
-  `Manual pass performed by: <name>` line in `## Consistency notes`; the
-  spec requires the notes section to name the operator who performed it.
+- **Never** substitute a manual pass for the agent; a pre-existing
+  dated `manual-` record stays as history per §Consistency check.
 - **Never** overwrite historical `consistency_check.findings` on a re-run;
   append a new dated `findings` block and a new dated `## Consistency notes`
   paragraph per `spec/project/feature/` §Consistency check, and never

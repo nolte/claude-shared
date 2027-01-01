@@ -1,0 +1,29 @@
+# Schema for a repository's project/portfolio.yml, constraining only the
+# top-level verification key defined in spec/portfolio/verification-policy/.
+# Every other key (capabilities, peers, tech_stack) stays open here: their
+# shapes belong to spec/portfolio/portfolio-management/ and
+# spec/portfolio/tech-stack/, and a closed schema would turn manifests across
+# the portfolio red without either spec asking for it.
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://github.com/nolte/claude-shared/blob/main/portfolio/schemas/portfolio-manifest-v1.0.schema.yaml
+title: Portfolio Manifest
+description: >-
+  Validates the verification key of a repository's project/portfolio.yml.
+  Refs spec/portfolio/verification-policy/ §Key; the rest of the manifest is
+  defined by spec/portfolio/portfolio-management/ and left open here.
+type: object
+additionalProperties: true
+properties:
+  verification:
+    type: string
+    description: >-
+      Where the repository's heavy verification tiers (builds, test suites, VM
+      runs) execute during a delivery run: local on the developer machine, or
+      remote in the pull request's CI. Absent means local.
+    enum:
+      - local
+      - remote
+examples:
+  - verification: remote
+    capabilities: []
+  - capabilities: []

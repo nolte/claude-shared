@@ -92,9 +92,13 @@ Never silence a finding by editing the allowlist without a rationale or by recla
 
 Per `spec/project/license-check/` §Audit artifact, write the result to the portfolio-wide `.audits/license-check/` path (default `.audits/license-check/license-YYYY-MM-DD.md`). The artifact MUST record: date; trigger (pre-PR / pre-release / manifest-change); scope (stacks and subroots checked / skipped, with reasons); the tool(s) and version(s) used; the pinned SPDX License List version; the per-component SPDX identifier, category, policy tier, and response decision; the conveyed/arm's-length status of every strong-/network-copyleft component; and the Git revision checked. Link to the prior artifact so the progression stays traceable.
 
+A record that only adjudicates a single identifier for the drift gate (`scripts/check_licenses.py`) carries no overall verdict line. It can't satisfy the release gate in operation 6, so a full check is due before the next release.
+
 ### 6. Gate result and CI
 
-Report the gate result: `pass` (no `deny`, every non-`allow` finding has a response) or `blocked` (open `review` findings or an unaddressed `deny`). Per the spec, the check runs in CI on changes to a dependency manifest, lockfile, the `LICENSE` file, or committed AI-generated artefacts, and before every release tag; it shares cadence and artifact conventions with `dependency-audit` rather than duplicating it.
+Report the gate result: `pass` (no `deny`, every non-`allow` finding has a response) or `blocked` (open `review` findings or an unaddressed `deny`). Write it as the first non-empty line under `## Verdict` in exactly the form `**Pass.** <one-line rationale>` or `**Blocked.** <one-line rationale>`: bold, capitalised, full stop. The release workflow `release-publish.yml` reads that line of the newest `.audits/license-check/license-*.md` record and refuses the publish unless it starts with `**Pass`, so a lower-case or unbolded verdict blocks the release even when the check passed.
+
+Per the spec, the check runs in CI on changes to a dependency manifest, lockfile, the `LICENSE` file, or committed AI-generated artefacts, and before every release tag; it shares cadence and artifact conventions with `dependency-audit` rather than duplicating it.
 
 ## Report shape
 
@@ -130,7 +134,8 @@ Git revision: <sha>
 - Open-weight model licenses: <list as review, or "none">
 
 ## Verdict
-<pass | blocked> — <one-line rationale>
+
+<**Pass.** | **Blocked.**> <one-line rationale>
 ```
 
 ## Gotchas

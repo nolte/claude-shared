@@ -9,7 +9,7 @@ The component tier sits **between unit and integration** in the pyramid defined 
 "Component test" names two distinct things depending on what the component is, and a tool-agnostic spec must treat both:
 
 - a **frontend component test** renders a UI component and drives it as a user would, asserting on the observable output (the rendered DOM / accessibility tree);
-- a **service / backend component test** drives a single service through its own external interface (its API), with all external services, third-party APIs, and often the datastore replaced by doubles at the process boundary.
+- a **service / backend component test** drives a single service through its own external interface (its API), with all external services, third-party APIs, and the datastore replaced by doubles at the process boundary.
 
 This spec is the per-tier realisation of the foundation's **invariant shape** for the component tier. It fills every field that shape mandates and adds the tier-specific substance: the two flavours, the assert-observable-output rule for frontend, the service-through-its-own-interface model for backend, the in-process/out-of-process realism-versus-speed axis, and the boundary doubles.
 
@@ -71,7 +71,7 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 
 ### Service component tests: The service through its own interface
 
-- **MUST** define a service component test as one that **drives a single service through its own external interface (its API)** from a consumer's perspective, with all external collaborators (other services, third-party APIs, and often the datastore) replaced by test doubles at the process boundary [R10].
+- **MUST** define a service component test as one that **drives a single service through its own external interface (its API)** from a consumer's perspective, with all external collaborators (other services, third-party APIs, and the datastore) replaced by test doubles at the process boundary [R10].
 - **MUST** use the component's **own internal interfaces only to configure or probe** the test double environment (seed data, set up stub responses), not to bypass the service's public contract under test [R10].
 - **SHOULD** use **service virtualization** (a stub of upstream services that returns canned, configurable responses at the network or in-memory boundary) to isolate the service from its real external dependencies [R12].
 
@@ -84,14 +84,15 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 
 ### Isolation and permitted test doubles
 
-- **MUST** keep **real**: the component's own code and its internal wiring; **MUST** double: every external collaborator (other services, third-party APIs, network, and—where realism doesn't require it—the datastore), using the foundation's **Meszaros vocabulary** (dummy, fake, stub, spy, mock) and stating which kind each double is [R1], [R11].
+- **MUST** keep **real**: the component's own code and its internal wiring; **MUST** double: every external collaborator (other services, third-party APIs, network, and the datastore), using the foundation's **Meszaros vocabulary** (dummy, fake, stub, spy, mock) and stating which kind each double is [R1], [R11].
 - **MAY** use a **fake** (for example an in-memory datastore) in place of a real store when the store isn't the realism the test needs; a test that requires the **real** store crosses into the Integration tier [R3], [R11].
+- **MUST** prefer **state verification**: assert the component's observable result, which is the rendered output, the API response, or the resulting state read through its public surface. Reserve **behaviour verification** (asserting the calls a double received) for the cases where the interaction itself is the contract, such as an outbound call or an emitted event that leaves no other observable trace [R1], [R11]. Over-using it, or doubling the component's own internal wiring, is the **over-mocking** smell that couples the test to implementation.
 - **MUST** apply the foundation's fidelity rule [R1] to the doubles standing at this tier's component boundary, exemption included, rather than restating it. The `MAY` above is what makes an unfaithful double easy to reach for at this tier: it permits an in-memory store precisely where the store isn't the realism the test needs, and a fake that accepts a write the real store would reject on a constraint turns the whole component test into a claim about a system that can't exist. That permission covers the store's setup cost and speed, never its **refusals**. Where the divergence can't be closed, it **MUST** be named in the double itself [R1]; the resulting failure mode is citable as `T9` per [R16].
 
 ### Determinism, speed, and placement
 
 - **MUST** keep the tier **deterministic**: control time, randomness, and all network interaction (every external call is doubled), so a component test never flakes on real-world weather, per the foundation.
-- **MUST** accept that component tests are **slower than unit tests (seconds)** but **MUST** keep them isolated from real infrastructure so they stay fast enough to **gate a pull request** in CI; the fast ones **MAY** also run pre-commit.
+- **MUST** accept that component tests are **slower than unit tests (seconds)** but **MUST** keep them isolated from real infrastructure so they stay fast enough to **gate a pull request** in CI; the fast ones **MAY** also run in pre-commit where the verification policy (`spec/portfolio/verification-policy/`) is `local`.
 
 ### Cross-cutting at component scope
 
@@ -100,7 +101,7 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 
 ### Anti-patterns
 
-- **MUST** reject, as canonical anti-patterns: asserting on internal state/instances; shallow rendering; snapshot overuse; brittle implementation-coupled selectors; standing up a **real** external collaborator (that's integration); an over-broad component boundary that swallows several components; and flaky components from uncontrolled time or network.
+- **MUST** reject, as canonical anti-patterns: asserting on internal state/instances; shallow rendering; snapshot overuse; brittle implementation-coupled selectors; over-mocking; standing up a **real** external collaborator (that's integration); an over-broad component boundary that swallows several components; and flaky components from uncontrolled time or network.
 
 ### Traceability
 
@@ -120,11 +121,11 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 - [ ] Service component tests are required to drive the service through its own interface with externals doubled, with internal interfaces used only to configure/probe, cited to Fowler/Clemson
 - [ ] The in-process vs out-of-process realism/speed trade-off is an explicit recorded choice
 - [ ] Isolation keeps the component real and doubles externals using the Meszaros vocabulary; a real datastore is declared as crossing into integration
+- [ ] State verification of the observable result is preferred, behaviour verification is reserved for interactions that are themselves the contract, and over-mocking is named as an anti-pattern
 - [ ] The foundation's fidelity rule is applied to the boundary doubles by reference rather than restated, and the in-memory-store permission is bounded to cost and speed rather than to refusals
-- [ ] Determinism (controlled time/randomness/network) and placement (PR-gating CI, fast ones pre-commit) are required
+- [ ] Determinism (controlled time/randomness/network) and placement (PR-gating CI; fast ones optionally in pre-commit where the verification policy is `local`) are required
 - [ ] Visual-regression and accessibility are placed as cross-cutting at component scope, bounded against `webview-ui-optimization`
 - [ ] Traceability to TC-ID is required, and an optional clearly-demoted reference profile (frontend + backend) is provided without mandating a framework
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

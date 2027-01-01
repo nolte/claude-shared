@@ -65,21 +65,30 @@ Readers: skill authors maintaining the checker; reviewers verifying its findings
 
 - **MUST** be strictly read-only: never edit handler code, the error-contract module, or any other file; the single output is a report
 - **MUST** emit a single severity-sorted report ordered **critical** (internal-detail leakage; unhandled error paths that fall through to a leaking default), then **warning** (wrong status code; missing required contract field; static error identifier), then **info** (body-shape drift where a contract isn't declared; dynamic, not statically verifiable), led by a summary table (endpoints checked, conforming, diverging, leakage hits, dynamic-skipped)
+- **MUST** treat these lowercase names (`critical` / `warning` / `info`) as the serialisation sanctioned by the editorial sub-scale carve-out in `spec/claude/review-plan/` §Severity scale; each maps one-to-one onto that spec's Title-Case levels
 - **MUST** cap per-category output (show the first N entries and summarise the remainder as "… and {n} more") so a large drift doesn't produce an unreadable wall of findings
 - **MUST** attribute each finding to a source location (file and line) so it's actionable
 - **MUST** report which target, framework, error-handling standard document, and error-response contract it used, so the check's scope is auditable and reproducible
 - **MUST**, when no project error contract is discoverable, state the HTTP default it fell back to (uniform shape plus standard status-code semantics, RFC 9457 problem-details as the recommended baseline) rather than silently inventing a project-specific schema
+- **MUST** have the implementing skill cite this spec in its body or `description`, so a reader of the skill finds the rules it applies
 
 ## Acceptance Criteria
 
-- [ ] Running the check on a target with diverging error responses produces a severity-sorted report whose summary table lists endpoints checked, conforming, diverging, leakage hits, and dynamic-skipped counts
-- [ ] An endpoint whose error body diverges from the declared error contract is reported with a file:line attribution
+- [ ] The check accepts a file path, a directory path, and a requirement or feature identifier, and resolves an identifier to the handler files that own it through the project's layout, not through a hard-coded path
+- [ ] In a project that has a document governing error responses and a declared error contract, a run that's told neither location finds both, judges the handlers against them, and takes the contract's fields as the required shape
+- [ ] The check matches handlers and exception-raising call sites with the patterns of the framework it detected; when it can't determine the framework, the report states the assumed pattern set
+- [ ] Running the check on a target with diverging error responses produces a single report ordered `critical`, `warning`, `info`, whose leading summary table lists endpoints checked, conforming, diverging, leakage hits, and dynamic-skipped counts
+- [ ] The report uses no severity name other than `critical`, `warning`, and `info`, each meaning the level of the same name in `spec/claude/review-plan/` §Severity scale
+- [ ] Every finding names a file and line, and a category with more findings than the cap shows the first N and summarises the remainder as "… and {n} more"
+- [ ] An endpoint whose error body diverges from the declared error contract is reported with a file:line attribution; without a declared contract, an endpoint that diverges from the surface's single consistent shape is reported as `info`
+- [ ] An error path that leaves a required field of the declared error contract unpopulated is reported as a warning
 - [ ] An error path that returns a status code contradicting the situation (for example `500` for a not-found) is reported as a warning with file:line
-- [ ] A handler that returns a raw exception message, stack trace, or rendered database query in the response body is reported as a critical leakage finding pointing at `spec/project/code-security-audit/`
+- [ ] A handler that returns a raw exception message, stack trace, rendered database query, internal host, path, or config value, or secret in the response body is reported as a critical leakage finding with file:line, pointing at `spec/project/code-security-audit/`
 - [ ] A declared unique error identifier emitted as a static constant is reported as a warning
-- [ ] A statically-undecidable error path is reported as "dynamic, not statically verifiable" and excluded from the conforming/diverging counts
+- [ ] An endpoint with neither a failure branch nor a backing framework-level exception handler is reported, as critical when the framework default it falls through to leaks internal detail, or the report states why the check left such endpoints out
+- [ ] A statically-undecidable error path is reported as "dynamic, not statically verifiable" at `info` level and excluded from the conforming/diverging counts
 - [ ] The report states the resolved target, detected framework, error-handling standard document, and error-response contract location, and whether each came from an argument, discovery, or a default
-- [ ] When no project error contract is discoverable, the report states the HTTP default it measured against
+- [ ] When no project error contract is discoverable, the report states the HTTP default it measured against (uniform shape, standard status-code semantics, RFC 9457 as the recommended baseline) and presents no project-specific schema
 - [ ] The skill makes no file modifications (read-only)
 - [ ] The skill cites this spec in its body or `description`
 

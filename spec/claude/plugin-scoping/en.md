@@ -71,7 +71,7 @@ This section is a **local `nolte-shared` convention**.
 - [ ] `nolte-shared` remains a single plugin spanning multiple lifecycle phases; its scannability rests on `phase`/`tags`/catalog/landing-page coverage, verifiable in the built docs site, not on a reduced artifact count
 - [ ] The duplicate-prevention invariant holds: no two artifacts in any one plugin share an equivalent capability statement (cross-checked per `skill-vs-agent`)
 - [ ] The plugin `name` in `.claude-plugin/plugin.json` is a unique, valid skill namespace, and every plugin skill routes as `/<plugin-name>:<name>`
-- [ ] Artifact naming is consistent across the whole plugin—no mix of verb-noun and gerund (or other) conventions in one plugin
+- [ ] Artifact naming is consistent across the whole plugin—one convention per artefact type: every skill name is verb-noun and every agent name is object-role, with no gerund (or other) convention mixed into either type
 - [ ] No requirement in this spec or in any rule citing it asserts "Anthropic scopes plugins by theme"; every breadth/split rule beyond the distribution-contract rule is marked as a local convention
 - [ ] A reviewer can decide a proposed second plugin by reading this spec alone: accept when a distribution-contract difference is named, reject when only topic/breadth is cited
 

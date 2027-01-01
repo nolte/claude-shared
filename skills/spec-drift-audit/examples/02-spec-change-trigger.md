@@ -53,7 +53,7 @@ Other pull-request-workflow criteria (previously passing): re-checked → all `p
 
 **Skill (step 6–7 — artifact):**
 
-Writing `docs/audits/2026-Q2-pull-request-workflow.md`…
+Writing `.audits/spec-drift/2026-Q2-pull-request-workflow.md`…
 
 ```markdown
 ---
@@ -75,6 +75,10 @@ status: open
 Trigger: spec-change triggered by PR #119 adding §Parallel-working-copies MUST rule.
 Narrowing: pull-request-workflow spec criteria only. Full-scope Q2 audit runs separately.
 
+## Summary
+
+The new MUST rule has no implementation yet; every other criterion passes. One finding, severity Warning.
+
 ## Per-criterion results
 
 | Spec | Criterion | Result | Notes |
@@ -93,10 +97,19 @@ Criterion: Feature branches MAY diverge by at most 5 commits from develop tip; e
 Result: fail
 Observed: pull-request-create skill checks "branch synchronized" (rebase done) but does not count or cap commits ahead of develop.
 Expected: skill or CI gate rejects PRs with >5 commits ahead of develop tip.
-Severity: standard
+Severity: Warning
+Specialist: claude-plugin-developer (subagent_type: nolte-claude-dev:claude-plugin-developer)
+
+## Decisions
+
+_None yet._
+
+## Processing log
+
+2026-05-20 — artifact created, status: open
 ```
 
-Artifact written at `docs/audits/2026-Q2-pull-request-workflow.md`.
+Artifact written at `.audits/spec-drift/2026-Q2-pull-request-workflow.md`.
 Commit? (Confirm to stage.)
 
 **User:** Yes.

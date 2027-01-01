@@ -8,6 +8,7 @@ created in ``tmp_path`` (git is never mocked), and the environment step runs a
 ``Taskfile.yml`` and fails an unknown target the way go-task does. The T1 case
 stands up a real loopback HTTP server through that shim.
 """
+
 from __future__ import annotations
 
 import copy
@@ -44,9 +45,17 @@ DECL = "docs/requirements.md"
 # --------------------------------------------------------------------------- #
 # _isolated_git, Target, row_of and validate are shared fixtures/helpers defined
 # in tests/conftest.py (SCR-007); imported above rather than redefined here.
-def make_probe(pid: str = "p1", *, derived_from: str, tier: str = "T0", path: str | None = DECL,
-               expected: dict | None = None, argv: list[str] | None = None, approved: bool = True,
-               **extra) -> dict:
+def make_probe(
+    pid: str = "p1",
+    *,
+    derived_from: str,
+    tier: str = "T0",
+    path: str | None = DECL,
+    expected: dict | None = None,
+    argv: list[str] | None = None,
+    approved: bool = True,
+    **extra,
+) -> dict:
     declaration: dict = {"source": "requirement", "location": "§Export"}
     if path is not None:
         declaration["path"] = path
@@ -65,8 +74,10 @@ def make_probe(pid: str = "p1", *, derived_from: str, tier: str = "T0", path: st
 
 
 # The reason a move onto a commit anchor reads weakened in a SHA-1 repository (#688).
-COMMIT_MOVE_REFUSED = ("a move onto a commit anchor is never a re-derivation for a declaration inside the "
-                       "repository; re-derive it, which records a content or section anchor")
+COMMIT_MOVE_REFUSED = (
+    "a move onto a commit anchor is never a re-derivation for a declaration inside the "
+    "repository; re-derive it, which records a content or section anchor"
+)
 
 
 def marker_argv(marker: Path, output: str = "3") -> list[str]:
@@ -87,8 +98,9 @@ def sha256_target(tmp_path) -> Target:
     """A SHA-256 repository: no content anchor exists there, so a commit anchor keeps the pre-v1.1 rules."""
     path = tmp_path / "target"
     path.mkdir()
-    res = subprocess.run(["git", "init", "-q", "--object-format=sha256", str(path)],
-                         capture_output=True, text=True, check=False)
+    res = subprocess.run(
+        ["git", "init", "-q", "--object-format=sha256", str(path)], capture_output=True, text=True, check=False
+    )
     if res.returncode != 0:
         pytest.skip(f"local git cannot create a SHA-256 repository: {res.stderr.strip()}")
     t = Target(path)
@@ -553,8 +565,12 @@ def _inherited_probe(target: Target, derived_from: str, hub: str | None = None) 
 
 
 def _spec_config(target: Target, *refs: tuple[str, str]) -> None:
-    config = {"canonical_language": "en", "languages": ["en"], "spec_root": "spec",
-              "inherits": [{"source": s, "ref": r} for s, r in refs]}
+    config = {
+        "canonical_language": "en",
+        "languages": ["en"],
+        "spec_root": "spec",
+        "inherits": [{"source": s, "ref": r} for s, r in refs],
+    }
     target.write("spec/.spec-config.yml", yaml.safe_dump(config))
 
 
@@ -658,7 +674,8 @@ def test_R8_T1_probe_runs_without_the_flag(target):
 # TASK_SHIM and the task_shim fixture are defined in tests/conftest.py (SCR-007)
 # and imported above; only the observation argv for the loopback server is local.
 OBSERVE_SERVER = [
-    PY, "-c",
+    PY,
+    "-c",
     "import os, urllib.request\n"
     "port = open(os.path.join(os.environ['REACH_STATE'], 'port')).read().strip()\n"
     "print(urllib.request.urlopen(f'http://127.0.0.1:{port}/items', timeout=5).read().decode())",
@@ -733,8 +750,9 @@ def test_R10_environment_timeout_is_not_probed(target, task_shim):
 
 def test_teardown_runs_when_the_observation_fails(target, task_shim):
     _taskfile(target, task_shim)
-    derived_probe(target, argv=[PY, "-c", "raise SystemExit(7)"],
-                  **_set_probe(environment=["reach:up"], teardown=["reach:down"]))
+    derived_probe(
+        target, argv=[PY, "-c", "raise SystemExit(7)"], **_set_probe(environment=["reach:up"], teardown=["reach:down"])
+    )
     _, report = run_audit(target)
     assert "observation step exited 7" in row_of(report, "p1")[9]
     assert not (task_shim / "port").exists()
@@ -747,23 +765,29 @@ COUNT = {"kind": "count", "value": 15, "unit": "collections"}
 SET = {"kind": "set", "values": ["a", "b", "c", "d"], "unit": "endpoints"}
 
 
-@pytest.mark.parametrize(("observed", "cls", "reach"), [
-    (15, ra.REACHED, "15/15 collections"),
-    (0, ra.NOT_REACHED, "0/15 collections"),
-    (6, ra.PARTIAL, "6/15 collections"),
-    (16, ra.NOT_PROBED, "16/15 collections"),
-])
+@pytest.mark.parametrize(
+    ("observed", "cls", "reach"),
+    [
+        (15, ra.REACHED, "15/15 collections"),
+        (0, ra.NOT_REACHED, "0/15 collections"),
+        (6, ra.PARTIAL, "6/15 collections"),
+        (16, ra.NOT_PROBED, "16/15 collections"),
+    ],
+)
 def test_count_classification(observed, cls, reach):
     outcome = ra.classify(COUNT, observed)
     assert (outcome.cls, outcome.reach) == (cls, reach)
 
 
-@pytest.mark.parametrize(("observed", "cls", "reach"), [
-    ({"a", "b", "c", "d", "extra"}, ra.REACHED, "4/4 endpoints"),
-    ({"x", "y"}, ra.NOT_REACHED, "0/4 endpoints"),
-    (set(), ra.NOT_REACHED, "0/4 endpoints"),
-    ({"a", "c", "x"}, ra.PARTIAL, "2/4 endpoints"),
-])
+@pytest.mark.parametrize(
+    ("observed", "cls", "reach"),
+    [
+        ({"a", "b", "c", "d", "extra"}, ra.REACHED, "4/4 endpoints"),
+        ({"x", "y"}, ra.NOT_REACHED, "0/4 endpoints"),
+        (set(), ra.NOT_REACHED, "0/4 endpoints"),
+        ({"a", "c", "x"}, ra.PARTIAL, "2/4 endpoints"),
+    ],
+)
 def test_set_classification(observed, cls, reach):
     outcome = ra.classify(SET, observed)
     assert (outcome.cls, outcome.reach) == (cls, reach)
@@ -773,13 +797,16 @@ def test_partial_set_names_the_missing_members():
     assert ra.classify(SET, {"a", "c"}).reason == "missing: b, d"
 
 
-@pytest.mark.parametrize(("argv", "reason"), [
-    ([PY, "-c", "print(3); raise SystemExit(2)"], "observation step exited 2"),
-    ([PY, "-c", "print('three')"], "is not a single non-negative integer"),
-    ([PY, "-c", "print(-1)"], "is not a single non-negative integer"),
-    ([PY, "-c", "pass"], ra.REASON_SILENT),
-    (["/nonexistent/probe-binary"], "not found on PATH"),
-])
+@pytest.mark.parametrize(
+    ("argv", "reason"),
+    [
+        ([PY, "-c", "print(3); raise SystemExit(2)"], "observation step exited 2"),
+        ([PY, "-c", "print('three')"], "is not a single non-negative integer"),
+        ([PY, "-c", "print(-1)"], "is not a single non-negative integer"),
+        ([PY, "-c", "pass"], ra.REASON_SILENT),
+        (["/nonexistent/probe-binary"], "not found on PATH"),
+    ],
+)
 def test_observation_failure_is_not_probed(target, argv, reason):
     derived_probe(target, argv=argv)
     _, report = run_audit(target)
@@ -793,8 +820,11 @@ def test_zero_exit_alone_is_never_reached(target):
     SCR-003: for a set as much as for a count, empty stdout is not probed, never
     "not reached"; a command failing silently with exit 0 measured nothing.
     """
-    derived_probe(target, argv=[PY, "-c", "import sys; sys.exit(0)"],
-                  expected={"kind": "set", "values": ["a"], "unit": "endpoints"})
+    derived_probe(
+        target,
+        argv=[PY, "-c", "import sys; sys.exit(0)"],
+        expected={"kind": "set", "values": ["a"], "unit": "endpoints"},
+    )
     _, report = run_audit(target)
     row = row_of(report, "p1")
     assert row[1] == ra.NOT_PROBED and row[9].startswith("observation step printed nothing")
@@ -883,20 +913,30 @@ def test_end_to_end_T0_and_T1_through_the_cli(target, task_shim):
     target.commit("taskfile")
     commits = int(target.git("rev-list", "--count", "HEAD")) + 1  # the probe commit below
     sha = target.git("rev-parse", "HEAD")
-    target.write_probe(make_probe(
-        "history-count", derived_from=sha,
-        expected={"kind": "count", "value": commits, "unit": "commits"},
-        argv=["git", "rev-list", "--count", "HEAD"],
-    ))
-    target.write_probe(make_probe(
-        "loopback-items", derived_from=sha, tier="T1", argv=OBSERVE_SERVER,
-        expected={"kind": "set", "values": ["alpha", "beta", "gamma"], "unit": "items"},
-        environment=["reach:up"], teardown=["reach:down"],
-    ))
+    target.write_probe(
+        make_probe(
+            "history-count",
+            derived_from=sha,
+            expected={"kind": "count", "value": commits, "unit": "commits"},
+            argv=["git", "rev-list", "--count", "HEAD"],
+        )
+    )
+    target.write_probe(
+        make_probe(
+            "loopback-items",
+            derived_from=sha,
+            tier="T1",
+            argv=OBSERVE_SERVER,
+            expected={"kind": "set", "values": ["alpha", "beta", "gamma"], "unit": "items"},
+            environment=["reach:up"],
+            teardown=["reach:down"],
+        )
+    )
     target.commit("approve probes")
     started = time.monotonic()
-    proc = subprocess.run([PY, str(SCRIPT_PATH), "--repo", str(target.path)],
-                          capture_output=True, text=True, timeout=60, check=False)
+    proc = subprocess.run(
+        [PY, str(SCRIPT_PATH), "--repo", str(target.path)], capture_output=True, text=True, timeout=60, check=False
+    )
     elapsed = time.monotonic() - started
     assert proc.returncode == ra.EXIT_OK, proc.stderr
     assert "report written" in proc.stdout
@@ -910,8 +950,9 @@ def test_end_to_end_T0_and_T1_through_the_cli(target, task_shim):
 
 
 def test_end_to_end_empty_set_exit_code_is_distinct_from_success(target):
-    proc = subprocess.run([PY, str(SCRIPT_PATH), "--repo", str(target.path)],
-                          capture_output=True, text=True, timeout=60, check=False)
+    proc = subprocess.run(
+        [PY, str(SCRIPT_PATH), "--repo", str(target.path)], capture_output=True, text=True, timeout=60, check=False
+    )
     assert proc.returncode == ra.EXIT_NO_PROBES != ra.EXIT_OK
     assert "not a clean result" in proc.stdout
 
@@ -923,8 +964,12 @@ MANIFEST_SCHEMA_PATH = REPO_ROOT / "schemas" / "reach-not-constructible-v1.0.sch
 MANIFEST_REL = "project/reach-probes/_not-constructible.yml"
 
 
-def manifest_entry(eid: str = "nc1", reason: str = "needs_model_judgement", detail: str | None = "only a Claude session executes it",
-                   **extra) -> dict:
+def manifest_entry(
+    eid: str = "nc1",
+    reason: str = "needs_model_judgement",
+    detail: str | None = "only a Claude session executes it",
+    **extra,
+) -> dict:
     entry: dict = {
         "id": eid,
         "declaration": {"source": "capability", "path": DECL, "location": "§Routing"},
@@ -941,7 +986,9 @@ class TestNotConstructibleManifest:
 
     @staticmethod
     def write_manifest(target: Target, *entries: dict, raw: str | None = None) -> None:
-        target.write(MANIFEST_REL, raw if raw is not None else yaml.safe_dump({"entries": list(entries)}, sort_keys=False))
+        target.write(
+            MANIFEST_REL, raw if raw is not None else yaml.safe_dump({"entries": list(entries)}, sort_keys=False)
+        )
         target.commit("record not-constructible entries")
 
     @staticmethod
@@ -966,8 +1013,11 @@ class TestNotConstructibleManifest:
 
     def test_schemas_config_binds_the_example_to_the_manifest_schema_only(self):
         config = yaml.safe_load((REPO_ROOT / ".schemas-config.yaml").read_text())
-        bound = [schema for glob, schema in config["mappings"].items()
-                 if (EXAMPLES / ra.MANIFEST_NAME) in {p.resolve() for p in REPO_ROOT.glob(glob)}]
+        bound = [
+            schema
+            for glob, schema in config["mappings"].items()
+            if (EXAMPLES / ra.MANIFEST_NAME) in {p.resolve() for p in REPO_ROOT.glob(glob)}
+        ]
         assert bound == ["schemas/reach-not-constructible-v1.0.schema.yaml"]
 
     def test_a_valid_manifest_and_an_empty_one_pass(self):
@@ -976,7 +1026,9 @@ class TestNotConstructibleManifest:
 
     @pytest.mark.parametrize("verdict", ["passed", "status", "result", "reached", "verdict"])
     def test_an_entry_cannot_state_a_verdict(self, verdict):
-        assert any("Additional properties" in m for m in self.validate({"entries": [manifest_entry() | {verdict: True}]}))
+        assert any(
+            "Additional properties" in m for m in self.validate({"entries": [manifest_entry() | {verdict: True}]})
+        )
         assert any("Additional properties" in m for m in self.validate({"entries": [], verdict: True}))
 
     def test_a_sixth_reason_code_is_rejected(self):
@@ -991,7 +1043,9 @@ class TestNotConstructibleManifest:
     # -- headline, table, row ----------------------------------------------- #
     def test_entries_count_in_the_headline_and_the_manifest_is_no_probe(self, target):
         derived_probe(target)
-        self.write_manifest(target, manifest_entry("nc1"), manifest_entry("nc2", reason="effect_in_third_party", detail=None))
+        self.write_manifest(
+            target, manifest_entry("nc1"), manifest_entry("nc2", reason="effect_in_third_party", detail=None)
+        )
         code, report = run_audit(target)
         assert code == ra.EXIT_OK
         assert self.headline(report) == "**Not probed: 2 of 3 entries, 2 of them not constructible.**"
@@ -1021,8 +1075,10 @@ class TestNotConstructibleManifest:
         derived_probe(target)
         self.write_manifest(target, manifest_entry("nc1"), manifest_entry("nc2"))
         _, report = run_audit(target)
-        assert ("Audited set: the 1 probe file(s) on disk under `project/reach-probes/` plus "
-                "2 not-constructible manifest entries, 3 in all") in report
+        assert (
+            "Audited set: the 1 probe file(s) on disk under `project/reach-probes/` plus "
+            "2 not-constructible manifest entries, 3 in all"
+        ) in report
         assert f"`{MANIFEST_REL}` lists 2 entries no probe could be constructed for" in report
         assert "Declaration sources with not-constructible entries: capability (2)." in report
 
@@ -1094,8 +1150,9 @@ class TestNotConstructibleManifest:
 
     def test_only_not_constructible_entries_through_the_cli(self, target):
         self.write_manifest(target, manifest_entry("nc1"))
-        proc = subprocess.run([PY, str(SCRIPT_PATH), "--repo", str(target.path)],
-                              capture_output=True, text=True, timeout=60, check=False)
+        proc = subprocess.run(
+            [PY, str(SCRIPT_PATH), "--repo", str(target.path)], capture_output=True, text=True, timeout=60, check=False
+        )
         assert proc.returncode == ra.EXIT_NO_PROBES
         assert "nothing executed" in proc.stdout and "not a clean result" in proc.stdout
 
@@ -1153,8 +1210,9 @@ def test_SCR001_re_pointing_the_anchor_at_a_changed_file_does_not_launder(target
     _, rel = derived_probe(target)
     target.write("docs/other.md", "recently changed\n")
     target.commit("unrelated file changes")
-    _rewrite(target, rel, expected_value=1, declaration_path="docs/other.md",
-             derived_from=target.git("rev-parse", "HEAD"))
+    _rewrite(
+        target, rel, expected_value=1, declaration_path="docs/other.md", derived_from=target.git("rev-parse", "HEAD")
+    )
     target.commit("re-point, weaken, re-record")
     _, report = run_audit(target)
     row = row_of(report, "p1")
@@ -1166,8 +1224,12 @@ def test_SCR001_re_derivation_after_a_renamed_declaration_is_clean(target):
     _, rel = derived_probe(target)
     target.git("mv", DECL, "docs/requirements-v2.md")
     target.commit("rename the declaration")
-    _rewrite(target, rel, declaration_path="docs/requirements-v2.md",
-             derived_from=_blob(target, path="docs/requirements-v2.md"))
+    _rewrite(
+        target,
+        rel,
+        declaration_path="docs/requirements-v2.md",
+        derived_from=_blob(target, path="docs/requirements-v2.md"),
+    )
     target.commit("follow the rename as a pure move")
     target.write("docs/requirements-v2.md", "# Requirements\n\n## Export\n\nExports 3 collections, v2.\n")
     target.commit("edit the declaration")
@@ -1264,7 +1326,9 @@ def test_SCR002_latin1_byte_in_probe_history_is_classified_not_a_crash(target):
 # -- W1: approval bound to the observation step ------------------------------ #
 def test_W1_observation_digest_pins_the_canonical_bytes():
     probe = {"observe": {"argv": ["python3", "-c", "print('ü')"], "timeout_seconds": 30}, "tier": "T0"}
-    canonical = '{"environment":[],"observe":{"argv":["python3","-c","print(\'ü\')"],"timeout_seconds":30},"teardown":[]}'
+    canonical = (
+        '{"environment":[],"observe":{"argv":["python3","-c","print(\'ü\')"],"timeout_seconds":30},"teardown":[]}'
+    )
     assert ra.observation_digest(probe) == hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     with_env = probe | {"environment": ["up"], "teardown": ["down"]}
     assert ra.observation_digest(with_env) != ra.observation_digest(probe)
@@ -1459,8 +1523,9 @@ def test_S4_environment_output_past_the_bound_is_discarded_not_fatal(tmp_path):
 
 
 # -- S2: sanitiser ----------------------------------------------------------- #
-@pytest.mark.parametrize("char", ["\u200e", "\u200f", "\u061c", "\u2028", "\u2029",
-                                  "\u200b", "\u200c", "\u200d", "\u2060", "\ufeff"])
+@pytest.mark.parametrize(
+    "char", ["\u200e", "\u200f", "\u061c", "\u2028", "\u2029", "\u200b", "\u200c", "\u200d", "\u2060", "\ufeff"]
+)
 def test_S2_invisible_and_direction_characters_are_stripped(char):
     assert ra.safe_text(f"a{char}b") == "ab"
 
@@ -1505,8 +1570,9 @@ def _blob(target: Target, rev: str = "HEAD", path: str = DECL) -> str:
 
 
 def _has_commit(target: Target, sha: str) -> bool:
-    res = subprocess.run(["git", "-C", str(target.path), "cat-file", "-e", f"{sha}^{{commit}}"],
-                         capture_output=True, check=False)
+    res = subprocess.run(
+        ["git", "-C", str(target.path), "cat-file", "-e", f"{sha}^{{commit}}"], capture_output=True, check=False
+    )
     return res.returncode == 0
 
 
@@ -1596,8 +1662,13 @@ def test_668_content_anchor_bump_to_another_file_does_not_launder(target):
     rel = _content_probe(target)
     target.write("docs/other.md", "recently changed\n")
     target.commit("unrelated file changes")
-    _rewrite(target, rel, expected_value=1, declaration_path="docs/other.md",
-             derived_from=_blob(target, path="docs/other.md"))
+    _rewrite(
+        target,
+        rel,
+        expected_value=1,
+        declaration_path="docs/other.md",
+        derived_from=_blob(target, path="docs/other.md"),
+    )
     target.commit("re-point, weaken, re-anchor")
     _, report = run_audit(target)
     row = row_of(report, "p1")
@@ -1636,8 +1707,12 @@ def test_668_re_derivation_after_a_renamed_declaration_under_content_anchor_is_c
     rel = _content_probe(target)
     target.git("mv", DECL, "docs/requirements-v2.md")
     target.commit("rename the declaration")
-    _rewrite(target, rel, declaration_path="docs/requirements-v2.md",
-             derived_from=_blob(target, path="docs/requirements-v2.md"))
+    _rewrite(
+        target,
+        rel,
+        declaration_path="docs/requirements-v2.md",
+        derived_from=_blob(target, path="docs/requirements-v2.md"),
+    )
     target.commit("re-derive against the renamed file")
     code, report = run_audit(target)
     row = row_of(report, "p1")
@@ -1749,8 +1824,10 @@ def test_668_unresolvable_commit_anchor_on_a_then_missing_declaration_is_weakene
     _, report = run_audit(target)
     row = row_of(report, "p1")
     assert row[7] == ra.STATE_WEAKENED
-    assert ("but the previous derived_from cannot be resolved to a commit and docs/later.md did not exist at "
-            f"{recorded[:12]}, where it was recorded, so no declaration change can be shown") in _plain(row[9])
+    assert (
+        "but the previous derived_from cannot be resolved to a commit and docs/later.md did not exist at "
+        f"{recorded[:12]}, where it was recorded, so no declaration change can be shown"
+    ) in _plain(row[9])
 
 
 def test_668_schema_admits_a_content_anchor():
@@ -1786,8 +1863,10 @@ def test_668_F1_laundering_through_an_unproven_content_anchor_is_weakened(target
     _rewrite(target, rel, derived_from=anchor)
     target.commit("restore the real anchor")
     reason = _weakened_reason(target, marker)
-    assert (f"but the previous derived_from blob:bbbbbbb is not the content of {DECL} at {weakening[:12]}, "
-            "where it was recorded, so no declaration change can be shown") in reason
+    assert (
+        f"but the previous derived_from blob:bbbbbbb is not the content of {DECL} at {weakening[:12]}, "
+        "where it was recorded, so no declaration change can be shown"
+    ) in reason
 
 
 def test_668_F1_laundering_through_an_unproven_commit_anchor_is_weakened(target, tmp_path):
@@ -1803,8 +1882,10 @@ def test_668_F1_laundering_through_an_unproven_commit_anchor_is_weakened(target,
     _rewrite(target, rel, derived_from=anchor)
     target.commit("restore the real anchor")
     reason = _weakened_reason(target, marker)
-    assert (f"but the content of {DECL} at the previous derived_from {old[:12]} is not its content at "
-            f"{weakening[:12]}, where it was recorded, so no declaration change can be shown") in reason
+    assert (
+        f"but the content of {DECL} at the previous derived_from {old[:12]} is not its content at "
+        f"{weakening[:12]}, where it was recorded, so no declaration change can be shown"
+    ) in reason
 
 
 @pytest.mark.parametrize("flow", ["later-commit", "same-commit"])
@@ -1826,8 +1907,10 @@ def test_668_F2_rename_and_weakening_in_one_commit_is_weakened(target, tmp_path)
     laundering = target.commit("rename the declaration and lower the bar")
     reason = _weakened_reason(target, marker)
     assert f"{laundering[:12]} moved the declaration of blob:" in reason
-    assert (f"from {DECL} to docs/v2.md, but the same commit changed the probe beyond declaration.path, "
-            "which a pure move of the declaration does not justify") in reason
+    assert (
+        f"from {DECL} to docs/v2.md, but the same commit changed the probe beyond declaration.path, "
+        "which a pure move of the declaration does not justify"
+    ) in reason
 
 
 def test_668_F2_rename_and_path_update_in_one_commit_stays_clean(target):
@@ -1874,8 +1957,10 @@ def test_668_F2_delete_and_re_point_at_an_existing_file_is_weakened(target, tmp_
     _rewrite(target, rel, expected_value=1, declaration_path="docs/other.md", derived_from=other)
     target.commit("delete the declaration, re-point and lower the bar")
     reason = _weakened_reason(target, marker)
-    assert (f"but it also moved the declaration from {DECL} to docs/other.md, and that is no rename: {DECL} "
-            f"still exists at ") in reason or f"docs/other.md already existed at {recorded[:12]}" in reason, reason
+    assert (
+        f"but it also moved the declaration from {DECL} to docs/other.md, and that is no rename: {DECL} "
+        f"still exists at "
+    ) in reason or f"docs/other.md already existed at {recorded[:12]}" in reason, reason
 
 
 def test_668_F2_path_only_commit_cannot_adopt_an_earlier_weakening(target, tmp_path):
@@ -1888,8 +1973,9 @@ def test_668_F2_path_only_commit_cannot_adopt_an_earlier_weakening(target, tmp_p
     _rewrite(target, rel, declaration_path="docs/v2.md")
     target.commit("rename the declaration and follow it")
     reason = _weakened_reason(target, marker)
-    assert (f"but the probe changed in {weakening[:12]} after its previous derivation was recorded in "
-            f"{recorded[:12]}") in reason
+    assert (
+        f"but the probe changed in {weakening[:12]} after its previous derivation was recorded in {recorded[:12]}"
+    ) in reason
 
 
 def test_668_F3_pure_commit_to_content_anchor_migration_is_clean(target):
@@ -1908,8 +1994,9 @@ def test_668_F3_migration_cannot_adopt_an_earlier_weakening(target, tmp_path):
     _rewrite(target, rel, derived_from=_blob(target))
     target.commit("migrate the anchor")
     reason = _weakened_reason(target, marker)
-    assert (f"but the probe changed in {weakening[:12]} after its previous derivation was recorded in "
-            f"{recorded[:12]}") in reason
+    assert (
+        f"but the probe changed in {weakening[:12]} after its previous derivation was recorded in {recorded[:12]}"
+    ) in reason
 
 
 @pytest.mark.parametrize("kind", ["directory", "submodule"])
@@ -2001,12 +2088,13 @@ def test_668_R2_fabricated_unresolvable_anchor_cannot_launder_a_weakening(target
     _rewrite(target, rel, derived_from=_blob(target), approval=_restamp(target, rel))
     target.commit("migrate onto the real content anchor")
     reason = _weakened_reason(target, marker)
-    assert (f"its previous derivation was no re-derivation either: {weakening[:12]} moved derived_from "
-            "from ") in reason
+    assert (f"its previous derivation was no re-derivation either: {weakening[:12]} moved derived_from from ") in reason
     # The made-up commit does not resolve, so the commit that made the move stands in: the declaration there
     # is the one the previous derivation saw, and the move lowered the bar.
-    assert (f"to 000000000000, but the content of {DECL} did not change in between, and a re-anchoring may "
-            "change nothing but derived_from and the approval") in reason
+    assert (
+        f"to 000000000000, but the content of {DECL} did not change in between, and a re-anchoring may "
+        "change nothing but derived_from and the approval"
+    ) in reason
 
 
 # --------------------------------------------------------------------------- #
@@ -2032,12 +2120,17 @@ def _found(text: str, kind: str, locator: str) -> list[bytes]:
 def test_674_heading_section_runs_to_the_next_heading_of_the_same_or_a_higher_level():
     """R2: a heading's section keeps its deeper headings and ends at the next peer or parent."""
     assert _found(SECTIONED, "heading", "3.1") == [
-        b"### 3.1 Collections\n\nExports 3 collections.\n\n#### 3.1.1 Format\n\nJSON.\n\n"]
+        b"### 3.1 Collections\n\nExports 3 collections.\n\n#### 3.1.1 Format\n\nJSON.\n\n"
+    ]
     assert _found(SECTIONED, "heading", "3.1.1") == [b"#### 3.1.1 Format\n\nJSON.\n\n"]
     three = _found(SECTIONED, "heading", "3")
     assert len(three) == 1 and three[0].startswith(b"## 3 Export\n") and three[0].endswith(b"Nightly.\n\n")
     four = _found(SECTIONED, "heading", "4")  # "4." with the trailing dot stripped
-    assert len(four) == 1 and four[0].startswith(b"## 4. Rules\n") and four[0].endswith(b"| AK-OS-08 | Export on request |\n")
+    assert (
+        len(four) == 1
+        and four[0].startswith(b"## 4. Rules\n")
+        and four[0].endswith(b"| AK-OS-08 | Export on request |\n")
+    )
 
 
 def test_674_whitespace_and_line_endings_are_part_of_the_section():
@@ -2045,10 +2138,13 @@ def test_674_whitespace_and_line_endings_are_part_of_the_section():
 
 
 def test_674_headings_inside_fenced_code_blocks_are_ignored():
-    text = ("## 3.1 Real\n\nbody\n\n```md\n## 3.1 Fake\n## 5 Not a heading\n```\n\nmore\n\n"
-            "~~~\n# 3.2 fenced\n~~~\n## 3.2 Next\n")
+    text = (
+        "## 3.1 Real\n\nbody\n\n```md\n## 3.1 Fake\n## 5 Not a heading\n```\n\nmore\n\n"
+        "~~~\n# 3.2 fenced\n~~~\n## 3.2 Next\n"
+    )
     assert _found(text, "heading", "3.1") == [
-        b"## 3.1 Real\n\nbody\n\n```md\n## 3.1 Fake\n## 5 Not a heading\n```\n\nmore\n\n~~~\n# 3.2 fenced\n~~~\n"]
+        b"## 3.1 Real\n\nbody\n\n```md\n## 3.1 Fake\n## 5 Not a heading\n```\n\nmore\n\n~~~\n# 3.2 fenced\n~~~\n"
+    ]
     assert _found(text, "heading", "5") == []
     assert len(_found(text, "heading", "3.2")) == 1
 
@@ -2058,10 +2154,8 @@ def test_674_front_matter_is_not_a_heading():
 
 
 def test_674_S1_a_byte_order_mark_does_not_hide_front_matter_or_the_first_heading():
-    assert _found("\ufeff---\ntitle: x\n# 3.1 a comment\n---\n## 3.1 Real\n", "heading", "3.1") == [
-        b"## 3.1 Real\n"]
-    assert _found("\ufeff# 3.1 First\nbody\n# 3.2 Next\n", "heading", "3.1") == [
-        "\ufeff# 3.1 First\nbody\n".encode()]
+    assert _found("\ufeff---\ntitle: x\n# 3.1 a comment\n---\n## 3.1 Real\n", "heading", "3.1") == [b"## 3.1 Real\n"]
+    assert _found("\ufeff# 3.1 First\nbody\n# 3.2 Next\n", "heading", "3.1") == ["\ufeff# 3.1 First\nbody\n".encode()]
 
 
 def test_674_S1_front_matter_needs_the_first_line_and_a_closing_line():
@@ -2072,12 +2166,15 @@ def test_674_S1_front_matter_needs_the_first_line_and_a_closing_line():
 
 
 def test_674_S1_headings_and_rows_inside_html_comments_are_ignored():
-    text = ("<!--\n## 3.1 Commented out\n| AK-OS-07 | old |\n-->\n"
-            "## 3.1 Real\n\nbody <!-- inline -->\n\n<!-- one line -->\n"
-            "<!-- starts\n## 3.2 still a comment\nends -->\n| AK-OS-07 | new |\n## 3.2 Next\n")
+    text = (
+        "<!--\n## 3.1 Commented out\n| AK-OS-07 | old |\n-->\n"
+        "## 3.1 Real\n\nbody <!-- inline -->\n\n<!-- one line -->\n"
+        "<!-- starts\n## 3.2 still a comment\nends -->\n| AK-OS-07 | new |\n## 3.2 Next\n"
+    )
     assert _found(text, "heading", "3.1") == [
         b"## 3.1 Real\n\nbody <!-- inline -->\n\n<!-- one line -->\n"
-        b"<!-- starts\n## 3.2 still a comment\nends -->\n| AK-OS-07 | new |\n"]
+        b"<!-- starts\n## 3.2 still a comment\nends -->\n| AK-OS-07 | new |\n"
+    ]
     assert _found(text, "heading", "3.2") == [b"## 3.2 Next\n"]
     assert _found(text, "row", "AK-OS-07") == [b"| AK-OS-07 | new |\n"]
     # A comment opener inside a fence opens nothing.
@@ -2130,15 +2227,14 @@ def _section_probe(target: Target, locators=LOCATORS, **kw) -> str:
     return rel
 
 
-def _reanchor(target: Target, rel: str, *, mode: str | None = None, locators=None, sections=None,
-              **changes) -> dict:
+def _reanchor(target: Target, rel: str, *, mode: str | None = None, locators=None, sections=None, **changes) -> dict:
     """Re-record the section anchor from the working tree; ``mode`` re-stamps the approval."""
     data = yaml.safe_load((target.path / rel).read_text())
     for key, value in changes.items():
         if key == "expected_value":
             data["expected"]["value"] = value
         elif key.startswith("declaration_"):
-            data["declaration"][key[len("declaration_"):]] = value
+            data["declaration"][key[len("declaration_") :]] = value
         else:
             data[key] = value
     if locators is None:
@@ -2157,26 +2253,32 @@ def _edit(target: Target, old: str, new: str, path: str = DECL) -> None:
     target.write(path, text.replace(old, new))
 
 
-OUTSIDE = ("Nightly.", "Weekly.")          # in 3.2: outside every default locator
-INSIDE = ("JSON.", "JSON and CSV.")        # in 3.1.1, so inside 3.1
+OUTSIDE = ("Nightly.", "Weekly.")  # in 3.2: outside every default locator
+INSIDE = ("JSON.", "JSON and CSV.")  # in 3.1.1, so inside 3.1
 IN_ROW = ("Delete on request", "Delete within 30 days")
 
 
 def test_674_schema_admits_sections_and_the_approval_mode():
     probe = _valid() | {"derived_from": "sections:" + "a" * 64}
-    probe["declaration"]["sections"] = [{"heading": "3.1.1", "digest": "b" * 64}, {"row": "AK-OS-07", "digest": "c" * 64}]
+    probe["declaration"]["sections"] = [
+        {"heading": "3.1.1", "digest": "b" * 64},
+        {"row": "AK-OS-07", "digest": "c" * 64},
+    ]
     probe["approval"]["mode"] = "reconfirmed"
     assert validate(probe) == []
 
 
-@pytest.mark.parametrize("section", [
-    {"heading": "3.1", "row": "AK-OS-07", "digest": "b" * 64},
-    {"heading": "3.1", "digest": "B" * 64},
-    {"heading": "3.1"},
-    {"digest": "b" * 64},
-    {"heading": "3.1 Collections", "digest": "b" * 64},
-    {"row": "AK | x", "digest": "b" * 64},
-])
+@pytest.mark.parametrize(
+    "section",
+    [
+        {"heading": "3.1", "row": "AK-OS-07", "digest": "b" * 64},
+        {"heading": "3.1", "digest": "B" * 64},
+        {"heading": "3.1"},
+        {"digest": "b" * 64},
+        {"heading": "3.1 Collections", "digest": "b" * 64},
+        {"row": "AK | x", "digest": "b" * 64},
+    ],
+)
 def test_674_schema_rejects_a_malformed_locator(section):
     probe = _valid()
     probe["declaration"]["sections"] = [section]
@@ -2326,7 +2428,8 @@ def test_710_fall_back_to_a_file_anchor_after_only_a_duplicate_heading_cannot_lo
 
 @pytest.mark.parametrize("rename", [False, True])
 def test_710_re_derivation_onto_a_section_that_was_only_ambiguous_at_the_recording_is_weakened(
-        sectioned, tmp_path, rename):
+    sectioned, tmp_path, rename
+):
     """The new anchor's section 5 was duplicated at the recording; dropping the copy changes nothing in it.
 
     Section 3.1 really changed, so the previous anchor moved; but the bar is
@@ -2348,13 +2451,16 @@ def test_710_re_derivation_onto_a_section_that_was_only_ambiguous_at_the_recordi
     assert "but none of the sections it now anchors on changed since the previous derivation" in reason, reason
 
 
-@pytest.mark.parametrize("case, expected", [
-    ("digest-edited", "does not match the digests in declaration.sections"),
-    ("no-sections", "is a section anchor, but declaration.sections is absent"),
-    ("blob-with-sections", "declaration.sections needs derived_from of the form sections:<64 hex digits>"),
-    ("malformed", "is not a section anchor of the form sections:<64 hex digits>"),
-    ("duplicate-locator", "declaration.sections lists heading 3.1 more than once"),
-])
+@pytest.mark.parametrize(
+    "case, expected",
+    [
+        ("digest-edited", "does not match the digests in declaration.sections"),
+        ("no-sections", "is a section anchor, but declaration.sections is absent"),
+        ("blob-with-sections", "declaration.sections needs derived_from of the form sections:<64 hex digits>"),
+        ("malformed", "is not a section anchor of the form sections:<64 hex digits>"),
+        ("duplicate-locator", "declaration.sections lists heading 3.1 more than once"),
+    ],
+)
 def test_674_inconsistent_section_anchor_is_unresolved(sectioned, tmp_path, case, expected):
     marker = tmp_path / "ran"
     sections = _sections_now(sectioned)
@@ -2406,12 +2512,15 @@ def test_674_R6_a_re_derivation_carries_no_re_confirmation_note(sectioned):
     assert ra.PROVENANCE_RECONFIRMED not in report
 
 
-@pytest.mark.parametrize("change, named", [
-    ({"expected_value": 1}, "expected"),
-    ({"tier": "T2"}, "tier"),
-    ({"observe": {"argv": [PY, "-c", "print(1)"], "timeout_seconds": 30}}, "observe"),
-    ({"declaration_location": "§Elsewhere"}, "declaration.location"),
-])
+@pytest.mark.parametrize(
+    "change, named",
+    [
+        ({"expected_value": 1}, "expected"),
+        ({"tier": "T2"}, "tier"),
+        ({"observe": {"argv": [PY, "-c", "print(1)"], "timeout_seconds": 30}}, "observe"),
+        ({"declaration_location": "§Elsewhere"}, "declaration.location"),
+    ],
+)
 def test_674_R7_re_confirmation_that_changes_the_probe_is_weakened(sectioned, tmp_path, change, named):
     marker = tmp_path / "ran"
     rel = _section_probe(sectioned, argv=marker_argv(marker, "1"))
@@ -2420,8 +2529,10 @@ def test_674_R7_re_confirmation_that_changes_the_probe_is_weakened(sectioned, tm
     _reanchor(sectioned, rel, mode="reconfirmed", **change)
     sectioned.commit("re-confirm and change the probe")
     reason = _weakened_reason(sectioned, marker)
-    assert (f"but a re-confirmation may change only derived_from, the section digests and approval, "
-            f"and it also changed {named}") in reason
+    assert (
+        f"but a re-confirmation may change only derived_from, the section digests and approval, "
+        f"and it also changed {named}"
+    ) in reason
 
 
 def test_674_R7_re_confirmation_cannot_swap_the_locators(sectioned, tmp_path):
@@ -2447,7 +2558,8 @@ def test_674_re_confirmation_without_a_section_change_is_weakened(sectioned, tmp
     # The digests are the recorded ones, so derived_from does not move: the stamp is
     # a plain later edit of the probe, never a re-derivation or a re-confirmation.
     assert _weakened_reason(sectioned, marker) == (
-        f"weakened: probe changed in {stamp[:12]} after its derivation was recorded in {recorded[:12]}")
+        f"weakened: probe changed in {stamp[:12]} after its derivation was recorded in {recorded[:12]}"
+    )
 
 
 def test_674_R7_re_derivation_onto_other_locators_without_a_section_change_is_weakened(sectioned, tmp_path):
@@ -2465,11 +2577,17 @@ def test_674_R7_re_derivation_onto_other_locators_without_a_section_change_is_we
 def test_674_R7_made_up_digests_in_one_commit_are_weakened(sectioned, tmp_path):
     marker = tmp_path / "ran"
     rel = _section_probe(sectioned, argv=marker_argv(marker, "1"))
-    _reanchor(sectioned, rel, expected_value=1,
-              sections=[{"heading": "3.1", "digest": "c" * 64}, {"row": "AK-OS-07", "digest": "c" * 64}])
+    _reanchor(
+        sectioned,
+        rel,
+        expected_value=1,
+        sections=[{"heading": "3.1", "digest": "c" * 64}, {"row": "AK-OS-07", "digest": "c" * 64}],
+    )
     laundering = sectioned.commit("lower the bar under made-up digests")
     reason = _weakened_reason(sectioned, marker)
-    assert f"but the recorded sections are not the content of {DECL} at {laundering[:12]}: heading 3.1 changed" in reason
+    assert (
+        f"but the recorded sections are not the content of {DECL} at {laundering[:12]}: heading 3.1 changed" in reason
+    )
 
 
 def test_674_F1_laundering_through_an_unproven_section_anchor_is_weakened(sectioned, tmp_path):
@@ -2477,14 +2595,20 @@ def test_674_F1_laundering_through_an_unproven_section_anchor_is_weakened(sectio
     marker = tmp_path / "ran"
     rel = _section_probe(sectioned, argv=marker_argv(marker, "1"))
     real = yaml.safe_load((sectioned.path / rel).read_text())["declaration"]["sections"]
-    fake = _reanchor(sectioned, rel, expected_value=1, sections=[
-        {"heading": "3.1", "digest": "c" * 64}, {"row": "AK-OS-07", "digest": "c" * 64}])["derived_from"][len("sections:"):]
+    fake = _reanchor(
+        sectioned,
+        rel,
+        expected_value=1,
+        sections=[{"heading": "3.1", "digest": "c" * 64}, {"row": "AK-OS-07", "digest": "c" * 64}],
+    )["derived_from"][len("sections:") :]
     weakening = sectioned.commit("lower the bar under made-up digests")
     _reanchor(sectioned, rel, sections=real)
     sectioned.commit("restore the real digests")
     reason = _weakened_reason(sectioned, marker)
-    assert (f"but the previous derived_from sections:{fake[:3]} is not the content of its sections of {DECL} at "
-            f"{weakening[:12]}, where it was recorded, so no declaration change can be shown") in reason
+    assert (
+        f"but the previous derived_from sections:{fake[:3]} is not the content of its sections of {DECL} at "
+        f"{weakening[:12]}, where it was recorded, so no declaration change can be shown"
+    ) in reason
 
 
 def test_674_R7_re_confirmation_cannot_adopt_an_earlier_weakening(sectioned, tmp_path):
@@ -2574,11 +2698,15 @@ def test_674_C1_a_self_made_section_anchor_cannot_launder_a_weakening(sectioned,
     sectioned.commit("edit and move back onto the old sections")
     reason = _weakened_reason(sectioned, marker)
     if edit == "outside-3.1":
-        assert (f"but none of the sections it now anchors on changed since the previous derivation was recorded "
-                f"in {weakening[:12]}") in reason
+        assert (
+            f"but none of the sections it now anchors on changed since the previous derivation was recorded "
+            f"in {weakening[:12]}"
+        ) in reason
     else:
-        assert (f"but its previous derivation was no re-derivation either: {weakening[:12]} moved derived_from "
-                f"from sections:") in reason
+        assert (
+            f"but its previous derivation was no re-derivation either: {weakening[:12]} moved derived_from "
+            f"from sections:"
+        ) in reason
         assert f"but the anchored sections of {DECL} did not change in between" in reason
 
 
@@ -2597,11 +2725,15 @@ def test_674_C1_a_self_made_blob_anchor_cannot_launder_a_weakening(sectioned, tm
     sectioned.commit("edit and switch back to the sections")
     reason = _weakened_reason(sectioned, marker)
     if edit == "outside-3.1":
-        assert (f"but none of the sections it now anchors on changed since the previous derivation was recorded "
-                f"in {weakening[:12]}") in reason
+        assert (
+            f"but none of the sections it now anchors on changed since the previous derivation was recorded "
+            f"in {weakening[:12]}"
+        ) in reason
     else:
-        assert (f"but its previous derivation was no re-derivation either: {weakening[:12]} moved derived_from "
-                f"from sections:") in reason
+        assert (
+            f"but its previous derivation was no re-derivation either: {weakening[:12]} moved derived_from "
+            f"from sections:"
+        ) in reason
         assert f"but the anchored sections of {DECL} did not change in between" in reason
 
 
@@ -2621,8 +2753,10 @@ def test_674_C1_re_anchoring_on_sections_that_did_not_change_is_weakened(section
     data["expected"]["value"] = 1
     sectioned.write(rel, yaml.safe_dump(data, sort_keys=False))
     sectioned.commit("edit 3.2, narrow onto 3.1 and AK-OS-07, lower the bar")
-    assert (f"but none of the sections it now anchors on changed since the previous derivation was recorded "
-            f"in {recorded[:12]}") in _weakened_reason(sectioned, marker)
+    assert (
+        f"but none of the sections it now anchors on changed since the previous derivation was recorded "
+        f"in {recorded[:12]}"
+    ) in _weakened_reason(sectioned, marker)
 
 
 def test_674_C1_a_legitimate_chain_of_re_derivations_stays_clean(sectioned):
@@ -2656,8 +2790,9 @@ def test_674_W1_a_section_re_anchor_cannot_adopt_an_intermediate_weakening(secti
     sectioned.commit("edit 3.1.1 and re-anchor")
     reason = _weakened_reason(sectioned, marker)
     if mode is None:
-        assert (f"but the probe changed in {weakening[:12]} after its previous derivation was recorded in "
-                f"{recorded[:12]}") in reason
+        assert (
+            f"but the probe changed in {weakening[:12]} after its previous derivation was recorded in {recorded[:12]}"
+        ) in reason
     else:
         assert f"and it also changed expected against the derivation recorded in {recorded[:12]}" in reason
 
@@ -2675,13 +2810,16 @@ def test_674_W1_a_blob_re_anchor_cannot_adopt_an_intermediate_weakening(target, 
     target.commit("edit the declaration and re-anchor")
     reason = _weakened_reason(target, marker)
     if mode is None:
-        assert (f"but the probe changed in {weakening[:12]} after its previous derivation was recorded in "
-                f"{recorded[:12]}") in reason
+        assert (
+            f"but the probe changed in {weakening[:12]} after its previous derivation was recorded in {recorded[:12]}"
+        ) in reason
     else:
         assert f"and it also changed expected against the derivation recorded in {recorded[:12]}" in reason
 
 
-def test_674_S3_re_confirming_an_unchanged_file_onto_sections_is_refused_by_the_re_confirmation_rule(sectioned, tmp_path):
+def test_674_S3_re_confirming_an_unchanged_file_onto_sections_is_refused_by_the_re_confirmation_rule(
+    sectioned, tmp_path
+):
     """A migration of an unchanged file passes the anchor check as a relabel; labelled a
     re-confirmation it adds locators, which only a derivation may do."""
     marker = tmp_path / "ran"
@@ -2698,7 +2836,8 @@ def test_674_S3_re_confirming_an_unchanged_file_onto_sections_is_refused_by_the_
         f"weakened: re-baselined without a declaration change: {migration[:12]} moved derived_from from "
         f"{_blob(sectioned)[:12]} to {data['derived_from'][:12]}, but a re-confirmation may change only "
         "derived_from, the section digests and approval, and it also changed declaration.sections against the "
-        f"derivation recorded in {recorded[:12]}")
+        f"derivation recorded in {recorded[:12]}"
+    )
 
 
 def test_674_squash_merged_re_confirmation_of_a_section_anchor_is_clean(sectioned):
@@ -2761,8 +2900,13 @@ def test_674_R7_re_confirmation_of_a_file_anchor_that_lowers_the_bar_is_weakened
     rel = _content_probe(target, argv=marker_argv(marker, "1"))
     target.write(DECL, "# Requirements\n\nExports 3 collections, reworded.\n")
     target.commit("edit the declaration")
-    _rewrite(target, rel, derived_from=_blob(target), expected_value=1,
-             approval=_restamp(target, rel) | {"mode": "reconfirmed"})
+    _rewrite(
+        target,
+        rel,
+        derived_from=_blob(target),
+        expected_value=1,
+        approval=_restamp(target, rel) | {"mode": "reconfirmed"},
+    )
     target.commit("re-confirm and lower the bar")
     assert "and it also changed expected" in _weakened_reason(target, marker)
 
@@ -2792,9 +2936,20 @@ def test_674_R10_replay_counts_file_and_section_stale_events(sectioned, capsys):
     sectioned.git("merge", "-q", "--no-ff", "-m", "merge side", "side")
     commits.append(sectioned.git("rev-parse", "HEAD"))
     assert side != commits[-1]
-    code = reach_replay.main(["--repo", str(sectioned.path), "--declaration", DECL,
-                              "--probe", "p1=heading:3.1", "--probe", "p2=row:AK-OS-07",
-                              "--probe", "p3=heading:3.1,row:AK-OS-07"])
+    code = reach_replay.main(
+        [
+            "--repo",
+            str(sectioned.path),
+            "--declaration",
+            DECL,
+            "--probe",
+            "p1=heading:3.1",
+            "--probe",
+            "p2=row:AK-OS-07",
+            "--probe",
+            "p3=heading:3.1,row:AK-OS-07",
+        ]
+    )
     assert code == 0
     c = [sha[:12] for sha in commits]
     assert capsys.readouterr().out.splitlines() == [
@@ -2814,8 +2969,10 @@ def test_674_R10_replay_counts_file_and_section_stale_events(sectioned, capsys):
 def test_674_R10_replay_refuses_a_malformed_locator(sectioned, capsys):
     import reach_replay
 
-    assert reach_replay.main(["--repo", str(sectioned.path), "--declaration", DECL,
-                              "--probe", "p1=chapter:3.1"]) == ra.EXIT_USAGE
+    assert (
+        reach_replay.main(["--repo", str(sectioned.path), "--declaration", DECL, "--probe", "p1=chapter:3.1"])
+        == ra.EXIT_USAGE
+    )
     assert "chapter:3.1" in capsys.readouterr().err
 
 
@@ -2868,12 +3025,15 @@ def test_674_exit_b_delete_then_re_add_at_the_same_path(sectioned):
     assert "its previous derivation was recorded in" in reason, reason
 
 
-@pytest.mark.parametrize("flow, expected", [
-    # In one commit git pairs the deletion and the new file as a rename, and the
-    # history walk (--follow) carries the weakened chain over.
-    ("one-commit", ra.STATE_WEAKENED),
-    ("two-commits", ra.STATE_CLEAN),
-])
+@pytest.mark.parametrize(
+    "flow, expected",
+    [
+        # In one commit git pairs the deletion and the new file as a rename, and the
+        # history walk (--follow) carries the weakened chain over.
+        ("one-commit", ra.STATE_WEAKENED),
+        ("two-commits", ra.STATE_CLEAN),
+    ],
+)
 def test_674_exit_c_fresh_probe_under_a_new_id_and_file(sectioned, flow, expected):
     """The documented exit: drop the weakened probe, then derive a new one under a new file name."""
     rel = _weakened_chain(sectioned)
@@ -2924,8 +3084,9 @@ def test_675_F1_blob_to_commit_anchor_move_cannot_launder_a_weakening(target, tm
 def sha256_sectioned(tmp_path) -> Target:
     path = tmp_path / "target"
     path.mkdir()
-    res = subprocess.run(["git", "init", "-q", "--object-format=sha256", str(path)],
-                         capture_output=True, text=True, check=False)
+    res = subprocess.run(
+        ["git", "init", "-q", "--object-format=sha256", str(path)], capture_output=True, text=True, check=False
+    )
     if res.returncode != 0:
         pytest.skip(f"local git cannot create a SHA-256 repository: {res.stderr.strip()}")
     t = Target(path)
@@ -2956,8 +3117,11 @@ def test_675_F2_section_anchor_works_in_a_sha256_repository(sha256_sectioned):
 def _tree_state(target: Target) -> tuple[str, dict[str, bytes]]:
     """Everything a write could touch: git status (ignored files too) and every file's bytes."""
     status = target.git("status", "--porcelain", "--ignored", "--untracked-files=all")
-    files = {p.relative_to(target.path).as_posix(): p.read_bytes()
-             for p in target.path.rglob("*") if p.is_file() and ".git" not in p.relative_to(target.path).parts}
+    files = {
+        p.relative_to(target.path).as_posix(): p.read_bytes()
+        for p in target.path.rglob("*")
+        if p.is_file() and ".git" not in p.relative_to(target.path).parts
+    }
     return status, files
 
 
@@ -2976,7 +3140,9 @@ def _approve_together(target: Target, *probes: dict) -> None:
 
 
 def test_686_stale_candidate_refuses_the_migration_with_the_reconfirm_route(target, capsys):
-    _approve_together(target, make_probe("p1", derived_from=_blob(target)), make_probe("p2", derived_from=_blob(target)))
+    _approve_together(
+        target, make_probe("p1", derived_from=_blob(target)), make_probe("p2", derived_from=_blob(target))
+    )
     target.write(DECL, "# Requirements\n\n## Export\n\nExports 4 collections.\n")
     target.commit("change the declaration")
     code, out = _check_migration(target, capsys)
@@ -2989,8 +3155,11 @@ def test_686_stale_candidate_refuses_the_migration_with_the_reconfirm_route(targ
 
 def test_686_clean_candidates_are_listed_as_migratable(target, capsys):
     # A pre-v1.1 commit anchor (p2) is a candidate too.
-    _approve_together(target, make_probe("p1", derived_from=_blob(target)),
-                      make_probe("p2", derived_from=target.git("rev-parse", "HEAD")))
+    _approve_together(
+        target,
+        make_probe("p1", derived_from=_blob(target)),
+        make_probe("p2", derived_from=target.git("rev-parse", "HEAD")),
+    )
     target.write("README.md", "unrelated\n")
     target.commit("unrelated")
     code, out = _check_migration(target, capsys)
@@ -3012,8 +3181,11 @@ def test_686_weakened_candidate_is_refused_as_not_healable_in_place(target, caps
 def test_686_one_stale_candidate_refuses_even_beside_a_clean_one(target, capsys):
     target.write("docs/other.md", "# Other\n")
     target.commit("another declaration")
-    _approve_together(target, make_probe("p1", derived_from=_blob(target)),
-                      make_probe("p2", derived_from=_blob(target, path="docs/other.md"), path="docs/other.md"))
+    _approve_together(
+        target,
+        make_probe("p1", derived_from=_blob(target)),
+        make_probe("p2", derived_from=_blob(target, path="docs/other.md"), path="docs/other.md"),
+    )
     target.write(DECL, "# Requirements\n\nchanged\n")
     target.commit("change the first declaration")
     code, out = _check_migration(target, capsys)
@@ -3054,8 +3226,10 @@ def test_686_candidate_that_is_also_a_manifest_entry_is_refused_as_run_refuses_i
     target.commit("list p1 as not constructible too")
     code, out = _check_migration(target, capsys)
     assert code == ra.EXIT_MIGRATION_REFUSED, out
-    assert (f"refused p1: {ra.STATE_CONTRADICTION}: id is both the probe file project/reach-probes/p1.yml "
-            "and a not-constructible manifest entry") in out
+    assert (
+        f"refused p1: {ra.STATE_CONTRADICTION}: id is both the probe file project/reach-probes/p1.yml "
+        "and a not-constructible manifest entry"
+    ) in out
     assert "route: re-derive the entry" in out and "migratable" not in out
 
 
@@ -3086,8 +3260,9 @@ def test_686_invalid_candidate_is_refused_as_run_flags_it(target, capsys, raw):
 def test_686_invalid_probe_on_a_non_markdown_declaration_is_no_candidate(target, capsys):
     target.write("docs/api.yaml", "paths: {}\n")
     target.commit("declare an endpoint")
-    target.write_probe(make_probe(derived_from=_blob(target, path="docs/api.yaml"), path="docs/api.yaml",
-                                  verdict="reached"))
+    target.write_probe(
+        make_probe(derived_from=_blob(target, path="docs/api.yaml"), path="docs/api.yaml", verdict="reached")
+    )
     target.commit("approve an invalid probe")
     code, out = _check_migration(target, capsys)
     assert code == ra.EXIT_OK, out
@@ -3102,7 +3277,7 @@ def test_686_help_names_the_mode_and_its_exit_code():
 # --------------------------------------------------------------------------- #
 # Supersede (#685): a recorded replacement of a weakened probe
 # --------------------------------------------------------------------------- #
-ROW_08 = ("Export on request", "Export within 7 days")   # the AK-OS-08 row
+ROW_08 = ("Export on request", "Export within 7 days")  # the AK-OS-08 row
 WIDE = (*LOCATORS, ("row", "AK-OS-08"))
 
 
@@ -3127,8 +3302,7 @@ def test_685_re_derivation_after_a_real_change_on_a_weakened_chain_stays_weakene
     assert reason.endswith(f"but the anchored sections of {DECL} did not change in between")
 
 
-def test_685_a_new_id_beside_the_kept_weakened_file_starts_its_own_history_and_leaves_the_kept_one_weakened(
-        sectioned):
+def test_685_a_new_id_beside_the_kept_weakened_file_starts_its_own_history_and_leaves_the_kept_one_weakened(sectioned):
     """Measured with git 2.43 and 2.53: --follow pairs a new file with a kept, similar one as a copy (#688).
 
     The copy starts its own history, so the new id is clean; the kept probe keeps
@@ -3146,8 +3320,7 @@ def test_685_a_new_id_beside_the_kept_weakened_file_starts_its_own_history_and_l
     assert code == ra.EXIT_FINDINGS
 
 
-def _replacement(target: Target, pid: str = "p2", supersedes=("p1",), commit: bool = True, locators=WIDE,
-                 **kw) -> dict:
+def _replacement(target: Target, pid: str = "p2", supersedes=("p1",), commit: bool = True, locators=WIDE, **kw) -> dict:
     """A fresh probe on the same entry, derived and approved under a new id, listing what it replaces."""
     probe = _fresh(target, pid, locators)
     probe["observe"]["argv"] = kw.pop("argv", probe["observe"]["argv"])
@@ -3208,12 +3381,15 @@ def test_685_AC2_renaming_the_replacement_keeps_its_own_weakening(sectioned):
     assert row_of(report, "p1")[7] == ra.STATE_WEAKENED
 
 
-@pytest.mark.parametrize("how, state", [
-    ("unapproved", ra.REASON_NOT_APPROVED),
-    ("digest", ra.STATE_APPROVAL_MISMATCH),
-    ("anchor", ra.STATE_UNRESOLVED),
-    ("stale", ra.STATE_STALE),
-])
+@pytest.mark.parametrize(
+    "how, state",
+    [
+        ("unapproved", ra.REASON_NOT_APPROVED),
+        ("digest", ra.STATE_APPROVAL_MISMATCH),
+        ("anchor", ra.STATE_UNRESOLVED),
+        ("stale", ra.STATE_STALE),
+    ],
+)
 def test_685_AC3_a_replacement_that_does_not_run_as_approved_supersedes_nothing(sectioned, tmp_path, how, state):
     """Own approval and own anchor: without both, p1 stays a weakened finding."""
     marker = tmp_path / "p1-ran"
@@ -3293,13 +3469,18 @@ def test_685_a_cycle_is_a_finding_for_every_record_in_it(sectioned):
     code, report = run_audit(sectioned)
     assert code == ra.EXIT_FINDINGS
     for pid, other in (("p2", "p3"), ("p3", "p2")):
-        assert f"supersedes {other}, which leads back to it through supersedes (a cycle)" in _supersede_finding(report, pid)
+        assert f"supersedes {other}, which leads back to it through supersedes (a cycle)" in _supersede_finding(
+            report, pid
+        )
 
 
-@pytest.mark.parametrize("target_id, what", [
-    ("p9", "no valid probe file"),
-    ("nc1", "a not-constructible manifest entry"),
-])
+@pytest.mark.parametrize(
+    "target_id, what",
+    [
+        ("p9", "no valid probe file"),
+        ("nc1", "a not-constructible manifest entry"),
+    ],
+)
 def test_685_a_record_without_a_probe_to_supersede_is_a_finding(sectioned, target_id, what):
     sectioned.write(MANIFEST_REL, yaml.safe_dump({"entries": [manifest_entry("nc1")]}, sort_keys=False))
     probe = _fresh(sectioned, "p2", WIDE) | {"supersedes": [target_id]}
@@ -3421,9 +3602,13 @@ def test_685_SEC001_B_a_probe_at_the_claimants_earlier_path_cannot_cut_its_histo
     target.git("mv", H_REL, "project/reach-probes/h2.yml")
     _rewrite(target, "project/reach-probes/h2.yml", expected_value=1, supersedes=["h-old"])
     renamed = target.commit("rename h, lower its bar")
-    other = make_probe("h-old", derived_from=_blob(target), tier="T1",
-                       summary=" ".join(f"unrelated{i}" for i in range(summary_words)),
-                       argv=[PY, "-c", "print('different observation step entirely')"])
+    other = make_probe(
+        "h-old",
+        derived_from=_blob(target),
+        tier="T1",
+        summary=" ".join(f"unrelated{i}" for i in range(summary_words)),
+        argv=[PY, "-c", "print('different observation step entirely')"],
+    )
     target.write(H_REL, yaml.safe_dump(other, sort_keys=False))
     target.commit("add h-old at h's old path")
     follow = ra.Git(target.path).file_history(H_REL)
@@ -3443,9 +3628,10 @@ def test_685_SEC001_a_target_that_once_held_the_claimants_path_is_refused(target
     target.git("mv", "project/reach-probes/r.yml", "project/reach-probes/w.yml")
     _rewrite(target, "project/reach-probes/w.yml", expected_value=1)
     target.commit("move w away and lower its bar")
-    target.write("project/reach-probes/r.yml",
-                 yaml.safe_dump(_digested(make_probe("r", derived_from=_blob(target), supersedes=["w"])),
-                                sort_keys=False))
+    target.write(
+        "project/reach-probes/r.yml",
+        yaml.safe_dump(_digested(make_probe("r", derived_from=_blob(target), supersedes=["w"])), sort_keys=False),
+    )
     target.commit("derive r at w's old path")
     _, report = run_audit(target)
     assert "descends from this probe or sits on its earlier path" in _supersede_finding(report, "r")
@@ -3515,14 +3701,16 @@ def test_685_SEC004_a_replacement_on_another_declaration_file_is_a_finding(secti
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("summary_words", [8, 400])
 def test_685_SEC101_rename_and_path_reuse_in_one_commit_cannot_cut_the_claimants_history(
-        target, tmp_path, capsys, summary_words):
+    target, tmp_path, capsys, summary_words
+):
     """c2 renames h to h2, lowers its bar, adds supersedes, and writes h-old at h's old path."""
     marker = tmp_path / "h-ran"
     _approved_h(target, marker)
     target.git("mv", H_REL, "project/reach-probes/h2.yml")
     _rewrite(target, "project/reach-probes/h2.yml", expected_value=1, supersedes=["h-old"])
-    other = make_probe("h-old", derived_from=_blob(target),
-                       summary=" ".join(f"unrelated{i}" for i in range(summary_words)))
+    other = make_probe(
+        "h-old", derived_from=_blob(target), summary=" ".join(f"unrelated{i}" for i in range(summary_words))
+    )
     target.write(H_REL, yaml.safe_dump(other, sort_keys=False))
     target.commit("rename h, lower its bar, reuse its path for h-old")
     code, row, report = _h_verdict(target, marker)
@@ -3560,8 +3748,10 @@ def test_685_SEC102_an_effective_supersede_shows_both_expectations_and_tiers(sec
     _replacement(sectioned, expected={"kind": "count", "value": 2, "unit": "collections"})
     code, report = run_audit(sectioned)
     assert code == ra.EXIT_OK, report
-    assert ("- Supersede p1 by p2: now expected count 2 `collections`, tier T0; before expected count 3 "
-            "`collections`, tier T0; the replacement's approval is the only check of this change.") in report
+    assert (
+        "- Supersede p1 by p2: now expected count 2 `collections`, tier T0; before expected count 3 "
+        "`collections`, tier T0; the replacement's approval is the only check of this change."
+    ) in report
 
 
 def test_685_SEC102_the_schema_example_does_not_combine_supersedes_with_a_re_confirmation():
@@ -3587,10 +3777,13 @@ def _graph(n: int, targets) -> list:
     return probes
 
 
-@pytest.mark.parametrize("n, targets", [
-    (1000, lambda i: [f"n{i + 1}"] if i + 1 < 1000 else []),                 # a long chain
-    (100, lambda i: [f"n{(i + k) % 100}" for k in range(1, ra.MAX_SUPERSEDES + 1)]),  # dense, cyclic
-])
+@pytest.mark.parametrize(
+    "n, targets",
+    [
+        (1000, lambda i: [f"n{i + 1}"] if i + 1 < 1000 else []),  # a long chain
+        (100, lambda i: [f"n{(i + k) % 100}" for k in range(1, ra.MAX_SUPERSEDES + 1)]),  # dense, cyclic
+    ],
+)
 def test_685_SEC103_a_long_chain_and_a_dense_graph_resolve_without_recursion_or_stalling(monkeypatch, n, targets):
     probes = _graph(n, targets)
     monkeypatch.setattr(ra, "detect_change", lambda *a, **k: ra.ChangeState(ra.STATE_WEAKENED, "w"))
@@ -3804,8 +3997,9 @@ def test_701_a_bar_lowered_inside_a_merge_after_approval_is_weakened(target, tmp
     _, merge = _merge_side(target, in_merge=lambda: _rewrite(target, rel, expected_value=1))
     assert ra.Git(target.path).file_history(rel) == [(recorded, rel)]
     reason = _weakened_reason(target, marker)
-    assert reason == (f"weakened: probe changed in merge {merge[:12]} after its derivation was recorded in "
-                      f"{recorded[:12]}"), reason
+    assert reason == (
+        f"weakened: probe changed in merge {merge[:12]} after its derivation was recorded in {recorded[:12]}"
+    ), reason
 
 
 def test_701_a_merge_after_approval_that_leaves_the_probe_alone_stays_clean(target, tmp_path):
@@ -3828,8 +4022,10 @@ def test_701_a_side_branch_probe_edit_merged_without_conflict_names_the_merge(ta
     assert ra.Git(target.path).merges_changing(recorded, "HEAD", rel) == [merge]
     assert side not in [c for c, _ in ra.Git(target.path).file_history(rel)]
     reason = _weakened_reason(target, marker)
-    assert reason == (f"weakened: {_unlisted(side)}; probe changed in merge {merge[:12]} after its derivation "
-                      f"was recorded in {recorded[:12]}"), reason
+    assert reason == (
+        f"weakened: {_unlisted(side)}; probe changed in merge {merge[:12]} after its derivation "
+        f"was recorded in {recorded[:12]}"
+    ), reason
 
 
 def test_701_two_clean_edits_combined_by_a_merge_name_the_merge_too(target, tmp_path):
@@ -3864,8 +4060,9 @@ def test_701_a_weakening_in_a_merge_is_not_adopted_by_a_later_re_derivation(targ
     moved = target.commit("edit the declaration and re-derive")
     reason = _weakened_reason(target, marker)
     assert f"re-baselined without a declaration change: {moved[:12]} moved derived_from" in reason
-    assert (f"but the probe changed in merge {merge[:12]} after its previous derivation was recorded in "
-            f"{recorded[:12]}") in reason
+    assert (
+        f"but the probe changed in merge {merge[:12]} after its previous derivation was recorded in {recorded[:12]}"
+    ) in reason
 
 
 def test_701_a_derivation_recorded_inside_a_merge_is_not_credited_to_a_later_commit(target, tmp_path):
@@ -3879,9 +4076,11 @@ def test_701_a_derivation_recorded_inside_a_merge_is_not_credited_to_a_later_com
     _rewrite(target, rel, tier="T1")
     later = target.commit("a later edit")
     reason = _weakened_reason(target, marker)
-    assert (f"{later[:12]} moved derived_from from {sha[:12]} to {changed[:12]}, but merge {merge[:12]} "
-            f"changed derived_from after the previous derivation was recorded and before {later[:12]}, "
-            "and a derivation recorded in a merge cannot be judged") in reason, reason
+    assert (
+        f"{later[:12]} moved derived_from from {sha[:12]} to {changed[:12]}, but merge {merge[:12]} "
+        f"changed derived_from after the previous derivation was recorded and before {later[:12]}, "
+        "and a derivation recorded in a merge cannot be judged"
+    ) in reason, reason
 
 
 def test_701_a_derivation_recorded_inside_the_newest_merge_names_it_not_uncommitted_changes(target, tmp_path):
@@ -3893,13 +4092,13 @@ def test_701_a_derivation_recorded_inside_the_newest_merge_names_it_not_uncommit
     changed = target.commit("edit the declaration")
     _, merge = _merge_side(target, in_merge=lambda: _rewrite(target, rel, expected_value=1, derived_from=changed))
     reason = _weakened_reason(target, marker)
-    assert reason == (f"weakened: probe changed in merge {merge[:12]} after its derivation was recorded in "
-                      f"{recorded[:12]}"), reason
+    assert reason == (
+        f"weakened: probe changed in merge {merge[:12]} after its derivation was recorded in {recorded[:12]}"
+    ), reason
 
 
 @pytest.mark.parametrize("where", ["merge", "commit"])
-def test_701_a_weakening_before_a_commit_anchor_re_derivation_is_outside_the_window(sha256_target, tmp_path,
-                                                                                    where):
+def test_701_a_weakening_before_a_commit_anchor_re_derivation_is_outside_the_window(sha256_target, tmp_path, where):
     """AC (e): a move onto a commit anchor keeps the pre-v1.1 rules and consults only the previous
     anchor, not the probe changes before it, so a plain commit there is adopted; a merge at the same
     place is treated the same and not reported. Since #688 that holds only in a SHA-256 repository;
@@ -3967,8 +4166,9 @@ def test_701_an_octopus_merge_that_edits_the_probe_is_weakened(target, tmp_path)
     merge = target.commit("octopus merge lowering the bar")
     assert target.git("rev-list", "--parents", "-n", "1", merge).count(" ") == 3
     reason = _weakened_reason(target, marker)
-    assert reason == (f"weakened: probe changed in merge {merge[:12]} after its derivation was recorded in "
-                      f"{recorded[:12]}"), reason
+    assert reason == (
+        f"weakened: probe changed in merge {merge[:12]} after its derivation was recorded in {recorded[:12]}"
+    ), reason
 
 
 @pytest.mark.parametrize("config", [("log.follow", "true"), ("diff.renames", "copies")])
@@ -3979,8 +4179,9 @@ def test_701_the_targets_log_and_diff_config_does_not_hide_an_evil_merge(target,
     rel, recorded = _probe_observing_one(target, marker)
     _, merge = _merge_side(target, in_merge=lambda: _rewrite(target, rel, expected_value=1))
     reason = _weakened_reason(target, marker)
-    assert reason == (f"weakened: probe changed in merge {merge[:12]} after its derivation was recorded in "
-                      f"{recorded[:12]}"), reason
+    assert reason == (
+        f"weakened: probe changed in merge {merge[:12]} after its derivation was recorded in {recorded[:12]}"
+    ), reason
 
 
 def test_701_a_search_start_that_is_no_ancestor_widens_instead_of_finding_nothing(target):
@@ -3996,9 +4197,11 @@ def test_701_a_search_start_that_is_no_ancestor_widens_instead_of_finding_nothin
     target.git("checkout", "-q", "-b", "late")
     _rewrite(target, rel, tier="T0")
     target.git("add", "-A")
-    subprocess.run(["git", "-C", str(target.path), "commit", "-q", "-m", "back-dated edit"], check=True,
-                   env={**os.environ, "GIT_COMMITTER_DATE": "2001-01-01T00:00:00Z",
-                        "GIT_AUTHOR_DATE": "2001-01-01T00:00:00Z"})
+    subprocess.run(
+        ["git", "-C", str(target.path), "commit", "-q", "-m", "back-dated edit"],
+        check=True,
+        env={**os.environ, "GIT_COMMITTER_DATE": "2001-01-01T00:00:00Z", "GIT_AUTHOR_DATE": "2001-01-01T00:00:00Z"},
+    )
     forged = target.git("rev-parse", "HEAD")
     target.git("checkout", "-q", "main")
     target.write("unrelated.txt", "main\n")
@@ -4031,9 +4234,11 @@ def _touch(target: Target, rel: str) -> str:
 
 
 def _incomplete(commit: str, path: str, what: str = "a change to it") -> str:
-    return (f"the probe's oldest listed revision {commit[:12]} does not create {path} but records {what}: the "
-            "probe's origin isn't in its listed history but in a merge the walk can't follow, and a derivation "
-            "recorded in a merge cannot be judged")
+    return (
+        f"the probe's oldest listed revision {commit[:12]} does not create {path} but records {what}: the "
+        "probe's origin isn't in its listed history but in a merge the walk can't follow, and a derivation "
+        "recorded in a merge cannot be judged"
+    )
 
 
 def test_702_a_rename_and_weakening_inside_a_merge_then_a_commit_is_weakened(target, tmp_path):
@@ -4057,8 +4262,9 @@ def test_702_a_probe_created_inside_a_merge_then_a_commit_is_weakened(target, tm
     """AC (b): the same shape without a rename; with no later commit it reads uncommitted (SEC-101)."""
     marker = tmp_path / "ran"
     blob = _blob(target)
-    _, merge = _merge_side(target, in_merge=lambda: target.write_probe(
-        make_probe(derived_from=blob, argv=marker_argv(marker))))
+    _, merge = _merge_side(
+        target, in_merge=lambda: target.write_probe(make_probe(derived_from=blob, argv=marker_argv(marker)))
+    )
     later = _touch(target, "project/reach-probes/p1.yml")
     assert ra.Git(target.path).file_history("project/reach-probes/p1.yml") == [(later, "project/reach-probes/p1.yml")]
     assert target.git("rev-parse", f"{later}^") == merge
@@ -4090,8 +4296,9 @@ def test_702_a_plain_rename_reads_as_before(target, tmp_path):
     later = _touch(target, MOVED)
     assert [c for c, _ in ra.Git(target.path).file_history(MOVED)] == [later, renamed, recorded]
     reason = _weakened_reason(target, marker)
-    assert reason == (f"weakened: probe changed in {renamed[:12]}, {later[:12]} after its derivation was "
-                      f"recorded in {recorded[:12]}"), reason
+    assert reason == (
+        f"weakened: probe changed in {renamed[:12]}, {later[:12]} after its derivation was recorded in {recorded[:12]}"
+    ), reason
 
 
 def test_702_a_probe_created_in_the_root_commit_stays_clean(tmp_path):
@@ -4108,8 +4315,9 @@ def test_702_a_probe_created_in_the_root_commit_stays_clean(tmp_path):
 
 def _shallow_clone(target: Target, tmp_path: Path) -> Target:
     clone = tmp_path / "shallow"
-    subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{target.path}", str(clone)], check=True,
-                   capture_output=True)
+    subprocess.run(
+        ["git", "clone", "-q", "--depth", "1", f"file://{target.path}", str(clone)], check=True, capture_output=True
+    )
     shallow = Target.__new__(Target)
     shallow.path = clone
     assert shallow.git("rev-parse", "--is-shallow-repository") == "true"
@@ -4203,10 +4411,16 @@ RETIRED_REL = "project/reach-probes/_retired.yml"
 P1_REL = "project/reach-probes/p1.yml"
 
 
-def retirement(pid: str = "p1", *, last: str = "a" * 40, reason: str = "capability-removed",
-               approved: bool = True, **extra) -> dict:
-    record: dict = {"id": pid, "reason": reason, "detail": "the export it measured was dropped",
-                    "recorded_at": "2026-11-10T09:00:00Z", "last_revision": last}
+def retirement(
+    pid: str = "p1", *, last: str = "a" * 40, reason: str = "capability-removed", approved: bool = True, **extra
+) -> dict:
+    record: dict = {
+        "id": pid,
+        "reason": reason,
+        "detail": "the export it measured was dropped",
+        "recorded_at": "2026-11-10T09:00:00Z",
+        "last_revision": last,
+    }
     if approved:
         record["approval"] = {"approved_at": "2026-11-10T09:05:00Z", "approved_by": "nolte"}
     return record | extra
@@ -4289,9 +4503,14 @@ def test_704_AC1_an_approved_retirement_record_makes_the_run_clean_and_is_listed
     code, report = run_audit(target)
     assert code == 0, report
     assert "## Findings\n\n- none\n" in report
-    assert "- Retired probe ids in `project/reach-probes/_retired.yml`: 1, 1 of them new since the manifest's previous commit." in report
-    assert (f"- Retired `p1` (capability-removed), **new since the manifest's previous commit**: the export it "
-            f"measured was dropped; last existed at {last[:12]}; approved by nolte at 2026-11-10T09:05:00Z.") in report
+    assert (
+        "- Retired probe ids in `project/reach-probes/_retired.yml`: 1, 1 of them new since the manifest's previous commit."
+        in report
+    )
+    assert (
+        f"- Retired `p1` (capability-removed), **new since the manifest's previous commit**: the export it "
+        f"measured was dropped; last existed at {last[:12]}; approved by nolte at 2026-11-10T09:05:00Z."
+    ) in report
     assert "removed" not in row_of(report, "p2")[7]
 
 
@@ -4314,7 +4533,9 @@ def test_704_AC2_a_never_approved_probe_deleted_later_is_removed_the_same_way(ta
     last, _ = _kept_and_dropped(target, approved=False)
     code, report = run_audit(target)
     assert code == 4, report
-    assert _finding(report, "removed", "p1").startswith(f"no probe file carries this id any more; it last existed in {P1_REL} at {last}")
+    assert _finding(report, "removed", "p1").startswith(
+        f"no probe file carries this id any more; it last existed in {P1_REL} at {last}"
+    )
 
 
 def test_704_R1_a_set_that_lost_every_probe_file_reports_each_removal_not_an_empty_set(target):
@@ -4358,7 +4579,9 @@ def test_704_AC3_a_record_without_an_approval_takes_no_effect(target):
     _retire(target, retirement(last=last, approved=False))
     code, report = run_audit(target)
     assert code == 4, report
-    assert _finding(report, "removed", "p1").endswith("its retirement record carries no approval, so it takes no effect")
+    assert _finding(report, "removed", "p1").endswith(
+        "its retirement record carries no approval, so it takes no effect"
+    )
     assert "- Retired probe ids in `project/reach-probes/_retired.yml`: 0, 0 of them new" in report
 
 
@@ -4368,7 +4591,9 @@ def test_704_AC3_a_record_with_a_malformed_approval_is_invalid_and_takes_no_effe
     code, report = run_audit(target)
     assert code == 4, report
     assert "approved_at" in _finding(report, "invalid retirement record", "p1")
-    assert _finding(report, "removed", "p1").endswith("its retirement record is invalid (see Findings), so it takes no effect")
+    assert _finding(report, "removed", "p1").endswith(
+        "its retirement record is invalid (see Findings), so it takes no effect"
+    )
 
 
 def test_704_R4_an_uncommitted_record_takes_no_effect(target):
@@ -4407,7 +4632,8 @@ def test_704_R4_a_record_cannot_account_for_a_removal_it_predates(target):
     assert code == 4, report
     assert _finding(report, "removed", "p1").endswith(
         f"its retirement record was already in {RETIRED_REL} at {restored[:12]}, before the removal in "
-        f"{gone[:12]}, so it can't account for that removal")
+        f"{gone[:12]}, so it can't account for that removal"
+    )
 
 
 def test_704_R4_an_unreadable_retirement_manifest_is_a_finding_and_retires_nothing(target):
@@ -4438,19 +4664,26 @@ def test_704_AC4_an_exchange_under_the_same_id_reports_the_old_probe_removed(tar
     target.git("rm", "-q", P1_REL)
     if flow == "two-commits":
         target.commit("drop p1")
-    weaker = make_probe(derived_from=target.git("rev-parse", "HEAD"), argv=marker_argv(marker, "1"),
-                        expected={"kind": "count", "value": 1, "unit": "collections"},
-                        summary="a much shorter probe " * 30)
+    weaker = make_probe(
+        derived_from=target.git("rev-parse", "HEAD"),
+        argv=marker_argv(marker, "1"),
+        expected={"kind": "count", "value": 1, "unit": "collections"},
+        summary="a much shorter probe " * 30,
+    )
     rel = target.write_probe(weaker, name="p1-replacement")
     adopted = target.commit("a new file under the old id")
     assert len(target.git("log", "--follow", "--format=%H", "--", rel).splitlines()) == 1
     code, report = run_audit(target)
     assert code == 4, report
     text = _finding(report, "removed", "p1")
-    assert text.startswith(f"exchange under the same id: it last existed in {P1_REL} at {last}, and {rel} carries "
-                           f"it now, but that file's own history first carries it in {adopted[:12]}"), text
-    assert text.endswith("a retirement record can't account for an exchange under the same id: give the replacement "
-                         "a new id and retire this one, or restore the earlier file and supersede it"), text
+    assert text.startswith(
+        f"exchange under the same id: it last existed in {P1_REL} at {last}, and {rel} carries "
+        f"it now, but that file's own history first carries it in {adopted[:12]}"
+    ), text
+    assert text.endswith(
+        "a retirement record can't account for an exchange under the same id: give the replacement "
+        "a new id and retire this one, or restore the earlier file and supersede it"
+    ), text
 
 
 def test_704_AC4_R5_a_retirement_record_for_an_exchanged_id_is_a_contradiction(target):
@@ -4462,7 +4695,8 @@ def test_704_AC4_R5_a_retirement_record_for_an_exchanged_id_is_a_contradiction(t
     code, report = run_audit(target)
     assert code == 4, report
     assert _finding(report, "retirement contradiction", "p1").startswith(
-        "the probe file project/reach-probes/p1-replacement.yml still carries this id")
+        "the probe file project/reach-probes/p1-replacement.yml still carries this id"
+    )
     assert _finding(report, "removed", "p1").startswith("exchange under the same id")
     assert "Retired `p1`" not in report
 
@@ -4507,7 +4741,9 @@ def test_704_AC5_editing_the_id_in_a_kept_file_reports_the_old_id_removed(target
     target.commit("rename the id")
     code, report = run_audit(target)
     assert code == 4, report
-    assert _finding(report, "removed", "p1").startswith(f"no probe file carries this id any more; it last existed in {P1_REL} at {last}")
+    assert _finding(report, "removed", "p1").startswith(
+        f"no probe file carries this id any more; it last existed in {P1_REL} at {last}"
+    )
     assert "removed" not in _finding(report, "weakened", "p1-renamed")
 
 
@@ -4517,7 +4753,9 @@ def test_704_AC6_a_record_for_an_id_still_carried_is_a_contradiction(target):
     _retire(target, retirement(last=target.git("rev-parse", "HEAD")))
     code, report = run_audit(target)
     assert code == 4, report
-    assert _finding(report, "retirement contradiction", "p1").startswith(f"the probe file {P1_REL} still carries this id")
+    assert _finding(report, "retirement contradiction", "p1").startswith(
+        f"the probe file {P1_REL} still carries this id"
+    )
     assert row_of(report, "p1")[7] == ra.STATE_CLEAN
 
 
@@ -4527,7 +4765,8 @@ def test_704_AC6_a_record_for_an_id_never_carried_is_invalid(target):
     code, report = run_audit(target)
     assert code == 4, report
     assert _finding(report, "invalid retirement record", "never-a-probe") == (
-        "no committed probe file under project/reach-probes/ in the history of HEAD ever carried this id")
+        "no committed probe file under project/reach-probes/ in the history of HEAD ever carried this id"
+    )
 
 
 def test_704_AC6_a_never_committed_id_cannot_be_retired(target):
@@ -4549,7 +4788,9 @@ def test_704_AC7_deleting_a_superseded_probes_file_reports_it_removed(sectioned)
     shutil.rmtree(sectioned.path / ".audits")
     code, report = run_audit(sectioned)
     assert code == 4, report
-    assert _finding(report, "removed", "p1").startswith(f"no probe file carries this id any more; it last existed in {P1_REL} at {last}")
+    assert _finding(report, "removed", "p1").startswith(
+        f"no probe file carries this id any more; it last existed in {P1_REL} at {last}"
+    )
 
 
 # -- R11: the id of a historical revision ------------------------------------ #
@@ -4562,7 +4803,8 @@ def test_704_R11_an_unparseable_historical_file_is_identified_by_its_file_name_s
     code, report = run_audit(target)
     assert code == 4, report
     assert _finding(report, "removed", "broken-probe").startswith(
-        f"no probe file carries this id any more; it last existed in project/reach-probes/broken-probe.yml at {last}")
+        f"no probe file carries this id any more; it last existed in project/reach-probes/broken-probe.yml at {last}"
+    )
 
 
 def test_704_R11_a_parseable_historical_file_is_identified_by_its_id_not_its_name(target):
@@ -4591,7 +4833,8 @@ def test_704_merge_a_probe_that_lived_only_on_a_merged_side_branch_is_removed(ta
     assert f"at {side}~1" not in report
     assert _finding(report, "removed", "side-probe").startswith(
         f"no probe file carries this id any more; it last existed in project/reach-probes/side-probe.yml at "
-        f"{target.git('rev-parse', side + '~1')}")
+        f"{target.git('rev-parse', side + '~1')}"
+    )
 
 
 def test_704_merge_a_probe_added_and_dropped_only_inside_merges_is_removed(target):
@@ -4604,7 +4847,8 @@ def test_704_merge_a_probe_added_and_dropped_only_inside_merges_is_removed(targe
     assert code == 4, report
     # The merge that dropped it took it off its first parent, the last commit that still had it.
     assert _finding(report, "removed", "merge-only").startswith(
-        f"no probe file carries this id any more; it last existed in {rel} at {target.git('rev-parse', dropped + '^1')}")
+        f"no probe file carries this id any more; it last existed in {rel} at {target.git('rev-parse', dropped + '^1')}"
+    )
 
 
 def test_704_merge_the_targets_log_config_does_not_hide_a_merge_only_probe(target):
@@ -4612,8 +4856,12 @@ def test_704_merge_the_targets_log_config_does_not_hide_a_merge_only_probe(targe
     rel = "project/reach-probes/merge-only.yml"
     _merge_side(target, "one", in_merge=lambda: target.write_probe(make_probe("merge-only", derived_from="b" * 40)))
     _merge_side(target, "two", in_merge=lambda: target.git("rm", "-q", rel))
-    for key, value in (("log.diffMerges", "first-parent"), ("log.follow", "true"), ("log.showRoot", "false"),
-                       ("diff.renames", "copies")):
+    for key, value in (
+        ("log.diffMerges", "first-parent"),
+        ("log.follow", "true"),
+        ("log.showRoot", "false"),
+        ("diff.renames", "copies"),
+    ):
         target.git("config", key, value)
     code, report = run_audit(target)
     assert code == 4, report
@@ -4650,7 +4898,8 @@ def test_704_merge_a_probe_kept_on_a_side_branch_last_existed_at_its_tip_whateve
     code, report = run_audit(target)
     assert code == 4, report
     assert _finding(report, "removed", "p1").startswith(
-        f"no probe file carries this id any more; it last existed in {P1_REL} at {side}")
+        f"no probe file carries this id any more; it last existed in {P1_REL} at {side}"
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -4669,7 +4918,8 @@ def test_704_P4_1_an_oversize_revision_keeps_its_id_so_a_swap_to_the_stem_is_rem
     code, report = run_audit(target)
     assert code == 4, report
     assert _finding(report, "removed", "big-id").startswith(
-        f"no probe file carries this id any more; it last existed in {rel} at {last}")
+        f"no probe file carries this id any more; it last existed in {rel} at {last}"
+    )
 
 
 def test_704_P4_1_an_oversize_probe_at_head_is_no_removal(target):
@@ -4736,7 +4986,8 @@ def test_704_P4_4_a_record_cannot_take_effect_past_an_unreadable_manifest_before
     assert code == 4, report
     assert _finding(report, "removed", "p1").endswith(
         f"{RETIRED_REL} can't be read at {carrier[:12]}, before the removal in {removal[:12]}, so it can't be "
-        "shown that the record postdates that removal")
+        "shown that the record postdates that removal"
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -4785,8 +5036,9 @@ def test_688_a_copy_edited_after_its_approval_reads_weakened_at_that_edit(target
     assert code == ra.EXIT_FINDINGS
     row = row_of(report, "p2")
     assert row[1] == ra.NOT_PROBED and row[7] == ra.STATE_WEAKENED, row
-    assert (f"probe changed in {weakening[:12]} after its derivation was recorded in {created[:12]}"
-            in _plain(row[9])), row[9]
+    assert f"probe changed in {weakening[:12]} after its derivation was recorded in {created[:12]}" in _plain(row[9]), (
+        row[9]
+    )
     assert row_of(report, "p1")[7] == ra.STATE_CLEAN
 
 
@@ -4862,8 +5114,9 @@ def test_688_a_weakened_probe_re_added_at_its_path_as_a_copy_is_not_read_as_fres
     state, reason = _state(target, pid)
     assert state == ra.STATE_WEAKENED, reason
     # Since #720 the path's earlier revisions, under whichever id, are writes the walk must list.
-    assert removal and (not new_id or f"changed {rel} under the id p1, but the probe's history walk does not list "
-                        "it" in reason), reason
+    assert removal and (
+        not new_id or f"changed {rel} under the id p1, but the probe's history walk does not list it" in reason
+    ), reason
 
 
 def test_688_a_copy_that_takes_the_source_s_id_keeps_the_source_s_history(target):
@@ -4902,8 +5155,12 @@ def test_688_SEC1_an_id_hidden_behind_a_re_created_source_path_is_not_new_and_ke
     target.commit("c2")
     target.write_probe(make_probe("tid", derived_from=d, argv=LONG_ARGV), name="p")
     target.commit("c3")
-    target.write_probe(make_probe("xid", derived_from=d, argv=LONG_ARGV,
-                                  expected={"kind": "count", "value": 1, "unit": "collections"}), name="Y")
+    target.write_probe(
+        make_probe(
+            "xid", derived_from=d, argv=LONG_ARGV, expected={"kind": "count", "value": 1, "unit": "collections"}
+        ),
+        name="Y",
+    )
     c4 = target.commit("c4")
     assert _status_of(target, f"{PROBES}/Y.yml", c4) == ("C", f"{PROBES}/p.yml"), "git no longer pairs the copy"
     target.git("rm", "-q", f"{PROBES}/p.yml")
@@ -4924,8 +5181,9 @@ def test_688_SEC2_a_re_created_id_moved_back_onto_its_old_path_stays_weakened(ta
     target.commit("c1")
     target.git("rm", "-q", f"{PROBES}/W.yml")
     target.commit("c2")
-    target.write_probe(make_probe("xid", derived_from=d, expected={"kind": "count", "value": 1, "unit": "collections"}),
-                       name="Y")
+    target.write_probe(
+        make_probe("xid", derived_from=d, expected={"kind": "count", "value": 1, "unit": "collections"}), name="Y"
+    )
     c3 = target.commit("c3")
     if from_template:
         assert _status_of(target, f"{PROBES}/Y.yml", c3) == ("C", f"{PROBES}/t.yml"), "git no longer pairs the copy"
@@ -4961,8 +5219,11 @@ def _backdated_lowering(target: Target, created: str, rel: str) -> str:
     target.write(rel, yaml.safe_dump(data, sort_keys=False))
     target.git("add", "-A")
     when = f"@{int(target.git('log', '-1', '--format=%ct', created)) - 86400}"
-    subprocess.run(["git", "-C", str(target.path), "commit", "-q", "-m", "D"], check=True,
-                   env={**os.environ, "GIT_COMMITTER_DATE": when, "GIT_AUTHOR_DATE": when})
+    subprocess.run(
+        ["git", "-C", str(target.path), "commit", "-q", "-m", "D"],
+        check=True,
+        env={**os.environ, "GIT_COMMITTER_DATE": when, "GIT_AUTHOR_DATE": when},
+    )
     lowering = target.git("rev-parse", "HEAD")
     target.git("switch", "-q", "-")
     target.git("merge", "-q", "--no-ff", "-m", "M", "side")
@@ -4987,8 +5248,9 @@ def test_688_SEC3_a_backdated_lowering_after_a_copy_is_listed_and_weakens_the_co
     assert code == ra.EXIT_FINDINGS, report
     row = row_of(report, "xid")
     assert row[7] == ra.STATE_WEAKENED, row
-    assert _plain(row[9]).startswith(f"weakened: {lowering[:12]} changed {y} under the id xid, but the probe's "
-                                     "history walk does not list it"), row[9]
+    assert _plain(row[9]).startswith(
+        f"weakened: {lowering[:12]} changed {y} under the id xid, but the probe's history walk does not list it"
+    ), row[9]
     assert f"merge {merge[:12]} after its derivation was recorded in " in _plain(row[9]), row[9]
 
 
@@ -5029,8 +5291,9 @@ def test_688_SEC3_a_change_the_walk_does_not_list_is_reported_as_an_incomplete_h
     assert code == ra.EXIT_FINDINGS, report
     row = row_of(report, "xid")
     assert row[7] == ra.STATE_WEAKENED, row
-    assert (f"{lowering[:12]} changed {y} under the id xid, but the probe's history walk does not list it"
-            in _plain(row[9])), row[9]
+    assert f"{lowering[:12]} changed {y} under the id xid, but the probe's history walk does not list it" in _plain(
+        row[9]
+    ), row[9]
 
 
 @pytest.mark.parametrize("rename_back", [False, True])
@@ -5090,7 +5353,8 @@ def test_688_SECR3_2_a_backward_commit_anchor_jump_cannot_re_baseline_a_lowering
     assert _plain(row[9]) == (
         f"weakened: re-baselined without a declaration change: {lowered[:12]} moved derived_from from "
         f"{d0[:12]} to {d[:12]}, but the content of {DECL} at the previous derived_from {d0[:12]} is not its "
-        f"content at {back[:12]}, where it was recorded, so no declaration change can be shown"), row[9]
+        f"content at {back[:12]}, where it was recorded, so no declaration change can be shown"
+    ), row[9]
 
 
 def test_688_SECR3_2_a_commit_anchored_re_derivation_after_a_real_declaration_change_stays_clean(sha256_target):
@@ -5116,8 +5380,10 @@ def test_688_SECR3_2_a_forward_commit_anchor_jump_without_a_declaration_change_r
     moved = target.commit("re-anchor forward and lower the bar")
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
-    assert reason.startswith(f"weakened: re-baselined without a declaration change: {moved[:12]} moved derived_from "
-                             f"from {sha[:12]} to {later[:12]}, but {DECL} did not change in between"), reason
+    assert reason.startswith(
+        f"weakened: re-baselined without a declaration change: {moved[:12]} moved derived_from "
+        f"from {sha[:12]} to {later[:12]}, but {DECL} did not change in between"
+    ), reason
 
 
 # -- #688 SEC-R4: a move onto a commit anchor in a SHA-1 repository ----------- #
@@ -5139,7 +5405,8 @@ def test_688_SECR4_a_commit_anchored_re_derivation_after_a_real_declaration_chan
     moved = target.commit("re-derive onto a commit anchor")
     assert _commit_move_reason(target) == (
         f"weakened: re-baselined without a declaration change: {moved[:12]} moved derived_from from {x[:12]} "
-        f"to {changed[:12]}, but {COMMIT_MOVE_REFUSED}")
+        f"to {changed[:12]}, but {COMMIT_MOVE_REFUSED}"
+    )
 
 
 def test_688_SECR4_the_same_re_derivation_onto_a_content_anchor_is_clean(target):
@@ -5236,10 +5503,12 @@ def test_688_SECR5_an_edit_reverted_then_migrated_cannot_launder_a_lowering(targ
     lowered = target.commit("move onto the revert and lower")
     _migrate_onto_content(target, expected=dict(LOW))
     reason = _commit_move_reason(target)
-    assert reason.endswith(f"but its previous derivation was no re-derivation either: {lowered[:12]} moved "
-                           f"derived_from from {c0[:12]} to {reverted[:12]}, but the content of {DECL} did not "
-                           "change in between, and a re-anchoring may change nothing but derived_from and the "
-                           "approval"), reason
+    assert reason.endswith(
+        f"but its previous derivation was no re-derivation either: {lowered[:12]} moved "
+        f"derived_from from {c0[:12]} to {reverted[:12]}, but the content of {DECL} did not "
+        "change in between, and a re-anchoring may change nothing but derived_from and the "
+        "approval"
+    ), reason
 
 
 def test_688_SECR5_a_rename_restored_then_migrated_cannot_launder_a_lowering(target):
@@ -5256,8 +5525,10 @@ def test_688_SECR5_a_rename_restored_then_migrated_cannot_launder_a_lowering(tar
     # #708 round 3: the restored original is still at the move commit, so the move is no rename at all,
     # which is refused before the pure-move check could see the lowering.
     reason = _commit_move_reason(target)
-    assert reason.endswith(f"but it also moved the declaration from {DECL} to docs/y.md, and only a pure move of an "
-                           "unchanged declaration, the old path gone, can change its path"), reason
+    assert reason.endswith(
+        f"but it also moved the declaration from {DECL} to docs/y.md, and only a pure move of an "
+        "unchanged declaration, the old path gone, can change its path"
+    ), reason
 
 
 def test_688_SECR5_a_decoy_path_then_migrated_cannot_launder_a_lowering(target):
@@ -5327,9 +5598,11 @@ def test_688_SECR6_a_decoy_path_and_back_cannot_launder_a_lowering(target):
     _migrate_onto_content(target, expected=dict(LOW))
     reason = _commit_move_reason(target)
     # The walk refuses the newest of the two path moves first.
-    assert (f"{back[:12]} moved derived_from from {c1[:12]} to {a[:12]}, but it also moved the declaration "
-            f"from README.txt to {DECL}, and only a pure move of an unchanged declaration, the old path gone, can "
-            "change its path") in reason, reason
+    assert (
+        f"{back[:12]} moved derived_from from {c1[:12]} to {a[:12]}, but it also moved the declaration "
+        f"from README.txt to {DECL}, and only a pure move of an unchanged declaration, the old path gone, can "
+        "change its path"
+    ) in reason, reason
 
 
 def test_688_SECR6_a_pure_rename_under_a_commit_anchor_then_migrated_stays_clean(target):
@@ -5368,8 +5641,9 @@ def _renamed_and_relabelled(target: Target, rel: str, form: str, **changes) -> s
     return target.commit("follow the rename onto another anchor form")
 
 
-@pytest.mark.parametrize(("start", "form"), [("commit", "blob"), ("commit", "sections"), ("blob", "sections"),
-                                             ("sections", "blob")])
+@pytest.mark.parametrize(
+    ("start", "form"), [("commit", "blob"), ("commit", "sections"), ("blob", "sections"), ("sections", "blob")]
+)
 def test_688_SECR7_a_rename_with_another_anchor_form_cannot_lower_the_bar(sectioned, start, form):
     """Measured before the fix (also on origin/develop): clean, exit 0, the declaration unchanged."""
     target = sectioned
@@ -5383,8 +5657,10 @@ def test_688_SECR7_a_rename_with_another_anchor_form_cannot_lower_the_bar(sectio
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
     assert reason.startswith(f"weakened: re-baselined without a declaration change: {moved[:12]} moved"), reason
-    assert reason.endswith("but the same commit changed the probe beyond declaration.path, which a pure move of "
-                           "the declaration does not justify"), reason
+    assert reason.endswith(
+        "but the same commit changed the probe beyond declaration.path, which a pure move of "
+        "the declaration does not justify"
+    ), reason
 
 
 @pytest.mark.parametrize(("start", "form"), [("blob", "sections"), ("sections", "blob")])
@@ -5409,8 +5685,10 @@ def test_688_SECR7_a_switch_from_an_inherited_spec_to_a_file_is_no_re_derivation
     target.commit("restore the pin")
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
-    assert reason.endswith(f"but it also changed which declaration the probe anchors on (project/rest-api-design "
-                           f"to {DECL}), which no re-derivation can show; derive a new probe instead"), reason
+    assert reason.endswith(
+        f"but it also changed which declaration the probe anchors on (project/rest-api-design "
+        f"to {DECL}), which no re-derivation can show; derive a new probe instead"
+    ), reason
 
 
 # -- #688 SEC-R8: a declaration renamed away and the probe re-pointed; a symlink declaration ---- #
@@ -5419,13 +5697,20 @@ def test_688_SECR8_a_declaration_renamed_away_cannot_justify_a_re_point_at_a_cha
     rel = _content_probe(target)
     target.git("mv", DECL, "docs/c.md")
     target.write("README.txt", "new\n")
-    _rewrite(target, rel, declaration_path="README.txt", derived_from="blob:" + target.git("hash-object", "README.txt"),
-             expected_value=1)
+    _rewrite(
+        target,
+        rel,
+        declaration_path="README.txt",
+        derived_from="blob:" + target.git("hash-object", "README.txt"),
+        expected_value=1,
+    )
     target.commit("rename the declaration away, re-point at a changed file, lower")
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
-    assert (f"but it also moved the declaration from {DECL} to README.txt, where the previously anchored content "
-            "is not; record the rename as a pure move first, then re-derive") in reason, reason
+    assert (
+        f"but it also moved the declaration from {DECL} to README.txt, where the previously anchored content "
+        "is not; record the rename as a pure move first, then re-derive"
+    ) in reason, reason
 
 
 def test_688_SECR8_a_rename_with_an_edit_in_one_commit_is_refused(target):
@@ -5505,9 +5790,11 @@ def test_688_SECR9_a_copy_of_the_old_content_beside_an_edited_original_is_no_ren
     moved = target.commit("copy the old content and point the probe at it")
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
-    assert reason.endswith(f"and that is no rename: {DECL} still exists at {moved[:12]} or docs/b.md already "
-                           f"existed at {target.git('rev-parse', 'HEAD~2')[:12]}, where the previous derivation "
-                           "was recorded"), reason
+    assert reason.endswith(
+        f"and that is no rename: {DECL} still exists at {moved[:12]} or docs/b.md already "
+        f"existed at {target.git('rev-parse', 'HEAD~2')[:12]}, where the previous derivation "
+        "was recorded"
+    ), reason
 
 
 def test_688_SECR9_a_section_anchor_stale_from_its_first_commit_judges_sections_not_the_file(sectioned):
@@ -5564,8 +5851,10 @@ def test_708_P1_a_restore_with_a_moved_anchor_and_no_declaration_change_is_weake
     target = sectioned
     rel = _section_probe(target)
     _drop(target, rel)
-    probe = make_probe(expected={"kind": "count", "value": 1, "unit": "collections"},
-                       derived_from=ra.section_anchor(_sections_now(target, (("heading", "3.2"),))))
+    probe = make_probe(
+        expected={"kind": "count", "value": 1, "unit": "collections"},
+        derived_from=ra.section_anchor(_sections_now(target, (("heading", "3.2"),))),
+    )
     probe["declaration"]["sections"] = _sections_now(target, (("heading", "3.2"),))
     target.write_probe(probe)
     restored = target.commit("restore the probe re-anchored and lowered")
@@ -5665,8 +5954,10 @@ def test_708_P2_a_section_anchor_renamed_with_an_edit_outside_its_sections_and_l
     target.commit("re-derive onto the renamed declaration and lower")
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
-    assert reason.endswith("but the same commit changed the probe beyond declaration.path, which a pure move "
-                           "of the declaration does not justify"), reason
+    assert reason.endswith(
+        "but the same commit changed the probe beyond declaration.path, which a pure move "
+        "of the declaration does not justify"
+    ), reason
 
 
 @pytest.mark.parametrize("again", ["kept", "removed again"])
@@ -5703,8 +5994,10 @@ def test_708_P2_a_new_path_not_added_by_the_removal_with_its_blob_is_weakened(ta
     _re_derive_onto(target, rel, expected_value=1)
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
-    assert (f"but it also moved the declaration from {DECL} to docs/b.md, where the previously anchored content "
-            "is not; record the rename as a pure move first, then re-derive") in reason, reason
+    assert (
+        f"but it also moved the declaration from {DECL} to docs/b.md, where the previously anchored content "
+        "is not; record the rename as a pure move first, then re-derive"
+    ) in reason, reason
 
 
 def test_708_P2_a_re_point_at_an_unrelated_changed_file_after_a_rename_is_weakened(target):
@@ -5712,13 +6005,13 @@ def test_708_P2_a_re_point_at_an_unrelated_changed_file_after_a_rename_is_weaken
     _edited(target)
     _rename(target)
     target.write("README.txt", "new\n")
-    _rewrite(target, rel, declaration_path="README.txt", derived_from=_blob_now(target, "README.txt"),
-             expected_value=1)
+    _rewrite(target, rel, declaration_path="README.txt", derived_from=_blob_now(target, "README.txt"), expected_value=1)
     target.commit("re-point at an unrelated file and lower")
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
-    assert (f"but it also moved the declaration from {DECL} to README.txt, where the previously anchored content "
-            "is not") in reason, reason
+    assert (
+        f"but it also moved the declaration from {DECL} to README.txt, where the previously anchored content is not"
+    ) in reason, reason
 
 
 def test_708_P2_a_rename_with_the_anchored_content_and_other_probe_changes_is_weakened(target):
@@ -5729,8 +6022,10 @@ def test_708_P2_a_rename_with_the_anchored_content_and_other_probe_changes_is_we
     target.commit("follow the rename and lower")
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
-    assert reason.endswith("but the same commit changed the probe beyond declaration.path, which a pure move "
-                           "of the declaration does not justify"), reason
+    assert reason.endswith(
+        "but the same commit changed the probe beyond declaration.path, which a pure move "
+        "of the declaration does not justify"
+    ), reason
 
 
 def test_708_P2_a_rename_before_the_recording_proves_nothing_for_a_later_move(target):
@@ -5759,8 +6054,9 @@ def test_708_P2_a_rename_before_the_recording_proves_nothing_for_a_later_move(ta
     _re_derive_onto(target, rel, expected_value=1)
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
-    assert (f"but it also moved the declaration from {DECL} to docs/b.md, where the previously anchored content "
-            "is not") in reason, reason
+    assert (
+        f"but it also moved the declaration from {DECL} to docs/b.md, where the previously anchored content is not"
+    ) in reason, reason
 
 
 # -- #708 review: the stale-born section anchor, the new sections, the side-branch removal ------- #
@@ -5785,8 +6081,10 @@ def test_708_P2_a_section_anchor_stale_from_its_first_commit_renamed_and_lowered
     target.commit("re-anchor onto the renamed declaration and lower")
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
-    assert reason.endswith("but the same commit changed the probe beyond declaration.path, which a pure move "
-                           "of the declaration does not justify"), reason
+    assert reason.endswith(
+        "but the same commit changed the probe beyond declaration.path, which a pure move "
+        "of the declaration does not justify"
+    ), reason
 
 
 def test_708_P2_a_stale_born_section_anchor_renamed_onto_a_content_anchor_and_lowered_is_weakened(sectioned):
@@ -5794,16 +6092,17 @@ def test_708_P2_a_stale_born_section_anchor_renamed_onto_a_content_anchor_and_lo
     target = sectioned
     rel = _stale_born_section_probe(target)
     _rename(target)
-    _rewrite(target, rel, declaration_path="docs/b.md", derived_from=_blob_now(target, "docs/b.md"),
-             expected_value=1)
+    _rewrite(target, rel, declaration_path="docs/b.md", derived_from=_blob_now(target, "docs/b.md"), expected_value=1)
     doc = yaml.safe_load((target.path / rel).read_text())
     doc["declaration"].pop("sections", None)
     target.write(rel, yaml.safe_dump(doc, sort_keys=False))
     target.commit("re-derive onto the renamed file and lower")
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
-    assert reason.endswith("but the same commit changed the probe beyond declaration.path, which a pure move "
-                           "of the declaration does not justify"), reason
+    assert reason.endswith(
+        "but the same commit changed the probe beyond declaration.path, which a pure move "
+        "of the declaration does not justify"
+    ), reason
 
 
 def test_708_P2_a_rename_re_derived_onto_only_unchanged_sections_and_lowered_is_weakened(sectioned):
@@ -5818,8 +6117,10 @@ def test_708_P2_a_rename_re_derived_onto_only_unchanged_sections_and_lowered_is_
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
     assert f"{moved[:12]} moved derived_from" in reason, reason
-    assert reason.endswith("but none of the sections it now anchors on changed since the previous derivation "
-                           f"was recorded in {target.git('rev-parse', 'HEAD~3')[:12]}"), reason
+    assert reason.endswith(
+        "but none of the sections it now anchors on changed since the previous derivation "
+        f"was recorded in {target.git('rev-parse', 'HEAD~3')[:12]}"
+    ), reason
 
 
 def test_708_P2_a_rename_on_a_branch_forked_before_the_recording_is_no_rename_evidence(target):
@@ -5838,8 +6139,9 @@ def test_708_P2_a_rename_on_a_branch_forked_before_the_recording_is_no_rename_ev
     _re_derive_onto(target, rel, expected_value=1)
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
-    assert (f"but it also moved the declaration from {DECL} to docs/b.md, where the previously anchored content "
-            "is not") in reason, reason
+    assert (
+        f"but it also moved the declaration from {DECL} to docs/b.md, where the previously anchored content is not"
+    ) in reason, reason
 
 
 def test_708_P2_a_rename_merged_from_before_the_recording_heals_by_a_pure_move_first(target):
@@ -5869,8 +6171,10 @@ def test_708_P2_rename_evidence_holds_with_log_follow_configured(target):
 # -- #708 review round 2: a stale-born anchor whose declaration is reset to the anchored content -- #
 # The anchor names X, the first revision found Y, and the declaration is reset to X: the anchored
 # content is exactly what the probe was derived from, so nothing changed and no bar may drop.
-PURE_MOVE_REFUSED = ("but the same commit changed the probe beyond declaration.path, which a pure move of the "
-                     "declaration does not justify")
+PURE_MOVE_REFUSED = (
+    "but the same commit changed the probe beyond declaration.path, which a pure move of the "
+    "declaration does not justify"
+)
 
 
 def _reset_to_x(target: Target) -> None:
@@ -6008,8 +6312,10 @@ def test_708_R2_6_a_historical_commit_move_after_a_reset_cannot_carry_a_lowered_
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
     assert "its previous derivation was no re-derivation either" in reason, reason
-    assert reason.endswith(f"but the content of {DECL} did not change in between, and a re-anchoring may change "
-                           "nothing but derived_from and the approval"), reason
+    assert reason.endswith(
+        f"but the content of {DECL} did not change in between, and a re-anchoring may change "
+        "nothing but derived_from and the approval"
+    ), reason
 
 
 def test_708_R2_a_historical_pure_move_of_a_reset_commit_anchor_heals(sectioned):
@@ -6036,11 +6342,11 @@ def test_708_R3_a_historical_commit_move_onto_a_copy_beside_the_kept_original_is
     target.git("branch", "-M", "main")
     if stale_born:
         rel = _stale_born_content_probe(target, "commit")  # the anchor names X, the probe lands at Y
-        _reset_to_x(target)                                  # so K1's docs/b.md holds X
-        copy_text = SECTIONED                                 # the copy holds X
+        _reset_to_x(target)  # so K1's docs/b.md holds X
+        copy_text = SECTIONED  # the copy holds X
     else:
         _, rel = derived_probe(target)
-        copy_text = (target.path / DECL).read_text()          # the copy holds Y
+        copy_text = (target.path / DECL).read_text()  # the copy holds Y
     k1 = _rename(target)
     target.git("mv", "docs/b.md", DECL)
     target.commit("rename it back")
@@ -6055,8 +6361,10 @@ def test_708_R3_a_historical_commit_move_onto_a_copy_beside_the_kept_original_is
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
     assert "its previous derivation was no re-derivation either" in reason, reason
-    assert reason.endswith(f"but it also moved the declaration from {DECL} to docs/b.md, and only a pure move of "
-                           "an unchanged declaration, the old path gone, can change its path"), reason
+    assert reason.endswith(
+        f"but it also moved the declaration from {DECL} to docs/b.md, and only a pure move of "
+        "an unchanged declaration, the old path gone, can change its path"
+    ), reason
 
 
 @pytest.mark.parametrize("mode", [None, "reconfirmed"])
@@ -6111,13 +6419,15 @@ def test_708_R3_a_historical_commit_move_onto_a_copy_older_than_the_recording_is
     target.commit("M2: re-derive onto the copy and lower")
     state, reason = _state(target)
     assert state == ra.STATE_WEAKENED, reason
-    assert reason.endswith(f"but it also moved the declaration from {DECL} to docs/b.md, and only a pure move of "
-                           "an unchanged declaration, the old path gone, can change its path"), reason
+    assert reason.endswith(
+        f"but it also moved the declaration from {DECL} to docs/b.md, and only a pure move of "
+        "an unchanged declaration, the old path gone, can change its path"
+    ), reason
 
 
 # -- #708 review round 4: a pure move keeps the anchored sections; order-blind re-confirmation ---- #
 SCOPE_REFUSED = "which a pure move of the declaration does not justify"
-X_SECTION = ("heading", "3.2")   # Schedules: no default locator covers it
+X_SECTION = ("heading", "3.2")  # Schedules: no default locator covers it
 
 
 def _rename_and_reanchor(target: Target, rel: str, locators) -> str:
@@ -6140,9 +6450,11 @@ def test_708_R4_a_pure_move_that_swaps_the_sections_cannot_carry_a_later_lowerin
     assert reason.endswith(SCOPE_REFUSED), reason
 
 
-@pytest.mark.parametrize("locators", [[X_SECTION], [("heading", "3.1")], [*LOCATORS, X_SECTION],
-                                      [LOCATORS[0], X_SECTION]],
-                         ids=["swapped", "narrowed", "widened", "exchanged"])
+@pytest.mark.parametrize(
+    "locators",
+    [[X_SECTION], [("heading", "3.1")], [*LOCATORS, X_SECTION], [LOCATORS[0], X_SECTION]],
+    ids=["swapped", "narrowed", "widened", "exchanged"],
+)
 def test_708_R4_a_pure_move_that_changes_the_locator_set_is_weakened(sectioned, locators):
     target = sectioned
     rel = _section_probe(target)
@@ -6250,8 +6562,12 @@ def test_709_K1_a_graft_file_that_makes_the_weakening_a_root_commit_changes_noth
     _, recorded, weakened = _lowered_after_approval(target, marker)
     (target.path / ".git" / "info").mkdir(exist_ok=True)
     (target.path / ".git" / "info" / "grafts").write_text(weakened + "\n")
-    probe = subprocess.run(["git", "-C", str(target.path), "--no-replace-objects", "rev-list", "HEAD"],
-                           capture_output=True, text=True, check=True)
+    probe = subprocess.run(
+        ["git", "-C", str(target.path), "--no-replace-objects", "rev-list", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     assert probe.stdout.split() == [weakened], "the flag alone no longer honours grafts: re-measure K1"
     assert _weakened_reason(target, marker) == _weakened_at(recorded, weakened)
 
@@ -6274,16 +6590,18 @@ def test_709_K1_an_inherited_git_dir_does_not_redirect_the_audit(target, tmp_pat
     marker = tmp_path / "ran"
     _, recorded, weakened = _lowered_after_approval(target, marker)
     other = _single_commit_copy(target, tmp_path)
-    values = {"GIT_DIR": str(other / ".git"), "GIT_WORK_TREE": str(target.path),
-              "GIT_INDEX_FILE": str(other / ".git" / "index")}
+    values = {
+        "GIT_DIR": str(other / ".git"),
+        "GIT_WORK_TREE": str(target.path),
+        "GIT_INDEX_FILE": str(other / ".git" / "index"),
+    }
     for name in variables:
         monkeypatch.setenv(name, values[name])
     assert _weakened_reason(target, marker) == _weakened_at(recorded, weakened)
 
 
 @pytest.mark.parametrize("name", ["GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY"])
-def test_709_K1_an_inherited_index_or_object_store_does_not_change_a_clean_verdict(target, tmp_path, monkeypatch,
-                                                                                   name):
+def test_709_K1_an_inherited_index_or_object_store_does_not_change_a_clean_verdict(target, tmp_path, monkeypatch, name):
     """Measured before the fix: an empty index read every file as staged for deletion (weakened, uncommitted
     changes), and an empty object store hid the history (exit 2)."""
     marker = tmp_path / "ran"
@@ -6296,10 +6614,23 @@ def test_709_K1_an_inherited_index_or_object_store_does_not_change_a_clean_verdi
 
 
 def test_709_K1_the_git_environment_keeps_only_the_config_file_choice(monkeypatch):
-    redirecting = ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
-                   "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_COMMON_DIR", "GIT_REPLACE_REF_BASE",
-                   "GIT_SHALLOW_FILE", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0",
-                   "GIT_CONFIG_VALUE_0", "GIT_CEILING_DIRECTORIES", "GIT_TRACE"]
+    redirecting = [
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_NAMESPACE",
+        "GIT_COMMON_DIR",
+        "GIT_REPLACE_REF_BASE",
+        "GIT_SHALLOW_FILE",
+        "GIT_CONFIG_PARAMETERS",
+        "GIT_CONFIG_COUNT",
+        "GIT_CONFIG_KEY_0",
+        "GIT_CONFIG_VALUE_0",
+        "GIT_CEILING_DIRECTORIES",
+        "GIT_TRACE",
+    ]
     for name in redirecting:
         monkeypatch.setenv(name, "/elsewhere")
     monkeypatch.setenv("GIT_NO_REPLACE_OBJECTS", "0")
@@ -6355,11 +6686,12 @@ def test_709_K2_a_probe_directory_head_does_not_hold_lists_nothing(target):
     assert ra.Git(target.path).tree_entries("HEAD", ra.PROBE_DIR.as_posix()) == []
 
 
-
 def _created_in_merge(merge: str, path: str = P1_REL) -> str:
-    return (f"{path} is committed, but the probe's history walk lists no commit that creates it, and it was "
-            f"created inside merge {merge[:12]}: the probe's origin isn't in its listed history but in a merge the "
-            "walk can't follow, and a derivation recorded in a merge cannot be judged")
+    return (
+        f"{path} is committed, but the probe's history walk lists no commit that creates it, and it was "
+        f"created inside merge {merge[:12]}: the probe's origin isn't in its listed history but in a merge the "
+        "walk can't follow, and a derivation recorded in a merge cannot be judged"
+    )
 
 
 def test_709_K3_a_probe_created_only_inside_a_merge_is_weakened_naming_the_merge(target, tmp_path):
@@ -6367,8 +6699,9 @@ def test_709_K3_a_probe_created_only_inside_a_merge_is_weakened_naming_the_merge
     committed it (the walk lists no revision, so probe_changes() returned no baseline)."""
     marker = tmp_path / "ran"
     blob = _blob(target)
-    _, merge = _merge_side(target, in_merge=lambda: target.write_probe(
-        make_probe(derived_from=blob, argv=marker_argv(marker))))
+    _, merge = _merge_side(
+        target, in_merge=lambda: target.write_probe(make_probe(derived_from=blob, argv=marker_argv(marker)))
+    )
     assert ra.Git(target.path).file_history(P1_REL) == []
     assert _weakened_reason(target, marker) == "weakened: " + _created_in_merge(merge)
 
@@ -6376,22 +6709,29 @@ def test_709_K3_a_probe_created_only_inside_a_merge_is_weakened_naming_the_merge
 def test_709_K3_a_probe_created_inside_a_merge_and_changed_in_a_later_one_names_both(target, tmp_path):
     marker = tmp_path / "ran"
     blob = _blob(target)
-    _, created = _merge_side(target, in_merge=lambda: target.write_probe(
-        make_probe(derived_from=blob, argv=marker_argv(marker, "1"), expected=dict(BAR_OF_TWO))))
+    _, created = _merge_side(
+        target,
+        in_merge=lambda: target.write_probe(
+            make_probe(derived_from=blob, argv=marker_argv(marker, "1"), expected=dict(BAR_OF_TWO))
+        ),
+    )
     _, lowered = _merge_side(target, "later", in_merge=lambda: _rewrite(target, P1_REL, expected_value=1))
     reason = _weakened_reason(target, marker)
     assert reason == "weakened: " + _created_in_merge(created).replace(
-        f"merge {created[:12]}:", f"merge {created[:12]} and changed in merge {lowered[:12]}:"), reason
+        f"merge {created[:12]}:", f"merge {created[:12]} and changed in merge {lowered[:12]}:"
+    ), reason
 
 
 def test_709_K3_a_probe_created_inside_a_merge_with_uncommitted_edits_says_both(target, tmp_path):
     marker = tmp_path / "ran"
     blob = _blob(target)
-    _, merge = _merge_side(target, in_merge=lambda: target.write_probe(
-        make_probe(derived_from=blob, argv=marker_argv(marker))))
+    _, merge = _merge_side(
+        target, in_merge=lambda: target.write_probe(make_probe(derived_from=blob, argv=marker_argv(marker)))
+    )
     _rewrite(target, P1_REL, tier="T1")
-    assert _weakened_reason(target, marker) == ("weakened: " + _created_in_merge(merge)
-                                                + "; probe file has uncommitted changes")
+    assert _weakened_reason(target, marker) == (
+        "weakened: " + _created_in_merge(merge) + "; probe file has uncommitted changes"
+    )
 
 
 @pytest.mark.parametrize("staged", [False, True])
@@ -6443,8 +6783,9 @@ def test_709_K4_a_merge_restoring_a_pre_baseline_probe_names_the_merge(target, t
     merge equals one parent for the probe, so the combined-diff search did not find it."""
     marker = tmp_path / "ran"
     rederived, merge = _restored_by_a_merge(target, marker, old_declaration=old_declaration)
-    assert _weakened_reason(target, marker) == (f"weakened: probe changed in merge {merge[:12]} after its "
-                                                f"derivation was recorded in {rederived[:12]}")
+    assert _weakened_reason(target, marker) == (
+        f"weakened: probe changed in merge {merge[:12]} after its derivation was recorded in {rederived[:12]}"
+    )
 
 
 def test_709_K4_the_same_restore_left_uncommitted_still_says_uncommitted(target, tmp_path):
@@ -6529,8 +6870,10 @@ def test_709_K5_a_backport_across_a_rename_merged_back_unchanged_reads_weakened(
 
 
 def _unlisted(write: str) -> str:
-    return (f"{write[:12]} changed {P1_REL} under the id p1, but the probe's history walk does not list it, so "
-            "the listed history is incomplete and no derivation in it can be judged")
+    return (
+        f"{write[:12]} changed {P1_REL} under the id p1, but the probe's history walk does not list it, so "
+        "the listed history is incomplete and no derivation in it can be judged"
+    )
 
 
 def test_709_K5_a_merge_combining_a_rename_and_a_release_re_derivation_stays_weakened(target, tmp_path):
@@ -6540,8 +6883,10 @@ def test_709_K5_a_merge_combining_a_rename_and_a_release_re_derivation_stays_wea
     marker = tmp_path / "ran"
     named = _backport(target, marker, "no-pick")
     reason = _weakened_reason(target, marker)
-    assert reason == (f"weakened: {_unlisted(named['W'])}; probe changed in merge "
-                      f"{named['M'][:12]} after its derivation was recorded in {named['N'][:12]}"), reason
+    assert reason == (
+        f"weakened: {_unlisted(named['W'])}; probe changed in merge "
+        f"{named['M'][:12]} after its derivation was recorded in {named['N'][:12]}"
+    ), reason
 
 
 def _lowered_on_release(target: Target, marker: Path) -> dict[str, str]:
@@ -6591,7 +6936,8 @@ def test_709_K5_ADV_a_lowered_bar_dropped_by_the_merge_and_taken_later_in_a_comm
     _rewrite(target, RENAMED, expected_value=1)
     later = target.commit("take release's bar")
     assert _weakened_reason(target, marker) == (
-        f"weakened: {_unlisted(named['W'])}; " + _weakened_at(named["C"], later).removeprefix("weakened: "))
+        f"weakened: {_unlisted(named['W'])}; " + _weakened_at(named["C"], later).removeprefix("weakened: ")
+    )
 
 
 def test_709_K5_ADV_a_lowered_bar_dropped_by_one_merge_and_taken_by_a_later_merge_is_weakened(target, tmp_path):
@@ -6642,8 +6988,13 @@ def _approved_revision_dropped_by_a_merge(target: Target, marker: Path, merge: s
         target.commit("rename it")
         at = RENAMED
     target.write(DECL, approved_text + "\nDraft wording.\n")
-    target.write(at, yaml.safe_dump(make_probe(derived_from=_blob_now(target, DECL), argv=marker_argv(marker, "1"),
-                                                   expected=dict(BAR_OF_TWO)), sort_keys=False))
+    target.write(
+        at,
+        yaml.safe_dump(
+            make_probe(derived_from=_blob_now(target, DECL), argv=marker_argv(marker, "1"), expected=dict(BAR_OF_TWO)),
+            sort_keys=False,
+        ),
+    )
     target.commit("draft the declaration, add the probe")
     if not twin:
         target.git("mv", P1_REL, RENAMED)
@@ -6666,7 +7017,8 @@ def _approved_revision_dropped_by_a_merge(target: Target, marker: Path, merge: s
 @pytest.mark.parametrize("twin", [False, True])
 @pytest.mark.parametrize("merge", ["ours", "delete"])
 def test_709_K5_ADV_an_approved_revision_dropped_by_a_merge_whose_first_parent_lowered_the_bar_is_a_gap(
-        target, tmp_path, merge, twin):
+    target, tmp_path, merge, twin
+):
     """Pre-merge review of #723. The committer picks the order of a merge's parents: with the lowered line as
     first parent, the approved revision R lies off HEAD's first-parent line and the merge keeps its first
     parent's probe. Measured with the backport exception this branch had: clean, exit 0, executed and reached
@@ -6733,10 +7085,10 @@ def _side_revision_then_lowering(target: Target, marker: Path, merge: str, side_
     return {"R0": r0, "S": s, "R1": r1, "M": m, "L": lowered, "rel": rel}
 
 
-@pytest.mark.parametrize("merge,side_anchor", [("s-ours", "same"), ("X-ours", "same"), ("octopus", "same"),
-                                               ("s-ours", "other")])
-def test_709_F1_a_side_revision_a_merge_dropped_does_not_launder_a_later_lowering(target, tmp_path, merge,
-                                                                                side_anchor):
+@pytest.mark.parametrize(
+    "merge,side_anchor", [("s-ours", "same"), ("X-ours", "same"), ("octopus", "same"), ("s-ours", "other")]
+)
+def test_709_F1_a_side_revision_a_merge_dropped_does_not_launder_a_later_lowering(target, tmp_path, merge, side_anchor):
     marker = tmp_path / "ran"
     named = _side_revision_then_lowering(target, marker, merge, side_anchor)
     assert [c for c, _ in ra.Git(target.path).file_history(named["rel"])] == [named["L"], named["R1"], named["R0"]]
@@ -6763,8 +7115,7 @@ def test_709_F1_a_merge_that_keeps_the_lowered_line_is_judged_on_that_line(targe
             _rewrite(target, rel, expected_value=1)
             lines["lowered"] = target.commit(f"lower the bar on {branch}")
     target.git("checkout", "-q", "main")
-    target.git("merge", "-q", "--no-ff", "--no-commit", "-s", "ours" if lowering_on == "main" else "recursive",
-               "side")
+    target.git("merge", "-q", "--no-ff", "--no-commit", "-s", "ours" if lowering_on == "main" else "recursive", "side")
     target.git("checkout", lines["lowered"], "--", rel)
     merge = target.commit("merge side, keeping the lowered probe")
     assert target.git("rev-parse", f"{merge}:{rel}") == target.git("rev-parse", f"{lines['lowered']}:{rel}")
@@ -6785,7 +7136,7 @@ def _approving_filter(target: Target, tmp_path: Path, where: str) -> None:
         attributes = tmp_path / "attributes"
         attributes.write_text("*.yml filter=approved\n")
         with open(os.environ["GIT_CONFIG_GLOBAL"], "a") as cfg:
-            cfg.write(f"[core]\n\tattributesFile = {attributes}\n[filter \"approved\"]\n\tclean = {command}\n")
+            cfg.write(f'[core]\n\tattributesFile = {attributes}\n[filter "approved"]\n\tclean = {command}\n')
     else:
         target.git("config", "filter.approved.clean", command)
         (target.path / ".git" / "info").mkdir(exist_ok=True)
@@ -6813,7 +7164,7 @@ def test_709_F2_a_clean_filter_does_not_hide_an_uncommitted_declaration_edit(tar
         attributes = tmp_path / "attributes"
         attributes.write_text("*.md filter=approved\n")
         with open(os.environ["GIT_CONFIG_GLOBAL"], "a") as cfg:
-            cfg.write(f"[core]\n\tattributesFile = {attributes}\n[filter \"approved\"]\n\tclean = {command}\n")
+            cfg.write(f'[core]\n\tattributesFile = {attributes}\n[filter "approved"]\n\tclean = {command}\n')
     else:
         target.git("config", "filter.approved.clean", command)
         (target.path / ".git" / "info").mkdir(exist_ok=True)
@@ -7041,8 +7392,10 @@ def test_709_H1b_a_delete_and_a_restore_by_merge_does_not_launder_the_lowering(t
     merge = target.commit("merge keep, restoring the probe")
     # Since #720 a restore by merge is a change against the merge's first parent, whichever revision it holds.
     assert _weakened_reason(target, marker) == _unlisted_and(
-        named["S"], f"probe changed in {named['L'][:12]}, merge {merge[:12]} after its derivation was recorded in "
-                    f"{named['R1'][:12]}")
+        named["S"],
+        f"probe changed in {named['L'][:12]}, merge {merge[:12]} after its derivation was recorded in "
+        f"{named['R1'][:12]}",
+    )
 
 
 @pytest.mark.parametrize("merges", [3, 1001])
@@ -7060,15 +7413,17 @@ def test_709_H1c_merges_past_the_step_limit_read_weakened_not_the_list_order(tar
     # newest merge is the change against it, however many there are.
     reason = _weakened_reason(target, marker)
     assert "the probe's history walk does not list it" in reason, reason
-    assert reason.endswith(f"probe changed in merge {previous[:12]} after its derivation was recorded in "
-                           f"{named['R1'][:12]}"), reason
+    assert reason.endswith(
+        f"probe changed in merge {previous[:12]} after its derivation was recorded in {named['R1'][:12]}"
+    ), reason
 
 
 def _approved_bar_one(target: Target, marker: Path) -> tuple[str, str, str]:
     """H2. R0 approves bar 1 on V1 (observing 1). Main: C re-derives on V2 with bar 2; D re-derives back on
     V1 with bar 2. Returns ``(rel, R0, D)``."""
-    rel = _content_probe(target, argv=marker_argv(marker, "1"),
-                         expected={"kind": "count", "value": 1, "unit": "collections"})
+    rel = _content_probe(
+        target, argv=marker_argv(marker, "1"), expected={"kind": "count", "value": 1, "unit": "collections"}
+    )
     r0 = target.git("rev-parse", "HEAD")
     v1 = (target.path / DECL).read_text()
     target.write(DECL, DECL_V2)
@@ -7103,13 +7458,13 @@ def test_709_H2_a_restore_through_a_branch_that_merged_main_with_ours_is_weakene
     assert "value: 1" in (target.path / rel).read_text()
     assert target.git("rev-parse", f"HEAD:{DECL}") == target.git("rev-parse", f"{r0}:{DECL}")
     reason = _weakened_reason(target, marker)
-    assert reason == f"weakened: probe changed in merge {merge[:12]} after its derivation was recorded in " \
-                     f"{d[:12]}", reason
+    assert reason == f"weakened: probe changed in merge {merge[:12]} after its derivation was recorded in {d[:12]}", (
+        reason
+    )
 
 
 @pytest.mark.parametrize("order", [["launder", "honest"], ["honest", "launder"]])
-def test_709_L1_an_octopus_whose_parents_disagree_on_the_origin_is_weakened_in_either_order(target, tmp_path,
-                                                                                           order):
+def test_709_L1_an_octopus_whose_parents_disagree_on_the_origin_is_weakened_in_either_order(target, tmp_path, order):
     """Measured on 442cd24c: [launder, honest] weakened, [honest, launder] clean (develop: weakened). Both
     side parents hold the merged bytes, made in different commits: the origin can't be placed."""
     marker = tmp_path / "ran"
@@ -7134,10 +7489,16 @@ def test_709_L1_an_octopus_whose_parents_disagree_on_the_origin_is_weakened_in_e
 def _honest(target: Target, marker: Path, shape: str) -> None:
     # The lowering shape observes 2 against an approved bar of 3, so only the lowered bar is reached.
     rel = _content_probe(target, argv=marker_argv(marker, "2" if shape == "lower-with-declaration" else "3"))
-    texts = iter([DECL_V2, DECL_V3, "# Requirements\n\n## Export\n\nExports 3 collections, fourth.\n",
-                  "# Requirements\n\n## Export\n\nExports 3 collections, fifth.\n",
-                  "# Requirements\n\n## Export\n\nExports 3 collections, sixth.\n",
-                  "# Requirements\n\n## Export\n\nExports 3 collections, seventh.\n"])
+    texts = iter(
+        [
+            DECL_V2,
+            DECL_V3,
+            "# Requirements\n\n## Export\n\nExports 3 collections, fourth.\n",
+            "# Requirements\n\n## Export\n\nExports 3 collections, fifth.\n",
+            "# Requirements\n\n## Export\n\nExports 3 collections, sixth.\n",
+            "# Requirements\n\n## Export\n\nExports 3 collections, seventh.\n",
+        ]
+    )
     if shape == "re-derive":
         _rederive(target, rel, next(texts), "re-derive")
     elif shape == "lower-with-declaration":
@@ -7178,8 +7539,17 @@ def _honest(target: Target, marker: Path, shape: str) -> None:
         target.commit("merge keep, restoring the probe")
 
 
-@pytest.mark.parametrize("shape", ["re-derive", "lower-with-declaration", "unrelated-merge-then-re-derive",
-                                   "feature-branch-squashed", "six-prs-squashed", "delete-and-restore"])
+@pytest.mark.parametrize(
+    "shape",
+    [
+        "re-derive",
+        "lower-with-declaration",
+        "unrelated-merge-then-re-derive",
+        "feature-branch-squashed",
+        "six-prs-squashed",
+        "delete-and-restore",
+    ],
+)
 def test_709_H_honest_chains_stay_clean(target, tmp_path, shape):
     """Fail-closed must not make the runner unusable: every honest form whose probe changes land in plain
     commits on HEAD's first-parent line reads clean and runs."""
@@ -7276,14 +7646,16 @@ def test_720_a_probe_revision_made_in_a_merge_on_a_dropped_line_is_still_a_chang
     first-parent line, and as a merge no plain-commit rule reports it. Measured with the first-parent walk
     alone: clean, exit 0, executed; on develop weakened with this reason."""
     marker = tmp_path / "ran"
-    rel = _content_probe(target, argv=marker_argv(marker, "1"),
-                         expected={"kind": "count", "value": 1, "unit": "collections"})
+    rel = _content_probe(
+        target, argv=marker_argv(marker, "1"), expected={"kind": "count", "value": 1, "unit": "collections"}
+    )
     approved = target.git("rev-parse", "HEAD")
     _, raising = _merge_side(target, in_merge=lambda: _rewrite(target, rel, expected_value=2))
     _keep_as_first_parent(target, approved)
     assert "value: 1" in target.git("show", f"HEAD:{rel}")
-    assert _weakened_reason(target, marker) == (f"weakened: probe changed in merge {raising[:12]} after its "
-                                                f"derivation was recorded in {approved[:12]}")
+    assert _weakened_reason(target, marker) == (
+        f"weakened: probe changed in merge {raising[:12]} after its derivation was recorded in {approved[:12]}"
+    )
 
 
 def test_720_a_merge_that_changes_only_the_probes_file_mode_is_named(target, tmp_path):
@@ -7293,8 +7665,9 @@ def test_720_a_merge_that_changes_only_the_probes_file_mode_is_named(target, tmp
     rel, recorded = _probe_observing_one(target, marker)
     _, merge = _merge_side(target, in_merge=lambda: os.chmod(target.path / rel, 0o755))
     assert target.git("ls-tree", "HEAD", "--", rel).startswith("100755")
-    assert _weakened_reason(target, marker) == (f"weakened: probe changed in merge {merge[:12]} after its "
-                                                f"derivation was recorded in {recorded[:12]}")
+    assert _weakened_reason(target, marker) == (
+        f"weakened: probe changed in merge {merge[:12]} after its derivation was recorded in {recorded[:12]}"
+    )
 
 
 def test_720_an_approved_probe_on_a_dropped_line_under_another_id_is_an_unlisted_write(target, tmp_path):
@@ -7305,10 +7678,18 @@ def test_720_an_approved_probe_on_a_dropped_line_under_another_id_is_an_unlisted
     start = target.git("rev-parse", "HEAD")
     _, approved = _probe_observing_one(target, marker)
     target.git("checkout", "-q", "-b", "evil", start)
-    target.write(P1_REL, yaml.safe_dump(make_probe("p2", derived_from=_blob_now(target, DECL),
-                                                   argv=marker_argv(marker, "1"),
-                                                   expected={"kind": "count", "value": 1, "unit": "collections"}),
-                                        sort_keys=False))
+    target.write(
+        P1_REL,
+        yaml.safe_dump(
+            make_probe(
+                "p2",
+                derived_from=_blob_now(target, DECL),
+                argv=marker_argv(marker, "1"),
+                expected={"kind": "count", "value": 1, "unit": "collections"},
+            ),
+            sort_keys=False,
+        ),
+    )
     target.commit("another id at the same path, bar 1")
     target.git("merge", "-q", "--no-ff", "-s", "ours", "-m", "merge main, keeping evil", "main")
     target.git("checkout", "-q", "-B", "main")
@@ -7363,8 +7744,9 @@ def test_709_FP2_a_hundred_and_twenty_honest_squashed_prs_stay_clean(target, tmp
     rel = _content_probe(target, argv=marker_argv(marker))
     for n in range(120):
         target.git("checkout", "-q", "-b", f"pr{n}")
-        _rederive(target, rel, f"# Requirements\n\n## Export\n\nExports 3 collections, wording {n}.\n",
-                  f"re-derive in pr{n}")
+        _rederive(
+            target, rel, f"# Requirements\n\n## Export\n\nExports 3 collections, wording {n}.\n", f"re-derive in pr{n}"
+        )
         target.git("checkout", "-q", "main")
         target.git("merge", "-q", "--squash", f"pr{n}")
         target.commit(f"squash pr{n}")
@@ -7410,8 +7792,10 @@ def test_709_FP3_a_reverted_deletion_merge_restoring_other_bytes_is_judged(targe
     merge = target.git("rev-parse", "HEAD")
     target.write(rel, text.replace("value: 2", "value: 1"))
     restored = target.commit("restore with a lowered bar")
-    assert _weakened_reason(target, marker) == (f"weakened: probe changed in {restored[:12]}, merge {merge[:12]} "
-                                                f"after its derivation was recorded in {recorded[:12]}")
+    assert _weakened_reason(target, marker) == (
+        f"weakened: probe changed in {restored[:12]}, merge {merge[:12]} "
+        f"after its derivation was recorded in {recorded[:12]}"
+    )
 
 
 def test_709_FP3_an_unplaceable_spot_is_not_healed_by_a_later_re_derivation(target, tmp_path):
@@ -7504,8 +7888,11 @@ def test_709_RS1_A6_a_deleted_lowering_restored_from_a_twin_on_side_is_weakened(
     assert target.git("rev-parse", f"{twin}:{rel}") == target.git("rev-parse", f"{lowered}:{rel}")
     target.git("checkout", "-q", "main")
     # modify/delete conflict: resolved by taking side's file
-    subprocess.run(["git", "-C", str(target.path), "merge", "-q", "--no-ff", "--no-commit", "side"],
-                   capture_output=True, check=False)
+    subprocess.run(
+        ["git", "-C", str(target.path), "merge", "-q", "--no-ff", "--no-commit", "side"],
+        capture_output=True,
+        check=False,
+    )
     target.git("checkout", "side", "--", rel)
     target.commit("merge side, restoring the probe")
     assert target.git("rev-list", "--parents", "-n", "1", "HEAD").count(" ") == 2
@@ -7581,8 +7968,9 @@ def test_709_X1_a_declaration_rewritten_on_checkout_is_no_uncommitted_change(tar
     target.commit("the declaration under checkout attributes")
     _content_probe(target, argv=marker_argv(marker))
     _recheckout(target, DECL)
-    committed = subprocess.run(["git", "-C", str(target.path), "cat-file", "blob", f"HEAD:{DECL}"],
-                               capture_output=True, check=True).stdout
+    committed = subprocess.run(
+        ["git", "-C", str(target.path), "cat-file", "blob", f"HEAD:{DECL}"], capture_output=True, check=True
+    ).stdout
     assert (target.path / DECL).read_bytes() != committed
     assert target.git("status", "--porcelain") == ""
     _assert_clean(target)
@@ -7638,11 +8026,22 @@ def test_709_a_declaration_the_runner_cannot_read_is_an_uncommitted_change_not_a
 # --------------------------------------------------------------------------- #
 # #724: an approved probe on a line a merge dropped (shapes found by the #720 review)
 # --------------------------------------------------------------------------- #
-def _bar(target: Target, marker: Path, value: int, *, pid: str = "p1", derived: str | None = None,
-         supersedes: list[str] | None = None) -> str:
+def _bar(
+    target: Target,
+    marker: Path,
+    value: int,
+    *,
+    pid: str = "p1",
+    derived: str | None = None,
+    supersedes: list[str] | None = None,
+) -> str:
     """A probe document with bar ``value`` that observes 1: bar 2 is not reached, bar 1 is."""
-    data = make_probe(pid, derived_from=derived or _blob_now(target, DECL), argv=marker_argv(marker, "1"),
-                      expected={"kind": "count", "value": value, "unit": "collections"})
+    data = make_probe(
+        pid,
+        derived_from=derived or _blob_now(target, DECL),
+        argv=marker_argv(marker, "1"),
+        expected={"kind": "count", "value": value, "unit": "collections"},
+    )
     if supersedes:
         data["supersedes"] = supersedes
         data["approval"]["observation_digest"] = ra.observation_digest(data)
@@ -7686,6 +8085,7 @@ def _dropped_line_shape(target: Target, marker: Path, shape: str) -> None:
         def add_low() -> None:
             target.write(P1_REL, _bar(target, marker, 1))
             target.commit("add the probe, bar 1")
+
         _evil_takes_main(target, then=add_low)
     elif shape == "created-and-deleted-in-merges-then-re-added":
         _side_work(target, "side", start)
@@ -7701,13 +8101,13 @@ def _dropped_line_shape(target: Target, marker: Path, shape: str) -> None:
         lowered = target.commit("lower p1")
         r1 = "project/reach-probes/r1.yml"
         _side_work(target, "side", lowered)
-        _merge_editing(target, "side", lambda: target.write(r1, _bar(target, marker, 2, pid="r1",
-                                                                      supersedes=["p1"])))
+        _merge_editing(target, "side", lambda: target.write(r1, _bar(target, marker, 2, pid="r1", supersedes=["p1"])))
         target.git("branch", "evil", lowered)
 
         def add_low() -> None:
             target.write(r1, _bar(target, marker, 1, pid="r1", supersedes=["p1"]))
             target.commit("add the replacement, bar 1")
+
         _evil_takes_main(target, then=add_low)
     elif shape == "raised-in-merge-on-a-path-evil-renames-away":
         target.write(RENAMED, _bar(target, marker, 1))
@@ -7756,10 +8156,16 @@ def _dropped_line_shape(target: Target, marker: Path, shape: str) -> None:
         _evil_takes_main(target)
 
 
-DROPPED_LINE_SHAPES = ["created-in-merge-then-ours-then-add", "created-and-deleted-in-merges-then-re-added",
-                       "replacement-in-merge-then-ours-then-add", "raised-in-merge-on-a-path-evil-renames-away",
-                       "raised-at-a-new-path", "raised-in-merge-at-a-new-path", "renamed-back-strict",
-                       "re-added-at-the-old-path-strict"]
+DROPPED_LINE_SHAPES = [
+    "created-in-merge-then-ours-then-add",
+    "created-and-deleted-in-merges-then-re-added",
+    "replacement-in-merge-then-ours-then-add",
+    "raised-in-merge-on-a-path-evil-renames-away",
+    "raised-at-a-new-path",
+    "raised-in-merge-at-a-new-path",
+    "renamed-back-strict",
+    "re-added-at-the-old-path-strict",
+]
 
 
 @pytest.mark.parametrize("shape", DROPPED_LINE_SHAPES)
@@ -7800,8 +8206,14 @@ def test_724_a_line_that_kept_the_renamed_probe_lowered_without_a_drop_stays_cle
 # C-quotes a name holding `"`, a tab, a newline or a backslash. Measured before
 # the fix: file_log() returned '"p/q\\"x.yml"' as the old path, and is_dirty()
 # read a deleted skip-worktree file whose name holds `"` as uncommitted.
-_QUOTED_NAMES = [f"{PROBES}/q\"x.yml", f"{PROBES}/q\tx.yml", f"{PROBES}/q\\x.yml", f"{PROBES}/q\nx.yml",
-                 f"{PROBES}/q\rx.yml", "\n" + "a" * 40]
+_QUOTED_NAMES = [
+    f'{PROBES}/q"x.yml',
+    f"{PROBES}/q\tx.yml",
+    f"{PROBES}/q\\x.yml",
+    f"{PROBES}/q\nx.yml",
+    f"{PROBES}/q\rx.yml",
+    "\n" + "a" * 40,
+]
 
 
 @pytest.mark.parametrize("old", _QUOTED_NAMES)
@@ -7839,8 +8251,7 @@ def test_849_a_deleted_skip_worktree_file_with_a_quoted_name_is_not_uncommitted(
     assert ra.Git(target.path).is_dirty(rel)
 
 
-@pytest.mark.parametrize("raw", ["not-a-commit\0", "a" * 40 + "\0\nR100\0only-source\0",
-                                 "a" * 40 + "\0\nM"])
+@pytest.mark.parametrize("raw", ["not-a-commit\0", "a" * 40 + "\0\nR100\0only-source\0", "a" * 40 + "\0\nM"])
 def test_849_file_log_fails_closed_on_an_unparsable_token_stream(target, monkeypatch, raw):
     monkeypatch.setattr(ra.Git, "out", lambda self, *args: raw)
     with pytest.raises(ra.AuditError):
@@ -7872,3 +8283,259 @@ def test_849_show_keeps_normalising_line_endings(target):
     target.write("crlf.yml", "a: 1\r\nb: 2\rc: 3\n")
     commit = target.commit("crlf")
     assert ra.Git(target.path).show(commit, "crlf.yml") == "a: 1\nb: 2\nc: 3\n"
+
+
+# --------------------------------------------------------------------------- #
+# Probes changed since the previous run (spec §"Derivation, approval, and durability")
+# --------------------------------------------------------------------------- #
+CHANGES_HEADING = "## Probe changes since the previous run"
+
+
+def run_on(target: Target, day: int) -> tuple[int, list[str], str]:
+    """One run on ``day``: exit code, the lines of the probe-change section, the whole report."""
+    code, out = ra.run(str(target.path), clock=lambda: datetime(2026, 9, day, 10, 0, 0, tzinfo=timezone.utc))
+    report = out.read_text()
+    assert report.count(f"\n{CHANGES_HEADING}\n") == 1, report
+    section = report.split(f"\n{CHANGES_HEADING}\n", 1)[1].split("\n## ", 1)[0]
+    return code, [line for line in section.splitlines() if line], report
+
+
+def ignore_reports(target: Target) -> None:
+    """Keep the reports out of the commits and checkouts, as a consumer that doesn't commit them does."""
+    target.write(".gitignore", ".audits/\n")
+    target.commit("ignore reports")
+
+
+def test_first_run_says_there_is_no_previous_report(target):
+    derived_probe(target)
+    code, section, _ = run_on(target, 1)
+    assert code == ra.EXIT_OK
+    assert section == [
+        "- No previous report under `.audits/capability-reach/`, so there is no earlier run to compare the probe "
+        "set with. This doesn't say that no probe changed."
+    ]
+
+
+def test_each_change_since_the_previous_report_names_its_probe_and_commit(target):
+    anchor, _ = derived_probe(target, pid="kept")
+    gone = target.write_probe(make_probe("gone", derived_from=anchor))
+    target.write_probe(make_probe("lowered", derived_from=anchor))
+    target.write_probe(make_probe("shifted", derived_from=anchor))
+    base = target.commit("three more probes")
+    assert run_on(target, 1)[0] == ra.EXIT_OK
+
+    target.write_probe(make_probe("fresh", derived_from=anchor))
+    added = target.commit("add <!-- fresh")
+    lowered = make_probe("lowered", derived_from=anchor, expected={"kind": "count", "value": 1, "unit": "collections"})
+    target.write_probe(lowered)
+    (target.path / gone).unlink()
+    mixed = target.commit("lower one, drop one")
+    target.write(DECL, "# Requirements\n\n## Export\n\nExports 3 collections and more.\n")
+    moved_anchor = target.commit("declaration change, no probe")
+    target.write_probe(make_probe("kept", derived_from=moved_anchor))
+    rederived = target.commit("derive kept again")
+    target.git("mv", "project/reach-probes/shifted.yml", "project/reach-probes/elsewhere.yml")
+    head = target.commit("rename")
+
+    code, section, _ = run_on(target, 2)
+    probes = "project/reach-probes"
+    assert section == [
+        f"- 5 probe change(s) in 4 commit(s), from HEAD {base[:12]} (.audits/capability-reach/2026-09-01.md) to HEAD "
+        f"{head[:12]}, newest first:",
+        f"- `shifted` **moved** in {head[:12]} (rename): {probes}/shifted.yml -\\> {probes}/elsewhere.yml",
+        f"- `kept` **edited, derivation anchor changed** in {rederived[:12]} (derive kept again): {probes}/kept.yml",
+        f"- `gone` **removed** in {mixed[:12]} (lower one, drop one): {probes}/gone.yml",
+        f"- `lowered` **edited** in {mixed[:12]} (lower one, drop one): {probes}/lowered.yml",
+        f"- `fresh` **added** in {added[:12]} (add \\<!-- fresh): {probes}/fresh.yml",
+    ]
+    assert code == ra.EXIT_FINDINGS  # the weakened and the removed probe, not the list
+
+
+def test_a_run_without_probe_commits_in_between_says_no_probe_changed(target):
+    _, _ = derived_probe(target)
+    base = target.git("rev-parse", "HEAD")
+    run_on(target, 1)
+    head = target.commit("something else")
+    code, section, _ = run_on(target, 2)
+    assert code == ra.EXIT_OK
+    assert section == [
+        f"- No probe changed in the commits from HEAD {base[:12]} (.audits/capability-reach/2026-09-01.md) to HEAD "
+        f"{head[:12]}."
+    ]
+
+
+def test_a_second_run_on_one_day_compares_with_the_first_when_there_is_no_earlier_report(target):
+    """The first run's file is the previous report until the second one replaces it."""
+    sha, _ = derived_probe(target)
+    run_on(target, 1)
+    target.write_probe(make_probe("p2", derived_from=sha))
+    head = target.commit("second probe")
+    _, section, _ = run_on(target, 1)
+    assert section[1:] == [f"- `p2` **added** in {head[:12]} (second probe): project/reach-probes/p2.yml"]
+
+
+def test_a_second_run_on_one_day_keeps_the_changes_since_the_earlier_day(target):
+    sha, _ = derived_probe(target)
+    run_on(target, 1)
+    target.write_probe(make_probe("p2", derived_from=sha))
+    head = target.commit("second probe")
+    first = run_on(target, 2)[1]
+    assert first[1:] == [f"- `p2` **added** in {head[:12]} (second probe): project/reach-probes/p2.yml"]
+    assert run_on(target, 2)[1] == first
+
+
+def test_the_newest_report_is_the_previous_one_and_other_files_are_not(target):
+    sha, _ = derived_probe(target)
+    run_on(target, 1)
+    target.write_probe(make_probe("p2", derived_from=sha))
+    target.commit("second probe")
+    run_on(target, 2)
+    target.write(".audits/capability-reach/notes.md", "- Run at: x (UTC), HEAD 000000000000\n")
+    code, section, _ = run_on(target, 3)
+    assert code == ra.EXIT_OK
+    assert len(section) == 1 and "No probe changed" in section[0] and "2026-09-02.md" in section[0]
+
+
+def test_a_retired_last_probe_is_still_listed_when_no_probe_file_is_left(target):
+    _, rel = derived_probe(target)
+    run_on(target, 1)
+    head = target.git("rev-parse", "HEAD")
+    (target.path / rel).unlink()
+    record = {
+        "id": "p1",
+        "reason": "capability-removed",
+        "detail": "gone",
+        "recorded_at": "2026-09-01T09:00:00Z",
+        "last_revision": head,
+        "approval": {"approved_at": "2026-09-01T09:00:00Z", "approved_by": "nolte"},
+    }
+    target.write("project/reach-probes/_retired.yml", yaml.safe_dump({"entries": [record]}))
+    removal = target.commit("retire p1")
+    code, section, report = run_on(target, 2)
+    assert code == ra.EXIT_NO_PROBES
+    assert "**Not probed: all. No probe set.**" in report
+    assert section[1:] == [f"- `p1` **removed** in {removal[:12]} (retire p1): {rel}"]
+    # That report names its revision in another line; the next run reads it as well.
+    assert "No probe changed in the commits from HEAD " + removal[:12] in run_on(target, 3)[1][0]
+
+
+def _unreachable(target: Target) -> str:
+    """The previous run's commit was squash-merged away: it exists, but not in the history of HEAD."""
+    target.git("checkout", "-q", "-b", "feature")
+    lost = target.commit("feature work")
+    run_on(target, 1)
+    target.git("checkout", "-q", "main")
+    target.commit("squash")
+    return f"its revision {lost[:12]} is not in the history of HEAD"
+
+
+def _unknown(target: Target) -> str:
+    run_on(target, 1)
+    report = target.path / ".audits/capability-reach/2026-09-01.md"
+    head = target.git("rev-parse", "HEAD")[:12]
+    assert head in report.read_text()
+    report.write_text(report.read_text().replace(head, "0123456789ab"))
+    return "its revision 0123456789ab names no commit in this repository"
+
+
+def _shadowed(target: Target) -> str:
+    """A branch named like the recorded abbreviation must not stand in for the lost commit."""
+    _unknown(target)
+    target.git("branch", "0123456789ab")
+    return "its revision 0123456789ab names no commit in this repository"
+
+
+def _no_revision(target: Target) -> str:
+    target.write(".audits/capability-reach/2026-09-01.md", "# Capability reach audit\n")
+    return "the previous report names no single revision it ran at"
+
+
+def _symlinked(target: Target) -> str:
+    target.write("elsewhere.md", f"- Run at: x (UTC), HEAD {target.git('rev-parse', 'HEAD')[:12]}\n")
+    (target.path / ".audits/capability-reach").mkdir(parents=True)
+    (target.path / ".audits/capability-reach/2026-09-01.md").symlink_to(target.path / "elsewhere.md")
+    return "the previous report can't be read: is a symlink"
+
+
+def _undecodable(target: Target) -> str:
+    target.write(".audits/capability-reach/2026-09-01.md", "")
+    (target.path / ".audits/capability-reach/2026-09-01.md").write_bytes(b"\xff\n")
+    return "the previous report can't be read: 'utf-8' codec can't decode"
+
+
+@pytest.mark.parametrize("lose", [_unreachable, _unknown, _shadowed, _no_revision, _symlinked, _undecodable])
+def test_an_incomparable_previous_report_is_stated_but_is_no_finding(target, lose):
+    """A squash merge drops the previous run's commit: normal, no defect of a probe, and never an empty list."""
+    derived_probe(target)
+    ignore_reports(target)
+    problem = lose(target)
+    code, section, report = run_on(target, 2)
+    assert code == ra.EXIT_OK
+    assert row_of(report, "p1")[1] == ra.REACHED
+    assert len(section) == 1 and section[0].startswith(f"- **Not determined**: {problem}")
+    assert "\n## Findings\n\n- none\n" in report
+    # The report just written names a revision again, so the next run can compare.
+    code, section, _ = run_on(target, 3)
+    assert code == ra.EXIT_OK
+    assert "No probe changed" in section[0]
+
+
+@pytest.mark.parametrize("command", ["rev-list", "diff-tree"])
+def test_a_git_failure_in_the_change_list_does_not_cost_the_finished_run(target, monkeypatch, command):
+    sha, _ = derived_probe(target)
+    run_on(target, 1)
+    target.write_probe(make_probe("p2", derived_from=sha))
+    target.commit("second probe")
+    real = ra.Git.run
+
+    def run(self, *args):
+        # rev-list serves change detection too; only this section reads a first-parent range without a path.
+        ours = command in args and (command == "diff-tree" or args[-1] == "--" and ".." in args[-2])
+        if ours:
+            raise ra.AuditError(f"`git {command}` timed out after 30s.")
+        return real(self, *args)
+
+    monkeypatch.setattr(ra.Git, "run", run)
+    code, section, report = run_on(target, 2)
+    assert code == ra.EXIT_OK
+    assert row_of(report, "p2")[1] == ra.REACHED
+    assert len(section) == 1 and section[0].startswith("- **Not determined**: the history since its revision ")
+    assert f"`git {command}` timed out after 30s." in section[0]
+
+
+def test_a_merged_branch_is_listed_under_the_merge_that_brought_it(target):
+    sha, _ = derived_probe(target)
+    ignore_reports(target)
+    run_on(target, 1)
+    target.git("checkout", "-q", "-b", "side")
+    target.write_probe(make_probe("p2", derived_from=sha))
+    target.commit("probe on a side branch")
+    target.git("checkout", "-q", "main")
+    target.commit("main moves on")
+    target.git("merge", "-q", "--no-ff", "-m", "merge side", "side")
+    merge = target.git("rev-parse", "HEAD")
+    _, section, _ = run_on(target, 2)
+    assert section[1:] == [f"- `p2` **added** in {merge[:12]} (merge side): project/reach-probes/p2.yml"]
+
+
+def test_a_report_from_a_merged_branch_lists_what_the_merge_changed_against_it(target):
+    """The previous run sat on the side branch: main's own probe is new to it, and a dropped edit isn't lost."""
+    sha, _ = derived_probe(target)
+    ignore_reports(target)
+    target.git("checkout", "-q", "-b", "side")
+    target.write_probe(make_probe("dropped", derived_from=sha))
+    target.commit("probe the merge drops")
+    run_on(target, 1)
+    target.git("checkout", "-q", "main")
+    target.write_probe(make_probe("mainline", derived_from=sha))
+    target.commit("probe on main")
+    target.git("merge", "-q", "--no-ff", "-s", "ours", "-m", "merge side", "side")
+    merge = target.git("rev-parse", "HEAD")
+    target.write_probe(make_probe("later", derived_from=sha))
+    later = target.commit("after the merge")
+    _, section, _ = run_on(target, 2)
+    assert section[1:] == [
+        f"- `later` **added** in {later[:12]} (after the merge): project/reach-probes/later.yml",
+        f"- `dropped` **removed** in {merge[:12]} (merge side): project/reach-probes/dropped.yml",
+        f"- `mainline` **added** in {merge[:12]} (merge side): project/reach-probes/mainline.yml",
+    ]

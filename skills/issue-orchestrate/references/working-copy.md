@@ -18,7 +18,10 @@ if [ -n "$tf" ]; then task --taskfile "$tf" --summary worktree:add >/dev/null 2>
 ```
 
 - `detect=0`: the target exists. Run `task --taskfile "$tf" worktree:add -- <branch> <slug>`,
-  which fetches, branches off `origin/develop`, and seeds `.resume/<slug>/plan.md`.
+  which fetches, branches off `origin/develop`, and seeds `.resume/<slug>/plan.md`. A
+  helper may also build the worktree's own environment, which can take minutes: give the
+  call a long timeout. When only that step fails, the worktree stands; use it and run the
+  retry command the helper prints.
 - Anything else (`no-taskfile`, `200` no such target, `104` an untrusted remote include, `109` a Taskfile that
   doesn't parse, any other code): use the fallback below.
 
@@ -32,7 +35,18 @@ git worktree add -b <branch> "${NOLTE_WORKTREE_ROOT:-$HOME/repos/.worktrees}/$re
 ```
 
 Write `$HOME`, not `~`: a tilde inside double quotes isn't expanded. The fallback seeds
-no plan stub, so write `.resume/<slug>/plan.md` yourself when the run needs one.
+no plan stub, so write `.resume/<slug>/plan.md` yourself when the run needs one. It
+builds no environment either: before the quality gate, run the repository's install
+target (`task install`, for example) inside the worktree, and never borrow the primary
+checkout's `.venv/` or `node_modules/`.
+
+**Plan or checkpoint.** Per `spec/project/parallel-working-copies/` §Lifecycle: Plan
+before work, this run's checkpoint may stand in for the plan file, and the stub may stay
+unfilled, when this session carries the work from the first edit to the pull request.
+Before the first content edit, the checkpoint then names the branch, the worktree path,
+the approved goal, the work steps, and the current state. When another session resumes
+the run, its first step is to fill in the worktree's plan file from the checkpoint, before
+it edits content.
 
 **When `task worktree:add` itself fails** after `detect=0`, don't retry blindly; the
 helper may have stopped after creating something. Check first:
@@ -43,8 +57,8 @@ git show-ref --verify --quiet refs/heads/<branch>; echo "branch=$?"
 ```
 
 - Neither the worktree nor the branch exists: take the fallback.
-- The worktree exists on `<branch>`: use it, and seed the plan yourself if the helper
-  stopped before writing it.
+- The worktree exists on `<branch>`: use it. Seed the plan and build the environment
+  yourself if the helper stopped before either.
 - The branch exists without a worktree, or the worktree sits on another branch: stop
   and report. Never delete the branch or the directory to make room for a retry.
 

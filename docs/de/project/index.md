@@ -18,7 +18,7 @@ Die Planungskadenz selbst wird als eigenes Plugin `nolte-planning` ausgeliefert,
 
 In welcher Reihenfolge werden die Planning-Suite-Skills aufgerufen, und welches Artefakt schreibt jeder davon?
 
-<!-- diagram-source: user-described — Planning suite skills mapped to their lifecycle stage plus the artefact each writes -->
+<!-- diagram-source: user-described—Planning suite skills mapped to their lifecycle stage plus the artefact each writes -->
 ```mermaid
 flowchart TB
     subgraph foundation["Foundation (one-time)"]
@@ -68,7 +68,7 @@ Stadium-Form (`feature-consistency-reviewer`) markiert den einzigen Agenten in d
 | Per-sprint cycle | `roadmap-refine` | enforced Detail-Level-Invariante; emittiert Violations | `roadmap` |
 | Per-sprint cycle | `roadmap-plan` | fügt Items hinzu, promoviert Detail, flippt `mvp` | `roadmap`, `mission` |
 | Per-sprint cycle | `feature-decompose` | schreibt `project/features/<slug>.md`; dispatcht `feature-consistency-reviewer` | `feature` |
-| Per-sprint cycle | `sprint-plan` | schreibt `project/sprints/<NNNN>-<slug>.md` mit `status: planned` | `sprint` |
+| Per-sprint cycle | `sprint-plan` | schreibt `project/sprints/<NNNN>-<slug>.md` mit `status: planned`; leert `target_sprint` oder setzt es neu, sobald ein Sprint geschlossen oder abgebrochen ist | `sprint`, `roadmap` |
 | Per-sprint cycle | `sprint-execute` | promoviert `planned → active`, treibt Feature-Übergänge, schreibt `last_commit` | `sprint`, `feature` |
 | Per-sprint cycle | `sprint-review` | promoviert `active → review → closed` mit Artefakt-Validation | `sprint`, `release-artifact` |
 
@@ -76,14 +76,16 @@ Stadium-Form (`feature-consistency-reviewer`) markiert den einzigen Agenten in d
 
 Wird ausschließlich von `feature-decompose` aufgerufen, niemals direkt vom Operator. Read-only-Tools (`Read`, `Grep`, `Glob`, `Bash`); produziert eine strukturierte Findings-Liste, die der Eltern-Skill in das `consistency_check`-Frontmatter und die `## Consistency notes`-Section eines Features schreibt. Das `draft → ready`-Gate des Features bleibt zu, solange ein `overlap`- oder `duplication`-Finding ohne Resolution offen ist.
 
-## Optionale Release-Chain am Sprint-Ende
+## Optionale Release-Chain im Sprint-Review
 
-`sprint-review` kann am Sprint-Abschluss optional in zwei bestehende Skills chainen — operator-opt-in, niemals automatisch:
+Solange ein Sprint in `review` ist, kann `sprint-review` optional in zwei bestehende Skills chainen — operator-opt-in, niemals automatisch:
 
 - `release-notes-curate` — reichert den offenen `release-drafter`-Draft mit projekt-typ-spezifischen Sections an.
 - `release-publish-trigger` — validiert die Pre-Publish-Gates und löst `release-publish.yml` per `gh workflow run` aus.
 
-Die Chain-Entscheidung (chained oder skipped) **MUSS** wortgetreu in `## Review notes` festgehalten werden — egal in welche Richtung.
+Zuerst wird veröffentlicht, dann das veröffentlichte Artefakt validiert, danach folgt `closed`. Scheitert eine Prüfung und eine Quellcode-Änderung kann das beheben, geht der Sprint nach `active` zurück.
+
+In einem Projekt, das über `release-publish.yml` veröffentlicht, **MUSS [MUST]** die Chain-Entscheidung (chained oder skipped) wortgetreu in `## Review notes` festgehalten werden — egal in welche Richtung.
 
 ## Wann Adoption sich lohnt
 

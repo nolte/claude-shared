@@ -19,22 +19,39 @@ then resume `sprint-plan` at operation 5 once the features land.
 
 `project/roadmap.md` (excerpt):
 
-```markdown
-- id: R-7
-  title: Capability-tag search index
-  outcomes: [O-1]
-  status: proposed
-  target_sprint: 5
-  detail: fine
-  mvp: true
-- id: R-8
-  title: Capability-to-repository click-through
-  outcomes: [O-1]
-  status: proposed
-  target_sprint: 5
-  detail: fine
-  mvp: true
+````markdown
+### R-7 — Capability-tag search index
+
+```yaml
+id: R-7
+title: Capability-tag search index
+detail: fine
+outcomes: [O-1]
+target_sprint: 5
+mvp: true
+status: proposed
 ```
+
+End users search the published portfolio by capability tag.
+
+- [ ] capability-tag-search-index
+
+### R-8 — Capability-to-repository click-through
+
+```yaml
+id: R-8
+title: Capability-to-repository click-through
+detail: fine
+outcomes: [O-1]
+target_sprint: 5
+mvp: true
+status: proposed
+```
+
+End users open the owning repository from a search result in one click.
+
+- [ ] capability-to-repository-link
+````
 
 `project/features/` exists but contains no file whose `roadmap_item` field
 equals `R-7` or `R-8`. (Other features for earlier sprints exist and are

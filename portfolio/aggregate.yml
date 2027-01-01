@@ -223,6 +223,18 @@ members:
     - Plugin author dogfooding inside this repo
     - Other Nolte portfolio repos as passive consumers of the conventions
     since: 2026-04-24
+  - name: linux-image-appliance-plugin
+    description: >-
+      Ships the nolte-linux plugin: a toolchain-neutral audit of Linux image
+      definitions (mkosi, Yocto/Buildroot, Debian builders, NixOS/OSTree,
+      bootc), an image-definition developer agent, and VM boot verification
+      with an update-and-rollback scenario, governed by
+      spec/project/linux-image-best-practices/ and
+      spec/project/image-boot-verification/.
+    status: experimental
+    audience:
+    - Linux image and appliance builders adopting `nolte-linux`
+    since: 2026-11-14
   peers:
   - nolte/vale-style
   tech_stack:
@@ -433,48 +445,6 @@ members:
     - "Spätere öffentliche Nutzer (Reachy-Mini-Hobby- und Maker-Community)"
   peers:
   - nolte/reachy-mini-app
-  - nolte/reachy-mini-mcp
-- repo: nolte/reachy-mini-mcp
-  repo_url: https://github.com/nolte/reachy-mini-mcp
-  mission_statement: >-
-    reachy-mini-mcp gives MCP clients and Reachy Mini owners one MCP
-    server that exposes the Pollen Reachy Mini daemon over a stable tool
-    interface, so any MCP-capable LLM frontend can read robot state and
-    trigger motion without generating ad-hoc Python.
-  capabilities:
-  - name: reachy-mini-mcp-server
-    description: >-
-      A Model Context Protocol server that wraps the Pollen Reachy Mini daemon
-      behind a REST interface, exposing the robot's behaviours to MCP clients
-      and LLM end users.
-    status: active
-    audience:
-    - "MCP clients"
-    - "Reachy Mini owners / developers"
-  peers:
-  - nolte/reachy-mini-app
-  tech_stack:
-    additions:
-    - name: python
-      kind: language
-      group: build-tooling
-      status: active
-    - name: mcp
-      kind: framework
-      group: build-tooling
-      status: active
-    - name: ruff
-      kind: lint
-      group: quality
-      status: active
-    - name: pytest
-      kind: test
-      group: quality
-      status: active
-    - name: docker-image
-      kind: deploy-target
-      group: automation
-      status: active
 - repo: nolte/kamerplanter
   repo_url: https://github.com/nolte/kamerplanter
   mission_statement: >-
@@ -594,8 +564,7 @@ members:
     status: experimental
     audience:
     - "Reachy Mini owner / maker"
-  peers:
-  - nolte/reachy-mini-mcp
+  peers: []
   tech_stack:
     additions:
     - name: python
@@ -679,4 +648,7 @@ members:
       kind: language
       group: build-tooling
       status: active
-historical: []
+historical:
+- name: reachy-mini-mcp-server
+  repo: nolte/reachy-mini-mcp
+  archived: "2026-09-14"

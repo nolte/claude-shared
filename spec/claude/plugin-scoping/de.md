@@ -71,7 +71,7 @@ Dieser Abschnitt ist eine **lokale `nolte-shared`-Konvention**.
 - [ ] `nolte-shared` bleibt ein einzelnes Plugin, das mehrere Lebenszyklus-Phasen umspannt; seine Überschaubarkeit beruht auf der `phase`-/`tags`-/Katalog-/Landing-Page-Abdeckung, prüfbar in der gebauten Doku-Site, nicht auf einer reduzierten Artefakt-Anzahl
 - [ ] Das Duplikat-Präventions-Invariant hält: keine zwei Artefakte in einem Plugin teilen eine gleichwertige Capability-Aussage (gegengeprüft gemäß `skill-vs-agent`)
 - [ ] Der Plugin-`name` in `.claude-plugin/plugin.json` ist ein eindeutiger, gültiger Skill-Namespace, und jeder Plugin-Skill routet als `/<plugin-name>:<name>`
-- [ ] Die Artefakt-Benennung ist über das gesamte Plugin hinweg konsistent — kein Gemisch aus Verb-Nomen- und Gerund- (oder anderen) Konventionen in einem Plugin
+- [ ] Die Artefakt-Benennung ist über das gesamte Plugin hinweg konsistent — eine Konvention pro Artefakt-Typ: jeder Skill-Name ist Verb-Nomen und jeder Agent-Name Objekt-Rolle, ohne dass eine Gerund- (oder andere) Konvention in einen der beiden Typen gemischt wird
 - [ ] Keine Anforderung in dieser Spezifikation oder in irgendeiner sie zitierenden Regel behauptet „Anthropic schneidet Plugins nach Thema"; jede Breiten-/Aufteilungs-Regel über die Distributions-Vertrags-Regel hinaus ist als lokale Konvention markiert
 - [ ] Ein Reviewer kann ein vorgeschlagenes zweites Plugin allein durch das Lesen dieser Spezifikation entscheiden: annehmen, wenn ein Distributions-Vertrags-Unterschied benannt ist, ablehnen, wenn nur Thema/Breite angeführt wird
 

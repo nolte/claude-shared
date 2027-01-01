@@ -7,6 +7,7 @@ encapsulation, deterministic waiting, and the locator hierarchy.
 Adapt the marked spots to your application:
   * LOADING_INDICATOR — the test hook your app renders while a page loads
   * PAGE_TITLE / ERROR_DISPLAY — your app's standard page-title / error hooks
+  * NAV_TOGGLE — the control that opens your collapsed (mobile) navigation
   * close_dropdown / clear_and_fill — tuned here for a React + Material-UI
     front end; adjust to your component library.
 Everything else is domain-agnostic and can be used as-is.
@@ -15,12 +16,12 @@ Everything else is domain-agnostic and can be used as-is.
 from __future__ import annotations
 
 import time
-from pathlib import Path
 
 from selenium.common.exceptions import (
     ElementClickInterceptedException,
     ElementNotInteractableException,
     StaleElementReferenceException,
+    TimeoutException,
 )
 from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.webdriver import WebDriver
@@ -36,6 +37,7 @@ DEFAULT_TIMEOUT = 15
 LOADING_INDICATOR = (By.CSS_SELECTOR, "[data-testid='loading-skeleton']")
 PAGE_TITLE = (By.CSS_SELECTOR, "[data-testid='page-title']")
 ERROR_DISPLAY = (By.CSS_SELECTOR, "[data-testid='error-display']")
+NAV_TOGGLE = (By.CSS_SELECTOR, "[data-testid='nav-toggle']")
 
 
 class BasePage:
@@ -58,47 +60,27 @@ class BasePage:
 
     # ── Waits (condition-based — never time.sleep in a test) ──────────────
 
-    def wait_for_element(
-        self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT
-    ) -> WebElement:
+    def wait_for_element(self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT) -> WebElement:
         """Wait until an element is present in the DOM and return it."""
-        return WebDriverWait(self.driver, timeout).until(
-            EC.presence_of_element_located(locator)
-        )
+        return WebDriverWait(self.driver, timeout).until(EC.presence_of_element_located(locator))
 
-    def wait_for_element_visible(
-        self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT
-    ) -> WebElement:
+    def wait_for_element_visible(self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT) -> WebElement:
         """Wait until an element is visible and return it."""
-        return WebDriverWait(self.driver, timeout).until(
-            EC.visibility_of_element_located(locator)
-        )
+        return WebDriverWait(self.driver, timeout).until(EC.visibility_of_element_located(locator))
 
-    def wait_for_element_clickable(
-        self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT
-    ) -> WebElement:
+    def wait_for_element_clickable(self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT) -> WebElement:
         """Wait until an element is clickable and return it."""
-        return WebDriverWait(self.driver, timeout).until(
-            EC.element_to_be_clickable(locator)
-        )
+        return WebDriverWait(self.driver, timeout).until(EC.element_to_be_clickable(locator))
 
-    def wait_for_element_hidden(
-        self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT
-    ) -> None:
+    def wait_for_element_hidden(self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT) -> None:
         """Wait until an element is no longer visible (e.g. a dialog fade-out)."""
-        WebDriverWait(self.driver, timeout).until(
-            EC.invisibility_of_element_located(locator)
-        )
+        WebDriverWait(self.driver, timeout).until(EC.invisibility_of_element_located(locator))
 
     def wait_for_loading_complete(self, timeout: int = DEFAULT_TIMEOUT) -> None:
         """Wait until the loading indicator disappears."""
-        WebDriverWait(self.driver, timeout).until(
-            EC.invisibility_of_element_located(LOADING_INDICATOR)
-        )
+        WebDriverWait(self.driver, timeout).until(EC.invisibility_of_element_located(LOADING_INDICATOR))
 
-    def wait_for_url_contains(
-        self, fragment: str, timeout: int = DEFAULT_TIMEOUT
-    ) -> None:
+    def wait_for_url_contains(self, fragment: str, timeout: int = DEFAULT_TIMEOUT) -> None:
         """Wait until the current URL contains *fragment*."""
         WebDriverWait(self.driver, timeout).until(EC.url_contains(fragment))
 
@@ -112,21 +94,15 @@ class BasePage:
         """Return all elements matching the given ``data-testid``."""
         return self.driver.find_elements(By.CSS_SELECTOR, f"[data-testid='{testid}']")
 
-    def get_text_stable(
-        self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT
-    ) -> str:
-        """Return text of *locator*, retrying on StaleElementReferenceException."""
-        deadline = time.time() + timeout
-        while True:
-            try:
-                el = self.wait_for_element_visible(
-                    locator, timeout=min(5, max(1, int(deadline - time.time())))
-                )
-                return el.text
-            except StaleElementReferenceException:
-                if time.time() >= deadline:
-                    raise
-                time.sleep(0.2)
+    def get_text_stable(self, locator: tuple[str, str], timeout: int = DEFAULT_TIMEOUT) -> str:
+        """Return the visible text of *locator*, looking it up again when it goes stale."""
+
+        def read(driver: WebDriver) -> tuple[str] | bool:
+            element = EC.visibility_of_element_located(locator)(driver)
+            return (element.text,) if element else False  # a tuple, so an empty text ends the wait
+
+        wait = WebDriverWait(self.driver, timeout, ignored_exceptions=[StaleElementReferenceException])
+        return wait.until(read, f"no visible element for {locator}")[0]
 
     def get_page_title(self) -> str:
         """Return the text content of the standard page-title element."""
@@ -134,51 +110,46 @@ class BasePage:
 
     def is_error_displayed(self) -> bool:
         """Check whether the standard error element is visible."""
-        elements = self.driver.find_elements(*ERROR_DISPLAY)
-        return len(elements) > 0 and elements[0].is_displayed()
+        return self._is_visible(ERROR_DISPLAY)
+
+    def _is_visible(self, locator: tuple[str, str]) -> bool:
+        """Sample once whether *locator* is visible; callers first wait for a settled page."""
+        return not EC.invisibility_of_element_located(locator)(self.driver)
 
     # ── Interactions ─────────────────────────────────────────────────────
 
-    def close_dropdown(self, timeout: int = 5) -> None:
-        """Close any open select dropdown and wait until it leaves the DOM.
+    def close_dropdown(self, popover: tuple[str, str], timeout: int = 5) -> None:
+        """Close the select dropdown at *popover* and wait until it's gone.
 
-        Guarded per spec/project/e2e-test-stability/ §Hazard-prone UI
-        interactions: (1) return immediately when the dropdown is already
-        gone, (2) wait briefly for it to close on its own, (3) send ESC only
-        while it is verifiably still open, then (4) wait for it to be gone.
-        A blind ESC-to-body races the dropdown's self-close and lands in the
-        parent dialog instead.
+        Guarded per spec/project/e2e-test-stability/ §C (a blind ESC-to-body
+        races the dropdown's self-close and lands in the parent dialog instead):
+        (1) return immediately when the dropdown is already gone, (2) wait
+        briefly for it to close on its own, (3) send ESC only while it is
+        verifiably still open, then (4) wait for it to be gone, and fail loudly
+        when it stays open.
 
-        Tuned for Material-UI's `<Select>` (options rendered as
-        ``li[role='option']``); adapt the option locator to your component
-        library.
+        *popover* locates this dropdown's own popover by its test hook, never by
+        a bare role such as ``li[role='option']``: other lists on the page carry
+        the same role.
         """
-        from selenium.common.exceptions import TimeoutException
         from selenium.webdriver.common.keys import Keys
 
-        option = (By.CSS_SELECTOR, "li[role='option']")
+        gone = EC.invisibility_of_element_located(popover)
         # (1) Already closed: nothing to dismiss.
-        if not self.driver.find_elements(*option):
+        if gone(self.driver):
             return
         # (2) Wait briefly — many selects close themselves after a pick.
         try:
-            WebDriverWait(self.driver, 1).until(
-                lambda d: len(d.find_elements(*option)) == 0
-            )
+            WebDriverWait(self.driver, 1).until(gone)
             return
         except TimeoutException:
             pass
         # (3) Verifiably still open: only now is ESC safe to send.
-        if not self.driver.find_elements(*option):
+        if gone(self.driver):
             return
         self.driver.find_element(By.TAG_NAME, "body").send_keys(Keys.ESCAPE)
         # (4) Wait until it is gone.
-        try:
-            WebDriverWait(self.driver, timeout).until(
-                lambda d: len(d.find_elements(*option)) == 0
-            )
-        except TimeoutException:
-            pass
+        WebDriverWait(self.driver, timeout).until(gone, f"close_dropdown: {popover} still open {timeout}s after ESC")
 
     def scroll_and_click(self, element: WebElement, attempts: int = 3) -> None:
         """Scroll an element into view and click it with a real click.
@@ -193,9 +164,7 @@ class BasePage:
         """
         last_error: Exception | None = None
         for _ in range(attempts):
-            self.driver.execute_script(
-                "arguments[0].scrollIntoView({block: 'center'});", element
-            )
+            self.driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", element)
             try:
                 element.click()
                 return
@@ -214,9 +183,7 @@ class BasePage:
             "the overlay/geometry or address a different target instead."
         ) from last_error
 
-    def clear_and_fill(
-        self, element: WebElement, value: str, timeout: int = 5
-    ) -> None:
+    def clear_and_fill(self, element: WebElement, value: str, timeout: int = 5) -> None:
         """Reliably clear an input, type a new value, and verify it stuck.
 
         Clears via the native value setter and dispatches input/change events
@@ -230,7 +197,6 @@ class BasePage:
         would report a successful edit. Adapt if your front end is not
         controlled-component based.
         """
-        from selenium.common.exceptions import TimeoutException
         from selenium.webdriver.common.keys import Keys
 
         self.driver.execute_script(
@@ -248,14 +214,11 @@ class BasePage:
         current = element.get_attribute("value") or ""
         if current:
             element.send_keys(Keys.CONTROL + "a")
-            time.sleep(0.05)
         element.send_keys(value)
         # Read back with bounded retries; fail loudly when the value never
         # arrives instead of letting the test assert against the old state.
         try:
-            WebDriverWait(self.driver, timeout).until(
-                lambda d: (element.get_attribute("value") or "") == value
-            )
+            WebDriverWait(self.driver, timeout).until(lambda d: (element.get_attribute("value") or "") == value)
         except TimeoutException as exc:
             actual = element.get_attribute("value") or ""
             raise AssertionError(
@@ -267,21 +230,19 @@ class BasePage:
     def navigate_via_sidebar(self, path: str, timeout: int = DEFAULT_TIMEOUT) -> None:
         """Navigate by clicking a sidebar link, simulating real user behaviour.
 
-        Falls back to direct URL navigation when the sidebar item is not
-        visible. Assumes nav links carry ``data-testid='nav-<path>'``.
+        On a viewport that collapses the sidebar, opens it first through
+        ``NAV_TOGGLE``. Fails loudly when neither the link nor the toggle shows
+        up: opening the URL directly instead would report a navigation the UI
+        doesn't offer. Assumes nav links carry ``data-testid='nav-<path>'``.
         """
-        locator = (By.CSS_SELECTOR, f"[data-testid='nav-{path}']")
-        items = self.driver.find_elements(*locator)
-        if items and items[0].is_displayed():
-            self.scroll_and_click(items[0])
-            WebDriverWait(self.driver, timeout).until(EC.url_contains(path))
-        else:
-            self.navigate(path)
-
-    # ── Screenshots ───────────────────────────────────────────────────────
-
-    def take_screenshot(self, name: str, output_dir: Path) -> Path:
-        """Save a PNG screenshot and return the file path."""
-        filepath = output_dir / f"{name}.png"
-        self.driver.save_screenshot(str(filepath))
-        return filepath
+        link = (By.CSS_SELECTOR, f"[data-testid='nav-{path}']")
+        link_visible = EC.visibility_of_element_located(link)
+        self.wait_for_loading_complete(timeout)
+        WebDriverWait(self.driver, timeout).until(
+            EC.any_of(link_visible, EC.visibility_of_element_located(NAV_TOGGLE)),
+            f"navigate_via_sidebar: neither {link} nor {NAV_TOGGLE} is visible",
+        )
+        if not self._is_visible(link):
+            self.scroll_and_click(self.wait_for_element_clickable(NAV_TOGGLE, timeout))
+        self.scroll_and_click(self.wait_for_element_clickable(link, timeout))
+        self.wait_for_url_contains(path, timeout)

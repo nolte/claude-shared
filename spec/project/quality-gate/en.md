@@ -33,7 +33,7 @@ Every repository in the portfolio runs lint, type-check, and test commands in so
 
 ### Invocation contract
 - **MUST** run the gate identically from a local workstation and from CI—no environment branching that makes one stricter than the other
-- **MUST** honour Taskfile targets when they exist; direct tool invocation is a fallback for repositories without a Taskfile, not a bypass of project-specific ignore lists
+- **MUST** honour Taskfile targets when they exist; direct tool invocation is a fallback for a repository without a Taskfile or a category that no Taskfile target covers, not a bypass of project-specific ignore lists
 - **MUST NOT** apply repository-local ignore rules (lint exclusions, coverage thresholds) that aren't declared in the repository's own configs; the gate runs the tools as the repository has configured them
 - **SHOULD** run the three categories in parallel when the ecosystem permits it; sequential fallback is acceptable when a category produces inputs another category consumes (rare in practice)
 
@@ -52,9 +52,9 @@ Every repository in the portfolio runs lint, type-check, and test commands in so
 - **SHOULD** surface the exit code of the underlying tool in the `Details` column so consumers can tell the difference between "lint found 3 errors" (exit 1) and "lint crashed" (exit > 1)
 
 ### Triggers
-- **MUST** be runnable at three distinct points, even if the invocation looks the same: (a) a contributor's local pre-commit / pre-PR step, (b) CI on every push to a PR branch, (c) release gating before a tag
+- **MUST** be runnable at three distinct points, even if the invocation looks the same: (a) a contributor's local pre-commit / pre-PR step, (b) CI on every push to a PR branch, (c) release gating before a tag; under `verification: remote` (`spec/portfolio/verification-policy/`) a delivery run invokes point (a) with the `fast` scope and leaves the heavy tiers to point (b)
 - **SHOULD** be invocable from a pre-commit hook when the repository uses pre-commit; repositories that don't use pre-commit rely on the contributor's explicit invocation
-- **MAY** expose a `fast` scope (lint + type-check, tests skipped) for pre-commit use; a `fast` run **MUST** report the tests row as `skipped` (per §Output shape) and the verdict **MUST** note the skip. Whether pre-commit invokes the full or the `fast` gate stays the repository's decision
+- **MAY** expose a `fast` scope (lint + type-check, tests skipped) for pre-commit use; a `fast` run **MUST** report the tests row as `skipped` (per §Output shape) and the verdict **MUST** note the skip. Whether pre-commit invokes the full or the `fast` gate stays the repository's decision, except that under `verification: local` the unit tier runs in pre-commit too (`spec/project/test-tier-unit/`)
 - **MUST NOT** gate the gate itself behind a CI-only runner (for example a self-hosted GPU runner needed for the tests); if a suite truly can't run locally, split it out of the gate and document the split in the repository's README
 
 ### Enforced lane per tier
@@ -85,20 +85,33 @@ The stronger form of this rule is a workflow-level sufficiency check that detect
 - **MUST** aggregate subroot results under the corresponding category row in the output table rather than exploding the table into a row per subroot; the per-subroot detail goes into the `Details` column. This holds even when subroots use divergent language stacks—readability is served by the `Details` column, not by row explosion
 
 ## Acceptance Criteria
-- [ ] Every repository with lint / type-check / test code exposes the aggregate gate as `task check`, composed from `task lint`, `task test`, and `task typecheck`
-- [ ] The documented invocation for the gate is identical between the repository's README and its CI workflow
-- [ ] The gate's output table uses the `Check` / `Status` / `Runner` / `Details` column contract across every invocation path
-- [ ] No repository reports the gate as `pass` while silently skipping a category the repository has relevant code for
-- [ ] The gate's overall timeout budget per category doesn't exceed the limits in §Timeouts, or the Taskfile target explicitly documents a longer runtime
-- [ ] Monorepos scope each category to the owning subroot (not the repo root) and expose at least one aggregate Taskfile target covering every subroot
+- [ ] Every repository with lint / type-check / test code exposes the aggregate gate as `task check`, composed from the per-category targets (`task lint`, `task test`, `task typecheck`) of the categories it has code for and from any per-subroot targets
+- [ ] The documented invocation for the gate is identical between the repository's README and its CI workflow, and a run with the same scope applies the same categories, rules, and limits locally and in CI, with no branch on the environment
+- [ ] The gate's output is a single table with the `Check` / `Status` / `Runner` / `Details` column contract across every invocation path, with one row per category; subroot results are aggregated in their category's row with the per-subroot detail in `Details`, even when the subroots use different language stacks
+- [ ] Outside the `fast` scope, the gate runs every category the repository has relevant code for, and no repository reports the gate as `pass` while silently skipping one
+- [ ] The gate's overall timeout budget per category doesn't exceed the limits in §Timeouts and failure handling, or the Taskfile target explicitly documents a longer runtime; a category that timed out isn't retried automatically
+- [ ] Monorepos scope each category to the owning subroot (not the repo root) and expose at least one aggregate Taskfile target covering every subroot; per-subroot targets (`task lint:backend`) exist alongside it, or the reason for leaving them out is recorded
 - [ ] The repository's README names the gate target and the expected output shape, so new contributors can reproduce it on their first day
-- [ ] A repository whose CI enforces a coverage threshold as a required status check exposes the same coverage run as a local gate category, so a threshold regression can be caught locally before it reaches CI
-- [ ] Every tier the gate runs has at least one required status check for `develop` declared in `.github/settings.yml`, or an exemption recorded next to that declaration carrying a reason and a take-back condition
-- [ ] For each declared required context, the tier it runs is readable from its name or from an adjacent comment, so the tier-to-lane mapping can be checked without opening the workflow
+- [ ] A repository whose CI enforces a coverage threshold as a required status check exposes the same coverage run as a local gate category, so a threshold regression can be caught locally before it reaches CI, or records why it doesn't
+- [ ] Every row's `Status` is `pass`, `fail`, `skipped`, or `timeout`; a category whose tooling wasn't detected and the tests row of a `fast` run read `skipped`, never `pass`, and a category that timed out reads `timeout`, never `fail`
+- [ ] For every category that ran, `Runner` holds the exact command that was invoked, and `Details` shows the exit code of the underlying tool, or the reason for leaving the exit code out is recorded
+- [ ] The output ends in an overall verdict line: a green summary when every row is `pass` and a red summary naming the failing rows otherwise, with an explicit note for any `skipped` row, including the tests row of a `fast` run
+- [ ] Below the table, every `fail` and `timeout` row has an excerpt of its first failure of at most 10 lines, or the reason for leaving it out is recorded
+- [ ] Lint, type-check, and tests run in parallel, or the reason for running them sequentially is recorded, such as a category that needs the output of another
+- [ ] Every additional category, a coverage or mutation run included, is declared in the Taskfile and has its own row in the output, and an exposed coverage category runs the same target locally and in CI
+- [ ] Where the schema-validation category runs JSON-Schema meta-validation, it rejects a schema that composes via `allOf` and closes its shape only with `additionalProperties: false`
+- [ ] No gate category is a dependency or vulnerability scan, and no required category reports a suite-quality signal derived from `spec/project/test-falsifiability/`, such as the mutation score
+- [ ] The gate's verdict depends on the current invocation alone; flake triage and the CI trend over time stay with `spec/project/workflow-health/` and don't change it
+- [ ] The gate can be run as a contributor's local pre-commit or pre-PR step, in CI on every push to a PR branch, and before a release tag; under `verification: remote`, a delivery run's local step uses the `fast` scope and the heavy tiers run in CI
+- [ ] In a repository that uses pre-commit, the gate can be invoked from a pre-commit hook, or the reason it can't is recorded
+- [ ] No release is cut without a green gate, and a green gate alone doesn't release anything: the release still runs through the workflow of `spec/project/release-automation/`
+- [ ] No part of the gate needs a CI-only runner; a suite that can't run locally is split out of the gate, and the repository's README documents the split
+- [ ] Every tier the gate runs, with each test tier counted separately where the tests are tiered, has at least one required status check for `develop` declared in `.github/settings.yml` that runs this tier rather than a different one, or an exemption recorded next to that declaration carrying a reason and a take-back condition
+- [ ] For each declared required context, the tier it runs is readable from its name or from an adjacent comment, so the tier-to-lane mapping can be checked without opening the workflow; the context is named after the Taskfile target it invokes, or the reason for a different name is recorded
 - [ ] No tier is counted as enforced on the strength of a lane that reports outside the required set or runs under `continue-on-error`
 - [ ] No exemption covers a tier that runs a check the repository relies on to block a defect class; where such a check sits in an unstable tier, it has its own required lane instead
 - [ ] Every exemption's take-back condition names an issue or a condition a reader other than its author can evaluate
-- [ ] The skill `plugins/nolte-engineering/skills/quality-gate/` invokes the repository's Taskfile targets first and falls back to native tooling detection only when no matching target exists
+- [ ] The skill `plugins/nolte-engineering/skills/quality-gate/` invokes the repository's Taskfile targets wherever they exist and invokes tools directly only in a repository without a Taskfile or for a category that no Taskfile target covers; on either path it applies no lint exclusion or coverage threshold the repository's own configs don't declare, and it bypasses none they do declare
 
 ## Open Questions
 _None at this time._
@@ -107,4 +120,4 @@ _None at this time._
 
 The JSON Schema meta-validation assertion in §Composition (that `additionalProperties: false` is unsound under `allOf` and the closed-shape guarantee requires `unevaluatedProperties: false`) is an author-time external assertion triangulated per `spec/claude/research-triangulate/` §Author-time assertions (author-time tier: at least three independent sources, ordered Primary-first). Retrieval date for every source below: 2026-07-24.
 
-- **`additionalProperties: false` only recognises properties in the same *subschema*, so it can't close a shape composed via `allOf`/`$ref`; `unevaluatedProperties: false` (introduced in draft 2019-09) is the keyword that closes the shape across composition**: JSON Schema, "Understanding JSON Schema" object reference (*"additionalProperties only recognizes properties declared in the same subschema as itself"* and can restrict extending a schema via combining keywords such as `allOf`, whereas `unevaluatedProperties` recognises properties declared in *subschemas*) (Primary), `https://json-schema.org/understanding-json-schema/reference/object`; Learn JSON Schema, the `additionalProperties` (2020-12) reference cross-linking to `unevaluatedProperties` (Secondary), `https://www.learnjsonschema.com/2020-12/applicator/additionalproperties/`; `Simon Mikulcik`, "Bulletproof Your Input Validation: Understanding `unevaluatedProperties`" (*"additionalProperties ... only knows about its siblings"*; the fix is *"add `unevaluatedProperties: false`"*) (Secondary), `https://medium.com/@smikulcik/bulletproof-your-input-validation-understanding-unevaluatedproperties-c6e7a0eb6ddd`
+- **`additionalProperties: false` only recognises properties in the same *subschema*, so it can't close a shape composed via `allOf`/`$ref`; `unevaluatedProperties: false` (introduced in draft 2019-09) is the keyword that closes the shape across composition**: JSON Schema, "Understanding JSON Schema" object reference (*"additionalProperties only recognizes properties declared in the same subschema as itself"* and can restrict extending a schema via combining keywords such as `allOf`, whereas `unevaluatedProperties` recognises properties declared in *subschemas*) (Primary), `https://json-schema.org/understanding-json-schema/reference/object`; Learn JSON Schema, the `additionalProperties` (2020-12) reference cross-linking to `unevaluatedProperties` (Secondary), `https://www.learnjsonschema.com/2020-12/applicator/additionalproperties/`; Simon Mikulcik, "Bulletproof Your Input Validation: Understanding `unevaluatedProperties`" (*"additionalProperties ... only knows about its siblings"*; the fix is *"add `unevaluatedProperties: false`"*) (Secondary), `https://medium.com/@smikulcik/bulletproof-your-input-validation-understanding-unevaluatedproperties-c6e7a0eb6ddd`

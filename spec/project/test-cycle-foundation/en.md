@@ -95,7 +95,6 @@ Readers: spec authors writing the four phase specs on top of this foundation; sk
 - [ ] The per-phase spec meta-contract enumerates what each phase spec must define, including referencing (not restating) the existing capability specs
 - [ ] The relationship section maps each phase to its referenced capability spec (case-determination → test-case-derivation; execution → quality-gate; analysis → e2e-result-reviewer / workflow-health; code-adaptation → net-new)
 - [ ] Traceability requirement → TC-ID → test is required across all phases
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

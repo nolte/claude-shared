@@ -71,7 +71,7 @@ Leser: Prompt-Autoren und Skill-/Agent-Autoren, die FLUX adressieren; Betreiber,
 
 - [ ] Ein geprüfter FLUX-Prompt liest sich als natürlichsprachige Sätze, nicht als Komma-Tag-Liste.
 - [ ] Keine Prompt-Gewichte (`(word:1.3)`, `++`) erscheinen in FLUX-Prompts.
-- [ ] Ein schnell-Aufruf setzt Guidance auf `0`, wo der Serving-Pfad einen Guidance-Parameter anbietet (der Cloudflare-Endpunkt tut das nicht), hält `steps ≤ 8` ein und übergibt keinen `negative_prompt`.
+- [ ] Ein schnell-Aufruf setzt Guidance auf `0`, wo der Serving-Pfad einen Guidance-Parameter anbietet (der Cloudflare-Endpunkt tut das nicht), hält `steps` im Bereich 1–4 und übergibt keinen `negative_prompt`.
 - [ ] Bild-Text ist im Prompt in Anführungszeichen gesetzt.
 - [ ] Unerwünschte Attribute sind positiv formuliert, nicht als Negative Prompts.
 - [ ] FLUX.1-dev ist nicht der Default für kommerzielle oder veröffentlichte Assets; seine non-commercial-Lizenz wird respektiert.
@@ -102,6 +102,8 @@ Die Lizenz- und Hosting-Aussagen in §„Modellwahl" sind Author-Time-externe Au
 - [E13] Cloudflare-Modellseite `flux-1-schnell`, erneut gelesen 2026-09-19: kein Deprecation-Hinweis; dieselben Parameter wie [E4] (Primary): <https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/>
 
 Verifiziert 2026-07-24: Die Beschränkung von FLUX.1-dev sitzt am Modell, nicht am Output. Eine frühere Revision dieser Spec behauptete, die Lizenz verbiete die kommerzielle Nutzung der *Outputs*; der geltende Lizenztext widerspricht dem ([E5], [E6], [E7]), daher wird §„Modellwahl" oben korrigiert statt bloß belegt. Zwei Lizenzversionen zirkulieren parallel — v2.0 auf der Legal-Seite von Black Forest Labs und v1.1.1 im Inferenz-Repository und auf der Modellkarte —, und sie stimmen in der Output-Gewährung überein. Black Forest Labs hat inzwischen die FLUX.2-Familie mit geteilter Lizenz veröffentlicht: Klein 4B unter Apache-2.0 ([E10]), Klein 9B und [dev] unter den konsolidierten Non-Commercial-Bedingungen (übernommen aus `black-forest-labs/flux2` Issue #32 und `LICENSE-FLUX-DEV`, am 2026-09-19 nicht erneut gelesen). Verifiziert 2026-09-19: Diese Spec regelt FLUX.1-schnell und FLUX.2 Klein 4B, die zwei Modelle, die das `image-generation`-Tool erreicht.
+
+*Unverifiziert gemäß `spec/claude/research-triangulate/`: Die Cloudflare-Fakten zu Request-Form, Parametern und Preisen ([E4], [E8], [E11]–[E13]) stützen sich auf einen Ursprung, `developers.cloudflare.com`, der als eine Quelle zählt, egal wie viele seiner Seiten zitiert werden; eine unabhängige zweite Quelle wurde nicht gesucht (Operator-Entscheidung 2026-12-13, #892: akzeptiert, Regeln unverändert).*
 
 ## Offene Fragen
 

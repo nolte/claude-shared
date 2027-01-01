@@ -34,7 +34,7 @@ Repository state when the skill is invoked:
 
 1. **Preconditions pass.** Repo, auth, and spec presence confirmed.
 2. **Acquire.** The skill reads the full issue surface and the referenced bundled
-   script, and confirms the acquired scope with the operator.
+   script, and records the acquired scope for the single gate.
 3. **Re-classify `security`.** Although the reporter labelled it `bug`, the substance
    is a command-injection surface → primary class `security`. Per the spec, `security`
    is one of the two classes that **MUST** be operator-confirmed before decomposition;
@@ -55,13 +55,15 @@ Repository state when the skill is invoked:
    `.audits/issue-orchestrate/298/analysis.md` with the DAG `P1 → P2 → P3`, the risk
    note that the path is security-sensitive (so `code-security-reviewer` surface
    scoping and the security-briefed diff review are mandatory before the PR), and
-   presented for operator approval before dispatch.
+   presented at the single gate before dispatch.
 6. **Route `direct`.** One coherent outcome (close the injection), a single PR strand,
-   no new roadmap item → bounded → direct.
+   no new roadmap item → bounded → direct. The single gate now asks once (scope, plan,
+   route, action list); together with the boundary question on the class, the run has
+   asked twice, and nothing further unless the plan, a check, or a review says so.
 7. **Dispatch in DAG order.** `P1`: `Agent(subagent_type="nolte-engineering:code-security-reviewer")`
    produces the audit; its report is recorded. `P2`: dispatch the code-fix specialist
-   resolved at runtime, passing the audit findings; record the result. Each dispatch
-   gates on operator confirmation.
+   resolved at runtime, passing the audit findings; record the result. Both run under the
+   standing authorisation, without a question per dispatch.
 8. **Mandatory security verification.** The orchestrator captures
    `git -C <worktree> diff --stat origin/develop...HEAD` and `git -C <worktree>
    rev-parse HEAD`; an empty capture is a failed gate. `P3` dispatches a read-only
@@ -76,8 +78,10 @@ Repository state when the skill is invoked:
    - `P1 dispatched specialist: nolte-engineering:code-security-reviewer`
    - `P2 dispatched specialist: <runtime-resolved code-fix specialist>`
    - `P3 verification: security-briefed diff review @ <head-sha> (read-only agent) — files: <--stat list>; no remaining blocking finding`
-   The operator confirms title and body before push.
-10. **Stop before merge.** The skill reports the issue number, classification
-    (`security`), route (`direct`), the dispatched specialists, the artifact path, the
-    PR URL, and the next-action hint "invoke `pull-request-merge` after CI is green".
+   Called with `--authorised <checkpoint>`, it shows title and body and pushes.
+10. **Land under the authorisation.** `pull-request-merge --authorised <checkpoint>`
+    runs its security-briefed review again on the PR diff; a blocking finding would stop
+    and ask. Clean, it flips ready, applies `automerge`, and closes the issue after the
+    merge. The skill reports the issue number, classification (`security`), route
+    (`direct`), the dispatched specialists, the PR URL, and the merge commit.
     It does **not** merge and never passes `--admin`.

@@ -5,6 +5,7 @@ Factored out of the pytest test so the optimiser can call the SAME code path dir
 real gradient. Both call-sites — the test and the optimiser — agree on what the scenario
 expects.
 """
+
 from __future__ import annotations
 
 import shutil

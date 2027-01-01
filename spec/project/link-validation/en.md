@@ -100,7 +100,7 @@ These quality findings are advisory: they sharpen what authors should aim for an
 - **MUST NOT** follow more than a bounded redirect chain (default 5 hops); a longer chain is a `warning`
 
 ### Severity classification
-- **MUST** adopt this scale, aligned with `docs-freshness` §Severity so a dead link is treated identically across the two audits:
+- **MUST** adopt this scale, aligned with `docs-freshness` §Severity classification so a dead link is treated identically across the two audits:
   - **critical** (response window: before merge / before the next release): internal-link rot, intra-page or internal `#anchor` that doesn't resolve, cross-tree reference rot, external `404`/`410`/DNS-failure, reproducing hard `4xx` off the soft list
   - **warning** (response window: within the current quarter): external `transient` (5xx/timeout/TLS), `rate-limited`, `redirect-stale`, over-long redirect chain, `localhost`/private-host/`file://` link, `unverifiable` hard `4xx` on the soft list
   - **info** (best effort): `http://`-to-HTTPS-capable-host, non-canonical/branch-ref permalink for a durable citation, weak anchor text, tracking-parameter URL, unresolved external fragment
@@ -125,7 +125,7 @@ These quality findings are advisory: they sharpen what authors should aim for an
 ### Audit artifact
 - **MUST** persist every full online (external) audit under the portfolio audit-trail convention `.audits/link-validation/<YYYY>-Q<n>.md` (or `<YYYY-MM-DD>.md` for an ad-hoc/pre-release run), matching the `.audits/<topic>/` pattern, and **MUST** live outside the MkDocs `docs_dir` so the audit never self-scans its own artifacts
 - **MUST** record in the artifact: date, trigger (quarterly / pre-release / scheduled / manual), the repo root and `mkdocs.yml` path used, which classes were run (or narrowed out), the audited Git revision, the per-class/per-severity counts, the full finding list sorted by severity, and the full ignore list applied (target + reason)
-- **MUST** cap per-class listings at 15 entries in the artifact and summarise the remainder with a count, so large rot clusters don't flood the report
+- **MUST** cap the per-class listings of the report shown in the conversation at 15 entries and summarise the remainder with a count, so large rot clusters don't flood it; the cap **MUST NOT** shorten the persisted artifact, so the report carries the complete list of every capped class in a section of its own
 - The offline CI slice **doesn't** persist an artifact (its output is the build log and the failing annotation); only the online audit produces a committed artifact
 - **SHOULD** consult `spec/project/parallel-working-copies/` §Audit artefacts in multiple worktrees when the audit runs inside a worktree rather than the primary checkout
 
@@ -147,6 +147,7 @@ These quality findings are advisory: they sharpen what authors should aim for an
 - [ ] Every full external audit is persisted under `.audits/link-validation/` recording date, trigger, repo root, `mkdocs.yml` path, classes run, Git revision, per-class/severity counts, the sorted finding list, and the applied ignore list; per-class listings are capped at 15 with a remainder count
 - [ ] `spec/project/docs-freshness/` references this spec as the owner of its `Internal-link rot` and `Cross-tree reference rot` categories, and the `docs-freshness-checker` agent no longer independently re-detects them; the agent `agents/link-rot-scanner.md` produces output mapping 1-to-1 onto the classes and severities declared here
 - [ ] The checker and the agent are read-only in practice: no in-scope file is modified, created, or deleted by a run, and no URL is submitted to a third-party service
+- [ ] A persisted audit artifact names every finding, including those beyond the 15-entry cap of the conversation listing
 
 ## Open Questions
 - [ ] **Scheduled external CI job default.** Should the non-blocking external-link CI job be a portfolio-wide default (weekly `schedule` opening a tracking issue on new rot) or opt-in per repository? Provisional default: opt-in, with the quarterly + pre-release agent run as the floor; revisit once one repository has run the scheduled job for two quarters and we can measure issue-noise vs. caught-rot.

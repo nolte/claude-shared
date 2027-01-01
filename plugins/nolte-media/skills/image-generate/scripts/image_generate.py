@@ -32,6 +32,7 @@ Usage:
   python image_generate.py --provider pollinations --prompt "a tree, comic style" --out tree.png
   python image_generate.py --provider gemini --prompt "..." --out x.png    # needs billing
 """
+
 from __future__ import annotations
 
 import argparse
@@ -83,6 +84,20 @@ MAX_PROMPT_FILE_BYTES = 1024 * 1024  # 1 MiB
 MAX_RESPONSE_BYTES = 64 * 1024 * 1024  # 64 MiB
 # Cap on any server-controlled string surfaced to the operator or the sidecar.
 MAX_PROVIDER_TEXT_CHARS = 500
+# Socket timeout for every provider request, in seconds. urllib applies it per
+# blocking socket operation (connect, and each read), not to the whole exchange, so
+# it bounds a stalled or silent endpoint without capping a slow but progressing
+# download. It is deliberately generous: an image endpoint computes the whole image
+# before it sends the first response byte, and a cold model or a FLUX.2 Klein render
+# with reference images can legitimately sit silent for tens of seconds. Without any
+# timeout a black-holed connection would hang the tool forever.
+REQUEST_TIMEOUT_SECONDS = 120
+# Shape of a Cloudflare account ID: 32 hexadecimal characters. The value is
+# interpolated into the request URL path, so anything else (a ``/``, ``..``, ``?``,
+# ``#``) could re-target the authenticated request to another API path. Uppercase
+# hex is accepted for copy-paste tolerance and normalised to Cloudflare's lowercase
+# form; the explicit ASCII ranges keep non-ASCII digits out.
+_CLOUDFLARE_ACCOUNT_ID = re.compile(r"[0-9a-fA-F]{32}")
 
 # Stand-ins used in an operator message when a server-controlled URL cannot be
 # reduced to a host. Printing the raw URL instead would defeat the userinfo rule.
@@ -178,9 +193,7 @@ def _api_error_detail(exc: urllib.error.HTTPError) -> tuple[str, bool]:
     "retry later" would be wrong.
     """
     try:
-        body = _read_capped(exc, MAX_RESPONSE_BYTES, "the provider error body").decode(
-            "utf-8", "replace"
-        )
+        body = _read_capped(exc, MAX_RESPONSE_BYTES, "the provider error body").decode("utf-8", "replace")
     except Exception:
         return "", False
     try:
@@ -210,12 +223,8 @@ def _raise_http_error(exc: urllib.error.HTTPError, key_page: str | None) -> None
         ) from exc
     if status in (401, 403):
         hint = f" Check your credentials at {key_page}." if key_page else ""
-        raise GenerationError(
-            f"Authentication failed (HTTP {status}).{hint}{suffix}", code=EXIT_AUTH
-        ) from exc
-    raise GenerationError(
-        f"Provider API returned HTTP {status}. The request was not fulfilled.{suffix}"
-    ) from exc
+        raise GenerationError(f"Authentication failed (HTTP {status}).{hint}{suffix}", code=EXIT_AUTH) from exc
+    raise GenerationError(f"Provider API returned HTTP {status}. The request was not fulfilled.{suffix}") from exc
 
 
 def _host_for_message(url: str) -> str:
@@ -321,13 +330,30 @@ def _request(req: urllib.request.Request, key_page: str | None = None) -> tuple[
     since it reaches both the stderr mismatch warning and the sidecar.
     """
     try:
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT_SECONDS) as response:
             body = _read_capped(response, MAX_RESPONSE_BYTES, "the provider response body")
             return body, _safe_text(response.headers.get_content_type())
     except urllib.error.HTTPError as exc:
         _raise_http_error(exc, key_page)
     except urllib.error.URLError as exc:
-        raise GenerationError(f"Network error reaching the provider: {exc.reason}") from exc
+        # A timeout while connecting arrives wrapped: ``URLError(reason=TimeoutError)``.
+        if isinstance(exc.reason, TimeoutError):
+            raise _timeout_error(req) from exc
+        raise GenerationError(f"Network error reaching the provider: {_safe_text(exc.reason)}") from exc
+    except TimeoutError as exc:
+        # A timeout while reading the response body is raised bare (``socket.timeout``
+        # is an alias of ``TimeoutError`` since Python 3.10).
+        raise _timeout_error(req) from exc
+
+
+def _timeout_error(req: urllib.request.Request) -> GenerationError:
+    """Build the operator message for a request that exceeded ``REQUEST_TIMEOUT_SECONDS``."""
+    return GenerationError(
+        f"The provider endpoint at {_host_for_message(req.full_url)} did not respond "
+        f"within {REQUEST_TIMEOUT_SECONDS} seconds (REQUEST_TIMEOUT_SECONDS); the "
+        "request was abandoned and nothing was written. Retry later; a provider "
+        "outage or a blocked network path both look like this."
+    )
 
 
 def _post_json(url: str, body: dict, headers: dict, key_page: str | None) -> dict:
@@ -393,9 +419,7 @@ def _encode_multipart(
     return bytes(out), f"multipart/form-data; boundary={boundary}"
 
 
-def _post_multipart(
-    url: str, body: bytes, content_type: str, headers: dict, key_page: str | None
-) -> tuple[bytes, str]:
+def _post_multipart(url: str, body: bytes, content_type: str, headers: dict, key_page: str | None) -> tuple[bytes, str]:
     """POST a multipart body; return (raw_bytes, response_content_type).
 
     Goes through _request so 401/403/429 handling and error-body surfacing are
@@ -501,11 +525,30 @@ class CloudflareProvider(Provider):
                 f"'Workers AI' scope at {self.KEY_PAGE}; the free tier grants 10,000 "
                 "neurons/day (hundreds of FLUX images)."
             )
+        account = self._validated_account_id(account)
         url = f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{self.model}"
         headers = {"Authorization": f"Bearer {token}"}
         if self.model == self.KLEIN_MODEL:
             return self._generate_klein(prompt, n, seed, opts, url, headers)
         return self._generate_schnell(prompt, n, seed, opts, url, headers)
+
+    @staticmethod
+    def _validated_account_id(account: str) -> str:
+        """Return the account ID in canonical lowercase form, or refuse it.
+
+        Checked before any request is built, so a malformed value never reaches the
+        URL path and the API token is never sent. The refusal does not echo the
+        value: it is operator configuration that may hold anything, including a
+        secret pasted into the wrong variable.
+        """
+        if _CLOUDFLARE_ACCOUNT_ID.fullmatch(account) is None:
+            raise GenerationError(
+                "CLOUDFLARE_ACCOUNT_ID is not a Cloudflare account ID: expected exactly "
+                f"32 hexadecimal characters, got a value of {len(account)} characters "
+                "that does not match. Copy the Account ID from the Cloudflare dashboard "
+                "(Workers AI or the account overview); no request was sent."
+            )
+        return account.lower()
 
     def _generate_schnell(self, prompt, n, seed, opts, url, headers):
         if opts.get("width", 1024) != 1024 or opts.get("height", 1024) != 1024:
@@ -525,9 +568,7 @@ class CloudflareProvider(Provider):
             b64 = _result_image(resp)
             if not b64:
                 errs = _envelope_errors(resp)
-                raise GenerationError(
-                    f"Cloudflare returned no image data: {_safe_text(errs)}"
-                )
+                raise GenerationError(f"Cloudflare returned no image data: {_safe_text(errs)}")
             try:
                 images.append(("image/jpeg", base64.b64decode(b64)))
             except (ValueError, TypeError) as exc:
@@ -538,8 +579,7 @@ class CloudflareProvider(Provider):
         # The klein-4b schema accepts multipart/form-data only, and fixes steps at 4
         # server-side — sending `steps` would be rejected.
         files = [
-            (f"input_image_{i}", name, mime, data)
-            for i, (name, mime, data) in enumerate(opts.get("ref_images") or [])
+            (f"input_image_{i}", name, mime, data) for i, (name, mime, data) in enumerate(opts.get("ref_images") or [])
         ]
         images: list[tuple[str, bytes]] = []
         for i in range(n):
@@ -565,17 +605,13 @@ class CloudflareProvider(Provider):
         try:
             resp = json.loads(raw)
         except (ValueError, TypeError) as exc:
-            raise GenerationError(
-                "the provider returned a malformed (non-JSON) response"
-            ) from exc
+            raise GenerationError("the provider returned a malformed (non-JSON) response") from exc
         if not isinstance(resp, dict):
             raise GenerationError(f"Cloudflare returned no image data: {_safe_text(repr(resp))}")
         b64 = _result_image(resp)
         if not b64:
             errs = _envelope_errors(resp)
-            raise GenerationError(
-                    f"Cloudflare returned no image data: {_safe_text(errs)}"
-                )
+            raise GenerationError(f"Cloudflare returned no image data: {_safe_text(errs)}")
         try:
             data = base64.b64decode(b64)
         except (ValueError, TypeError) as exc:
@@ -634,8 +670,7 @@ class PollinationsProvider(Provider):
             mime, raw = _get_bytes(url, headers, None)
             if not raw or not mime.startswith("image/"):
                 raise GenerationError(
-                    f"Pollinations returned non-image content (type={mime}); the prompt "
-                    "may have been rejected."
+                    f"Pollinations returned non-image content (type={mime}); the prompt may have been rejected."
                 )
             images.append((mime, raw))
         return images
@@ -698,9 +733,7 @@ class GeminiProvider(Provider):
                 except (ValueError, TypeError) as exc:
                     raise GenerationError("Gemini returned undecodable image data") from exc
         if not images:
-            raise GenerationError(
-                "Gemini returned no image data (the prompt may have been refused)."
-            )
+            raise GenerationError("Gemini returned no image data (the prompt may have been refused).")
         return images
 
 
@@ -724,10 +757,8 @@ def extract_prompt_from_doc(text: str, variant: str | None) -> str:
         )
         m = heading.search(text)
         if not m:
-            raise GenerationError(
-                f"no '## Prompt — {variant.title()} Mode' section found in the prompt document"
-            )
-        text = text[m.end():]
+            raise GenerationError(f"no '## Prompt — {variant.title()} Mode' section found in the prompt document")
+        text = text[m.end() :]
     fence = re.search(r"```[^\n]*\n(.*?)\n```", text, re.DOTALL)
     if not fence:
         raise GenerationError("no fenced prompt block found in the prompt document")
@@ -814,8 +845,7 @@ def _read_prompt_source(raw_path: str, flag: str) -> str:
         return data.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise GenerationError(
-            f"{flag} '{shown}' is not valid UTF-8 text ({_safe_text(exc.reason)}). "
-            "Pass a UTF-8 prompt document.",
+            f"{flag} '{shown}' is not valid UTF-8 text ({_safe_text(exc.reason)}). Pass a UTF-8 prompt document.",
             code=EXIT_USAGE,
         ) from exc
 
@@ -840,9 +870,7 @@ def resolve_prompt(args: argparse.Namespace) -> str:
 # Consent (per-provider, one-time, digest-versioned)
 # --------------------------------------------------------------------------- #
 def ack_path(provider_name: str) -> Path:
-    base = os.environ.get("XDG_STATE_HOME") or os.path.join(
-        os.path.expanduser("~"), ".local", "state"
-    )
+    base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
     return Path(base) / "nolte-shared" / "image-generate" / provider_name / "ack"
 
 
@@ -865,8 +893,7 @@ def ensure_consent(provider: Provider, accept_flag: bool) -> None:
             raise GenerationError("notice not acknowledged; aborting")
     else:
         raise GenerationError(
-            "notice not acknowledged; re-run with --accept-data-policy to acknowledge "
-            "non-interactively"
+            "notice not acknowledged; re-run with --accept-data-policy to acknowledge non-interactively"
         )
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -889,9 +916,7 @@ def check_overwrite(paths: list[Path], force: bool) -> None:
     existing = [p for p in paths if p.exists()]
     if existing and not force:
         names = ", ".join(str(p) for p in existing)
-        raise GenerationError(
-            f"refusing to overwrite existing file(s): {names}. Pass --force to overwrite."
-        )
+        raise GenerationError(f"refusing to overwrite existing file(s): {names}. Pass --force to overwrite.")
 
 
 def warn_extension_mismatch(path: Path, mime: str) -> None:
@@ -987,8 +1012,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("-n", type=int, default=1, metavar="N", help="number of images to request (default 1)")
     parser.add_argument("--seed", type=int, help="optional generation seed (recorded in the sidecar)")
-    parser.add_argument("--width", type=int, default=1024, help="image width where the provider supports it (default 1024)")
-    parser.add_argument("--height", type=int, default=1024, help="image height where the provider supports it (default 1024)")
+    parser.add_argument(
+        "--width", type=int, default=1024, help="image width where the provider supports it (default 1024)"
+    )
+    parser.add_argument(
+        "--height", type=int, default=1024, help="image height where the provider supports it (default 1024)"
+    )
     return parser
 
 
@@ -1083,16 +1112,13 @@ def check_model_options(args: argparse.Namespace) -> None:
     """Reject model/reference-image combinations no provider supports — before any call."""
     if args.model and args.provider != "cloudflare":
         raise GenerationError(
-            "--model is only supported by the cloudflare provider, not "
-            f"'{_safe_text(args.provider)}'",
+            f"--model is only supported by the cloudflare provider, not '{_safe_text(args.provider)}'",
             code=EXIT_USAGE,
         )
     refs = args.ref_image or []
     if not refs:
         return
-    selected = args.model or (
-        CloudflareProvider.DEFAULT_MODEL if args.provider == "cloudflare" else args.provider
-    )
+    selected = args.model or (CloudflareProvider.DEFAULT_MODEL if args.provider == "cloudflare" else args.provider)
     if args.provider != "cloudflare" or args.model != CloudflareProvider.KLEIN_MODEL_KEY:
         raise GenerationError(
             "--ref-image requires --provider cloudflare --model flux-2-klein-4b; "
@@ -1101,8 +1127,7 @@ def check_model_options(args: argparse.Namespace) -> None:
         )
     if len(refs) > CloudflareProvider.MAX_REF_IMAGES:
         raise GenerationError(
-            f"--ref-image accepts at most {CloudflareProvider.MAX_REF_IMAGES} images "
-            f"(got {len(refs)})",
+            f"--ref-image accepts at most {CloudflareProvider.MAX_REF_IMAGES} images (got {len(refs)})",
             code=EXIT_USAGE,
         )
 
@@ -1114,9 +1139,7 @@ def run(args: argparse.Namespace) -> int:
         raise GenerationError("--variant only applies together with --from-prompt-doc")
     check_model_options(args)
 
-    provider = PROVIDERS[args.provider](
-        CloudflareProvider.MODELS[args.model] if args.model else None
-    )
+    provider = PROVIDERS[args.provider](CloudflareProvider.MODELS[args.model] if args.model else None)
     prompt = resolve_prompt(args)
     out = Path(args.out)
     paths = target_paths(out, args.n)
@@ -1125,17 +1148,14 @@ def run(args: argparse.Namespace) -> int:
     ensure_consent(provider, args.accept_data_policy)
 
     refs = load_reference_images(args.ref_image or [])
-    provider.reference_images = [
-        {"name": name, "sha256": hashlib.sha256(data).hexdigest()} for name, _, data in refs
-    ]
+    provider.reference_images = [{"name": name, "sha256": hashlib.sha256(data).hexdigest()} for name, _, data in refs]
 
     opts = {"width": args.width, "height": args.height, "ref_images": refs}
     images = provider.generate(prompt, args.n, args.seed, opts)
 
     if len(images) < args.n:
         print(
-            f"warning: requested {args.n} image(s) but the provider returned {len(images)}; "
-            "writing what was returned.",
+            f"warning: requested {args.n} image(s) but the provider returned {len(images)}; writing what was returned.",
             file=sys.stderr,
         )
         paths = paths[: len(images)]

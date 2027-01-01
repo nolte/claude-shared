@@ -6,6 +6,7 @@ per-assertion pass-rate and the scenario pass-rate (a sample passes only when *e
 assertion passes). A `Scorecard` bundles scenario results plus the run's model and
 timestamp, and serialises to a stable JSON shape that `compare` diffs across runs.
 """
+
 from __future__ import annotations
 
 import datetime
@@ -40,9 +41,7 @@ class ScenarioResult:
         return self.pass_count / self.n_samples if self.n_samples else 0.0
 
 
-def aggregate_samples(
-    scenario_id: str, samples: Sequence[Mapping[str, bool]]
-) -> ScenarioResult:
+def aggregate_samples(scenario_id: str, samples: Sequence[Mapping[str, bool]]) -> ScenarioResult:
     """Reduce per-sample assertion booleans into a `ScenarioResult`.
 
     `samples` is one mapping per run, e.g. ``[{"contains:## Critical": True,
@@ -71,9 +70,7 @@ def aggregate_samples(
         for name in names
     )
     pass_count = sum(1 for s in samples if all(s.values()))
-    return ScenarioResult(
-        id=scenario_id, n_samples=n, pass_count=pass_count, assertions=assertions
-    )
+    return ScenarioResult(id=scenario_id, n_samples=n, pass_count=pass_count, assertions=assertions)
 
 
 @dataclass(frozen=True)
@@ -84,12 +81,8 @@ class Scorecard:
     schema_version: int = SCHEMA_VERSION
 
     @classmethod
-    def build(
-        cls, scenarios: Sequence[ScenarioResult], model: str, generated: str | None = None
-    ) -> "Scorecard":
-        ts = generated or datetime.datetime.now(datetime.timezone.utc).isoformat(
-            timespec="seconds"
-        )
+    def build(cls, scenarios: Sequence[ScenarioResult], model: str, generated: str | None = None) -> "Scorecard":
+        ts = generated or datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
         return cls(scenarios=tuple(scenarios), model=model, generated=ts)
 
     def to_dict(self) -> dict:
@@ -122,8 +115,7 @@ class Scorecard:
         version = data.get("schema_version")
         if version != SCHEMA_VERSION:
             raise ValueError(
-                f"unsupported scorecard schema_version {version!r} "
-                f"(this harness writes v{SCHEMA_VERSION})"
+                f"unsupported scorecard schema_version {version!r} (this harness writes v{SCHEMA_VERSION})"
             )
         scenarios = tuple(
             ScenarioResult(
@@ -131,9 +123,7 @@ class Scorecard:
                 n_samples=s["n_samples"],
                 pass_count=s["pass_count"],
                 assertions=tuple(
-                    AssertionResult(
-                        name=a["name"], pass_count=a["pass_count"], n_samples=a["n_samples"]
-                    )
+                    AssertionResult(name=a["name"], pass_count=a["pass_count"], n_samples=a["n_samples"])
                     for a in s["assertions"]
                 ),
             )
@@ -152,7 +142,5 @@ class Scorecard:
             raise ValueError(f"scorecard {path} isn't valid UTF-8 ({exc})") from exc
         data = json.loads(text)
         if not isinstance(data, dict):
-            raise ValueError(
-                f"scorecard {path} is not a JSON object: got {type(data).__name__}"
-            )
+            raise ValueError(f"scorecard {path} is not a JSON object: got {type(data).__name__}")
         return cls.from_dict(data)

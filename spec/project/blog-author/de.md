@@ -60,7 +60,7 @@ Ein Post-Draft startet mit einem **Briefing**. Die unten aufgeführten Pflichtfe
 - **MUSS [MUST]** **mindestens ein konkret-gegründetes Artefakt** benennen, auf dem der Post aufbaut: einen Repo-Verweis (Repo-Name plus Commit-SHA oder Tag), einen Diff, eine Befehlsausgabe, einen Screenshot, ein README-Zitat oder ein explizites Operator-Briefing. Diese Pflicht setzt die Hard-Rule des Konsumenten „Niemals technische Fakten über Projekte erfinden" an die Eingangsstelle des Workflows—ohne Artefakt darf der Draft nicht starten.
 - **MUSS [MUST]** eine **Primär-Audience** aus den Identifikatoren der direkten Endleser-Untergruppen des Konsumenten (Referenz: `{A, B, C}`) benennen, gemäß [`post-audience-communication`](../post-audience-communication/de.md) §Primär-Audience-Deklaration. Der Identifikator für benannte Drittparteien (Referenz: `L`) ist nie eine Primär-Audience; der Suchmaschinen-/Crawler-Identifikator (Referenz: `M`) ist außerhalb des Geltungsbereichs.
 - **MUSS [MUST]** eine **Quellenliste** mit URLs zu Primärquellen führen, gegen die jede konkrete technische Behauptung des Posts verifiziert werden kann (README, Release-Notes, RFC, GitHub-Issue, Source-File, Operator-Briefing-Transkript). Die Liste **KANN [MAY]** im Verlauf des Drafts wachsen; sie **DARF NICHT [MUST NOT]** leer bleiben, wenn der Post **eine einzige** konkrete Aussage über ein benanntes Projekt, eine Bibliothek oder ein Werkzeug trägt.
-- **MUSS [MUST]** den **`slug`** in ASCII-Kebab-Case festlegen, abgeleitet aus dem englischen Titel; der Slug ist nach Veröffentlichung stabil. Maximale Länge folgt der Slug-Regel des Konsumenten (Referenz: ≤ 60 Zeichen).
+- **MUSS [MUST]** den **`slug`** in ASCII-Kebab-Case festlegen. Ein neuer Beitrag, der aus einem Feature kommt, übernimmt den Slug, den `spec/project/blog-author-trigger/` §Briefing-Ableitung aus dem Feature-`slug` ableitet; jeder andere neue Beitrag leitet ihn aus dem englischen Titel ab. Ein Update behält den Slug des bestehenden Beitrags. Der Slug ist nach Veröffentlichung stabil. Maximale Länge folgt der Slug-Regel des Konsumenten (Referenz: ≤ 60 Zeichen).
 - **MUSS [MUST]** den **sprachübergreifenden Bindungs-Key** (Referenz: `translationKey`) festlegen, der zwischen der EN- und der DE-Datei des Post-Paars geteilt wird, gemäß Konsumenten-Vertrag.
 
 #### Optionale Felder
@@ -202,7 +202,7 @@ Die folgenden Regeln sind die harten **DARF-NICHT-Pflichten** des Autors, gebün
 
 Ein Post-Draft erfüllt diese Spec, wenn **alle** der pro-Post-Kriterien unten gelten. Jedes Kriterium ist so formuliert, dass ein Reviewer (der Autor, die `blog-author`-Skill oder der Lektor selbst) es ohne Ambiguität als erledigt / nicht erledigt markieren kann.
 
-- [ ] **a-1** Das Briefing trägt **alle Pflichtfelder** aus §Briefing-Inputs (Thema, mindestens ein gegründetes Artefakt, Primär-Audience, Quellenliste, Slug, sprachübergreifender Bindungs-Key); fehlende Werte sind als explizite offene Fragen im Briefing festgehalten.
+- [ ] **a-1** Das Briefing trägt **alle Pflichtfelder** aus §Briefing-Inputs (Thema, mindestens ein gegründetes Artefakt, Primär-Audience, Quellenliste, Slug, sprachübergreifender Bindungs-Key), und der Slug eines neuen Beitrags stammt aus dem Feature, wo er eines hat, sonst aus dem englischen Titel, während ein Update den bestehenden Slug behält; fehlende Werte sind als explizite offene Fragen im Briefing festgehalten.
 - [ ] **a-2** Wenn der Post benannte Drittparteien charakterisiert (Referenz-Audience-Identifikator: `L`), trägt das Briefing in der Nachweis-Liste ein **Primärquellen-Zitat** für jede Charakterisierung und eine **Einwilligungs-Notiz** für jedes Zitat aus privater Kommunikation.
 - [ ] **a-3** Der **EN-Draft wurde vor dem DE-Draft erzeugt** (Schritt 2 vor Schritt 4); die Workflow-Schritt-Reihenfolge wird respektiert.
 - [ ] **a-4** Der **Pre-Handoff-Selbst-Check** (§Pre-Handoff-Selbst-Check) wurde für **beide** Sprachdateien separat plus das Paar als Ganzes abgeschlossen; vor der Lektor-Übergabe bleibt kein ungelöster Befund.
@@ -221,9 +221,9 @@ Der Referenzkonsument ist das `nolte/blog`-Repository (ein zweisprachiger Astro-
 - Post-Paar-Lokation: EN unter `src/content/posts/en/<slug>.md`, DE unter `src/content/posts/de/<slug>.md`.
 - Sprachübergreifender Bindungs-Key: Frontmatter-Feld `translationKey`.
 - AI-Disclosure-Flag: Frontmatter-Feld `aiGenerated: true`.
-- Slug-Regel: ASCII-Kebab-Case, abgeleitet aus dem EN-Titel, ≤ 60 Zeichen, nach Veröffentlichung stabil.
+- Slug-Regel: ASCII-Kebab-Case, abgeleitet aus dem Feature-Slug oder, ohne Feature, aus dem EN-Titel, ≤ 60 Zeichen, nach Veröffentlichung stabil.
 - Frontmatter-Schema-Quelle: Astro-Zod-Schema unter `src/content.config.ts`.
-- Audience-Artefakt: `AUDIENCES.md` im Repository-Root, mit Identifikatoren `A` (technische Leser), `B` (Portfolio-Reviewer), `C` (Autor als Future-Self), `L` (benannte Drittparteien), `M` (Suchmaschinen), `D` (Autor als Site-Maintainer, außerhalb des Geltungsbereichs für Post-Body), `E` (Claude Code als KI-Co-Operator, außerhalb des Geltungsbereichs für Post-Body).
+- Audience-Artefakt: `AUDIENCES.md` im Repository-Root, mit Identifikatoren `A` (technische Leser), `B` (Portfolio-Reviewer), `C` (Autor als Wissensbasis-Nutzer), `L` (benannte Drittparteien), `M` (Suchmaschinen), `D` (Autor als Site-Maintainer, außerhalb des Geltungsbereichs für Post-Body), `E` (Claude Code als KI-Co-Operator, außerhalb des Geltungsbereichs für Post-Body).
 - Autorenseitiges Vertragsdokument: `CLAUDE.md` im Repository-Root.
 - Build-Kommando: `task build` (voll) / `task check` (schnellere Variante).
 - Portfolio-Eintrags-Route (für den `B`-Rubrik-Cross-Link): `/projects/<slug>`.

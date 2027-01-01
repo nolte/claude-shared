@@ -100,7 +100,7 @@ Per the spec's §"Derivation, approval, and durability", a probe id that left th
 ### `report` (read the latest report)
 
 1. Locate the newest `<target>/.audits/capability-reach/<YYYY-MM-DD>.md`. If none exists, route to `run`.
-2. Lead with the headline exactly as the runner wrote it, including the `not constructible` and `removed` clauses and, when present, the sentence that the manifest is absent or unreadable, then the Provenance section verbatim, then the reach-per-tier table and the Findings section. Quote the reach ratio and the `Measured by` command per probe as written.
+2. Lead with the headline exactly as the runner wrote it, including the `not constructible` and `removed` clauses and, when present, the sentence that the manifest is absent or unreadable, then the Provenance section verbatim, then the reach-per-tier table, the Findings section, and the probe changes since the previous run. Quote the reach ratio and the `Measured by` command per probe as written.
 3. Never edit that file, never recompute a ratio, and never restate a class the runner did not assign. The report is the runner's; the summary is yours.
 
 ## Examples

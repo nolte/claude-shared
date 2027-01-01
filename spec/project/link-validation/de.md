@@ -100,7 +100,7 @@ Diese Qualitäts-Befunde sind beratend: sie schärfen, worauf Autoren zielen sol
 - **DARF NICHT [MUST NOT]** einer Redirect-Kette über eine begrenzte Länge hinaus folgen (Standard 5 Hops); eine längere Kette ist ein `warning`
 
 ### Schweregrad-Klassifikation
-- **MUSS [MUST]** diese Skala übernehmen, ausgerichtet auf `docs-freshness` §Schweregrad, sodass ein toter Link über die beiden Audits hinweg identisch behandelt wird:
+- **MUSS [MUST]** diese Skala übernehmen, ausgerichtet auf `docs-freshness` §Schweregrad-Klassifikation, sodass ein toter Link über die beiden Audits hinweg identisch behandelt wird:
   - **critical** (Reaktionsfenster: vor Merge / vor dem nächsten Release): Interner-Link-Rot, Intra-Page- oder interner `#anchor`, der nicht auflöst, Cross-Tree-Referenz-Rot, externer `404`/`410`/DNS-Fehler, reproduzierender harter `4xx` außerhalb der Soft-Liste
   - **warning** (Reaktionsfenster: innerhalb des laufenden Quartals): externer `transient` (5xx/Timeout/TLS), `rate-limited`, `redirect-stale`, zu lange Redirect-Kette, `localhost`/Private-Host/`file://`-Link, `unverifizierbarer` harter `4xx` auf der Soft-Liste
   - **info** (best effort): `http://`-zu-HTTPS-fähigem-Host, nicht-kanonischer/Branch-Ref-Permalink für ein dauerhaftes Zitat, schwacher Anker-Text, Tracking-Parameter-URL, nicht aufgelöstes externes Fragment
@@ -125,7 +125,7 @@ Diese Qualitäts-Befunde sind beratend: sie schärfen, worauf Autoren zielen sol
 ### Audit-Artefakt
 - **MUSS [MUST]** jedes volle Online-(externe-)Audit unter der Portfolio-Audit-Trail-Konvention `.audits/link-validation/<YYYY>-Q<n>.md` persistieren (oder `<YYYY-MM-DD>.md` für einen Ad-hoc-/Pre-Release-Lauf), passend zum `.audits/<topic>/`-Muster, und **MUSS [MUST]** außerhalb des MkDocs-`docs_dir` liegen, sodass das Audit nie seine eigenen Artefakte selbst scannt
 - **MUSS [MUST]** im Artefakt festhalten: Datum, Trigger (quartalsweise / pre-release / scheduled / manuell), den verwendeten Repo-Root und `mkdocs.yml`-Pfad, welche Klassen gelaufen (oder herausgenommen) wurden, die auditierte Git-Revision, die Per-Klasse-/Per-Schweregrad-Zählungen, die volle nach Schweregrad sortierte Befundliste und die volle angewendete Ignore-Liste (Ziel + Grund)
-- **MUSS [MUST]** Per-Klasse-Auflistungen im Artefakt auf 15 Einträge begrenzen und den Rest mit einer Zählung zusammenfassen, sodass große Rot-Cluster den Report nicht fluten
+- **MUSS [MUST]** Per-Klasse-Auflistungen im Report, den die Konversation zeigt, auf 15 Einträge begrenzen und den Rest mit einer Zählung zusammenfassen, sodass große Rot-Cluster ihn nicht fluten; das gespeicherte Artefakt **DARF NICHT [MUST NOT]** dadurch gekürzt werden, deshalb trägt der Report die vollständige Liste jeder gekürzten Klasse in einem eigenen Abschnitt
 - Die Offline-CI-Schicht persistiert **kein** Artefakt (ihre Ausgabe ist das Build-Log und die failende Annotation); nur das Online-Audit produziert ein committetes Artefakt
 - **SOLLTE [SHOULD]** `spec/project/parallel-working-copies/` §Audit-Artefakte in mehreren Worktrees konsultieren, wenn das Audit innerhalb eines Worktrees statt im primären Checkout läuft
 
@@ -147,6 +147,7 @@ Diese Qualitäts-Befunde sind beratend: sie schärfen, worauf Autoren zielen sol
 - [ ] Jedes volle externe Audit wird unter `.audits/link-validation/` persistiert und hält Datum, Trigger, Repo-Root, `mkdocs.yml`-Pfad, gelaufene Klassen, Git-Revision, Per-Klasse-/Schweregrad-Zählungen, die sortierte Befundliste und die angewendete Ignore-Liste fest; Per-Klasse-Auflistungen sind auf 15 mit einer Rest-Zählung begrenzt
 - [ ] `spec/project/docs-freshness/` referenziert diese Spec als Eigentümer ihrer Kategorien `Interner-Link-Rot` und `Cross-Tree-Referenz-Rot`, und der `docs-freshness-checker`-Agent detektiert sie nicht mehr eigenständig neu; der Agent `agents/link-rot-scanner.md` produziert Ausgabe, die 1-zu-1 auf die hier deklarierten Klassen und Schweregrade abbildet
 - [ ] Der Checker und der Agent sind in der Praxis read-only: keine in-scope-Datei wird durch einen Lauf modifiziert, erzeugt oder gelöscht, und keine URL wird an einen Drittanbieter-Dienst eingereicht
+- [ ] Ein gespeichertes Audit-Artefakt nennt jeden Befund, auch die jenseits der 15-Einträge-Grenze der Konversationsliste
 
 ## Offene Fragen
 - [ ] **Default für geplanten externen CI-Job.** Soll der nicht-blockierende externe-Link-CI-Job ein portfolioweiter Default sein (wöchentliches `schedule`, das bei neuem Rot ein Tracking-Issue öffnet) oder pro Repository opt-in? Provisorischer Default: opt-in, mit dem quartalsweisen + pre-release-Agent-Lauf als Untergrenze; erneut prüfen, sobald ein Repository den geplanten Job zwei Quartale gelaufen hat und wir Issue-Lärm vs. gefangenes Rot messen können.

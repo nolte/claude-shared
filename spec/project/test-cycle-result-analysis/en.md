@@ -97,7 +97,6 @@ Readers: spec authors writing the sibling phase specs; skill and agent authors b
 - [ ] The routing output contract (per-case evidence-bearing classification → next phase) is defined
 - [ ] Classifications are keyed to TC-IDs for traceability
 - [ ] The boundary against execution (phase 2), code adaptation (phase 4), `e2e-result-reviewer`, and `workflow-health` is explicit
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

@@ -40,7 +40,7 @@ issues, one likely root cause: the edges are mostly shared-touch-surface on one 
 one component) or class (several issues of one recurring defect class: the edges are
 mostly thematic coupling across different files) — and the proposed **Conventional-Commits
 type** from the dominant member class (`bug` → `fix`, `feature-request` → `feat`,
-`docs` → `docs`, `refactor` → `refactor`, `spec-change`/`infra` → `chore` unless the
+`docs` → `docs`, `spec-change` → `docs`, `refactor`/`infra` → `chore` unless the
 change ships user-facing behaviour). Both are provisional; the group run's own analysis
 confirms or overturns them and says which.
 

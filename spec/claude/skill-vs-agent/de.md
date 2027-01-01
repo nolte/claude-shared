@@ -71,6 +71,7 @@ Claude Code unterstützt, einen Skill selbst in einem isolierten Subagent-Kontex
 - **KANN [MAY]** eine Capability als Skill mit `context: fork` ausliefern statt als separate Agent-Datei, wenn die Capability natürlich **single-shot ist, in den Subagent-Isolations-Vertrag passt UND** sonst Orchestrierungslogik duplizieren würde, die ein bestehender Skill bereits besitzt
 - **DARF NICHT [MUST NOT]** `context: fork` als Weg behandeln, um die Skill-vs-Agent-Regel zu umgehen — die Wahl wird weiterhin von der Tabelle der Entscheidungsdimensionen geregelt; der Fork ändert nur, *wie* ein gewählter Skill ausgeführt wird, nicht ob die Capability überhaupt ein Skill hätte sein sollen
 - **SOLLTE [SHOULD]**, bei der Wahl zwischen „neuer Agent" und „bestehender Skill bekommt einen `context: fork`-Modus", letzteres nur dann bevorzugen, wenn der neue Modus nicht-triviale Logik mit dem bestehenden Verhalten des Skills teilt; sonst bleibt der neue Agent ein separates Artefakt, und die Entscheidungsregel von `skill-vs-agent` greift normal
+- **MUSS [MUST]** für jeden Skill, der `context: fork` deklariert, im Rationalen-Abschnitt des Skills begründen, warum die Fork-Variante einer Schwester-Agent-Datei vorzuziehen ist
 
 ### Duplikat-Vermeidung
 - **DARF NICHT [MUST NOT]** einen Skill und einen Agent ausliefern, die innerhalb des `nolte-shared`-Plugins gleichwertige Capabilities bereitstellen; genau ein Artefakt pro Capability ist das Invariant
@@ -111,12 +112,11 @@ Claude Code unterstützt, einen Skill selbst in einem isolierten Subagent-Kontex
 - [ ] Jeder Agent unter `agents/` in diesem Plugin enthält einen Rationalen-Abschnitt im Markdown-Body, der mindestens eine entscheidende Dimension für die Agent-gegen-Skill-Wahl benennt
 - [ ] Keine zwei Artefakte in diesem Plugin (beliebige Mischung aus Skill und Agent) teilen sich eine gleichwertige Capability-Aussage — ein Audit, das jede `description`-Zeile liest, findet keine Äquivalente
 - [ ] Kein Agent in diesem Plugin ruft das Skill-Tool im Namen des Users auf, nachweisbar durch Grep auf Agent-System-Prompt-Bodies nach `Skill(` oder äquivalenten Skill-Dispatch-Formulierungen
-- [ ] Für jede Capability, die in drei oder mehr Consumer-Repositories wiederkehrt, existiert genau ein `nolte-shared`-Artefakt (Skill oder Agent), das sie abdeckt
+- [ ] Für jede Capability, die in drei oder mehr Consumer-Repositories wiederkehrt, existiert genau ein Plugin-Level-Artefakt (Skill oder Agent, in einem beliebigen Plugin des `nolte-shared`-Marketplace), das sie abdeckt
 - [ ] Jede Reklassifizierung eines bestehenden Artefakts (Skill ↔ Agent) wird als neues Artefakt plus Deprecation-Hinweis auf dem alten ausgeliefert, nie als In-place-Format-Wechsel
 - [ ] Der Abschnitt „Specialized-agent dispatch for remediation" der `workflow-health`-Spezifikation bleibt mit der hier deklarierten Hybrid-Muster-Regel konsistent; künftige Divergenzen werden zugunsten dieser Spezifikation aufgelöst
 - [ ] Kein Agent in diesem Plugin versucht, einen weiteren Subagent zu spawnen (verifizierbar durch Grep auf Agent-Bodies nach `Agent(`, `subagent_type` oder äquivalenten Dispatch-Formulierungen)
 - [ ] Jeder Skill, der `context: fork` deklariert, dokumentiert in seinem Rationalen-Abschnitt, warum die Fork-Variante einer Schwester-Agent-Datei vorzuziehen ist
-- [ ] Die Tabelle der Entscheidungsdimensionen ist konsistent mit der offiziellen Anthropic-Anleitung dazu, wann die Haupt-Konversation gegenüber einem Subagent zu wählen ist ([R3](#referenzen), [R5](#referenzen)); Divergenzen werden zugunsten dieser Spezifikation aufgelöst, aber in `## Offene Fragen` erläutert
 - [ ] Die Tabelle der Entscheidungsdimensionen enthält die Dimensionen **Latenz** und **Änderungs-Umfang**, die Anthropics Kriterien aus „Choose between subagents and the main conversation" abbilden ([R5](#referenzen))
 
 ## Referenzen

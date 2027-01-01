@@ -137,7 +137,7 @@ In diesen Kriterien meint `agents/` jede Agent-Wurzel, die das Repository auslie
 - [ ] Jeder Agent in `agents/` wurde seit Adoption dieser Spec mindestens einmal gegen die aktuelle `agent-management`-Revision reviewt, verifizierbar entweder durch einen offenen Plan unter `.audits/agent-review/` oder durch einen schließenden Commit in `git log`, der dem `review-plan`-Löschmuster entspricht
 - [ ] Kein Agent in `agents/` fehlt ein Rationale-Abschnitt; der Rationale-Abschnitts-Check über alle Agents erzeugt null `Critical`
 - [ ] Kein Agent in `agents/` ruft das Skill-Tool im Namen des Nutzers; ein Grep nach `Skill(` über alle Agent-Body-Dateien liefert null Treffer
-- [ ] Kein Read-only-Agent in `agents/` deklariert `Edit`, `Write`, `Bash` oder `NotebookEdit` in seiner `tools`-Liste
+- [ ] Kein Read-only-Agent in `agents/` deklariert `Edit`, `Write` oder `NotebookEdit` in seiner `tools`-Liste, und `Bash` nur, wenn sein Body einen Abschnitt `## Read-only Bash justification` enthält
 - [ ] Keine zwei Agents in `agents/` teilen eine äquivalente Capability-Aussage, verifiziert durch Stichprobe jedes Plan-Duplikat-Präventions-Findings
 - [ ] Jedes deklarierte Tool in der `tools`-Liste jedes Agents wird mindestens einmal im Body genutzt; jedes im Body genutzte Tool ist deklariert — beide Richtungen bestehen die Stichprobe
 - [ ] Jeder Agent in `agents/` mit im Frontmatter fixiertem `model` hat eine Begründung dieser Wahl im System-Prompt oder in einem benachbarten Kommentar
@@ -145,7 +145,7 @@ In diesen Kriterien meint `agents/` jede Agent-Wurzel, die das Repository auslie
 - [ ] Jeder Agent in `agents/`, dessen `tools`-Liste `Edit`, `Write`, `Bash` oder `NotebookEdit` enthält, dokumentiert Ziele und Vorbedingungen dieser Schreibeffekte im System-Prompt
 - [ ] Jeder offene Plan unter `.audits/agent-review/` entspricht der Vier-Abschnitts-Struktur und dem YAML-Frontmatter aus `review-plan`
 - [ ] Die Abnahmekriterien der `agent-management`-Spec verweisen für die Review-Seite ihrer Autoren-Regeln auf diese Spec
-- [ ] Eine Stichprobe von drei geschlossenen Plan-Löschungen in `git log` zeigt exakt das Commit-Message-Format `chore(agent-review): close <agent>—<counts>`, oder den früheren Betreff `review(agent-review): close` bei einer Löschung vor der Durchsetzung des Typ-Vokabulars für Pull Requests
+- [ ] Eine Stichprobe von drei geschlossenen Plan-Löschungen in `git log` zeigt exakt das Commit-Message-Format `chore(agent-review): close <agent>—<counts>`, oder den früheren Betreff `review(agent-review): close` bei einer Löschung vor der Durchsetzung des Typ-Vokabulars für Pull Requests; ein zusammen mit anderen Plänen oder anderer Arbeit geschlossener Plan hat die Zeile im Body seines Pull Requests, gemäß `review-plan` §Lebenszyklus
 - [ ] Kein Plan unter `.audits/agent-review/` schließt mit einem ungelösten `Critical` für `distribution: plugin`-Agents, die `hooks`, `mcpServers` oder `permissionMode` deklarieren
 - [ ] Jeder Plan unter `.audits/agent-review/` führt die Subagent-Grenzen-Checks (kein Agent-Spawning, kein Skill-Tool-Aufruf) gegen den Ziel-Agent aus
 - [ ] Jeder Plan unter `.audits/agent-review/` führt den Proaktive-Delegation-Absicht-Check gegen jeden Agent aus, dessen `description` „use proactively" oder eine äquivalente Phrase enthält

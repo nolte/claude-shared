@@ -91,7 +91,7 @@ jobs:
     needs: license-verdict
     permissions:
       contents: write
-    uses: nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml@a4655795b1c9927947db97467d30d9e7c5868384 # v2.4.0
+    uses: nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml@94c5df1f51f86827506525832da86a8ff89a2877 # v4.0.0
     with:
       tag: ${{ inputs.tag }}
       dry_run: ${{ inputs.dry_run }}

@@ -109,7 +109,6 @@ Leser: Spec-Autor:innen, die die Geschwister-Phasen-Specs schreiben; Skill- und 
 - [ ] Die Iterations-Feedback-Regel ist bindend: ein Regressionsfall für jeden bestätigten Defekt (zuerst den fehlschlagenden Fall schreiben), plus Coverage-Lücken-, explorative und Anforderungsänderungs-Fälle
 - [ ] Der Fall-Qualitätsmaßstab (unabhängig, deterministisch-by-design, ein Verhalten, absichtsoffenbarend, beobachtbares Verhalten, nicht-redundant, keine Über-Spezifikation) ist gefordert
 - [ ] Eine Anforderung → TC-ID-Traceability-Matrix ist als einzelnes zentrales projektweites Artefakt gefordert (Per-Fall-Frontmatter ist ihre Quelle, kein Ersatz)
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl, Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

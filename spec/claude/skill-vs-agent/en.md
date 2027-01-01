@@ -71,6 +71,7 @@ Claude Code supports running a skill itself in an isolated subagent context by s
 - **MAY** ship a capability as a skill with `context: fork` instead of a separate agent file when the capability is naturally **single-shot, fits the subagent isolation contract, AND** would otherwise duplicate orchestration logic an existing skill already owns
 - **MUST NOT** treat `context: fork` as a way to bypass the skill-vs-agent rule—the choice is still governed by the decision dimensions table; the fork only changes *how* a chosen skill executes, not whether the capability should have been a skill in the first place
 - **SHOULD**, when the choice is between "new agent" and "existing skill grows a `context: fork` mode," prefer the latter only if the new mode shares non-trivial logic with the skill's existing behavior; otherwise the new agent stays a separate artifact and `skill-vs-agent`'s decision rule applies normally
+- **MUST**, for every skill that declares `context: fork`, state in the skill's rationale section why the fork variant is preferable to a sibling agent file
 
 ### Duplicate prevention
 - **MUST NOT** ship a skill and an agent that provide equivalent capabilities within the `nolte-shared` plugin; one artifact per capability is the invariant
@@ -111,12 +112,11 @@ Claude Code supports running a skill itself in an isolated subagent context by s
 - [ ] Every agent under `agents/` in this plugin contains a rationale section in its markdown body that names at least one decisive dimension for the agent-over-skill choice
 - [ ] No two artifacts in this plugin (any mix of skill and agent) share an equivalent capability statement—an audit that reads every `description` line finds no equivalents
 - [ ] No agent in this plugin invokes the Skill tool on behalf of the user, verifiable by grepping agent system-prompt bodies for `Skill(` or equivalent skill-dispatch phrasings
-- [ ] For every capability that recurs in three or more consuming repositories, exactly one `nolte-shared` artifact exists (skill or agent) covering it
+- [ ] For every capability that recurs in three or more consuming repositories, exactly one plugin-level artifact exists (skill or agent, in any plugin of the `nolte-shared` marketplace) covering it
 - [ ] Every reclassification of an existing artifact (skill ↔ agent) ships as a new artifact plus a deprecation note on the old one, never as an in-place format swap
 - [ ] The `workflow-health` spec's "Specialized-agent dispatch for remediation" subsection stays consistent with the hybrid-pattern rule declared here; any future divergence is resolved in favor of this spec
 - [ ] No agent in this plugin attempts to spawn another subagent (verifiable by grepping agent bodies for `Agent(`, `subagent_type`, or equivalent dispatch phrasings)
 - [ ] Every skill that declares `context: fork` documents in its rationale section why the fork variant is preferable to a sibling agent file
-- [ ] The decision-dimensions table is consistent with the official Anthropic guidance on when to use the main conversation versus a subagent ([R3](#references), [R5](#references)); divergences are resolved in favor of this spec but explained in `## Open Questions`
 - [ ] The decision-dimensions table includes the **Latency** and **Change scope** dimensions that reflect Anthropic's "Choose between subagents and the main conversation" criteria ([R5](#references))
 
 ## References

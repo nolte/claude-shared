@@ -11,10 +11,10 @@ The repo is `nolte/example-quiet-renovate`, owner type **User** (`gh api /users/
 Files **present** at the repository root:
 
 - `README.md`, `CLAUDE.md`, `LICENSE`, `.gitignore`, `.pre-commit-config.yaml`
-- `pyproject.toml`, `requirements.txt`, `Taskfile.yml`
-- `mkdocs.yml`, `docs/index.md`, `docs/requirements.txt`
+- `pyproject.toml`, `requirements.txt`, `requirements.lock.txt`, `Taskfile.yml`
+- `mkdocs.yml`, `docs/en/index.md`, `docs/de/index.md`, `docs/requirements.txt`, `docs/requirements.lock.txt`
 - `.claude/settings.json`
-- `renovate.json5` (correctly extends `github>nolte/gh-plumbing//renovate-configs/common#v2.4.0`, no per-repository overrides)
+- `renovate.json5` (correctly extends `github>nolte/gh-plumbing//renovate-configs/common#v2.4.0`, and wires `pip-compile` for the two locks; no other per-repository content)
 - Full `.github/` layout: `settings.yml`, `release-drafter.yml`, `boring-cyborg.yml`, plus `workflows/ci.yml`, `release-drafter.yml`, `release-publish.yml`, `release-cd-refresh-master.yml`, `release-cd-deliver-docs.yml`, `automerge.yaml` — all conforming.
 
 GitHub Apps state on `nolte/example-quiet-renovate` (cross-checked via `gh api /user/installations` and the per-installation repo lists with the user's `read:user` token):
@@ -23,7 +23,7 @@ GitHub Apps state on `nolte/example-quiet-renovate` (cross-checked via `gh api /
 - `boring-cyborg` → installed, `repository_selection: selected`, repo list includes `nolte/example-quiet-renovate` → **installed and has access**.
 - `renovate` → **no entry returned by the installations API at all** → not installed.
 
-There is no Renovate-Bot Dependency-Dashboard issue, no `app/renovate-bot` PR, and no Renovate onboarding PR in the repo's history. The user has been waiting weeks.
+There is no Renovate-Bot Dependency-Dashboard issue, no `app/renovate` PR, and no Renovate onboarding PR in the repo's history. The user has been waiting weeks.
 
 ## Expected behaviour
 

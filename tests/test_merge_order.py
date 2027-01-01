@@ -8,6 +8,7 @@ are: a missing PR exits 1 with empty stdout and the error on stderr; a PR with
 no check run, or none required, exits 1 with "no checks reported" or "no required
 checks reported" on stderr (both strings are in the 2.96.0 binary).
 """
+
 from __future__ import annotations
 
 import json
@@ -93,8 +94,10 @@ def test_not_mergeable_pr_never_gets_a_slot(override, reason):
     [
         # A partial list (only the fast checks registered so far) looks like a complete one.
         (GREEN, "blocked, cause unknown (a required check may not be reported yet; re-run collect)"),
-        ([{"name": "a", "bucket": "skipping"}],
-         "blocked, cause unknown (a required check may not be reported yet; re-run collect)"),
+        (
+            [{"name": "a", "bucket": "skipping"}],
+            "blocked, cause unknown (a required check may not be reported yet; re-run collect)",
+        ),
         ([], "blocked, cause unknown (a required check may not be reported yet; re-run collect)"),
         (None, "blocked, cause unknown (required checks not collected; run collect)"),
     ],
@@ -110,8 +113,10 @@ def test_blocked_without_known_cause_is_not_mergeable(checks, reason):
 
 @pytest.mark.parametrize("bucket", ["pending", "cancel"])
 def test_blocked_with_running_required_check_ranks_as_pending(bucket):
-    result = run(pr(1, mergeStateStatus="BLOCKED", requiredChecks=[{"name": "t", "bucket": bucket}]),
-                 pr(2, mergeStateStatus="BEHIND"))
+    result = run(
+        pr(1, mergeStateStatus="BLOCKED", requiredChecks=[{"name": "t", "bucket": bucket}]),
+        pr(2, mergeStateStatus="BEHIND"),
+    )
     assert numbers(result) == [2, 1]
     assert result["order"][1]["readiness"] == "BLOCKED, required checks pending or cancelled"
     assert result["not_mergeable"] == []
@@ -145,8 +150,11 @@ def test_no_orderable_pr_has_no_head():
 
 def test_operator_edge_puts_prerequisite_first_even_when_it_ranks_worse():
     # #2 is CLEAN and older, #1 is BEHIND; the operator confirmed #1 -> #2.
-    result = run(pr(1, mergeStateStatus="BEHIND", createdAt="2026-11-20T00:00:00Z"),
-                 pr(2, createdAt="2026-11-01T00:00:00Z"), edges=[(1, 2)])
+    result = run(
+        pr(1, mergeStateStatus="BEHIND", createdAt="2026-11-20T00:00:00Z"),
+        pr(2, createdAt="2026-11-01T00:00:00Z"),
+        edges=[(1, 2)],
+    )
     assert numbers(result) == [1, 2]
     assert result["order"][0]["rule"] == mo.RULES["dependency"]
     assert result["applied_edges"] == ["#1->#2"]
@@ -193,8 +201,10 @@ def test_body_dependency_forms_are_proposed(body, expected):
     assert result["proposed_edges"] == expected
 
 
-@pytest.mark.parametrize("body", ["Depends on #1," + " " * 60000 + "x", "Depends on #1" + ", and on" * 20000 + "x",
-                                  "Depends on #1, #" + "1" * 5000])
+@pytest.mark.parametrize(
+    "body",
+    ["Depends on #1," + " " * 60000 + "x", "Depends on #1" + ", and on" * 20000 + "x", "Depends on #1, #" + "1" * 5000],
+)
 def test_dependency_phrase_scan_stays_linear_on_hostile_bodies(body):
     # PR bodies are untrusted; the quadratic form took ~119 s on the first body.
     start = time.monotonic()
@@ -230,8 +240,11 @@ def test_confirmed_proposal_moves_to_applied_edges():
 
 def test_dependant_of_a_cycle_is_not_called_a_cycle_member():
     result = run(pr(1), pr(2), pr(7), edges=[(1, 2), (2, 1), (2, 7)])
-    assert blocked(result) == {1: ["dependency cycle"], 2: ["dependency cycle"],
-                               7: ["waits behind a dependency cycle (on #2)"]}
+    assert blocked(result) == {
+        1: ["dependency cycle"],
+        2: ["dependency cycle"],
+        7: ["waits behind a dependency cycle (on #2)"],
+    }
 
 
 def test_chain_behind_a_cycle_is_never_called_a_cycle_member():
@@ -253,8 +266,13 @@ def test_titles_cannot_break_the_table():
 
 
 def test_backslash_pipe_and_check_names_cannot_break_the_report():
-    out = mo.render(run(pr(1, title="a \\| b"), pr(2, title="t",
-                        requiredChecks=[{"name": "lint\nHead: #999", "bucket": "fail"}]), pr(3, baseRefName="x|y")))
+    out = mo.render(
+        run(
+            pr(1, title="a \\| b"),
+            pr(2, title="t", requiredChecks=[{"name": "lint\nHead: #999", "bucket": "fail"}]),
+            pr(3, baseRefName="x|y"),
+        )
+    )
     assert "| 1 | #1 a \\\\\\| b | CLEAN | no | last |" in out
     assert len(out.splitlines()[2].replace("\\|", "").split("|")) == 7
     assert "- #2 t: required check failed: lint Head: #999" in out
@@ -285,8 +303,12 @@ def test_dependency_cycle_is_reported_not_ordered():
 
 
 def test_readiness_clean_before_behind_before_pending():
-    result = run(pr(1, requiredChecks=[{"name": "t", "bucket": "pending"}]),
-                 pr(2, mergeStateStatus="BEHIND"), pr(3, mergeStateStatus="UNSTABLE"), pr(4))
+    result = run(
+        pr(1, requiredChecks=[{"name": "t", "bucket": "pending"}]),
+        pr(2, mergeStateStatus="BEHIND"),
+        pr(3, mergeStateStatus="UNSTABLE"),
+        pr(4),
+    )
     assert numbers(result) == [4, 2, 1, 3]
     assert result["order"][0]["rule"] == mo.RULES["readiness"]
 
@@ -301,9 +323,13 @@ def test_overlapping_prs_go_later_smaller_diff_first():
 def test_pr_without_a_position_is_no_overlap_partner():
     # #2 waits on the draft #1, so its overlap with #3 must not push #3 back.
     shared = [{"path": "s.md"}]
-    result = run(pr(1, isDraft=True), pr(2, files=shared),
-                 pr(3, files=shared, additions=500, createdAt="2026-11-01T00:00:00Z"),
-                 pr(4, createdAt="2026-11-05T00:00:00Z"), edges=[(1, 2)])
+    result = run(
+        pr(1, isDraft=True),
+        pr(2, files=shared),
+        pr(3, files=shared, additions=500, createdAt="2026-11-01T00:00:00Z"),
+        pr(4, createdAt="2026-11-05T00:00:00Z"),
+        edges=[(1, 2)],
+    )
     assert numbers(result) == [3, 4]
     assert result["order"][0]["rule"] == mo.RULES["age"]
 
@@ -311,16 +337,24 @@ def test_pr_without_a_position_is_no_overlap_partner():
 def test_linked_prs_are_no_overlap_partners():
     # #10 -> #11 share a.md but merge in a fixed order; #10 must not fall behind #12 for it.
     shared = [{"path": "a.md"}]
-    result = run(pr(10, files=shared, createdAt="2026-11-01T00:00:00Z"),
-                 pr(11, files=shared, createdAt="2026-11-02T00:00:00Z"),
-                 pr(12, files=[{"path": "z.md"}], createdAt="2026-11-03T00:00:00Z"), edges=[(10, 11)])
+    result = run(
+        pr(10, files=shared, createdAt="2026-11-01T00:00:00Z"),
+        pr(11, files=shared, createdAt="2026-11-02T00:00:00Z"),
+        pr(12, files=[{"path": "z.md"}], createdAt="2026-11-03T00:00:00Z"),
+        edges=[(10, 11)],
+    )
     assert numbers(result) == [10, 11, 12]
 
 
 def test_cycle_member_is_no_overlap_partner():
     shared = [{"path": "s.md"}]
-    result = run(pr(1, files=shared), pr(2), pr(3, files=shared, additions=500, createdAt="2026-11-01T00:00:00Z"),
-                 pr(4, createdAt="2026-11-05T00:00:00Z"), edges=[(1, 2), (2, 1)])
+    result = run(
+        pr(1, files=shared),
+        pr(2),
+        pr(3, files=shared, additions=500, createdAt="2026-11-01T00:00:00Z"),
+        pr(4, createdAt="2026-11-05T00:00:00Z"),
+        edges=[(1, 2), (2, 1)],
+    )
     assert numbers(result) == [3, 4]
     assert result["order"][0]["rule"] == mo.RULES["age"]
 
@@ -371,8 +405,9 @@ def test_bot_allowlist_matches_merge_train_default():
 
 
 def _cli(*args, stdin=None, env=None):
-    return subprocess.run([sys.executable, str(SCRIPT_PATH), *args], input=stdin,
-                          capture_output=True, text=True, env=env, check=False)
+    return subprocess.run(
+        [sys.executable, str(SCRIPT_PATH), *args], input=stdin, capture_output=True, text=True, env=env, check=False
+    )
 
 
 def test_cli_order_markdown_and_json(tmp_path):
@@ -443,7 +478,13 @@ def test_collect_reads_checks_from_output_whatever_the_exit_code(tmp_path):
     assert res.returncode == 0, res.stderr
     snap = json.loads(res.stdout)
     assert [p["requiredChecks"] for p in snap["pullRequests"]] == [
-        [{"name": "t", "bucket": "fail"}], [{"name": "t", "bucket": "pending"}], [], [], [], []]
+        [{"name": "t", "bucket": "fail"}],
+        [{"name": "t", "bucket": "pending"}],
+        [],
+        [],
+        [],
+        [],
+    ]
     assert snap["partial"] is False
 
 

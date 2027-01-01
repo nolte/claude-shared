@@ -94,8 +94,9 @@ repository ships a `Taskfile.yml` with a `lint` target and a
 8. **Push and create.** Branch already has an upstream and the local
    tip is ahead of `origin` only by one commit (no rewrite), so a
    plain `git push` suffices — no `--force-with-lease` prompt. Then
-   `gh pr create --base develop --draft --title "<title>" --body
-   "$(cat <<'EOF' … EOF)"` runs with the body passed via HEREDOC.
+   `gh pr create --base develop --draft --title '<title>' --body
+   "$(cat <<'PR_BODY_EOF' … PR_BODY_EOF)"` runs with the title
+   single-quoted and the body passed via a quoted HEREDOC.
 9. **PR URL reported back** in the operator's language; the skill
    notes that draft mode is intentional until CI is green, and that
    merge promotion is `pull-request-merge`'s job.

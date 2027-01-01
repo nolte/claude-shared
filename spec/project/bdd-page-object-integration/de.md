@@ -115,7 +115,6 @@ Dieses Profil macht den tool-neutralen Kern mit **Selenium** und **`pytest-bdd`*
 - [ ] Die Nicht-Ziele verlinken alle vier Nachbar-Specs (`e2e-test-automation`, `behavior-driven-development`, `testability-identifiers`, `test-pyramid-foundation`) nach Verantwortung, ohne eine davon zu wiederholen
 - [ ] Die Anti-Pattern-Liste benennt Framework-Importe in einem Page Object, Assertions in einem Page Object, Driver-/Selektor-Aufrufe in einem Step, fachliche Logik in einem Page Object, Szenario-Wissen in einem Page Object, ein Objekt pro Step, globalen Zustand und Gott-Page-Objects
 - [ ] Ein Selenium + `pytest-bdd` Referenzprofil liefert ein `templates/`-Beispiel, das die Entkopplung beweist (dasselbe Page Object aus einem BDD-Step und einem plain Test)
-- [ ] EN- und DE-Fassung sind strukturell identisch (gleiche Überschriften, Anforderungsanzahl, Akzeptanzkriterien-Anzahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

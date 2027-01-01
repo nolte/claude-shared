@@ -47,7 +47,7 @@ Detect the user's language from their message and respond in it. The audit artif
 
 - **Repo root**: default is the current working directory.
 - **Operation**: `audit` (default, read-only) or `plan` (dispatches the plan author against an existing audit artifact). Never author a plan without an audit artifact to ground it.
-- **Standard/version anchors**: per `spec/project/monitoring-observability/` §"Version and standard anchors", an audit MUST pin the specific standard/tool versions it checks against, because semantic-convention areas and rule sets drift. Default to the spec's anchors — OTel Semantic Conventions **1.x line** (current 1.43.0; stable convention areas gate as MUST, development/RC areas as SHOULD), OTLP 1.10.0, OTel Logs Data Model v1.53.0, W3C Trace Context L1. Record the exact versions in the artifact. A project on an older stable SemConv line is audited against that line with the drift noted, not hard-failed for not being on the newest release.
+- **Standard/version anchors**: per `spec/project/monitoring-observability/` §"Version and standard anchors", an audit MUST pin the specific standard/tool versions it checks against, because semantic-convention areas and rule sets drift. Default to the spec's anchors — OTel Semantic Conventions **1.x line** (current 1.46.0; stable convention areas gate as MUST, development/RC areas as SHOULD), OTLP 1.12.0, OTel Logs Data Model v1.64.0, W3C Trace Context L1. Record the exact versions in the artifact. A project on an older stable SemConv line is audited against that line with the drift noted, not hard-failed for not being on the newest release.
 
 ## Operations
 

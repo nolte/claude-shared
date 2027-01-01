@@ -32,7 +32,9 @@ def fake_vale(errors=(), stdout=None, returncode=None):
 
     def runner(args, cwd=None, capture_output=None, text=None, encoding=None):
         calls.append({"args": list(args), "text": pathlib.Path(args[-1]).read_text(encoding="utf-8")})
-        report = {args[-1]: [{"Severity": "error", "Check": c, "Message": "m", "Match": "x", "Line": 1} for c in errors]}
+        report = {
+            args[-1]: [{"Severity": "error", "Check": c, "Message": "m", "Match": "x", "Line": 1} for c in errors]
+        }
         out = stdout if stdout is not None else json.dumps(report if errors else {})
         rc = returncode if returncode is not None else (1 if errors else 0)
         return SimpleNamespace(returncode=rc, stdout=out, stderr="")
@@ -64,8 +66,12 @@ def test_mask_title_masks_only_the_prefix(title, expected):
 
 def test_mask_release_notes_masks_every_machine_token_in_an_entry():
     masked = check_prose.mask_release_notes(RENOVATE_ENTRY)
-    for token in ["`chore(deps):`", "`mkdocs-material`", "`(#408)`",
-                  "`@[renovate[bot]](https://github.com/apps/renovate)`"]:
+    for token in [
+        "`chore(deps):`",
+        "`mkdocs-material`",
+        "`(#408)`",
+        "`@[renovate[bot]](https://github.com/apps/renovate)`",
+    ]:
         assert token in masked
 
 
@@ -204,7 +210,10 @@ def test_subprocess_calls_decode_as_utf8_independent_of_locale(monkeypatch, vale
         assert "errors" not in kwargs
 
 
-@pytest.mark.skipif(shutil.which("vale") is None, reason="needs the vale binary; `task test` sets STRICT_SKIPS=1, so this skip fails the gate")
+@pytest.mark.skipif(
+    shutil.which("vale") is None,
+    reason="needs the vale binary; `task test` sets STRICT_SKIPS=1, so this skip fails the gate",
+)
 def test_real_vale_ignores_a_masked_prefix_but_still_checks_the_summary():
     try:
         masked = check_prose.run_vale(check_prose.mask_title("fix(ci): update the lint job") + "\n")

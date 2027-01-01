@@ -90,7 +90,7 @@ Die folgenden Schlüssel bilden den Pflicht-Envelope, den jede State-Datei trage
 - **MUSS [MUST]** `status:` bei operator-getriebener Abbruchaktion auf `discarded` setzen (oder die Datei direkt löschen); beide Optionen sind zulässig, aber eine partielle in-progress Datei **DARF NICHT [MUST NOT]** still zurückbleiben
 - **DARF NICHT [MUST NOT]** veraltete `in_progress`-Dateien älter als 30 Tage behalten, ohne sie bei der nächsten passenden Invocation der Person zu zeigen; das Resume-Prompt **MUSS [MUST]** dann `discard` als klar benannte Option neben `resume` anbieten
 - **KANN [MAY]** einen portfolioweiten Housekeeping-Skill (oder ein `task`-Target) bereitstellen, der `completed`- und veraltete `in_progress`-Dateien in Sammelaktion bereinigt — diese Spec schreibt das nicht vor, erlaubt es aber
-- Solange beobachtete Anhäufung veralteter Dateien es nicht rechtfertigt (siehe den messbaren Trigger in §Offene Fragen), ist der provisorische Default kein dedizierter Prune-Skill: jedes Artefakt besorgt sein eigenes Aufräumen über die Status-Flips und die 30-Tage-Surfacing-Regel oben
+- Solange beobachtete Anhäufung veralteter Dateien es nicht rechtfertigt, ist der provisorische Default kein dedizierter Prune-Skill: jedes Artefakt besorgt sein eigenes Aufräumen über die Status-Flips und die 30-Tage-Surfacing-Regel oben
 - **MUSS [MUST]** direkten `ls .resume/`- und `cat .resume/<name>/<run-id>.yml`-Zugriff als unterstützte Baseline für Operator:innen behandeln; jeder `task resume:list`-/`task resume:prune`-Helper ist optional und **DARF NICHT [MUST NOT]** vorgeschrieben sein, da das Format bewusst so gestaltet ist, dass es ohne Spezialtools inspizierbar ist (gemäß §Goals)
 
 ### Vorwärtskompatibilität

@@ -24,7 +24,7 @@ Implements `spec/claude/permission-allowlist/` for the repository's committed `.
 - **Per-entry user approval is the contract.** Every candidate triggers a small dialogue (accept verbatim, narrow the pattern, reject with reason); the spec's §Selection criteria explicitly forbids batched insertion.
 - **Externally-visible mutations need user gating.** `.claude/settings.json` lands in a PR that affects every contributor's confirmation prompts; the change is reviewed publicly, so the curator's mid-flow approvals are part of the contract.
 - **Orchestrator pattern (per `skill-vs-agent`).** Candidate discovery is delegated to `fewer-permission-prompts` and the eventual PR is opened via `pull-request-create`; the skill stays in the main thread to chain those tools.
-- Counter-dimension considered: a narrow agent could specialise on pattern-narrowing (turning `Bash(git fetch --tags --prune)` into `Bash(git fetch *)`), but the load-bearing dimension is interactivity, not output specialisation—skill wins.
+- Counter-dimension considered: a narrow agent could specialise on pattern-narrowing (turning `Bash(git merge-base --is-ancestor origin/develop HEAD)` into `Bash(git merge-base *)`), but the load-bearing dimension is interactivity, not output specialisation—skill wins.
 
 ## User-language policy
 
@@ -78,7 +78,7 @@ A user request that asks for one of these patterns gets a hard "no" with the spe
 
 ### 5. Narrow the surviving candidates
 
-Per §Selection criteria's SHOULD: prefer the exact form over the prefix form. If the user has only ever observed one variant of `git fetch` (`Bash(git fetch)`), don't expand it to `Bash(git fetch *)` until flag variance is also observed. Walk this with the user candidate-by-candidate.
+Per §Selection criteria's SHOULD: prefer the exact form over the prefix form. If the user has only ever observed one variant of `git merge-base` (`Bash(git merge-base --is-ancestor origin/develop HEAD)`), don't expand it to `Bash(git merge-base *)` until flag variance is also observed. Never expand a command that accepts an execution-, configuration-, or file-writing option (`git fetch`/`ls-remote`/`clone`: `--upload-pack`; `git log`/`diff`/`show`/`rev-list`: `--output`; `vale`: `--config`) to the prefix form at all: list its exact forms. Walk this with the user candidate-by-candidate.
 
 ### 6. Apply the change to `.claude/settings.json`
 

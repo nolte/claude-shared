@@ -3,11 +3,11 @@
 version: '3'
 
 vars:
-  # Pinned to an immutable release tag per spec/project/taskfile/ §Shared
-  # Taskfiles. `task --yes` in .github/workflows/ci.yml suppresses Task's trust
-  # prompt, so a moving branch ref would let an unreviewed upstream push execute
-  # in this repository's next CI run.
-  TASK_COLLECTION_BASE: https://raw.githubusercontent.com/nolte/taskfiles/v0.1.4/src
+  # Pinned to the commit SHA of release v0.1.4 per spec/project/taskfile/
+  # §Shared Taskfiles. `task --yes` in .github/workflows/ci.yml suppresses Task's
+  # trust prompt, and nolte/taskfiles has no ruleset protecting its tags, so a
+  # tag could be moved; only the commit SHA pins content.
+  TASK_COLLECTION_BASE: https://raw.githubusercontent.com/nolte/taskfiles/30ddb3e2383e3024909dfa29f9bf7610e2422293/src  # v0.1.4
 
 includes:
   mkdocs: "{{.TASK_COLLECTION_BASE}}/taskfile-include-mkdocs.yaml"
@@ -37,25 +37,34 @@ tasks:
   setup:
     desc: |
       One-time onboarding: create the project-local .venv (task install), then
-      install the pre-commit hooks from it.
+      install the pre-commit hooks from it. In a linked worktree only the .venv
+      is created: the hook lives in the .git/hooks all worktrees share and would
+      name an environment that disappears with the worktree.
     cmds:
       - task: install
-      - .venv/bin/pre-commit install
+      - ./scripts/install_commit_hooks.sh
 
   install:
     desc: |
       Create the project-local virtual environment (.venv) and install the
       repository's Python tooling into it, per spec/project/project-structure/
       §Python development: dependencies live in a project-local venv, never
-      system-wide. Installs requirements.txt (runtime placeholder) and
-      requirements-dev.txt (the script/test toolchain) independently — no -r
-      chaining. The docs-build toolchain has its own install set in
-      docs/requirements.txt.
+      system-wide. Installs the script/test toolchain (it covers the evals set)
+      from the hashed lock requirements-dev.lock.txt with --require-hashes, as
+      CI does (.github/workflows/ci.yml). The runtime set and the docs-build
+      toolchain `task docs` needs are installed independently, with no -r
+      chaining, from their own hashed locks requirements.lock.txt and
+      docs/requirements.lock.txt. No pip self-upgrade: the
+      venv's bundled pip supports hash checking, and an unhashed upgrade is the
+      very install this task avoids (#908). All installs also pass
+      --only-binary :all:, so a package without a wheel aborts the install
+      instead of building from an sdist, whose build backend (setuptools and
+      the like) pip would fetch from the index without hashes.
     cmds:
       - python3 -m venv .venv
-      - .venv/bin/python -m pip install --upgrade pip
-      - .venv/bin/python -m pip install -r requirements.txt
-      - .venv/bin/python -m pip install -r requirements-dev.txt
+      - '.venv/bin/python -m pip install --require-hashes --only-binary :all: -r requirements.lock.txt'
+      - '.venv/bin/python -m pip install --require-hashes --only-binary :all: -r requirements-dev.lock.txt'
+      - '.venv/bin/python -m pip install --require-hashes --only-binary :all: -r docs/requirements.lock.txt'
       - 'echo "Virtual environment ready: source .venv/bin/activate"'
 
   install:vale:
@@ -113,7 +122,9 @@ tasks:
     desc: |
       Run the test suite: skill/agent frontmatter validation (static Layer 0) plus the
       eval-harness unit tests. Behavioural evals that drive a skill/agent are skipped
-      unless RUN_EVALS=1. Requires pytest: `pip install -r evals/requirements-dev.txt`.
+      unless RUN_EVALS=1. Runs `python3`, so run it inside the activated project
+      venv (`task install`, then `source .venv/bin/activate`); the venv's hashed
+      dev lock covers the evals set.
       Requires Vale like `lint:prose`: the real-Vale tests run against the synced
       styles. STRICT_SKIPS=1 turns any other skipped test into a failure, so the
       gate can't pass while a test silently didn't run (#766); CI runs this same
@@ -169,11 +180,32 @@ tasks:
       Scan the Python dependency manifests for known CVEs with pip-audit, per
       spec/project/dependency-audit/ §Execution mechanics. This is the local
       reproduction of what the dependency-audit skill runs, so a contributor can
-      reproduce a finding without dispatching the skill. Non-zero exit means at
-      least one advisory matched. Requires uv (pip-audit runs via uvx, so no
-      global install and no pollution of the working environment).
+      reproduce a finding without dispatching the skill. Mirrors the cve-scan
+      job in .github/workflows/audit-gates.yml: pip-audit comes from the hashed
+      requirements-audit.lock.txt in a throwaway .audit-venv (removed afterwards,
+      also on failure), and scans the same sets as CI. Non-zero exit means
+      at least one advisory matched. Requires uv; no global install and no
+      pollution of the working environment.
     cmds:
-      - uvx pip-audit --progress-spinner=off -r requirements.txt -r requirements-dev.txt -r docs/requirements.txt -r evals/requirements-dev.txt -r evals/requirements-eval.txt
+      - defer: rm -rf .audit-venv
+      - uv venv --clear --python 3.14 .audit-venv
+      # The scanner and its transitive dependencies come from a hashed lock (#904).
+      - uv pip install --python .audit-venv --require-hashes -r requirements-audit.lock.txt
+      # Source manifests, unhashed, in their own run: pip-audit installs all -r files
+      # in one pip call, and a hashed file would switch it into hash-checking mode.
+      # The tool manifests requirements-audit.txt and requirements-sbom.txt stay out;
+      # their locks are scanned hashed below. The unhashed resolution is kept on
+      # purpose (#911): auditing what the source manifests resolve to today is the
+      # tool's purpose. pip-audit resolves them in its own throwaway venv, installs
+      # nothing the build or the docs use, and its own install above is hashed.
+      # The resolution can build sdists, i.e. run third-party build code on this
+      # machine with the developer's rights; that is accepted for the audit's purpose.
+      - .audit-venv/bin/pip-audit --progress-spinner=off -r requirements.txt -r requirements-dev.txt -r docs/requirements.txt -r evals/requirements-dev.txt -r evals/requirements-eval.txt
+      # requirements-sbom.lock.txt is compiled against the project locks, and
+      # requirements.lock.txt pins the same PyYAML, so all of them resolve together.
+      - .audit-venv/bin/pip-audit --progress-spinner=off -r requirements.lock.txt -r requirements-dev.lock.txt -r docs/requirements.lock.txt -r evals/requirements-dev.lock.txt -r requirements-sbom.lock.txt
+      # The scanner's own lock isn't compiled against the project locks: its own run.
+      - .audit-venv/bin/pip-audit --progress-spinner=off -r requirements-audit.lock.txt
 
   license:sbom:
     desc: |
@@ -181,13 +213,16 @@ tasks:
       dependencies) for the Python toolchain, per spec/project/license-check.
       Writes sbom.cdx.json (gitignored, reproducible). Requires uv.
     cmds:
-      - uv venv .sbom-venv
+      # Removed also when the hashed install fails, so the next run starts clean.
+      - defer: rm -rf .sbom-venv
+      - uv venv --clear --python 3.14 .sbom-venv
       # Same install set as .github/workflows/audit-gates.yml, cyclonedx-bom included:
       # the gate fails on stale identifiers, so a local SBOM that omits the
       # generator's own dependencies would report CI-valid entries as stale.
-      - uv pip install --python .sbom-venv -r docs/requirements.lock.txt -r evals/requirements-dev.lock.txt -r requirements-dev.lock.txt cyclonedx-bom==7.3.1
+      # requirements-sbom.lock.txt (cyclonedx-bom) is compiled against the
+      # project locks, so one hashed install takes them all.
+      - uv pip install --python .sbom-venv --require-hashes -r requirements.lock.txt -r docs/requirements.lock.txt -r evals/requirements-dev.lock.txt -r requirements-dev.lock.txt -r requirements-sbom.lock.txt
       - .sbom-venv/bin/cyclonedx-py environment .sbom-venv -o sbom.cdx.json
-      - rm -rf .sbom-venv
       - 'echo "CycloneDX SBOM (with licenses) written to sbom.cdx.json"'
 
   license:check:
@@ -269,14 +304,14 @@ tasks:
   image:generate:
     desc: |
       Generate an image from a text prompt via a pluggable provider backend
-      (skills/image-generate/scripts/image_generate.py). Default provider is
+      (plugins/nolte-media/skills/image-generate/scripts/image_generate.py). Default provider is
       cloudflare (free tier, needs CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID);
       --provider pollinations is auth-free; --provider gemini requires billing.
       Pass script args after `--`, e.g.:
         task image:generate -- --prompt "a teal fox icon, flat" --out fox.png
         task image:generate -- --provider pollinations --prompt "a tree" --out tree.jpg
     cmds:
-      - python3 skills/image-generate/scripts/image_generate.py {{.CLI_ARGS}}
+      - python3 plugins/nolte-media/skills/image-generate/scripts/image_generate.py {{.CLI_ARGS}}
 
   docs:catalog:
     desc: >-
@@ -319,8 +354,10 @@ tasks:
       always in the same predictable place: ${NOLTE_WORKTREE_ROOT:-~/repos/.worktrees}/<repo>/<slug>/.
       The branch is created off origin/develop with an explicit base ref.
       Seeds a .resume/<slug>/plan.md plan stub in the worktree (plan-before-work
-      gate) and reminds you to start the work in a fresh, resumable top-level
-      session, per spec/project/parallel-working-copies/ §Lifecycle.
+      gate), builds the worktree's own .venv (task install), and reminds you to
+      start the work in a fresh, resumable top-level session, per
+      spec/project/parallel-working-copies/ §Lifecycle. A failed install leaves
+      the worktree in place and prints the command to retry.
       Usage: task worktree:add -- <branch> [slug]
         task worktree:add -- feat/parser-fix
         task worktree:add -- chore/ci-tidy ci

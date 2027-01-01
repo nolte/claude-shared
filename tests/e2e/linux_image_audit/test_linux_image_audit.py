@@ -22,6 +22,7 @@ EVAL_SAMPLES the harness default of 3 samples applies (57 runs). EVAL_TIMEOUT se
 the per-run timeout in seconds (default 600); a run that hits it is recorded as a
 failed sample (`run-completed` false), never dropped from the scorecard.
 """
+
 from __future__ import annotations
 
 import os

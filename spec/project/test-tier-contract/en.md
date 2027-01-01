@@ -71,9 +71,13 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 - **MUST NOT** assert **business logic or functional correctness** of either service; that duplicates the services' own unit/component tiers and over-couples the contract [R7].
 - **MUST NOT** **over-specify** the contract by asserting on fields or behaviours the consumer doesn't actually use: over-specification creates false breakages when the provider changes something irrelevant to this consumer [R6], [R11].
 
+- **MUST** treat the **interaction agreement** as the subject of verification: this is the tier where behaviour verification is expected, because the interaction itself is the contract [R1]. The consumer-side run confirms that the consumer sends the requests the contract records, and provider verification confirms that the provider answers them as recorded. What the consumer makes of a response is still checked by **state verification**, on the result its client code returns.
+- **MUST NOT** extend behaviour verification beyond the recorded agreement. Asserting calls inside either service, or call counts and an order the contract doesn't record, is the **over-mocking** smell at this tier: it couples the test to implementation and not to the agreement.
+
 ### Isolation and determinism
 
 - **MUST** keep the tier **fast and deterministic** by standing up **neither real service live**: the consumer runs against a contract mock and the provider replays recorded interactions, so there's no network flakiness, per the foundation's determinism rule [R12].
+- **MUST** plan for a speed budget on the order of **seconds** for the consumer-side run, and of seconds to a few minutes for provider verification, which runs the real provider implementation. Both stay short enough to gate a pull request.
 - **MUST NOT** let a **provider state** arrange data the real provider would itself reject, along any dimension the verification relies on. This is this tier's application of `spec/project/test-pyramid-foundation/` §"Arrangement fidelity"; that spec owns the rule and its exemption, and this requirement **MUST NOT** restate either. What's specific here is **why no mechanism catches it**: provider verification replays the interactions the contract records and checks the responses against them, and the state setup runs *before* the first recorded interaction, so it's outside everything the replay grades. A provider state that inserts a row the provider's own write path would refuse therefore produces a green verification for a provider that can't reach that state, and the contract is certified against a provider that doesn't exist. Unlike the consumer-side mock, this exposure survives under **every** flavour, including the replay-verified ones the Non-Goals entry excludes.
 - **SHOULD** arrange a provider state through the provider's own write path rather than by writing to its store directly, since that's the cheapest way to inherit the constraints the rule above requires instead of re-implementing them in the setup.
 
@@ -96,7 +100,7 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 
 ### Anti-patterns
 
-- **MUST** reject, as canonical anti-patterns: testing business logic in contracts; treating contract tests as full functional or integration tests; contract drift (no broker, no `can-i-deploy`); over-specifying the contract beyond what the consumer uses; and consumer and provider versions that are never reconciled through the broker.
+- **MUST** reject, as canonical anti-patterns: testing business logic in contracts; treating contract tests as full functional or integration tests; contract drift (no broker, no `can-i-deploy`); over-specifying the contract beyond what the consumer uses; over-mocking beyond the recorded agreement; and consumer and provider versions that are never reconciled through the broker.
 
 ### Traceability
 
@@ -113,7 +117,8 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 - [ ] The bi-directional flavour carries its own requirement to grade the consumer-side mock against the portfolio fidelity rule, stated in Requirements rather than only as a Non-Goals aside, because no provider code executes there
 - [ ] The three flavours (consumer-driven, provider-driven, bi-directional) are described with their fit, and consumer-driven is the recorded default
 - [ ] Assertions are scoped to agreement compatibility (shape, fields, types, status codes, protocol), forbidden from business logic, and the over-specification anti-pattern is named
-- [ ] Determinism via neither-side-live (consumer mock + provider replay) is required
+- [ ] The interaction agreement is named as the subject of verification, state verification covers what the consumer makes of a response, and behaviour verification beyond the recorded agreement is forbidden as over-mocking
+- [ ] Determinism via neither-side-live (consumer mock + provider replay) is required, with a speed budget on the order of seconds for the consumer side and seconds to a few minutes for provider verification
 - [ ] A broker and a `can-i-deploy`-style deployment gate are required, and contract drift (no broker / no gate) is forbidden
 - [ ] Execution placement assigns consumer tests to the consumer pipeline (PR gate), provider verification to the provider pipeline, and can-i-deploy as a pre-deploy gate
 - [ ] The when-to-use / when-not rules tie to the microservice case (replace broad integration), exclude lockstep-released owned-collaborator integration and full functional verification, and include an owned-but-independently-released service via the release-boundary discriminator
@@ -121,7 +126,6 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 - [ ] A provider state is required not to arrange data the real provider would reject, the requirement names why replay verification structurally can't catch it (the setup precedes the first recorded interaction), and it holds under every flavour rather than only the bi-directional one
 - [ ] The Non-Goals exclusion of the portfolio fidelity rule is scoped to the consumer-side mock under replay-verified flavours, and states that a provider state isn't covered by it
 - [ ] Traceability to TC-ID is required, and an optional clearly-demoted reference profile (consumer-driven + variants) is provided without mandating a framework
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

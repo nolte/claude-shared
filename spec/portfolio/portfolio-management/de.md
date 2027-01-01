@@ -57,6 +57,10 @@ Leser: Maintainer von `nolte/*`-Repositories, der Claude-Code-Skill / -Agent, de
 
 - **MUSS [MUST]** den Top-Level-Key `tech_stack:` in `project/portfolio.yml` vollständig von `spec/portfolio/tech-stack/` definiert ansehen; diese Spec definiert das Feldschema weder neu noch beschränkt sie dessen Sub-Blöcke. Ob der Key für ein gegebenes Portfolio-Mitglied verpflichtend oder weglassbar ist, entscheiden die Adoptionsregeln in der referenzierten Spec, nicht hier. Capability-Einträge und der `tech_stack:`-Block sind orthogonal: Capabilities beantworten *was* das Repository liefert, `tech_stack:` beantwortet *wie* es technisch gebaut ist.
 
+### Verifikations-Key
+
+- **MUSS [MUST]** den Top-Level-Key `verification:` in `project/portfolio.yml` als vollständig von `spec/portfolio/verification-policy/` definiert ansehen, die festlegt, wo die schweren Verifikationsstufen eines Repositories während eines Delivery-Laufs laufen; diese Spec definiert ihn nicht neu, und ein fehlender Key bedeutet `local`.
+
 ### Cross-Repository-Duplikat-Erkennung
 
 - **MUSS [MUST]** während jedes Audit-Laufs jede Capability über jedes Manifest jedes Portfolio-Mitglied-Repositorys hinweg vergleichen und jedes Paar von Capabilities, deren `description`-Statements semantisch überlappen (nicht nur Keyword-Überlappung), als **Duplikat-Kandidat** flaggen. Die Überlappung wird durch einen LLM-basierten semantischen Vergleichs-Pass erkannt, der vom `portfolio-audit`-Skill ausgeführt wird; jedes geflaggte Paar wird dem Operator zur Bestätigung vorgelegt, bevor es ein Finding wird (Keyword-Schnitt allein genügt nicht).
@@ -113,11 +117,11 @@ Das gerenderte Portfolio-Inventar erweitert das Dokumentations-Skelett von `spec
 
 - [ ] Jedes nicht-archivierte öffentliche Repository in der `nolte`-GitHub-Organisation liefert entweder ein gültiges `project/portfolio.yml`-Manifest **oder** deklariert `portfolio: excluded` mit Begründung am Anfang der `CLAUDE.md`.
 - [ ] Jedes `project/portfolio.yml` parst als gültiges YAML und enthält mindestens einen Capability-Eintrag mit den Pflicht-Feldern (`name`, `description`, `audience`, `status`, `rationale`).
-- [ ] Keine zwei `active`-Capabilities in zwei verschiedenen Portfolio-Mitglied-Repositories teilen sich eine überlappende `description` jenseits des Ein-geschlossener-Sprint-Toleranz-Fensters; das Ausführen des Duplikat-Erkennungs-Checks über das Portfolio produziert null `Critical`-Findings.
+- [ ] Keine zwei `active`-Capabilities in zwei verschiedenen Portfolio-Mitglied-Repositories teilen sich eine überlappende `description` jenseits des Toleranz-Fensters (ein geschlossener Sprint pro Repository oder 90 Kalendertage ab dem ersten `Warning`, je nachdem, was zuerst verstreicht); das Ausführen des Duplikat-Erkennungs-Checks über das Portfolio produziert null `Critical`-Findings.
 - [ ] Jede `peers:`-Referenz in jedem Manifest löst auf eine Capability auf, die tatsächlich im Manifest des benannten Portfolio-Mitglied-Repositorys existiert; das Ausführen des Gebrochene-Peer-Referenz-Checks produziert null `Warning`-Findings.
 - [ ] Der Skill `portfolio-audit` existiert unter `skills/portfolio-audit/SKILL.md` im `nolte-shared`-Plugin, entspricht `skill-management` und wurde mindestens einmal gegen `skill-review` reviewt mit dem resultierenden Plan geschlossen.
 - [ ] Mindestens ein quartalsweiser Audit-Findings-Report existiert unter `.audits/portfolio/<YYYY-MM-DD>.md` im `claude-shared`-Repository, der der `review-plan`-Vier-Abschnitts-Struktur und dem kanonischen Schweregrad-Vokabular entspricht.
-- [ ] Jeder quartalsweise Audit-Findings-Report unter `.audits/portfolio/` trägt einen Abschnitt `## Tech stack`, der den deklarierten Tech-Stack jedes Members gegen `portfolio/tech-stack.yml` prüft, gemäß `spec/portfolio/tech-stack/`
+- [ ] Jeder quartalsweise Audit-Findings-Report unter `.audits/portfolio/` trägt einen Abschnitt `## Tech stack`, der den deklarierten Tech-Stack jedes Members gegen `portfolio/tech-stack.yml` prüft, gemäß der MUSS-Regel zur Tech-Stack-Konsistenz im selben Lauf in `spec/portfolio/tech-stack/` §Portfolio-Audit-Integration
 - [ ] Das aggregierte Portfolio-Inventar ist unter `docs/<canonical_language>/portfolio/` veröffentlicht und rendert korrekt via `task docs`; ein CI-Check verifiziert, dass die gerenderte Ausgabe dem entspricht, was die Re-Generierung aus den Manifests produzieren würde.
 - [ ] `continuous-improvement` listet `portfolio-audit` als anerkannte Audit-Quelle in seiner „Finding sources in scope"-Sektion.
 - [ ] Jede Capability in jedem Manifest hat ein nicht-leeres `rationale`-Feld; das Ausführen des Rationale-Anwesenheits-Checks produziert null `Warning`-Findings.

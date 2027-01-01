@@ -33,7 +33,7 @@ Jedes Repository im Portfolio führt Lint-, Typprüfungs- und Testkommandos in i
 
 ### Invocation-Vertrag
 - **MUSS [MUST]** das Gate identisch vom lokalen Arbeitsplatz und aus CI ausführen — keine Umgebungs-Verzweigung, die eins strenger macht als das andere
-- **MUSS [MUST]** Taskfile-Targets respektieren, wenn sie existieren; direkter Werkzeugaufruf ist ein Fallback für Repositories ohne Taskfile, keine Umgehung projektspezifischer Ignore-Listen
+- **MUSS [MUST]** Taskfile-Targets respektieren, wenn sie existieren; direkter Werkzeugaufruf ist ein Fallback für ein Repository ohne Taskfile oder eine Kategorie, die kein Taskfile-Target abdeckt, keine Umgehung projektspezifischer Ignore-Listen
 - **DARF NICHT [MUST NOT]** repository-lokale Ignore-Regeln (Lint-Ausschlüsse, Coverage-Schwellen) anwenden, die nicht in den eigenen Configs des Repositorys deklariert sind; das Gate führt die Werkzeuge so aus, wie sie das Repository konfiguriert hat
 - **SOLLTE [SHOULD]** die drei Kategorien parallel ausführen, wenn das Ökosystem es zulässt; sequentieller Fallback ist akzeptabel, wenn eine Kategorie Eingaben liefert, die eine andere konsumiert (in der Praxis selten)
 
@@ -52,9 +52,9 @@ Jedes Repository im Portfolio führt Lint-, Typprüfungs- und Testkommandos in i
 - **SOLLTE [SHOULD]** den Exit-Code des zugrundeliegenden Werkzeugs in der Spalte `Details` zeigen, damit Konsumenten den Unterschied zwischen „Lint fand 3 Fehler" (Exit 1) und „Lint stürzte ab" (Exit > 1) erkennen
 
 ### Auslöser
-- **MUSS [MUST]** an drei verschiedenen Punkten ausführbar sein, auch wenn der Aufruf gleich aussieht: (a) ein lokaler Pre-Commit- / Pre-PR-Schritt einer beitragenden Person, (b) CI bei jedem Push auf einen PR-Branch, (c) Release-Gating vor einem Tag
+- **MUSS [MUST]** an drei verschiedenen Punkten ausführbar sein, auch wenn der Aufruf gleich aussieht: (a) ein lokaler Pre-Commit- / Pre-PR-Schritt einer beitragenden Person, (b) CI bei jedem Push auf einen PR-Branch, (c) Release-Gating vor einem Tag; unter `verification: remote` (`spec/portfolio/verification-policy/`) ruft ein Delivery-Lauf Punkt (a) mit dem `fast`-Umfang auf und überlässt die schweren Stufen Punkt (b)
 - **SOLLTE [SHOULD]** aus einem Pre-Commit-Hook aufrufbar sein, wenn das Repository pre-commit nutzt; Repositories, die pre-commit nicht nutzen, verlassen sich auf den expliziten Aufruf der beitragenden Person
-- **KANN [MAY]** einen `fast`-Scope (Lint + Typprüfung, Tests übersprungen) für den Pre-Commit-Einsatz bereitstellen; ein `fast`-Lauf **MUSS [MUST]** die Tests-Zeile als `skipped` berichten (gemäß §Ausgabeform) und das Gesamturteil **MUSS [MUST]** den übersprungenen Teil vermerken. Ob pre-commit das volle oder das `fast`-Gate aufruft, bleibt eine Entscheidung des Repositorys
+- **KANN [MAY]** einen `fast`-Scope (Lint + Typprüfung, Tests übersprungen) für den Pre-Commit-Einsatz bereitstellen; ein `fast`-Lauf **MUSS [MUST]** die Tests-Zeile als `skipped` berichten (gemäß §Ausgabeform) und das Gesamturteil **MUSS [MUST]** den übersprungenen Teil vermerken. Ob pre-commit das volle oder das `fast`-Gate aufruft, bleibt eine Entscheidung des Repositorys, nur läuft unter `verification: local` auch die Unit-Stufe in Pre-Commit (`spec/project/test-tier-unit/`)
 - **DARF NICHT [MUST NOT]** das Gate selbst hinter einen CI-only-Runner binden (zum Beispiel einen Self-Hosted-GPU-Runner, der für die Tests nötig wäre); wenn eine Suite tatsächlich nicht lokal laufen kann, wird sie aus dem Gate herausgetrennt und der Split im README des Repositorys dokumentiert
 
 ### Erzwungene Lane je Stufe
@@ -85,20 +85,33 @@ Die stärkere Form dieser Regel ist eine Vollständigkeitsprüfung auf Workflow-
 - **MUSS [MUST]** Unterordner-Ergebnisse unter der zugehörigen Kategoriezeile in der Ausgabetabelle aggregieren, statt die Tabelle in eine Zeile pro Unterordner zu explodieren; das Unterordner-Detail gehört in die Spalte `Details`. Dies gilt auch, wenn Unterordner divergierende Sprach-Stacks nutzen — die Lesbarkeit wird durch die Spalte `Details` bedient, nicht durch Zeilen-Explosion
 
 ## Akzeptanzkriterien
-- [ ] Jedes Repository mit Lint- / Typprüfungs- / Testcode stellt das aggregierte Gate als `task check` bereit, komponiert aus `task lint`, `task test` und `task typecheck`
-- [ ] Der dokumentierte Aufruf des Gates ist zwischen dem README des Repositorys und seinem CI-Workflow identisch
-- [ ] Die Ausgabetabelle des Gates nutzt den Spaltenvertrag `Check` / `Status` / `Runner` / `Details` über jeden Invocation-Pfad hinweg
-- [ ] Kein Repository berichtet das Gate als `pass`, während es eine Kategorie, für die es relevanten Code besitzt, still überspringt
-- [ ] Das Gesamt-Timeout-Budget des Gates pro Kategorie überschreitet nicht die Grenzen aus §Timeouts, oder das Taskfile-Target dokumentiert eine längere Laufzeit ausdrücklich
-- [ ] Monorepos skopieren jede Kategorie auf den besitzenden Unterordner (nicht den Repo-Root) und stellen mindestens ein aggregiertes Taskfile-Target bereit, das jeden Unterordner abdeckt
+- [ ] Jedes Repository mit Lint- / Typprüfungs- / Testcode stellt das aggregierte Gate als `task check` bereit, komponiert aus den Pro-Kategorie-Targets (`task lint`, `task test`, `task typecheck`) der Kategorien, für die es Code besitzt, und aus etwaigen Pro-Unterordner-Targets
+- [ ] Der dokumentierte Aufruf des Gates ist zwischen dem README des Repositorys und seinem CI-Workflow identisch, und ein Lauf mit demselben Umfang wendet lokal und in CI dieselben Kategorien, Regeln und Grenzen an, ohne nach der Umgebung zu verzweigen
+- [ ] Die Ausgabe des Gates ist über jeden Invocation-Pfad hinweg eine einzige Tabelle mit dem Spaltenvertrag `Check` / `Status` / `Runner` / `Details` und einer Zeile pro Kategorie; Unterordner-Ergebnisse sind in der Zeile ihrer Kategorie aggregiert, das Unterordner-Detail steht in `Details`, auch wenn die Unterordner unterschiedliche Sprach-Stacks nutzen
+- [ ] Außerhalb des `fast`-Umfangs führt das Gate jede Kategorie aus, für die das Repository relevanten Code besitzt, und kein Repository berichtet das Gate als `pass`, während es eine davon still überspringt
+- [ ] Das Gesamt-Timeout-Budget des Gates pro Kategorie überschreitet nicht die Grenzen aus §Timeouts und Fehlerbehandlung, oder das Taskfile-Target dokumentiert eine längere Laufzeit ausdrücklich; eine zeitüberschrittene Kategorie wird nicht automatisch erneut versucht
+- [ ] Monorepos skopieren jede Kategorie auf den besitzenden Unterordner (nicht den Repo-Root) und stellen mindestens ein aggregiertes Taskfile-Target bereit, das jeden Unterordner abdeckt; daneben existieren Pro-Unterordner-Targets (`task lint:backend`), oder der Grund für ihr Fehlen ist festgehalten
 - [ ] Das README des Repositorys nennt das Gate-Target und die erwartete Ausgabeform, damit neue Beitragende es an ihrem ersten Tag reproduzieren können
-- [ ] Ein Repository, dessen CI eine Coverage-Schwelle als erforderlichen Status-Check erzwingt, stellt denselben Coverage-Lauf als lokale Gate-Kategorie bereit, damit eine Schwellen-Regression lokal auffindbar ist, bevor sie CI erreicht
-- [ ] Jede Stufe, die das Gate ausführt, hat mindestens einen erforderlichen Status-Check für `develop` in `.github/settings.yml` deklariert — oder eine neben dieser Deklaration festgehaltene Ausnahme mit Grund und Rücknahmebedingung
-- [ ] Für jeden deklarierten erforderlichen Kontext ist die von ihm ausgeführte Stufe aus dem Namen oder einem danebenstehenden Kommentar lesbar, sodass die Abbildung von Stufe auf Lane ohne Öffnen des Workflows prüfbar ist
+- [ ] Ein Repository, dessen CI eine Coverage-Schwelle als erforderlichen Status-Check erzwingt, stellt denselben Coverage-Lauf als lokale Gate-Kategorie bereit, damit eine Schwellen-Regression lokal auffindbar ist, bevor sie CI erreicht, oder hält fest, warum nicht
+- [ ] Der `Status` jeder Zeile ist `pass`, `fail`, `skipped` oder `timeout`; eine Kategorie, deren Werkzeug nicht erkannt wurde, und die Tests-Zeile eines `fast`-Laufs stehen auf `skipped`, nie auf `pass`, und eine zeitüberschrittene Kategorie steht auf `timeout`, nie auf `fail`
+- [ ] Für jede ausgeführte Kategorie enthält `Runner` genau das Kommando, das ausgeführt wurde, und `Details` zeigt den Exit-Code des zugrundeliegenden Werkzeugs, oder der Grund für das Weglassen des Exit-Codes ist festgehalten
+- [ ] Die Ausgabe endet in einer Gesamturteilszeile, die eine grüne Zusammenfassung ist, wenn jede Zeile `pass` ist, und andernfalls eine rote Zusammenfassung, die die fehlschlagenden Zeilen nennt; sie vermerkt ausdrücklich jede `skipped`-Zeile, auch die Tests-Zeile eines `fast`-Laufs
+- [ ] Unter der Tabelle steht zu jeder `fail`- und `timeout`-Zeile ein Auszug ihres ersten Fehlers von höchstens 10 Zeilen, oder der Grund für das Weglassen ist festgehalten
+- [ ] Lint, Typprüfung und Tests laufen parallel, oder der Grund für den sequentiellen Lauf ist festgehalten, etwa dass eine Kategorie die Ausgabe einer anderen konsumiert
+- [ ] Jede zusätzliche Kategorie, auch ein Coverage- oder Mutation-Lauf, ist im Taskfile deklariert und hat eine eigene Zeile in der Ausgabe, und eine bereitgestellte Coverage-Kategorie führt lokal und in CI dasselbe Target aus
+- [ ] Wo die Schema-Validation-Kategorie JSON-Schema-Meta-Validation ausführt, lehnt sie ein Schema ab, das via `allOf` komponiert und seine Form allein mit `additionalProperties: false` schließt
+- [ ] Keine Gate-Kategorie ist ein Dependency- oder Schwachstellen-Scan, und keine erforderliche Kategorie berichtet ein aus `spec/project/test-falsifiability/` abgeleitetes Suite-Qualitätssignal wie den Mutation-Score
+- [ ] Das Urteil des Gates hängt allein von der aktuellen Invocation ab; Flake-Triage und der CI-Trend über die Zeit bleiben bei `spec/project/workflow-health/` und ändern es nicht
+- [ ] Das Gate ist als lokaler Pre-Commit- oder Pre-PR-Schritt einer beitragenden Person, in CI bei jedem Push auf einen PR-Branch und vor einem Release-Tag ausführbar; unter `verification: remote` nutzt der lokale Schritt eines Delivery-Laufs den `fast`-Umfang, und die schweren Stufen laufen in CI
+- [ ] In einem Repository, das pre-commit nutzt, ist das Gate aus einem Pre-Commit-Hook aufrufbar, oder der Grund, warum es das nicht ist, ist festgehalten
+- [ ] Kein Release wird ohne grünes Gate geschnitten, und ein grünes Gate allein veröffentlicht nichts: Das Release läuft weiterhin durch den Workflow aus `spec/project/release-automation/`
+- [ ] Kein Teil des Gates braucht einen CI-only-Runner; eine Suite, die nicht lokal laufen kann, ist aus dem Gate herausgetrennt, und das README des Repositorys dokumentiert den Split
+- [ ] Jede Stufe, die das Gate ausführt, wobei bei gestuften Tests jede Teststufe eigenständig zählt, hat mindestens einen in `.github/settings.yml` deklarierten erforderlichen Status-Check für `develop`, der diese und nicht eine andere Stufe ausführt — oder eine neben dieser Deklaration festgehaltene Ausnahme mit Grund und Rücknahmebedingung
+- [ ] Für jeden deklarierten erforderlichen Kontext ist die von ihm ausgeführte Stufe aus dem Namen oder einem danebenstehenden Kommentar lesbar, sodass die Abbildung von Stufe auf Lane ohne Öffnen des Workflows prüfbar ist; der Kontext ist nach dem Taskfile-Target benannt, das er aufruft, oder der Grund für einen anderen Namen ist festgehalten
 - [ ] Keine Stufe gilt als erzwungen aufgrund einer Lane, die außerhalb der erforderlichen Menge berichtet oder unter `continue-on-error` läuft
 - [ ] Keine Ausnahme deckt eine Stufe ab, die einen Check ausführt, auf den sich das Repository zum Blockieren einer Defektklasse verlässt; sitzt ein solcher Check in einer instabilen Stufe, bekommt er stattdessen eine eigene erforderliche Lane
 - [ ] Die Rücknahmebedingung jeder Ausnahme benennt ein Issue oder eine Bedingung, die auch andere als ihre Autorin auswerten können
-- [ ] Der Skill `plugins/nolte-engineering/skills/quality-gate/` ruft zuerst die Taskfile-Targets des Repositorys auf und fällt nur dann auf native Werkzeug-Erkennung zurück, wenn kein passendes Target existiert
+- [ ] Der Skill `plugins/nolte-engineering/skills/quality-gate/` ruft die Taskfile-Targets des Repositorys überall auf, wo sie existieren, und ruft Werkzeuge nur in einem Repository ohne Taskfile oder für eine Kategorie, die kein Taskfile-Target abdeckt, direkt auf; auf beiden Wegen wendet er keinen Lint-Ausschluss und keine Coverage-Schwelle an, die die eigenen Configs des Repositorys nicht deklarieren, und umgeht keine, die sie deklarieren
 
 ## Offene Fragen
 _Derzeit keine._

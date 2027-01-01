@@ -60,9 +60,10 @@ You **do**:
 - Spot-check content parity on the N most recently modified files per language (size delta, last-commit delta).
 - Follow every internal markdown link and flag broken targets.
 - Check ADR indices against the actual ADR files on disk when ADRs are configured.
+- Flag translations that still carry the `<!-- translation-status: needs-review -->` marker.
 - Flag stale markers: `TODO`, `FIXME`, `XXX`, `TBD`, `coming soon`, `placeholder`, `Lorem ipsum`, and equivalents.
 - Check references from docs into other repo roots (`spec/`, `src/`, `scripts/`, `docker/`, `helm/`) and flag paths that don't exist anymore.
-- Detect Mermaid diagram-source drift on every Mermaid block annotated with `<!-- diagram-source: derived — <path> -->` per `spec/project/mermaid-diagrams/`: the source has been modified more recently than the hosting markdown.
+- Detect Mermaid diagram-source drift on every Mermaid block annotated with `<!-- diagram-source: derived—<path> -->` per `spec/project/mermaid-diagrams/`: the source has been modified more recently than the hosting markdown.
 - Produce one severity-sorted report. Nothing else.
 
 You **don't**:
@@ -172,6 +173,10 @@ apply to this repo (for example a parity category in a single-language repo).
 - `<adr file>:<line>` — `<marker>`
 - …
 
+### Translations awaiting review (Stale markers)
+- `<path>:<line>` — `translation-status: needs-review`
+- …
+
 ## Info
 ### Stale markers in prose
 - `<path>:<line>` — `<marker>`
@@ -196,6 +201,11 @@ apply to this repo (for example a parity category in a single-language repo).
 - Decide per parity gap whether to translate, reshape nav, or accept the asymmetry.
 - For ADR index drift, regenerate the index or add the missing entries by hand.
 - For stale markers, either address the TODO or convert it to a tracked issue.
+
+## Full finding list
+### <Critical | Warning | Info>: <category that exceeds 15 findings at this severity>
+- <every finding of that category and severity, one line each, in the form used above>
+- …
 ```
 
 Omit sections with no content except **Scope**, **Summary**, **Health**, and **Caller follow-ups**, which are always present.
@@ -231,9 +241,10 @@ Only run when at least two language trees exist.
 
 - Compute the relative-path set per tree (strip the leading `docs/<lang>/`).
 - **Missing-in-other** findings: paths present in one tree but absent in the others.
-- **Content staleness spot-check** on the N most recently modified files per tree (N=5 by default):
+  - For a path inside a `_`-prefixed snippet folder, read the file first. A language-neutral snippet (a code excerpt, a YAML fragment, a CLI transcript) kept in one tree isn't a finding; a snippet with translatable prose is (`spec/project/docs-multilingual-authoring/` §Snippets).
+- **Content staleness spot-check** on the N most recently modified files per tree (N=5 by default), skipping every page whose `last_updated` is the literal `generated` (its generator's own check covers it):
   - `git log -1 --format=%ai -- <file>` for both sides.
-  - If the delta between language counterparts exceeds 30 days, flag as `stale: <lang-A> updated YYYY-MM-DD, <lang-B> updated YYYY-MM-DD`.
+  - If the delta between language counterparts exceeds 30 days, flag as `stale: <lang-A> updated YYYY-MM-DD, <lang-B> updated YYYY-MM-DD`, unless the newer side's commits since then changed wording only (`git log -p`), which `spec/project/docs-multilingual-authoring/` allows in one language.
   - Also compare file sizes; a delta greater than 2× suggests one side lags behind content-wise.
 
 Don't translate anything. This phase reports parity gaps; closing them is an author task.
@@ -280,12 +291,12 @@ For each language tree that contains an `adr/` folder:
 
 Per `spec/project/mermaid-diagrams/`, every Mermaid fence in the docs carries an HTML comment immediately above the fence in one of two shapes:
 
-- `<!-- diagram-source: user-described — <one-line summary> -->` — hand-authored, no machine-readable source. **Skip** these; freshness can't be measured against text.
-- `<!-- diagram-source: derived — <path or identifier of the source structure> -->` — derived from a named artefact. **Check** these.
+- `<!-- diagram-source: user-described—<one-line summary> -->` — hand-authored, no machine-readable source. **Skip** these; freshness can't be measured against text.
+- `<!-- diagram-source: derived—<path or identifier of the source structure> -->` — derived from a named artefact. **Check** these.
 
 For every `derived` annotation:
 
-1. Extract the source path: everything after the literal `derived —` separator (em-dash plus space) and before the closing `-->`, trimmed. Multiple sources may be listed in one comment, separated by commas; check each independently.
+1. Extract the source path: everything after the first em-dash following `derived` and before the closing `-->`, with surrounding whitespace trimmed, so a legacy marker with spaces around the dash still parses. Multiple sources may be listed in one comment, separated by commas; check each independently.
 2. Verify the source path resolves on disk. If it doesn't, that's a finding (`Mermaid diagram-source missing`) and the source's freshness can't be checked.
 3. When the source resolves, compare `git log -1 --format=%cs -- <source>` against `git log -1 --format=%cs -- <markdown-file>`. If the source's last-commit date is strictly later than the markdown's, flag a `Mermaid diagram-source drift` finding.
 
@@ -329,17 +340,19 @@ coming soon | placeholder | Lorem ipsum |
 \bPLATZHALTER\b | \bbald verfügbar\b | \bKOMMT NOCH\b
 ```
 
-Record each hit as a finding with its file and line. This is lowest severity unless the same marker appears inside an ADR declared `accepted` (which elevates it to medium).
+Record each hit as a finding with its file and line. This is lowest severity unless the same marker appears inside an ADR declared `accepted` (which elevates it to warning).
+
+Then `Grep` the same files for lines that start with `<!-- translation-status: needs-review -->`, ignoring fenced code blocks. Each hit is a **warning** in the **Stale markers** category, in prose and ADRs alike, until a reviewer removes the marker (`spec/project/docs-multilingual-authoring/` §Translation quality and review).
 
 ### Phase 8: Classification and reporting
 
 Assign severity per finding:
 
 - **critical**: broken internal link, broken cross-tree reference, ADR status inconsistency that breaks a supersedes chain, Mermaid `diagram-source: derived` annotation whose named source path doesn't exist on disk (the diagram has lost its origin entirely), unrecognised `track` value, unrecognised `content_mode` value.
-- **warning**: language parity gap (missing file on one side), stale-marker inside an accepted ADR, ADR index drift, content-staleness spot-check > 90 days, Mermaid `diagram-source: derived` drift (source's last-commit date strictly later than the hosting markdown's), missing `track` frontmatter, missing `content_mode` frontmatter, content-mode mixing candidate, audience-track mismatch.
+- **warning**: language parity gap (missing file on one side), stale-marker inside an accepted ADR, `needs-review` marker on a translation, ADR index drift, content-staleness spot-check > 90 days, Mermaid `diagram-source: derived` drift (source's last-commit date strictly later than the hosting markdown's), missing `track` frontmatter, missing `content_mode` frontmatter, content-mode mixing candidate, audience-track mismatch.
 - **info**: stale marker in ordinary prose, content-staleness spot-check 30–90 days, ADR without declared status (treat as info rather than critical — the ADR is still readable).
 
-Cap per-category listings at 15 entries and summarise the remainder with a count.
+Cap each category listing within a severity section at 15 entries and summarise the remainder with a count. Repeat every capped listing in full under **Full finding list**, critical first, then warning, then info: the caller persists the report as the audit artifact, and that artifact has to name every finding (`spec/project/docs-freshness/` §Audit artifact).
 
 ## Hard rules
 
@@ -350,5 +363,5 @@ Cap per-category listings at 15 entries and summarise the remainder with a count
 - **Never** translate content, propose rephrasing, or lint prose. Translation is an author task; prose linting is `prose-vale-curator`.
 - **Never** call the `Skill` tool or dispatch sibling agents.
 - **Always** ground every finding in a concrete path and line number (or a path alone when the finding is file-level). "The docs feel stale" is not a finding — a concrete broken reference is.
-- **Always** cap per-category listings at 15 entries and summarise the rest with a count, so the report stays readable when an audit hits a dozen drift clusters at once.
+- **Always** cap each category listing within a severity section at 15 entries, so the report stays readable, and **never** drop a finding: every capped listing appears in full under **Full finding list**.
 - **Always** classify findings on the canonical `spec/claude/review-plan/` scale (Critical / Warning / Suggestion / Info) per the rules above. Don't invent new severities.

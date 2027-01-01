@@ -51,7 +51,7 @@ If you are unsure whether a change fits, open an issue first and describe the us
 
 - Branch naming and PR shape follow `spec/project/pull-request-workflow/` and `spec/project/branching-model/`.
 - The PR template at `.github/pull_request_template.md` is the expected body shape (Summary, Changes, Linked issues, Testing, Risk / rollout notes). `/nolte-shared:pull-request-create` fills it correctly.
-- PRs target `develop`. The required status checks on `develop` are `lint`, `test`, and `docs` (see `.github/settings.yml`).
+- PRs target `develop`. `.github/settings.yml` lists the required status checks on `develop`.
 - `main` is advanced by a fast-forward on release only — do not open PRs directly against `main`.
 
 ## Commit messages

@@ -8,6 +8,7 @@ Both go through the existing bundled validator
 collected type or ``unavailable`` with a reason, never ``null`` and never
 omission, and ``exit_status`` matches ``overall_verdict``.
 """
+
 from __future__ import annotations
 
 import copy
@@ -72,8 +73,9 @@ def _hits(payload: dict, rule: str, path: str) -> bool:
 # --------------------------------------------------------------------------- #
 # Boot protocol: the four examples validate through the validator
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("example", [PASS, FAIL, NOT_RUN, FAIL_NO_REPORT],
-                         ids=["pass", "fail", "not-run", "fail-without-report"])
+@pytest.mark.parametrize(
+    "example", [PASS, FAIL, NOT_RUN, FAIL_NO_REPORT], ids=["pass", "fail", "not-run", "fail-without-report"]
+)
 def test_protocol_examples_are_valid(tmp_path, capsys, example):
     code, payload = _run_protocol(tmp_path, example, capsys)
     assert code == 0, payload
@@ -105,29 +107,64 @@ def _forward_missing(doc):
 
 PROTOCOL_NEGATIVES = {
     "missing firmware": (PASS, lambda d: d.pop("firmware"), "schema.required", "/"),
-    "verdict: passed": (PASS, lambda d: d["scenarios"][0].__setitem__("verdict", "passed"),
-                        "schema.enum", "/scenarios/0/verdict"),
+    "verdict: passed": (
+        PASS,
+        lambda d: d["scenarios"][0].__setitem__("verdict", "passed"),
+        "schema.enum",
+        "/scenarios/0/verdict",
+    ),
     "field set to null": (PASS, lambda d: d.__setitem__("tpm_emulated", None), "schema.oneOf", "/tpm_emulated"),
-    "nested field set to null": (NOT_RUN, lambda d: d["hypervisor"].__setitem__("version", None),
-                                 "schema.oneOf", "/hypervisor/version"),
+    "nested field set to null": (
+        NOT_RUN,
+        lambda d: d["hypervisor"].__setitem__("version", None),
+        "schema.oneOf",
+        "/hypervisor/version",
+    ),
     "exit_status 0 with overall_verdict fail": (
-        FAIL, lambda d: d["outcome"].__setitem__("exit_status", 0), "schema.enum", "/outcome"),
+        FAIL,
+        lambda d: d["outcome"].__setitem__("exit_status", 0),
+        "schema.enum",
+        "/outcome",
+    ),
     "uncollectable field omitted": (NOT_RUN, lambda d: d["host"].pop("kernel"), "schema.required", "/host"),
     "unavailable without a reason": (NOT_RUN, _set_unavailable_reason, "schema.oneOf", "/tpm_emulated"),
-    "not-run scenario without its cause": (NOT_RUN, lambda d: d["scenarios"][0].pop("not_run_cause"),
-                                           "schema.required", "/scenarios/0"),
+    "not-run scenario without its cause": (
+        NOT_RUN,
+        lambda d: d["scenarios"][0].pop("not_run_cause"),
+        "schema.required",
+        "/scenarios/0",
+    ),
     "pass scenario with a not-run cause": (
-        PASS, lambda d: d["scenarios"][0].__setitem__("not_run_cause", NOT_RUN["scenarios"][0]["not_run_cause"]),
-        "schema.not", "/scenarios/0"),
+        PASS,
+        lambda d: d["scenarios"][0].__setitem__("not_run_cause", NOT_RUN["scenarios"][0]["not_run_cause"]),
+        "schema.not",
+        "/scenarios/0",
+    ),
     "restricted network without its endpoint": (PASS, _forward_missing, "schema.oneOf", "/scenarios/1/network"),
-    "emulation factor below 5": (FAIL, lambda d: d["acceleration"].__setitem__("timeout_factor", 2),
-                                 "schema.oneOf", "/acceleration"),
-    "report line without the anchor": (PASS, lambda d: d["scenarios"][0]["report_lines"].__setitem__(
-        0, "login: IMAGE-HEALTH-REPORT status=healthy"), "schema.pattern", "/scenarios/0/report_lines/0"),
-    "abbreviated commit": (PASS, lambda d: d.__setitem__("image_definition_commit", "605926fb"),
-                           "schema.oneOf", "/image_definition_commit"),
-    "unknown firmware type": (PASS, lambda d: d["firmware"].__setitem__("type", "coreboot"),
-                              "schema.oneOf", "/firmware/type"),
+    "emulation factor below 5": (
+        FAIL,
+        lambda d: d["acceleration"].__setitem__("timeout_factor", 2),
+        "schema.oneOf",
+        "/acceleration",
+    ),
+    "report line without the anchor": (
+        PASS,
+        lambda d: d["scenarios"][0]["report_lines"].__setitem__(0, "login: IMAGE-HEALTH-REPORT status=healthy"),
+        "schema.pattern",
+        "/scenarios/0/report_lines/0",
+    ),
+    "abbreviated commit": (
+        PASS,
+        lambda d: d.__setitem__("image_definition_commit", "605926fb"),
+        "schema.oneOf",
+        "/image_definition_commit",
+    ),
+    "unknown firmware type": (
+        PASS,
+        lambda d: d["firmware"].__setitem__("type", "coreboot"),
+        "schema.oneOf",
+        "/firmware/type",
+    ),
 }
 
 
@@ -140,8 +177,9 @@ def test_protocol_negatives(tmp_path, capsys, case):
 
 
 def test_protocol_violation_carries_line(tmp_path, capsys):
-    code, payload = _run_protocol(tmp_path, _mutate(PASS, lambda d: d["scenarios"][0].__setitem__(
-        "verdict", "passed")), capsys)
+    code, payload = _run_protocol(
+        tmp_path, _mutate(PASS, lambda d: d["scenarios"][0].__setitem__("verdict", "passed")), capsys
+    )
     assert code == 1
     hit = next(v for v in payload["violations"] if v["path"] == "/scenarios/0/verdict")
     assert isinstance(hit.get("line"), int)
@@ -188,8 +226,9 @@ def test_protocol_without_reachable_schema_is_not_decidable(tmp_path, capsys, mo
     # A declaration schema alone isn't a protocol schema corpus.
     schemas = tmp_path / "schemas"
     schemas.mkdir()
-    (schemas / "image-declaration-v1.0.schema.yaml").write_text(DECL_V10_PATH.read_text(encoding="utf-8"),
-                                                                encoding="utf-8")
+    (schemas / "image-declaration-v1.0.schema.yaml").write_text(
+        DECL_V10_PATH.read_text(encoding="utf-8"), encoding="utf-8"
+    )
     monkeypatch.setattr(vd, "installed_schema_dirs", lambda: [schemas])
     code, payload = _run_protocol(tmp_path, PASS, capsys)
     assert code == 2 and payload["result"] == "not-decidable"
@@ -226,12 +265,21 @@ V11_NEGATIVES = {
     "unknown firmware": (lambda d: d["image"].__setitem__("firmware", "coreboot"), "schema.enum", "/image/firmware"),
     "missing firmware": (lambda d: d["image"].pop("firmware"), "schema.required", "/image"),
     "missing architectures": (lambda d: d["image"].pop("architectures"), "schema.required", "/image"),
-    "empty architectures": (lambda d: d["image"].__setitem__("architectures", []), "schema.minItems",
-                            "/image/architectures"),
-    "unknown architecture": (lambda d: d["image"].__setitem__("architectures", ["amd64"]), "schema.enum",
-                             "/image/architectures/0"),
-    "duplicate architecture": (lambda d: d["image"].__setitem__("architectures", ["x86_64", "x86_64"]),
-                               "schema.uniqueItems", "/image/architectures"),
+    "empty architectures": (
+        lambda d: d["image"].__setitem__("architectures", []),
+        "schema.minItems",
+        "/image/architectures",
+    ),
+    "unknown architecture": (
+        lambda d: d["image"].__setitem__("architectures", ["amd64"]),
+        "schema.enum",
+        "/image/architectures/0",
+    ),
+    "duplicate architecture": (
+        lambda d: d["image"].__setitem__("architectures", ["x86_64", "x86_64"]),
+        "schema.uniqueItems",
+        "/image/architectures",
+    ),
 }
 
 
@@ -258,8 +306,11 @@ def test_v11_firmware_fields_rejected_by_v10(tmp_path, capsys):
 # --------------------------------------------------------------------------- #
 # Declaration v1.2 (#740 part b): the qemu-fw-cfg switch transport for U-Boot
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("example", DECL_V12["examples"],
-                         ids=["uefi-x86_64", "u-boot-reflash-only", "u-boot-qemu-fw-cfg", "u-boot-systemd-credential"])
+@pytest.mark.parametrize(
+    "example",
+    DECL_V12["examples"],
+    ids=["uefi-x86_64", "u-boot-reflash-only", "u-boot-qemu-fw-cfg", "u-boot-systemd-credential"],
+)
 def test_v12_examples_are_valid(tmp_path, capsys, example):
     # The validator picks v1.2 from schema_version alone: no code change needed.
     code, payload = _run_declaration(tmp_path, example, capsys)
@@ -270,11 +321,15 @@ def test_v12_examples_are_valid(tmp_path, capsys, example):
 
 def test_v12_examples_cover_both_u_boot_switch_types():
     assert V12_UBOOT_FW_CFG["image"]["firmware"] == "u-boot"
-    assert {V12_UBOOT_FW_CFG["health"]["failure_switch"]["type"],
-            V12_UBOOT_FW_CFG["update"]["source_switch"]["type"]} == {"qemu-fw-cfg"}
+    assert {
+        V12_UBOOT_FW_CFG["health"]["failure_switch"]["type"],
+        V12_UBOOT_FW_CFG["update"]["source_switch"]["type"],
+    } == {"qemu-fw-cfg"}
     assert V12_UBOOT_SYSTEMD["image"]["firmware"] == "u-boot"
-    assert {V12_UBOOT_SYSTEMD["health"]["failure_switch"]["type"],
-            V12_UBOOT_SYSTEMD["update"]["source_switch"]["type"]} == {"systemd-credential"}
+    assert {
+        V12_UBOOT_SYSTEMD["health"]["failure_switch"]["type"],
+        V12_UBOOT_SYSTEMD["update"]["source_switch"]["type"],
+    } == {"systemd-credential"}
 
 
 @pytest.mark.parametrize("example", DECL_V11["examples"], ids=["uefi-x86_64", "u-boot-aarch64"])
@@ -289,14 +344,22 @@ def _switch(doc: dict, **fields) -> None:
 
 
 V12_NEGATIVES = {
-    "unknown switch type": (lambda d: _switch(d, type="kernel-cmdline"), "schema.enum",
-                            "/health/failure_switch/type"),
-    "fw_cfg name without opt/ prefix": (lambda d: _switch(d, name="org.example.gateway/fail"), "schema.pattern",
-                                        "/health/failure_switch/name"),
-    "fw_cfg name under the QEMU-reserved prefix": (lambda d: _switch(d, name="opt/org.qemu/fail"), "schema.pattern",
-                                                   "/health/failure_switch/name"),
-    "fw_cfg name over 55 characters": (lambda d: _switch(d, name="opt/org.example.gateway/" + "x" * 32),
-                                       "schema.maxLength", "/health/failure_switch/name"),
+    "unknown switch type": (lambda d: _switch(d, type="kernel-cmdline"), "schema.enum", "/health/failure_switch/type"),
+    "fw_cfg name without opt/ prefix": (
+        lambda d: _switch(d, name="org.example.gateway/fail"),
+        "schema.pattern",
+        "/health/failure_switch/name",
+    ),
+    "fw_cfg name under the QEMU-reserved prefix": (
+        lambda d: _switch(d, name="opt/org.qemu/fail"),
+        "schema.pattern",
+        "/health/failure_switch/name",
+    ),
+    "fw_cfg name over 55 characters": (
+        lambda d: _switch(d, name="opt/org.example.gateway/" + "x" * 32),
+        "schema.maxLength",
+        "/health/failure_switch/name",
+    ),
 }
 # Each name below breaks exactly one part of the pattern: the dot in the
 # reverse-domain segment, the item segment, the start anchor, the end anchor,
@@ -312,8 +375,11 @@ for _label, _name in {
     "fw_cfg name with a dot-dot segment": "opt/org.a/../b",
     "fw_cfg name with a single-dot segment": "opt/org.a/./b",
 }.items():
-    V12_NEGATIVES[_label] = ((lambda n: lambda d: _switch(d, name=n))(_name), "schema.pattern",
-                             "/health/failure_switch/name")
+    V12_NEGATIVES[_label] = (
+        (lambda n: lambda d: _switch(d, name=n))(_name),
+        "schema.pattern",
+        "/health/failure_switch/name",
+    )
 
 
 @pytest.mark.parametrize("case", list(V12_NEGATIVES), ids=list(V12_NEGATIVES))
@@ -365,6 +431,7 @@ def test_duplicate_scenario_name_is_invalid(tmp_path, capsys):
         twin = copy.deepcopy(_scenario(doc, "smoke"))
         twin["verdict"] = "fail"
         doc["scenarios"].append(twin)
+
     code, payload = _run_protocol(tmp_path, _mutate(PASS, dup), capsys)
     assert code == 1 and payload["result"] == "invalid"
 
@@ -372,13 +439,15 @@ def test_duplicate_scenario_name_is_invalid(tmp_path, capsys):
 def test_pass_with_unavailable_network_is_invalid(tmp_path, capsys):
     def unavailable(doc):
         _scenario(doc, "rollback")["network"] = {"status": "unavailable", "reason": "isolation not established"}
+
     code, payload = _run_protocol(tmp_path, _mutate(PASS, unavailable), capsys)
     assert code == 1 and payload["result"] == "invalid"
 
 
 def test_pass_without_report_lines_is_invalid(tmp_path, capsys):
     code, payload = _run_protocol(
-        tmp_path, _mutate(PASS, lambda d: _scenario(d, "smoke").__setitem__("report_lines", [])), capsys)
+        tmp_path, _mutate(PASS, lambda d: _scenario(d, "smoke").__setitem__("report_lines", [])), capsys
+    )
     assert code == 1 and payload["result"] == "invalid"
     assert _hits(payload, "schema.minItems", "/scenarios/0/report_lines"), payload
 
@@ -392,6 +461,7 @@ def test_v11_fail_without_report_lines_is_valid(tmp_path, capsys):
         smoke = _scenario(doc, "smoke")
         smoke["report_lines"] = []
         smoke["phases"][0]["duration_s"] = {"status": "unavailable", "reason": "no report before the timeout"}
+
     code, payload = _run_protocol(tmp_path, _mutate(FAIL, no_report), capsys)
     assert code == 0, payload
     assert Path(payload["schema"]).resolve() == PROTOCOL_SCHEMA_PATH.resolve()
@@ -407,6 +477,7 @@ def test_v11_fail_example_without_report_is_a_readiness_timeout():
 def test_v11_fail_without_report_lines_still_needs_an_isolated_network(tmp_path, capsys):
     def unavailable(doc):
         _scenario(doc, "smoke")["network"] = {"status": "unavailable", "reason": "isolation not established"}
+
     code, payload = _run_protocol(tmp_path, _mutate(FAIL_NO_REPORT, unavailable), capsys)
     assert code == 1 and payload["result"] == "invalid"
 
@@ -422,7 +493,8 @@ def test_v10_protocols_still_validate(tmp_path, capsys, example):
 def test_v10_fail_without_report_lines_stays_invalid_under_v10(tmp_path, capsys):
     # v1.0 is not edited in place: the relaxation exists only under schema_version "1.1".
     code, payload = _run_protocol(
-        tmp_path, _mutate(FAIL_V10, lambda d: _scenario(d, "smoke").__setitem__("report_lines", [])), capsys)
+        tmp_path, _mutate(FAIL_V10, lambda d: _scenario(d, "smoke").__setitem__("report_lines", [])), capsys
+    )
     assert code == 1 and payload["result"] == "invalid"
     assert Path(payload["schema"]).resolve() == PROTOCOL_V10_SCHEMA_PATH.resolve()
 
@@ -430,6 +502,7 @@ def test_v10_fail_without_report_lines_stays_invalid_under_v10(tmp_path, capsys)
 def test_smoke_with_forwarded_network_is_invalid(tmp_path, capsys):
     def forward(doc):
         _scenario(doc, "smoke")["network"] = copy.deepcopy(_scenario(doc, "rollback")["network"])
+
     code, payload = _run_protocol(tmp_path, _mutate(PASS, forward), capsys)
     assert code == 1 and payload["result"] == "invalid"
 
@@ -446,9 +519,12 @@ def test_overflowing_float_is_invalid(tmp_path, capsys):
 # signature-rejection, commit-boundary, and interrupted-update; v1.0 and v1.1
 # stay valid input against their own schemas
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("example", [PASS_V12, FAIL_V12, NOT_RUN_V12, FAIL_NO_REPORT_V12],
-                         ids=["pass", "fail", "not-run", "fail-without-report"])
-def test_v12_examples_are_valid(tmp_path, capsys, example):
+@pytest.mark.parametrize(
+    "example",
+    [PASS_V12, FAIL_V12, NOT_RUN_V12, FAIL_NO_REPORT_V12],
+    ids=["pass", "fail", "not-run", "fail-without-report"],
+)
+def test_v12_protocol_examples_are_valid(tmp_path, capsys, example):
     # The validator picks v1.2 from schema_version alone: no code change needed.
     code, payload = _run_protocol(tmp_path, example, capsys)
     assert code == 0, payload
@@ -457,13 +533,21 @@ def test_v12_examples_are_valid(tmp_path, capsys, example):
 
 def test_v12_pass_example_covers_every_scenario_with_the_required_set_of_section_h():
     required = {s["name"]: s["required"] for s in PASS_V12["scenarios"]}
-    assert required == {"smoke": True, "rollback": True, "positive": False, "identity": False,
-                        "downgrade": True, "signature-rejection": True,
-                        "commit-boundary": False, "interrupted-update": False}
+    assert required == {
+        "smoke": True,
+        "rollback": True,
+        "positive": False,
+        "identity": False,
+        "downgrade": True,
+        "signature-rejection": True,
+        "commit-boundary": False,
+        "interrupted-update": False,
+    }
 
 
-@pytest.mark.parametrize("example", [PASS, FAIL, NOT_RUN, FAIL_NO_REPORT],
-                         ids=["pass", "fail", "not-run", "fail-without-report"])
+@pytest.mark.parametrize(
+    "example", [PASS, FAIL, NOT_RUN, FAIL_NO_REPORT], ids=["pass", "fail", "not-run", "fail-without-report"]
+)
 def test_v11_protocols_still_validate_next_to_v12(tmp_path, capsys, example):
     assert example["schema_version"] == "1.1"
     code, payload = _run_protocol(tmp_path, example, capsys)
@@ -476,6 +560,7 @@ def test_update_security_scenarios_rejected_by_v11(tmp_path, capsys, name):
     # v1.1 is not edited in place: the new names exist only under schema_version "1.2".
     def rename(doc):
         _scenario(doc, "identity")["name"] = name
+
     code, payload = _run_protocol(tmp_path, _mutate(PASS, rename), capsys)
     assert code == 1 and payload["result"] == "invalid"
     assert Path(payload["schema"]).resolve() == PROTOCOL_SCHEMA_PATH.resolve()
@@ -492,6 +577,7 @@ def _drop(name: str, key: str):
 def _duplicate(name: str):
     def fn(doc):
         doc["scenarios"].append(copy.deepcopy(_scenario(doc, name)))
+
     return fn
 
 
@@ -508,8 +594,13 @@ def _drop_passes(doc: dict, names: list) -> None:
     # Mark the named scenarios not-run, so the protocol carries no pass of them.
     for name in names:
         s = _scenario(doc, name)
-        s.update(verdict="not-run", not_run_cause={"reason": "excluded by the operator",
-                                                    "install_hint": {"status": "unavailable", "reason": "n/a"}})
+        s.update(
+            verdict="not-run",
+            not_run_cause={
+                "reason": "excluded by the operator",
+                "install_hint": {"status": "unavailable", "reason": "n/a"},
+            },
+        )
     doc["outcome"] = {"overall_verdict": "not-run", "exit_status": 2}
 
 
@@ -525,39 +616,53 @@ V12_PROTOCOL_NEGATIVES = {
     "downgrade pass without a contacted source": _set("downgrade", "source_requests", 0),
     "signature-rejection with scenario-level source requests": _set("signature-rejection", "source_requests", 1),
     "signature variants on downgrade": lambda d: _scenario(d, "downgrade").__setitem__(
-        "signature_variants", copy.deepcopy(_scenario(d, "signature-rejection")["signature_variants"])),
+        "signature_variants", copy.deepcopy(_scenario(d, "signature-rejection")["signature_variants"])
+    ),
     "untrusted-key variant pass without a contacted source": lambda d: _variant(d, "untrusted-key").__setitem__(
-        "source_requests", 0),
+        "source_requests", 0
+    ),
     "unsigned variant pass with unavailable observed versions": lambda d: _variant(d, "unsigned").__setitem__(
-        "observed_versions", {"status": "unavailable", "reason": "log lost"}),
-    "signature-rejection pass with the untrusted-key variant not-run": lambda d: _variant(
-        d, "untrusted-key").update(verdict="not-run", reason="test payload not given"),
-    "signature-rejection pass with the unsigned variant not-run": lambda d: _variant(
-        d, "unsigned").update(verdict="not-run", reason="unsigned payload not given"),
+        "observed_versions", {"status": "unavailable", "reason": "log lost"}
+    ),
+    "signature-rejection pass with the untrusted-key variant not-run": lambda d: _variant(d, "untrusted-key").update(
+        verdict="not-run", reason="test payload not given"
+    ),
+    "signature-rejection pass with the unsigned variant not-run": lambda d: _variant(d, "unsigned").update(
+        verdict="not-run", reason="unsigned payload not given"
+    ),
     "signature-rejection pass with a failing unsigned variant": lambda d: _variant(d, "unsigned").__setitem__(
-        "verdict", "fail"),
+        "verdict", "fail"
+    ),
     "not-producible variant without a reason": lambda d: _variant(d, "unsigned").__setitem__(
-        "verdict", "not-producible"),
+        "verdict", "not-producible"
+    ),
     "passing variant with a reason": lambda d: _variant(d, "unsigned").__setitem__("reason", "x"),
     "signature-rejection fail without a failing variant": lambda d: _fail_overall(d, "signature-rejection"),
     "downgrade pass without a positive control": lambda d: _drop_passes(
-        d, ["rollback", "positive", "commit-boundary", "signature-rejection"]),
+        d, ["rollback", "positive", "commit-boundary", "signature-rejection"]
+    ),
     "signature-rejection pass without a positive control": lambda d: _drop_passes(
-        d, ["rollback", "positive", "commit-boundary", "downgrade"]),
+        d, ["rollback", "positive", "commit-boundary", "downgrade"]
+    ),
     "commit-boundary pass without a positive pass": lambda d: _drop_passes(d, ["positive"]),
-    "commit-boundary fail without a positive pass": lambda d: (_drop_passes(d, ["positive"]), _fail_overall(
-        d, "commit-boundary")),
+    "commit-boundary fail without a positive pass": lambda d: (
+        _drop_passes(d, ["positive"]),
+        _fail_overall(d, "commit-boundary"),
+    ),
     "duplicate signature-rejection": _duplicate("signature-rejection"),
     "duplicate commit-boundary": _duplicate("commit-boundary"),
     "missing unsigned_payload": lambda d: d.pop("unsigned_payload"),
     "unsigned payload without its production": lambda d: d["unsigned_payload"].pop("production"),
     "interrupted-update pass without a contacted source": _set("interrupted-update", "source_requests", 0),
     "downgrade pass with unavailable observed versions": _set(
-        "downgrade", "observed_versions", {"status": "unavailable", "reason": "log lost"}),
+        "downgrade", "observed_versions", {"status": "unavailable", "reason": "log lost"}
+    ),
     "commit-boundary pass with unavailable observed versions": _set(
-        "commit-boundary", "observed_versions", {"status": "unavailable", "reason": "log lost"}),
+        "commit-boundary", "observed_versions", {"status": "unavailable", "reason": "log lost"}
+    ),
     "commit-boundary with a forwarded network": lambda d: _scenario(d, "commit-boundary").__setitem__(
-        "network", copy.deepcopy(_scenario(d, "downgrade")["network"])),
+        "network", copy.deepcopy(_scenario(d, "downgrade")["network"])
+    ),
     "downgrade without a network device": _set("downgrade", "network", {"mode": "none", "config": "-nic none"}),
     "commit-boundary with source requests": _set("commit-boundary", "source_requests", 1),
     "interruption on downgrade": _set("downgrade", "interruption", {"trigger": "payload-delivered", "after_s": 0}),
@@ -565,8 +670,9 @@ V12_PROTOCOL_NEGATIVES = {
     "source requests on rollback": _set("rollback", "source_requests", 1),
     "duplicate downgrade": _duplicate("downgrade"),
     "duplicate interrupted-update": _duplicate("interrupted-update"),
-    "unknown interruption trigger": _set("interrupted-update", "interruption",
-                                         {"trigger": "download-started", "after_s": 0}),
+    "unknown interruption trigger": _set(
+        "interrupted-update", "interruption", {"trigger": "download-started", "after_s": 0}
+    ),
     "missing test_payload": lambda d: d.pop("test_payload"),
     "missing previous_artifact": lambda d: d.pop("previous_artifact"),
     "test payload without its production": lambda d: d["test_payload"].pop("production"),
@@ -599,6 +705,7 @@ def test_v12_fail_downgrade_without_a_contacted_source_is_valid(tmp_path, capsys
         s = _scenario(doc, "downgrade")
         s["verdict"] = "fail"
         s["source_requests"] = 0
+
     code, payload = _run_protocol(tmp_path, _mutate(PASS_V12, fail), capsys)
     assert code == 0, payload
 
@@ -611,10 +718,15 @@ def test_v12_test_payload_example_names_its_production():
 
 def test_v12_unsigned_variant_not_producible_still_lets_signature_rejection_pass(tmp_path, capsys):
     # The unsigned variant may be not-producible with a reason; the untrusted-key variant still has to pass.
-    doc = _mutate(PASS_V12, lambda d: _variant(d, "unsigned").update(
-        verdict="not-producible", reason="payload format requires a signature",
-        observed_versions={"status": "unavailable", "reason": "not produced"},
-        source_requests={"status": "unavailable", "reason": "not produced"}))
+    doc = _mutate(
+        PASS_V12,
+        lambda d: _variant(d, "unsigned").update(
+            verdict="not-producible",
+            reason="payload format requires a signature",
+            observed_versions={"status": "unavailable", "reason": "not produced"},
+            source_requests={"status": "unavailable", "reason": "not produced"},
+        ),
+    )
     code, payload = _run_protocol(tmp_path, doc, capsys)
     assert code == 0, payload
 
@@ -623,6 +735,7 @@ def test_v12_signature_rejection_fail_with_a_failing_variant_is_valid(tmp_path, 
     def fail(doc):
         _fail_overall(doc, "signature-rejection")
         _variant(doc, "unsigned")["verdict"] = "fail"
+
     code, payload = _run_protocol(tmp_path, _mutate(PASS_V12, fail), capsys)
     assert code == 0, payload
 
@@ -645,13 +758,16 @@ SR_FAIL_BASE = _mutate(PASS_V12, _sr_fail_base)
 
 SR_VARIANT_NEGATIVES = {
     "untrusted-key variant not-producible": lambda d: _variant(d, "untrusted-key").update(
-        verdict="not-producible", reason="format"),
+        verdict="not-producible", reason="format"
+    ),
     "duplicate untrusted-key variant": lambda d: _scenario(d, "signature-rejection")["signature_variants"].append(
-        copy.deepcopy(_variant(d, "untrusted-key"))),
+        copy.deepcopy(_variant(d, "untrusted-key"))
+    ),
     "missing untrusted-key variant": lambda d: _scenario(d, "signature-rejection")["signature_variants"].pop(0),
     "missing unsigned variant": lambda d: _scenario(d, "signature-rejection")["signature_variants"].pop(),
     "third variant": lambda d: _scenario(d, "signature-rejection")["signature_variants"].append(
-        copy.deepcopy(_variant(d, "unsigned"))),
+        copy.deepcopy(_variant(d, "unsigned"))
+    ),
 }
 
 
@@ -671,5 +787,6 @@ def test_failing_variant_forces_a_failing_scenario(tmp_path, capsys):
     def not_run(doc):
         _drop_passes(doc, ["signature-rejection"])
         _variant(doc, "untrusted-key")["verdict"] = "fail"
+
     code, payload = _run_protocol(tmp_path, _mutate(PASS_V12, not_run), capsys)
     assert code == 1 and payload["result"] == "invalid", payload

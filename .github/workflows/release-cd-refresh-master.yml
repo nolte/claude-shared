@@ -41,17 +41,24 @@ concurrency:
 
 jobs:
   refresh_presentation_branch:
-    uses: nolte/gh-plumbing/.github/workflows/reusable-release-cd-refresh-master.yml@a4655795b1c9927947db97467d30d9e7c5868384 # v2.4.0
-    # Open gaps, recorded per spec/project/workflow-health/ (#586):
-    # - The reusable resets `main` to the release tag with a force push; `main`
-    #   allows force pushes for exactly that (.github/settings.yml, 2026-09-13), so
-    #   the portfolio-wide gap nolte/gh-plumbing#414 no longer blocks this repository.
+    uses: nolte/gh-plumbing/.github/workflows/reusable-release-cd-refresh-master.yml@94c5df1f51f86827506525832da86a8ff89a2877 # v4.0.0
+    # Recorded per spec/project/workflow-health/ (#586):
     # - GITHUB_TOKEN can't write under .github/workflows/, and refresh diffs do
-    #   touch workflow files; the reusable's `app-id` path would carry
-    #   `workflows: write`, and waits on the portfolio App of nolte/gh-plumbing#330.
+    #   touch workflow files, so the push uses the portfolio App's token. The App
+    #   holds `Workflows: Read and write` since 2026-12-29 (nolte/gh-plumbing#671);
+    #   no refresh with a workflow file has run with it here yet. When the token
+    #   can't be minted, the reusable falls back to GITHUB_TOKEN, and such a
+    #   refresh is rejected.
+    # - Unlike GITHUB_TOKEN, an App push starts workflows: every refresh also runs
+    #   ci.yml on `main`.
+    # - The refresh fast-forwards `main`. A `main` that carries commits of its own
+    #   makes it fail; a maintainer then catches up under the exception in
+    #   spec/project/branching-model/ §Release flow.
     secrets:
       token: ${{ secrets.GITHUB_TOKEN }}
+      app-private-key: ${{ secrets.PORTFOLIO_APP_PRIVATE_KEY }}
     with:
       target_branch: main
+      app-id: ${{ vars.PORTFOLIO_APP_ID }}
     permissions:
       contents: write

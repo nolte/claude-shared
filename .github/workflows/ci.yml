@@ -49,12 +49,13 @@ env:
 # identically from a local workstation and from CI") and §Acceptance Criteria
 # ("The documented invocation for the gate is identical between the README and
 # its CI workflow"): the local gate is `task check`, which is composed of
-# exactly `task lint` and `task test` (see Taskfile.yml `check.deps`). CI runs
-# those same two targets, but as separate jobs rather than the single `task
-# check` aggregate, on purpose:
+# exactly `task lint`, `task test`, and `task check:links` (see Taskfile.yml
+# `check.deps`). CI runs those same three targets, but as separate jobs rather
+# than the single `task check` aggregate, on purpose. The `docs` job runs
+# `task docs`, which is a required check but not part of `task check`:
 #   - each becomes its own named required status check in .github/settings.yml,
 #   - each gets isolated, minimal per-job dependency installs (pre-commit/Vale
-#     for lint; pytest for test; MkDocs for docs),
+#     for lint; pytest for test; MkDocs for docs and links),
 #   - the jobs run in parallel, matching `task check`'s parallel `deps`.
 # No environment branching makes CI stricter or looser than local — the gate is
 # the identical set of Taskfile targets in both places. This comment is the
@@ -65,12 +66,12 @@ env:
 # precondition. Every job runs its own checkout (full history only where a check
 # needs it) and provision step from the committed lock files, so checkout and
 # provision precede every later stage inside each job:
-#   static analysis  -> `lint` (pre-commit, Vale, section references)
+#   static analysis  -> `lint` (pre-commit, ruff, Vale, section references)
 #   test             -> `test` (validators and pytest); runs beside `lint` as a
 #                       separate reported unit, since neither consumes the other's output
 #   package          -> omitted: the plugins ship as a git tag, not a built artifact
-#   supply-chain scan-> `audit-gates.yml` (`cve-scan`, `license-drift`) on manifest
-#                       and lock-file changes; code-security review is an
+#   supply-chain scan-> `audit-gates.yml` (`cve-scan`, `license-drift`), required on
+#                       every pull request; code-security review is an
 #                       out-of-pipeline quarterly practice, see audit-cadence-reminder.yml
 # `docs` and `links` are the documentation build and link validation categories
 # of spec/project/quality-gate/, outside §A's code stages.
@@ -86,7 +87,13 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.14"
-      - run: pip install -r requirements-dev.lock.txt
+      # Into a project-local .venv, as `task install` does; the PATH entry makes
+      # the tasks below pick it up (spec/project/project-structure/ §Python development).
+      - name: Install the hashed lock into .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --only-binary :all: -r requirements-dev.lock.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         with:
           # Exact Task release, the one local runs are verified against
@@ -97,7 +104,7 @@ jobs:
       # setup (`task install:vale`) reads too; the setup-vale action
       # verifies the asset before it is unpacked and puts Vale on PATH (#768, #801).
       - name: Install Vale
-        uses: nolte/gh-plumbing/actions/setup-vale@a4655795b1c9927947db97467d30d9e7c5868384 # v2.4.0
+        uses: nolte/gh-plumbing/actions/setup-vale@94c5df1f51f86827506525832da86a8ff89a2877 # v4.0.0
       - run: task --yes lint
         env:
           # The commit the change is measured against: the pull request's base,
@@ -118,7 +125,13 @@ jobs:
           python-version: "3.14"
       # Deterministic eval-harness unit tests only; behavioural evals stay opt-in
       # (RUN_EVALS=1) and never run in CI, so no ANTHROPIC_API_KEY is needed here.
-      - run: pip install -r evals/requirements-dev.lock.txt
+      # Into a project-local .venv, as `task install` does; the PATH entry makes
+      # the tasks below pick it up (spec/project/project-structure/ §Python development).
+      - name: Install the hashed lock into .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --only-binary :all: -r evals/requirements-dev.lock.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         with:
           # Exact Task release, the one local runs are verified against
@@ -131,7 +144,7 @@ jobs:
       # setup (`task install:vale`) reads too; the setup-vale action
       # verifies the asset before it is unpacked and puts Vale on PATH (#768, #801).
       - name: Install Vale
-        uses: nolte/gh-plumbing/actions/setup-vale@a4655795b1c9927947db97467d30d9e7c5868384 # v2.4.0
+        uses: nolte/gh-plumbing/actions/setup-vale@94c5df1f51f86827506525832da86a8ff89a2877 # v4.0.0
       - run: task --yes test
 
   docs:
@@ -141,7 +154,13 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.14"
-      - run: pip install -r docs/requirements.lock.txt
+      # Into a project-local .venv, as `task install` does; the PATH entry makes
+      # the tasks below pick it up (spec/project/project-structure/ §Python development).
+      - name: Install the hashed lock into .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --only-binary :all: -r docs/requirements.lock.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         with:
           # Exact Task release, the one local runs are verified against
@@ -186,7 +205,13 @@ jobs:
       # `docs:catalog` dependency before scanning, so the offline link checker
       # sees the generated catalog pages. gen_catalog.py needs PyYAML; install
       # the pinned docs toolchain (single source of truth, Renovate-managed).
-      - run: pip install -r docs/requirements.lock.txt
+      # Into a project-local .venv, as `task install` does; the PATH entry makes
+      # the tasks below pick it up (spec/project/project-structure/ §Python development).
+      - name: Install the hashed lock into .venv
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --require-hashes --only-binary :all: -r docs/requirements.lock.txt
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         with:
           # Exact Task release, the one local runs are verified against

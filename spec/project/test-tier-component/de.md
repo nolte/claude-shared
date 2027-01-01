@@ -9,7 +9,7 @@ Die Component-Stufe liegt **zwischen Unit und Integration** in der von `spec/pro
 „Component-Test" bezeichnet je nach Art der Komponente zwei verschiedene Dinge, und eine werkzeug-agnostische Spec muss beide behandeln:
 
 - ein **Frontend-Component-Test** rendert eine UI-Komponente und treibt sie, wie eine Nutzer:in es täte, mit Assertions auf den beobachtbaren Output (den gerenderten DOM / Accessibility-Tree);
-- ein **Service-/Backend-Component-Test** treibt einen einzelnen Service durch seine eigene externe Schnittstelle (seine API), wobei alle externen Services, Dritt-APIs und oft der Datastore durch Doubles an der Prozessgrenze ersetzt sind.
+- ein **Service-/Backend-Component-Test** treibt einen einzelnen Service durch seine eigene externe Schnittstelle (seine API), wobei alle externen Services, Dritt-APIs und der Datastore durch Doubles an der Prozessgrenze ersetzt sind.
 
 Diese Spezifikation ist die stufenspezifische Realisierung der **invarianten Form** des Fundaments für die Component-Stufe. Sie füllt jedes von dieser Form geforderte Feld und ergänzt die stufenspezifische Substanz: die zwei Ausprägungen, die Regel beobachtbaren-Output-prüfen für Frontend, das Service-durch-eigene-Schnittstelle-Modell für Backend, die in-process/out-of-process-Realismus-vs-Geschwindigkeit-Achse und die Grenz-Doubles.
 
@@ -71,7 +71,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 ### Service-Component-Tests: der Service durch seine eigene Schnittstelle
 
-- **MUSS [MUST]** einen Service-Component-Test als einen definieren, der **einen einzelnen Service durch seine eigene externe Schnittstelle (seine API)** aus Consumer-Sicht treibt, wobei alle externen Kollaborateure (andere Services, Dritt-APIs und oft der Datastore) durch Test-Doubles an der Prozessgrenze ersetzt sind [R10].
+- **MUSS [MUST]** einen Service-Component-Test als einen definieren, der **einen einzelnen Service durch seine eigene externe Schnittstelle (seine API)** aus Consumer-Sicht treibt, wobei alle externen Kollaborateure (andere Services, Dritt-APIs und der Datastore) durch Test-Doubles an der Prozessgrenze ersetzt sind [R10].
 - **MUSS [MUST]** die **eigenen internen Schnittstellen der Komponente nur zum Konfigurieren oder Abfragen** der Test-Double-Umgebung verwenden (Daten seeden, Stub-Antworten aufsetzen), nicht zum Umgehen des öffentlichen, getesteten Vertrags des Service [R10].
 - **SOLLTE [SHOULD]** **Service Virtualization** (ein Stub von Upstream-Services, der vorgefertigte, konfigurierbare Antworten an der Netzwerk- oder In-Memory-Grenze liefert) verwenden, um den Service von seinen echten externen Abhängigkeiten zu isolieren [R12].
 
@@ -84,14 +84,15 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 ### Isolation und erlaubte Test-Doubles
 
-- **MUSS [MUST]** **echt** halten: den eigenen Code der Komponente und ihre interne Verdrahtung; **MUSS [MUST]** doubeln: jeden externen Kollaborateur (andere Services, Dritt-APIs, Netzwerk und — wo Realismus es nicht verlangt — den Datastore), mit dem **Meszaros-Vokabular** des Fundaments (Dummy, Fake, Stub, Spy, Mock) und nennen, welche Art jedes Double ist [R1], [R11].
+- **MUSS [MUST]** **echt** halten: den eigenen Code der Komponente und ihre interne Verdrahtung; **MUSS [MUST]** doubeln: jeden externen Kollaborateur (andere Services, Dritt-APIs, Netzwerk und den Datastore), mit dem **Meszaros-Vokabular** des Fundaments (Dummy, Fake, Stub, Spy, Mock) und nennen, welche Art jedes Double ist [R1], [R11].
 - **KANN [MAY]** einen **Fake** (zum Beispiel einen In-Memory-Datastore) anstelle eines echten Stores verwenden, wenn der Store nicht der Realismus ist, den der Test braucht; ein Test, der den **echten** Store verlangt, überschreitet in die Integration-Stufe [R3], [R11].
+- **MUSS [MUST]** **Zustandsverifikation** bevorzugen: das beobachtbare Ergebnis der Komponente prüfen, also den gerenderten Output, die API-Antwort oder den resultierenden Zustand, gelesen über ihre öffentliche Oberfläche. **Verhaltensverifikation** (die Aufrufe prüfen, die ein Double erhalten hat) für die Fälle reservieren, in denen die Interaktion selbst der Vertrag ist, etwa ein ausgehender Aufruf oder ein emittiertes Event, das keine andere beobachtbare Spur hinterlässt [R1], [R11]. Ihre Über-Nutzung oder das Doubeln der eigenen internen Verdrahtung der Komponente ist der **Over-Mocking**-Geruch, der den Test an die Implementierung koppelt.
 - **MUSS [MUST]** die Treue-Regel des Fundaments [R1] samt ihrer Ausnahme auf die Doubles an der Komponentengrenze dieser Stufe anwenden, statt sie zu wiederholen. Das `KANN [MAY]` oben ist genau das, was ein untreues Double auf dieser Stufe naheliegend macht: Es erlaubt einen In-Memory-Store gerade dort, wo der Store nicht der Realismus ist, den der Test braucht, und ein Fake, der einen Schreibvorgang akzeptiert, den der echte Store an einem Constraint ablehnen würde, macht den ganzen Component-Test zu einer Aussage über ein System, das es nicht geben kann. Jene Erlaubnis deckt Aufsetzkosten und Geschwindigkeit des Stores ab, nie seine **Ablehnungen**. Wo die Abweichung nicht geschlossen werden kann, **MUSS [MUST]** sie im Double selbst benannt werden [R1]; der resultierende Fehlermodus ist als `T9` gemäß [R16] zitierbar.
 
 ### Determinismus, Geschwindigkeit und Platzierung
 
 - **MUSS [MUST]** die Stufe **deterministisch** halten: Zeit, Zufall und alle Netzwerk-Interaktion kontrollieren (jeder externe Aufruf ist gedoubelt), sodass ein Component-Test nie an Real-World-Lage flakt, gemäß dem Fundament.
-- **MUSS [MUST]** akzeptieren, dass Component-Tests **langsamer als Unit-Tests (Sekunden)** sind, sie aber von echter Infrastruktur **isoliert** halten, damit sie schnell genug bleiben, um einen Pull Request in der CI zu **gaten**; die schnellen **KÖNNEN [MAY]** auch im Pre-Commit laufen.
+- **MUSS [MUST]** akzeptieren, dass Component-Tests **langsamer als Unit-Tests (Sekunden)** sind, sie aber von echter Infrastruktur **isoliert** halten, damit sie schnell genug bleiben, um einen Pull Request in der CI zu **gaten**; die schnellen **KÖNNEN [MAY]** auch im Pre-Commit laufen, wo die Verification-Policy (`spec/portfolio/verification-policy/`) `local` ist.
 
 ### Querschnitt auf Component-Ebene
 
@@ -100,7 +101,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 ### Anti-Patterns
 
-- **MUSS [MUST]** als kanonische Anti-Patterns ablehnen: Assertions auf internen Zustand/Instanzen; Shallow Rendering; Snapshot-Overuse; brüchige implementierungsgekoppelte Selektoren; das Hochfahren eines **echten** externen Kollaborateurs (das ist Integration); eine zu breite Komponentengrenze, die mehrere Komponenten verschluckt; und flaky Komponenten durch unkontrollierte Zeit oder Netzwerk.
+- **MUSS [MUST]** als kanonische Anti-Patterns ablehnen: Assertions auf internen Zustand/Instanzen; Shallow Rendering; Snapshot-Overuse; brüchige implementierungsgekoppelte Selektoren; Over-Mocking; das Hochfahren eines **echten** externen Kollaborateurs (das ist Integration); eine zu breite Komponentengrenze, die mehrere Komponenten verschluckt; und flaky Komponenten durch unkontrollierte Zeit oder Netzwerk.
 
 ### Traceability
 
@@ -120,11 +121,11 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 - [ ] Service-Component-Tests sind verpflichtet, den Service durch seine eigene Schnittstelle mit gedoubelten Externen zu treiben, wobei interne Schnittstellen nur zum Konfigurieren/Abfragen dienen, zitiert auf Fowler/Clemson
 - [ ] Der in-process-vs-out-of-process-Realismus-/Geschwindigkeits-Trade-off ist eine explizite festgehaltene Wahl
 - [ ] Isolation hält die Komponente echt und doubelt Externe mit dem Meszaros-Vokabular; ein echter Datastore ist als Überschreiten in die Integration deklariert
+- [ ] Zustandsverifikation des beobachtbaren Ergebnisses wird bevorzugt, Verhaltensverifikation ist Interaktionen vorbehalten, die selbst der Vertrag sind, und Over-Mocking ist als Anti-Pattern benannt
 - [ ] Die Treue-Regel des Fundaments wird per Verweis auf die Grenz-Doubles angewandt statt wiederholt, und die In-Memory-Store-Erlaubnis ist auf Kosten und Geschwindigkeit statt auf Ablehnungen begrenzt
-- [ ] Determinismus (kontrollierte Zeit/Zufall/Netzwerk) und Platzierung (PR-gatende CI, schnelle im Pre-Commit) sind gefordert
+- [ ] Determinismus (kontrollierte Zeit/Zufall/Netzwerk) und Platzierung (PR-gatende CI; schnelle optional im Pre-Commit, wo die Verification-Policy `local` ist) sind gefordert
 - [ ] Visual-Regression und Accessibility sind als Querschnitt auf Component-Ebene platziert, gegen `webview-ui-optimization` abgegrenzt
 - [ ] Traceability auf TC-ID ist gefordert, und ein optionales, klar degradiertes Referenzprofil (Frontend + Backend) ist bereitgestellt, ohne ein Framework vorzuschreiben
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl, Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

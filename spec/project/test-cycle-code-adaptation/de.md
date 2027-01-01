@@ -104,7 +104,6 @@ Leser: Spec-Autor:innen, die die Zyklus-Familie vervollständigen; Skill- und Ag
 - [ ] Der regressionsgetriebene Fix (neuer fehlschlagender Fall grün + alle vorherigen grün) ist gefordert, zitiert
 - [ ] Verify-by-Re-Execution (erneut in Phase 2 eintreten; alles grün, keine Regression) und eine kleine reviewbare Änderung sind gefordert
 - [ ] Die Änderung ist für Traceability an TC-ID(s) geknüpft, und die Grenze gegen die Phasen 1/2/3 und das Fundament ist explizit
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl, Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

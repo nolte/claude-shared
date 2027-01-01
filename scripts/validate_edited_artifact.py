@@ -24,6 +24,7 @@ Exit codes: 2 -> surface findings to Claude; 0 -> allow / not an artifact.
 Fail-safe: any parse/IO error returns 0 (a guardrail must never wedge on its
 own bug; `task test` + CI remain the hard backstop).
 """
+
 from __future__ import annotations
 
 import json
@@ -75,7 +76,10 @@ def main() -> int:
     try:
         result = subprocess.run(
             [sys.executable, validator, rel],
-            cwd=REPO, capture_output=True, text=True, timeout=30,
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            timeout=30,
         )
     except Exception:
         return 0
@@ -83,8 +87,7 @@ def main() -> int:
     # validate_skills.py exits 1 when there is at least one Critical finding.
     if result.returncode == 1:
         sys.stderr.write(
-            "validate_skills flagged the artifact you just edited "
-            f"({rel}):\n{result.stdout}{result.stderr}"
+            f"validate_skills flagged the artifact you just edited ({rel}):\n{result.stdout}{result.stderr}"
         )
         return 2
     return 0

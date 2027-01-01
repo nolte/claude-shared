@@ -18,7 +18,7 @@ The planning cadence itself ships as its own plugin, `nolte-planning`, installed
 
 In what order are the planning-suite skills invoked, and which artefact does each one write?
 
-<!-- diagram-source: user-described — Planning suite skills mapped to their lifecycle stage plus the artefact each writes -->
+<!-- diagram-source: user-described—Planning suite skills mapped to their lifecycle stage plus the artefact each writes -->
 ```mermaid
 flowchart TB
     subgraph foundation["Foundation (one-time)"]
@@ -68,7 +68,7 @@ The stadium shape (`feature-consistency-reviewer`) marks the only agent in the s
 | Per-sprint cycle | `roadmap-refine` | enforces the detail-level invariant; emits violations | `roadmap` |
 | Per-sprint cycle | `roadmap-plan` | adds items, promotes detail, flips `mvp` | `roadmap`, `mission` |
 | Per-sprint cycle | `feature-decompose` | writes `project/features/<slug>.md`; dispatches `feature-consistency-reviewer` | `feature` |
-| Per-sprint cycle | `sprint-plan` | writes `project/sprints/<NNNN>-<slug>.md` with `status: planned` | `sprint` |
+| Per-sprint cycle | `sprint-plan` | writes `project/sprints/<NNNN>-<slug>.md` with `status: planned`; clears or re-targets `target_sprint` after a sprint is closed or cancelled | `sprint`, `roadmap` |
 | Per-sprint cycle | `sprint-execute` | promotes `planned → active`, drives feature transitions, writes `last_commit` | `sprint`, `feature` |
 | Per-sprint cycle | `sprint-review` | promotes `active → review → closed` with artefact validation | `sprint`, `release-artifact` |
 
@@ -76,14 +76,16 @@ The stadium shape (`feature-consistency-reviewer`) marks the only agent in the s
 
 Invoked exclusively by `feature-decompose`, never directly by the operator. Read-only tools (`Read`, `Grep`, `Glob`, `Bash`); produces a structured findings list that the parent skill writes into the feature's `consistency_check` frontmatter and `## Consistency notes` section. The feature's `draft → ready` gate stays closed while any `overlap` or `duplication` finding remains unresolved.
 
-## Optional release chain at sprint closure
+## Optional release chain during sprint review
 
-At sprint closure, `sprint-review` may optionally chain into two existing skills (operator-opt-in, never automatic):
+While a sprint is in `review`, `sprint-review` may optionally chain into two existing skills (operator-opt-in, never automatic):
 
 - `release-notes-curate`: augments the open `release-drafter` draft with project-type-specific sections.
 - `release-publish-trigger`: validates the pre-publish gates and dispatches `release-publish.yml` via `gh workflow run`.
 
-The chain decision (chained or skipped) **MUST** be recorded verbatim in `## Review notes` regardless of which way it falls.
+The publish comes first, then the validation of the published artefact, then `closed`. When a check fails and a source change can fix it, the sprint goes back to `active`.
+
+In a project that publishes via `release-publish.yml`, the chain decision (chained or skipped) **MUST** be recorded verbatim in `## Review notes` regardless of which way it falls.
 
 ## When adoption pays off
 

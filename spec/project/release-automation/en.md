@@ -24,7 +24,7 @@ This spec fills the gap between `release-drafter` (builds and maintains the draf
 - Publishing artifacts to external registries (npm, PyPI, container registries, HACS ZIP uploads)—those stay with repository-specific `release: [published]` packaging workflows as `project-structure` describes.
 - Binary builds, signing, SBOM generation.
 - Release-notes content generation—that remains `release-drafter`'s responsibility, fed by Conventional-Commits PR titles. For the audience analysis that governs what content those notes must cover, see [`spec/project/release-notes-audience-analysis/`](../release-notes-audience-analysis/en.md).
-- Versioning policy (SemVer major/minor/patch derivation)—inherited from `release-drafter` configuration in `nolte/gh-plumbing:.github/commons-release-drafter.yml`.
+- Versioning policy (SemVer major/minor/patch derivation)—inherited from `release-drafter` configuration in `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml`.
 - The hotfix flow—owned by `branching-model` `§Hotfix flow`, which settles it as a standard `fix/` pull request against `develop` followed by an ordinary patch release; out of scope here.
 - Deprecating the manual `gh release edit --draft=false` path entirely; the manual path remains a documented fallback for incident response when the workflow itself is broken.
 - Prescribing which ecosystems are included in the portfolio convention table for §Version-bearing files; the table grows as repos of new types enter the portfolio, each addition being a minor spec amendment rather than a new spec.
@@ -37,7 +37,7 @@ This spec fills the gap between `release-drafter` (builds and maintains the draf
 - **MUST** expose `workflow_dispatch` as a trigger so the release decision is a deliberate human action, auditable via GitHub's workflow-run history
 - **MUST NOT** trigger on `push`, `pull_request`, `schedule`, or `release: [created]` in the baseline specification; additional triggers **MAY** be added per repository only when a dedicated Open Question has been resolved for that repository
 - **MUST**, once `nolte/gh-plumbing` ships it, consume the reusable workflow at `nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml`: flat path, sibling to `reusable-release-drafter.yml` and `reusable-release-cd-refresh-master.yml` so the portfolio's reusable-naming convention stays consistent; until that reusable exists, a local implementation that satisfies the Requirements below is acceptable and **MUST** be migrated on the reusable's first availability
-- **MUST** pin any `nolte/gh-plumbing` reference to a release tag (matching the `project-structure` and `workflow-health` pinning rules)
+- **MUST** pin any `uses:` reference to `nolte/gh-plumbing` to a full-length commit digest with a trailing comment naming the release tag (matching the `project-structure` and `workflow-health` pinning rules)
 - **SHOULD** declare a `concurrency` block (`group: release-publish`, `cancel-in-progress: false`) so two overlapping dispatches queue rather than racing on the `--draft=false` API call
 
 ### Operational contract
@@ -123,7 +123,7 @@ The portfolio-inherited spec layer lets a consumer repository reference the hub'
 ### Release notes categorization
 
 - **MUST** exclude `chore(release): <tag>` commits and PRs from `release-drafter` categorization so a release draft doesn't list its own version-alignment PR as a changelog entry
-- **MUST** implement the exclusion portfolio-wide in `nolte/gh-plumbing:.github/commons-release-drafter.yml` (title-pattern exclusion or a label convention the drafter config filters out), not per-repo
+- **MUST** implement the exclusion portfolio-wide in `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml` (title-pattern exclusion or a label convention the drafter config filters out), not per-repo
 - **SHOULD** align the exclusion with any existing Conventional-Commits filter already in the commons drafter config so the rule pattern stays consistent
 
 ### Relationship to other specs
@@ -145,8 +145,8 @@ The portfolio-inherited spec layer lets a consumer repository reference the hub'
 - [ ] `.github/workflows/release-publish.yml` exists in every repository that has `release-drafter.yml` and `release-cd-refresh-master.yml`
 - [ ] The workflow declares `on: workflow_dispatch:` and doesn't declare `push`, `pull_request`, or `schedule` triggers
 - [ ] The workflow's top-level or job-level `permissions:` block requests `contents: write` and no broader scope
-- [ ] The workflow either `uses:` `nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml@<tag>` or is a temporary local implementation with a tracked migration Issue
-- [ ] Any `uses: nolte/gh-plumbing/...` reference is pinned to a release tag, not a moving branch
+- [ ] The workflow either `uses:` `nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml@<full-length commit digest> # <release tag>` or is a temporary local implementation with a tracked migration Issue
+- [ ] Any `uses: nolte/gh-plumbing/...` reference is pinned to a full-length commit digest with a trailing comment naming the release tag, not to a bare tag or a moving branch
 - [ ] The workflow refuses to run (visible failure in the run log) when invoked while no `release-drafter` draft is open
 - [ ] A `dry_run: true` dispatch input is present and performs validation without flipping `draft: false`
 - [ ] After a successful publish run, `gh release view <tag> --json isDraft` returns `{"isDraft": false}` for the published tag
@@ -155,7 +155,7 @@ The portfolio-inherited spec layer lets a consumer repository reference the hub'
 - [ ] The last three published releases in any repository adopting this spec were produced by the `release-publish.yml` workflow, verifiable via `gh run list --workflow=release-publish.yml --limit 10`
 - [ ] For every published release of a repository that declares version-bearing files (per §Version-bearing files default or override), each declared file at the release's target SHA equals the release tag under its declared transform, and a `chore(release): <tag>` commit on `develop` produced that alignment before the publish run, whether via the primary or fallback path
 - [ ] For the last three published releases on any repo adopting this spec, the `chore(release): <tag>` commit subject on `develop` (as viewed via `git log -1 --pretty=%s`) starts with `chore(release): <tag>`, confirming the guard's prefix-match acceptance criterion handles both primary-path commits and fallback-path squash-merges with `(#N)` suffix
-- [ ] `nolte/gh-plumbing:.github/commons-release-drafter.yml` excludes `chore(release): <tag>` commits or PRs from release-notes categorization (§Release notes categorization)
+- [ ] `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml` excludes `chore(release): <tag>` commits or PRs from release-notes categorization (§Release notes categorization)
 - [ ] No published release in the adoption window has a `release-drafter` draft that remained after publish (confirming the workflow consumed the intended draft rather than creating a parallel one)
 - [ ] At a published release tag, the installed `nolte-shared` plugin exposes `spec/` under `${CLAUDE_PLUGIN_ROOT}/spec/` with no packaging filter excluding it, so every spec whose canonical file carries `Portfolio-Scope: portfolio` is resolvable there for an inheriting consumer (§Inheritable spec payload)
 
@@ -175,7 +175,7 @@ None at this time—all initial drafting questions were resolved during this spe
 
 ## Sources
 
-The `GITHUB_TOKEN`-does-not-cascade platform behaviour in §Permissions and protection is an author-time external assertion triangulated per `spec/claude/research-triangulate/` §Author-time assertions (author-time tier: at least three independent sources, ordered Primary-first). It's classified and cross-referenced under `spec/project/workflow-health/` §Known platform constraints, which cites the same sources. Retrieval date for every web source below: 2026-07-24.
+The `GITHUB_TOKEN`-does-not-cascade platform behaviour in §Permissions and protection is an author-time external assertion triangulated per `spec/claude/research-triangulate/` §Author-time assertions (author-time tier: at least three independent sources, ordered Primary-first). It's classified and cross-referenced under `spec/project/workflow-health/` §Known platform constraints, which cites the same sources. Retrieval date for every web source below: 2026-12-12.
 
-- **GitHub Actions doesn't trigger new workflow runs from events created with the automatic `GITHUB_TOKEN`, except `workflow_dispatch` and `repository_dispatch`**: GitHub Docs, "Triggering a workflow" (Primary), `https://docs.github.com/en/actions/using-workflows/triggering-a-workflow`; GitHub Changelog, "Use the GITHUB_TOKEN with `workflow_dispatch` and `repository_dispatch`" (Primary), `https://github.blog/changelog/2022-09-08-github-actions-use-github_token-with-workflow_dispatch-and-repository_dispatch/`; GitHub community discussion #25702, *"Push from Action does not trigger subsequent action"* (Secondary), `https://github.com/orgs/community/discussions/25702`
+- **GitHub Actions doesn't trigger new workflow runs from events created with the automatic `GITHUB_TOKEN`, except `workflow_dispatch` and `repository_dispatch`, and except `pull_request` runs for an opened, synchronized, or reopened pull request, which since 2026-06-11 wait in an approval-required state**: GitHub Docs, "Triggering a workflow" (Primary), `https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow`; GitHub Changelog, "Use the GITHUB_TOKEN with `workflow_dispatch` and `repository_dispatch`" (Primary, 2022-09-08), `https://github.blog/changelog/2022-09-08-github-actions-use-github_token-with-workflow_dispatch-and-repository_dispatch/`; GitHub Changelog, "Bot-created pull requests can run workflows if approved" (Primary, 2026-06-11), `https://github.blog/changelog/2026-06-11-bot-created-pull-requests-can-run-workflows-if-approved/`; RunsOn, "Trigger a workflow from another workflow" (Secondary, independent runner vendor), `https://runs-on.com/github-actions/triggering-a-workflow-from-another-workflow/`. Three independent origins (github.com, github.blog, runs-on.com). The exception doesn't touch the `release: published` cascade this spec relies on
 - **Empirical portfolio evidence**: the portfolio's own `v0.1.5` release run confirmed this behaviour directly, when a `release: published` event emitted by this workflow under `GITHUB_TOKEN` didn't cascade to `release-cd-refresh-master.yml` as a new run (Primary, direct observation; recorded in the release-process verification for `nolte/claude-shared`).

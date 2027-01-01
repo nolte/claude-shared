@@ -154,7 +154,9 @@ def configured_branch(repo: Path) -> str:
     try:
         text = settings.read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
-        raise LookupError(f"{SETTINGS.as_posix()} is not valid UTF-8 ({exc}); the expected branch cannot be read") from exc
+        raise LookupError(
+            f"{SETTINGS.as_posix()} is not valid UTF-8 ({exc}); the expected branch cannot be read"
+        ) from exc
     except OSError as exc:
         raise LookupError(f"{SETTINGS.as_posix()} can't be read ({exc}); the expected branch cannot be read") from exc
     match = DEFAULT_BRANCH_KEY.search(text)
@@ -180,7 +182,9 @@ def markdown_files(repo: Path) -> tuple[list[Path], list[Finding]]:
     try:
         listed = subprocess.run(
             ["git", "-C", str(repo), *LS_FILES],
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            check=True,
         ).stdout
     except (OSError, subprocess.CalledProcessError):
         rels = []
@@ -190,20 +194,28 @@ def markdown_files(repo: Path) -> tuple[list[Path], list[Finding]]:
             try:
                 rels.append(raw.decode("utf-8"))
             except UnicodeDecodeError as exc:
-                findings.append(Finding(
-                    "unreadable", repr(raw), 0,
-                    f"the `*.md` walk (git unavailable) finds a path that is not valid UTF-8 ({exc}); it can't be scanned",
-                ))
+                findings.append(
+                    Finding(
+                        "unreadable",
+                        repr(raw),
+                        0,
+                        f"the `*.md` walk (git unavailable) finds a path that is not valid UTF-8 ({exc}); it can't be scanned",
+                    )
+                )
     else:
         rels = []
         for raw in (r for r in listed.split(b"\0") if r):
             try:
                 rels.append(raw.decode("utf-8"))
             except UnicodeDecodeError as exc:
-                findings.append(Finding(
-                    "unreadable", repr(raw), 0,
-                    f"`git {' '.join(LS_FILES)}` lists a path that is not valid UTF-8 ({exc}); it can't be scanned",
-                ))
+                findings.append(
+                    Finding(
+                        "unreadable",
+                        repr(raw),
+                        0,
+                        f"`git {' '.join(LS_FILES)}` lists a path that is not valid UTF-8 ({exc}); it can't be scanned",
+                    )
+                )
     return [repo / rel for rel in rels if not OUT_OF_SCOPE.match(rel)], findings
 
 
@@ -262,16 +274,24 @@ def check(repo: Path) -> list[Finding]:
                 if excuse is not None:
                     used.add(excuse)
                     continue
-                findings.append(Finding(
-                    "default-branch-claim", rel, line,
-                    f"names `{wrong[0]}` where {SETTINGS.as_posix()} configures `{expected}`: {sentence}",
-                ))
+                findings.append(
+                    Finding(
+                        "default-branch-claim",
+                        rel,
+                        line,
+                        f"names `{wrong[0]}` where {SETTINGS.as_posix()} configures `{expected}`: {sentence}",
+                    )
+                )
     for entry in ALLOWLIST:
         if entry not in used:
-            findings.append(Finding(
-                "stale-allowlist-entry", entry.path, 0,
-                f"the excused sentence is gone ({entry.substring!r}); drop the entry — its reason has outlived it",
-            ))
+            findings.append(
+                Finding(
+                    "stale-allowlist-entry",
+                    entry.path,
+                    0,
+                    f"the excused sentence is gone ({entry.substring!r}); drop the entry — its reason has outlived it",
+                )
+            )
     return findings
 
 
@@ -294,8 +314,11 @@ def main(argv: list[str] | None = None) -> int:
     for finding in findings:
         print(finding)
     if findings:
-        print(f"\nDefault-branch claims: {len(findings)} finding(s) against the configured branch `{expected}`. "
-              "See spec/project/defect-class-guards/en.md §\"The rules\" (#652).", file=sys.stderr)
+        print(
+            f"\nDefault-branch claims: {len(findings)} finding(s) against the configured branch `{expected}`. "
+            'See spec/project/defect-class-guards/en.md §"The rules" (#652).',
+            file=sys.stderr,
+        )
         return 1
     print(f"Default-branch claims: pass (configured branch `{expected}`, {len(ALLOWLIST)} allowlist entr(y/ies) live)")
     return 0

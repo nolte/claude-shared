@@ -33,6 +33,7 @@ Fail-safe: any parse/IO error returns 0. A guardrail must never block
 legitimate work because of its own bug; the pre-commit hook remains the hard
 backstop.
 """
+
 from __future__ import annotations
 
 import json
@@ -50,9 +51,7 @@ _SEG_SPLIT = re.compile(r"&&|\|\||;|\n|\|")
 
 
 def _git(args: list[str], cwd: str) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        ["git", *args], cwd=cwd, capture_output=True, text=True, timeout=5
-    )
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=5)
 
 
 def _tokens(segment: str) -> list[str]:
@@ -76,7 +75,7 @@ def _segment_switch(segment: str) -> tuple[str | None, str | None]:
     toks = _tokens(segment)
     if "git" not in toks:
         return None, None
-    rest = toks[toks.index("git") + 1:]
+    rest = toks[toks.index("git") + 1 :]
 
     cwd_override: str | None = None
     sub: str | None = None
@@ -167,7 +166,9 @@ def main() -> int:
         f"(spec/project/parallel-working-copies/ §Branch-to-worktree "
         f"mapping; CLAUDE.md §Parallel working copies). Do the work in a "
         f"dedicated worktree instead:\n\n"
-        f"    task worktree:add -- {target}\n\n"
+        f"    new branch:      task worktree:add -- {target}\n"
+        f"    existing branch: git worktree add <worktree-path> {target}\n"
+        f"                     (then run `task install` in it for its own .venv)\n\n"
         f"  Then run your git command from inside that worktree. If you are "
         f"intentionally repairing drift, run the git command from a worktree "
         f"or temporarily move this hook aside.\n"

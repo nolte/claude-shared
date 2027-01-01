@@ -242,7 +242,7 @@ Sorted by effort times impact (strategy: mechanical sweeps first, structural cha
 
 | # | Spec PR | Content | Effort | Impact |
 |---|---|---|---|---|
-| W3.1 | `feat(spec): <description>` | <!-- spec path and change --> | | |
+| W3.1 | `docs(spec): <description>` | <!-- spec path and change --> | | |
 
 ### Wave 4 — Structural new artefacts (gap-closing)
 
@@ -262,7 +262,7 @@ Sorted by effort times impact (strategy: mechanical sweeps first, structural cha
 
 Implementation follows the `pull-request-workflow` spec: one PR per Wave-1 item (all parallelisable), then Wave 2 (description sweeps), then Wave 3 (specs as precondition), then Wave 4 (structural items with spec backing).
 
-Per-artefact plans under `.audits/skill-review/` and `.audits/agent-review/` are the granular closure trail — work them off per `review-plan` lifecycle (mark items `- [x]`, append `## Processing log` entries, delete plan file with `review(<type>): close <target>--<counts>` commit message when complete).
+Per-artefact plans under `.audits/skill-review/` and `.audits/agent-review/` are the granular closure trail — work them off per `review-plan` lifecycle (mark items `- [x]`, append `## Processing log` entries, delete plan file with `chore(<review-type>): close <target>—<counts>` commit message when complete).
 
 ---
 

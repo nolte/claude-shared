@@ -47,9 +47,21 @@ Häufige Fehler, auf die Mitwirkende oder Betreiber bei der Arbeit an
 - **Cause**: die Hooks wurden nicht installiert, oder die Prosa verletzt das
   gepinnte `nolte/vale-style`-Vokabular.
 - **Workaround**: `task lint` ausführen, um vor dem Commit jeden Befund zu sehen.
-- **Resolution**: nach dem Klonen einmalig `task setup` ausführen, um die Hooks
+- **Resolution**: einmalig `task setup` im Hauptordner ausführen, um die Hooks
   zu installieren, dann jeden gemeldeten Befund beheben; bei echten
   Vokabular-Lücken siehe [Beitragen](contributing.md).
+
+## Der Commit-Hook nutzt eine fehlende oder fremde Umgebung
+
+- **Symptom**: `git commit` meldet, dass `pre-commit` nicht gefunden wurde, oder
+  die Checks laufen mit anderen Werkzeugversionen als denen in der `.venv` des
+  Worktrees.
+- **Cause**: alle Worktrees teilen sich den Hook in `.git/hooks` des Hauptordners,
+  und er nennt die Umgebung, aus der er installiert wurde. War das ein inzwischen
+  entfernter Worktree, weicht der Hook auf ein beliebiges `pre-commit` im `PATH` aus.
+- **Workaround**: vor dem Commit die eigene `.venv` des Worktrees aktivieren.
+- **Resolution**: `task setup` im Hauptordner ausführen; das installiert den Hook
+  von dort aus neu. Fehlt dem Worktree die `.venv`, darin `task install` ausführen.
 
 ## Du bist im Hauptordner auf einem Feature-Branch
 
@@ -58,9 +70,12 @@ Häufige Fehler, auf die Mitwirkende oder Betreiber bei der Arbeit an
 - **Cause**: Feature-Arbeit wurde im reinen Integrations-Hauptordner statt in
   einem Worktree begonnen.
 - **Workaround**: keine Commits mehr im Hauptordner ausführen.
-- **Resolution**: den Branch in einen Worktree migrieren (`task worktree:add --
-  <branch> [slug]`) und den Hauptordner auf `origin/develop` zurücksetzen, gemäß
-  `CLAUDE.md` §Parallel working copies.
+- **Resolution**: nicht committete Änderungen mit `git stash -u` beiseitelegen,
+  den Hauptordner auf `develop` umschalten und auf `origin/develop` zurücksetzen.
+  Danach den Branch mit `git worktree add <worktree-path> <branch>` umziehen und
+  im neuen Worktree `git stash pop` und `task install` ausführen. `task worktree:add` passt hier
+  nicht: es legt einen neuen Branch an und scheitert an einem vorhandenen. Siehe
+  `spec/project/parallel-working-copies/` §Branch-to-worktree mapping.
 
 ## Quellen
 

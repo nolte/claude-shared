@@ -33,6 +33,7 @@ case: once any section names a rule from a package no `BasedOnStyles` lists, eve
 section that lists packages without it counts as dropping it, base sections such
 as `[*.md]` included, and is asked for a `NO` that changes nothing in Vale.
 """
+
 from __future__ import annotations
 
 import configparser
@@ -49,8 +50,7 @@ ALL_PACKAGES = "*"  # marker: an empty `BasedOnStyles` drops every package
 
 def load(path: Path = VALE_INI) -> configparser.ConfigParser:
     """Parse a Vale config the way Vale reads it (see the module docstring)."""
-    parser = configparser.ConfigParser(
-        interpolation=None, strict=False, inline_comment_prefixes=("#", ";"))
+    parser = configparser.ConfigParser(interpolation=None, strict=False, inline_comment_prefixes=("#", ";"))
     parser.optionxform = str  # rule names are case-sensitive in Vale
     # Vale's global keys sit above the first section; give them a section name.
     parser.read_string(f"[{GLOBAL}]\n" + path.read_text(encoding="utf-8"))
@@ -88,10 +88,13 @@ def leaks(parser: configparser.ConfigParser) -> dict[str, list[str]]:
     drops the named rule or the opt-outs can't make this guard pass vacuously.
     """
     sections = {name: parser[name] for name in parser.sections() if name != GLOBAL}
-    named = {name: {rule: level for rule, level in section.items() if "." in rule}
-             for name, section in sections.items()}
-    based_on = set().union(*(_styles(section) or [] for section in sections.values()),
-                           *({_package(rule) for rule in rules} for rules in named.values()))
+    named = {
+        name: {rule: level for rule, level in section.items() if "." in rule} for name, section in sections.items()
+    }
+    based_on = set().union(
+        *(_styles(section) or [] for section in sections.values()),
+        *({_package(rule) for rule in rules} for rules in named.values()),
+    )
 
     def dropped(section) -> set[str] | None:
         """Packages the section opts out of, or None if it isn't an opt-out."""
@@ -100,8 +103,7 @@ def leaks(parser: configparser.ConfigParser) -> dict[str, list[str]]:
             return None
         return {ALL_PACKAGES} if not styles else based_on - set(styles)
 
-    opt_outs = {name: packages for name, section in sections.items()
-                if (packages := dropped(section)) is not None}
+    opt_outs = {name: packages for name, section in sections.items() if (packages := dropped(section)) is not None}
     # rule -> the sections that enable it by name (an opt-out may enable one too)
     enabled: dict[str, set[str]] = {}
     for name, rules in named.items():
@@ -112,10 +114,13 @@ def leaks(parser: configparser.ConfigParser) -> dict[str, list[str]]:
     assert opt_outs, "no opt-out section found"
 
     missing = {
-        name: sorted(rule for rule, sources in enabled.items()
-                     if sources - {name}
-                     and (ALL_PACKAGES in packages or _package(rule) in packages)
-                     and not (rule in sections[name] and _is_off(sections[name][rule])))
+        name: sorted(
+            rule
+            for rule, sources in enabled.items()
+            if sources - {name}
+            and (ALL_PACKAGES in packages or _package(rule) in packages)
+            and not (rule in sections[name] and _is_off(sections[name][rule]))
+        )
         for name, packages in opt_outs.items()
     }
     return {name: rules for name, rules in missing.items() if rules}
@@ -140,58 +145,90 @@ BasedOnStyles =
 """
 
 
-@pytest.mark.parametrize(("opt_out", "extra", "expected"), [
-    pytest.param("Microsoft.BiasFree = NO", "", {}, id="disabled"),
-    pytest.param("Microsoft.BiasFree = NO # reason", "", {}, id="inline-hash-comment"),
-    pytest.param("Microsoft.BiasFree = NO ; reason", "", {}, id="inline-semicolon-comment"),
-    pytest.param("Microsoft.BiasFree = no", "", {}, id="level-case-insensitive"),
-    pytest.param("", "", {"docs/de/**": ["Microsoft.BiasFree"]}, id="missing-NO"),
-    pytest.param("microsoft.biasfree = NO", "",
-                 {"docs/de/**": ["Microsoft.BiasFree"]}, id="rule-name-case-sensitive"),
-    pytest.param("Microsoft.BiasFree = NO",
-                 "\n[CLAUDE.md]\nBasedOnStyles = Vale\n",
-                 {"CLAUDE.md": ["Microsoft.BiasFree"]}, id="partial-opt-out-without-NO"),
-    pytest.param("Microsoft.BiasFree = NO",
-                 "\n[CLAUDE.md]\nBasedOnStyles = Vale\nMicrosoft.BiasFree = NO\n",
-                 {}, id="partial-opt-out-with-NO"),
-    pytest.param("Microsoft.BiasFree = NO",
-                 "\n[CLAUDE.md]\nBasedOnStyles = Microsoft\n",
-                 {}, id="partial-opt-out-keeping-the-rule-package"),
-    pytest.param("Microsoft.BiasFree = NO",
-                 "\n[docs/**]\nBasedOnStyles = Vale, Microsoft\nVale.Repetition = error\n",
-                 {"docs/de/**": ["Vale.Repetition"]}, id="second-enabling-section"),
-    pytest.param("Microsoft.BiasFree = NO",
-                 "\n[{docs,spec}/**.md]\nMicrosoft.Passive = error\n",
-                 {"docs/de/**": ["Microsoft.Passive"]}, id="section-without-BasedOnStyles"),
-    pytest.param("Microsoft.BiasFree = NO#reason", "", {}, id="unknown-level-without-space-is-off"),
-    pytest.param("Microsoft.BiasFree = garbage", "", {}, id="unknown-level-is-off"),
-    pytest.param("Microsoft.BiasFree = NO",
-                 "\n[docs/**]\nMicrosoft.Passive = error#x\n", {}, id="enabling-level-with-comment-glued-is-off"),
-    pytest.param("Microsoft.BiasFree = NO",
-                 "\n[docs/**]\nMicrosoft.Passive = warning ; reason\n",
-                 {"docs/de/**": ["Microsoft.Passive"]}, id="enabling-level-with-spaced-comment"),
-    pytest.param("Microsoft.BiasFree = NO",
-                 "\n[docs/**]\nBasedOnStyles = Vale\nMicrosoft.Passive = error\n",
-                 {"docs/de/**": ["Microsoft.Passive"], "docs/**": ["Microsoft.BiasFree"]},
-                 id="opt-out-that-enables-a-rule"),
-    pytest.param("Microsoft.BiasFree = NO",
-                 "\n[*.md]\nwrite-good.Weasel = error\n\n[CLAUDE.md]\nBasedOnStyles = Vale\n",
-                 {"CLAUDE.md": ["Microsoft.BiasFree", "write-good.Weasel"],
-                  "docs/de/**": ["write-good.Weasel"]},
-                 id="rule-from-a-package-no-section-bases-on"),
-])
+@pytest.mark.parametrize(
+    ("opt_out", "extra", "expected"),
+    [
+        pytest.param("Microsoft.BiasFree = NO", "", {}, id="disabled"),
+        pytest.param("Microsoft.BiasFree = NO # reason", "", {}, id="inline-hash-comment"),
+        pytest.param("Microsoft.BiasFree = NO ; reason", "", {}, id="inline-semicolon-comment"),
+        pytest.param("Microsoft.BiasFree = no", "", {}, id="level-case-insensitive"),
+        pytest.param("", "", {"docs/de/**": ["Microsoft.BiasFree"]}, id="missing-NO"),
+        pytest.param(
+            "microsoft.biasfree = NO", "", {"docs/de/**": ["Microsoft.BiasFree"]}, id="rule-name-case-sensitive"
+        ),
+        pytest.param(
+            "Microsoft.BiasFree = NO",
+            "\n[CLAUDE.md]\nBasedOnStyles = Vale\n",
+            {"CLAUDE.md": ["Microsoft.BiasFree"]},
+            id="partial-opt-out-without-NO",
+        ),
+        pytest.param(
+            "Microsoft.BiasFree = NO",
+            "\n[CLAUDE.md]\nBasedOnStyles = Vale\nMicrosoft.BiasFree = NO\n",
+            {},
+            id="partial-opt-out-with-NO",
+        ),
+        pytest.param(
+            "Microsoft.BiasFree = NO",
+            "\n[CLAUDE.md]\nBasedOnStyles = Microsoft\n",
+            {},
+            id="partial-opt-out-keeping-the-rule-package",
+        ),
+        pytest.param(
+            "Microsoft.BiasFree = NO",
+            "\n[docs/**]\nBasedOnStyles = Vale, Microsoft\nVale.Repetition = error\n",
+            {"docs/de/**": ["Vale.Repetition"]},
+            id="second-enabling-section",
+        ),
+        pytest.param(
+            "Microsoft.BiasFree = NO",
+            "\n[{docs,spec}/**.md]\nMicrosoft.Passive = error\n",
+            {"docs/de/**": ["Microsoft.Passive"]},
+            id="section-without-BasedOnStyles",
+        ),
+        pytest.param("Microsoft.BiasFree = NO#reason", "", {}, id="unknown-level-without-space-is-off"),
+        pytest.param("Microsoft.BiasFree = garbage", "", {}, id="unknown-level-is-off"),
+        pytest.param(
+            "Microsoft.BiasFree = NO",
+            "\n[docs/**]\nMicrosoft.Passive = error#x\n",
+            {},
+            id="enabling-level-with-comment-glued-is-off",
+        ),
+        pytest.param(
+            "Microsoft.BiasFree = NO",
+            "\n[docs/**]\nMicrosoft.Passive = warning ; reason\n",
+            {"docs/de/**": ["Microsoft.Passive"]},
+            id="enabling-level-with-spaced-comment",
+        ),
+        pytest.param(
+            "Microsoft.BiasFree = NO",
+            "\n[docs/**]\nBasedOnStyles = Vale\nMicrosoft.Passive = error\n",
+            {"docs/de/**": ["Microsoft.Passive"], "docs/**": ["Microsoft.BiasFree"]},
+            id="opt-out-that-enables-a-rule",
+        ),
+        pytest.param(
+            "Microsoft.BiasFree = NO",
+            "\n[*.md]\nwrite-good.Weasel = error\n\n[CLAUDE.md]\nBasedOnStyles = Vale\n",
+            {"CLAUDE.md": ["Microsoft.BiasFree", "write-good.Weasel"], "docs/de/**": ["write-good.Weasel"]},
+            id="rule-from-a-package-no-section-bases-on",
+        ),
+    ],
+)
 def test_guard_models_vale_parsing(tmp_path, opt_out, extra, expected):
     config = tmp_path / ".vale.ini"
     config.write_text(BASE.format(opt_out=opt_out) + extra, encoding="utf-8")
     assert leaks(load(config)) == expected
 
 
-@pytest.mark.parametrize("text", [
-    pytest.param("[*.md]\nBasedOnStyles = Vale, Microsoft\n\n[x/**]\nBasedOnStyles =\n",
-                 id="no-rule-enabled-by-name"),
-    pytest.param("[*.md]\nBasedOnStyles = Vale, Microsoft\nMicrosoft.BiasFree = error\n",
-                 id="no-opt-out"),
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param(
+            "[*.md]\nBasedOnStyles = Vale, Microsoft\n\n[x/**]\nBasedOnStyles =\n", id="no-rule-enabled-by-name"
+        ),
+        pytest.param("[*.md]\nBasedOnStyles = Vale, Microsoft\nMicrosoft.BiasFree = error\n", id="no-opt-out"),
+    ],
+)
 def test_guard_refuses_a_vacuous_config(tmp_path, text):
     config = tmp_path / ".vale.ini"
     config.write_text(text, encoding="utf-8")

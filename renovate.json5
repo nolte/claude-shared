@@ -1,23 +1,26 @@
 {
   extends: [
-    'github>nolte/gh-plumbing//renovate-configs/common#v2.4.0',
+    'github>nolte/gh-plumbing//renovate-configs/common#v4.0.0',
   ],
   // spec/project/continuous-integration/ §C: CI installs from lock files that
   // `uv pip compile` generates from the requirement manifests; the pip-compile
   // manager reads each lock file's header to re-run that command on a bump.
   'pip-compile': {
-    managerFilePatterns: ['/(^|/)requirements(-dev)?\\.lock\\.txt$/'],
+    managerFilePatterns: ['/(^|/)requirements(-dev|-audit|-sbom)?\\.lock\\.txt$/'],
   },
   packageRules: [
     // The default pip_requirements manager also matches the lock files and
     // their source manifests. Left on, it bumps a pin inside a lock without
     // re-running `uv pip compile`, or bumps a manifest the lock doesn't follow.
     // pip-compile owns both; pip_requirements keeps the unlocked manifests
-    // (requirements.txt, evals/requirements-eval.txt, spec templates).
+    // (evals/requirements-eval.txt, spec templates).
     {
       matchManagers: ['pip_requirements'],
       matchFileNames: [
+        'requirements.txt',
         'requirements-dev.txt',
+        'requirements-audit.txt',
+        'requirements-sbom.txt',
         'docs/requirements.txt',
         'evals/requirements-dev.txt',
         '**/*.lock.txt',

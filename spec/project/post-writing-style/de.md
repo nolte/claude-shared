@@ -39,7 +39,7 @@ Ein Konsumenten-Repository, das diese Spec übernimmt, **MUSS [MUST]** Folgendes
 - Einen **Frontmatter-Vertrag**, der mindestens deklariert: `title`, `pubDate`, `lang` (oder gleichwertiges Sprachetikett), den sprachübergreifenden Bindungs-Key, `tags`, eine Draft-Flag und eine **AI-Disclosure-Flag** (Referenzname `aiGenerated: true`; gleichwertige Namen sind akzeptabel, solange der Vertrag des Konsumenten eindeutig ist).
 - Ein **Audience-Artefakt**, erzeugt per [`spec/project/audience-identification/`](../audience-identification/de.md), mit mindestens einer direkten Endleser-Audience und mindestens einer peripheren Audience für namentlich genannte Drittparteien (der Referenzkonsument nennt diese `A`/`B`/`C` für Endleser-Untergruppen und `L` für Drittparteien; gleichwertige Bezeichnungen sind akzeptabel).
 - Ein **Build-Kommando**, das das Post-Paar Ende-zu-Ende rendert (Referenzkonvention ist `task build` / `task check` per [`spec/project/quality-gate/`](../quality-gate/de.md); andere Taskfile-Targets oder direkte Aufrufe sind akzeptabel, solange ein einzelnes Kommando kanonisch ist).
-- Eine **Slug-Konvention**—ASCII-Kebab-Case, abgeleitet aus dem EN-Titel, nach Veröffentlichung stabil, ≤ 60 Zeichen—deklariert im `CLAUDE.md` des Konsumenten oder gleichwertig.
+- Eine **Slug-Konvention**—ASCII-Kebab-Case, abgeleitet aus dem Feature-Slug, wo der Beitrag aus einem Feature kommt (`spec/project/blog-author/` §Briefing-Inputs), sonst aus dem EN-Titel, nach Veröffentlichung stabil, ≤ 60 Zeichen—deklariert im `CLAUDE.md` des Konsumenten oder gleichwertig.
 
 Wo diese Spec auf einen „Post-Body", ein „Post-Paar", ein „Frontmatter-Feld `aiGenerated`" oder eine „Audience-L-Charakterisierung" verweist, verweist sie auf die Instanz des Konsumenten dieser Konzepte unter dem obigen Vertrag. Der §Referenz-Beispiel-Annex nennt das konkrete Mapping für den `nolte/blog`-Konsumenten; andere Konsumenten tragen einen analogen Annex in der eigenen Repository-Dokumentation.
 
@@ -198,7 +198,7 @@ Ein Post erfüllt diese Spec, wenn **alle** der Per-Post-Kriterien unten gelten.
 - [ ] **a-1** Der Body öffnet mit einem Inverted-Pyramid-Lead-Absatz (≤ 80 Wörter), der die Behauptung, den Geltungsbereich oder die Frage des Posts benennt.
 - [ ] **a-2** Die durchschnittliche Satzlänge im Body fällt zwischen 14 und 20 Wörter; keine zwei aufeinanderfolgenden Sätze überschreiten 30 Wörter.
 - [ ] **a-3** Kein Body-Absatz überschreitet 4 Sätze (Bullet-Listen ausgenommen, die für diese Regel keine Absätze sind).
-- [ ] **a-4** Flesch–Kincaid-Grade-Stufe auf dem EN-Body (Code-Blöcke ausgenommen) fällt zwischen 7 und 10. **Vorläufig**: bis ein `textstat`-oder-Äquivalent-Lint-Hook ausgeliefert wird (siehe §Offene Fragen), ist die Prüfung Reviewer-Urteil, und die Schwelle 7–10 selbst unterliegt einer Rekalibrierung nach den ersten 10 EN-Posts in einem gegebenen Konsumenten-Repo. Flesch–Kincaid ist ein ergänzendes EN-Signal; das sprachübergreifende Lesbarkeitsziel ist LIX (a-4a).
+- [ ] **a-4** Flesch–Kincaid-Grade-Stufe auf dem EN-Body (Code-Blöcke ausgenommen) fällt zwischen 7 und 10. **Vorläufig**: bis ein `textstat`-oder-Äquivalent-Lint-Hook ausgeliefert wird, ist die Prüfung Reviewer-Urteil, und die Schwelle 7–10 selbst unterliegt einer Rekalibrierung nach den ersten 10 EN-Posts in einem gegebenen Konsumenten-Repo. Flesch–Kincaid ist ein ergänzendes EN-Signal; das sprachübergreifende Lesbarkeitsziel ist LIX (a-4a).
 - [ ] **a-4a** LIX auf **beiden** Sprach-Bodys (Code-Blöcke ausgenommen) liegt im Blog-Post-Korridor aus [`spec/project/readability-lix/`](../readability-lix/de.md) §Zielkorridore (EN aim ≤ 45 / warn 50; DE aim ≤ 50 / warn 55). Das ersetzt die frühere DE-Lesbarkeits-Ausnahme — der DE-Body trägt jetzt das primäre sprachübergreifende Lesbarkeitsziel. **Vorläufig**: der Korridor und der Offset Δ = 5 unterliegen einer Rekalibrierung gemäß `readability-lix` §Offene Fragen.
 - [ ] **a-5** Jeder umzäunte Code-Block deklariert einen unterstützten Sprach-Identifikator.
 - [ ] **a-6** Jeder Link-Text beschreibt sein Ziel selbständig (besteht WCAG 2.4.4).
@@ -226,14 +226,14 @@ Verifiziert gegen `git log -- spec/project/post-writing-style/`, nicht gegen ein
 
 ## Referenz-Beispiel-Annex
 
-Der Referenzkonsument ist das `nolte/blog`-Repository (ein zweisprachiger Astro-Static-Blog). Es bildet die §Konsumenten-Vertrag-Konzepte wie folgt ab:
+Der Referenzkonsument ist das `nolte/blog`-Repository (ein zweisprachiger Astro-Static-Blog). Es bildet die §Konsumenten-Vertrag-Konzepte wie folgt ab (jeder Pfad und jedes Feld am 2026-12-12 gegen `nolte/blog` im Commit `78cb51ad` verifiziert; das sind Fakten eines eigenen Repositorys, direkt gelesen statt aus externen Quellen trianguliert):
 
 - Post-Paar-Lokation: `src/content/posts/en/<slug>.md` und `src/content/posts/de/<slug>.md`.
 - Sprachübergreifender Bindungs-Key: Frontmatter-Feld `translationKey`.
 - AI-Disclosure-Flag: Frontmatter-Feld `aiGenerated: true`.
-- AI-Disclosure-Badge: bernsteinfarbener „AI"-Span in der Post-Meta-Zeile, gerendert von `src/layouts/PostLayout.astro`, wenn `aiGenerated` wahr ist; unverlinkt mit Stand 2026-05.
+- AI-Disclosure-Badge: bernsteinfarbener „AI"-Span in der Post-Meta-Zeile, gerendert von `src/layouts/PostLayout.astro`, wenn `aiGenerated` wahr ist; unverlinkt mit Stand 2026-12.
 - Frontmatter-Schema-Quelle: Astro-Zod-Schema unter `src/content.config.ts`.
-- Audience-Artefakt: `AUDIENCES.md` im Repository-Root, mit Identifikatoren `A` (technische Leser), `B` (Portfolio-Reviewer), `C` (Autor als Future-Self), `L` (benannte Drittparteien), `M` (Suchmaschinen).
+- Audience-Artefakt: `AUDIENCES.md` im Repository-Root, mit Identifikatoren `A` (technische Leser), `B` (Portfolio-Reviewer), `C` (Autor als Wissensbasis-Nutzer), `L` (benannte Drittparteien), `M` (Suchmaschinen).
 - Autorenseitiges Vertragsdokument: `CLAUDE.md` im Repository-Root.
 - Build-Kommando: `task build` (voll) / `task check` (schnellere Variante).
 

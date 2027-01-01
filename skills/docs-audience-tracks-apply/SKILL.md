@@ -51,7 +51,7 @@ Tools this skill uses: `Read`, `Write`, `Edit`, `Glob`, `Grep`, `Bash`.
 
 - `Read` / `Glob` / `Grep` for repository inspection (docs/<lang>/ trees, page frontmatter, audience artefact, marker files that indicate active extension specs).
 - `Write` / `Edit` for scaffold and patch operations on per-page frontmatter, content-block placeholder pages, and the audience artefact; never overwriting an existing audience artefact wholesale (delegate that to `audience-identify`).
-- `Bash` is necessary for `mkdocs build --strict` verification after migrations and for `git rev-parse --is-inside-work-tree` precondition. No destructive bash (no `git push`, no `gh pr create`, no `rm`).
+- `Bash` is necessary for `mkdocs build --strict` verification after migrations and for `git rev-parse --is-inside-work-tree` precondition. No destructive bash (no `git push`, no `gh pr create`, no `rm` except on a page this run created, to roll it back per Hard rule 8).
 - No `WebFetch` / `WebSearch`: the spec is the only source of truth.
 
 ## Preconditions
@@ -143,7 +143,7 @@ Per `spec/claude/resumable-work/`, this skill is `resumable: true`. State is per
 5. **Always** read the spec at runtime: prefer the target repo's `spec/project/docs-audience-tracks/<canonical_language>.md`; fall back to the copy shipped by the `nolte-shared` plugin only when the target repo lacks one. Never carry a baked-in copy inside the skill itself.
 6. **Always** verify the build after every write: `mkdocs build --strict` must run green before the operation ends. A red build stops the operation.
 7. **Always** preserve existing frontmatter keys when patching `track:` onto a page that already has `title` / `audience` / `content_mode` / `last_updated`. Add `track:` in its canonical position (between `content_mode` and `last_updated`) without touching the other keys.
-8. **Always** apply content-block scaffolds and frontmatter patches symmetrically across every language tree configured in `spec/.spec-config.yml`'s `languages` list, per `spec/project/docs-multilingual-authoring/` §Authoring protocol. Adding a `track:` key to `docs/<canonical_language>/foo.md` without applying the same patch to every counterpart in `docs/<other_language>/foo.md` is a violation; scaffolding a placeholder block in one language tree without writing the counterpart in every other configured language tree is a violation.
+8. **Always** apply content-block scaffolds and frontmatter patches symmetrically across every language tree configured in `spec/.spec-config.yml`'s `languages` list, per `spec/project/docs-multilingual-authoring/` §Authoring protocol. Adding a `track:` key to `docs/<canonical_language>/foo.md` without applying the same patch to every counterpart in `docs/<other_language>/foo.md` is a violation; scaffolding a placeholder block in one language tree without writing the counterpart in every other configured language tree is a violation. When one language version can't be written, restore or remove every version this step wrote and report the step as **failed**.
 
 ## Sources
 

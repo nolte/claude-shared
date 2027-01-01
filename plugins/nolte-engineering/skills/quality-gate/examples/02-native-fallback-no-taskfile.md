@@ -47,11 +47,11 @@ There is **no** `Taskfile.yml`, **no** `[tool.mypy]` or `[tool.pyright]` section
 6. Render the result table; the typecheck row keeps its `skipped` status with the reason in **Details**:
 
    ```
-   | Check     | Status  | Runner          | Details                          |
-   |-----------|---------|-----------------|----------------------------------|
-   | Lint      | pass    | `ruff check .`  | 0 errors, 0 warnings             |
-   | Typecheck | skipped | —               | no tooling detected              |
-   | Tests     | fail    | `pytest -q`     | 7/8 passed, 1 failed             |
+   | Check     | Status  | Runner         | Details                       |
+   |-----------|---------|----------------|-------------------------------|
+   | Lint      | pass    | `ruff check .` | 0 errors, 0 warnings (exit 0) |
+   | Typecheck | skipped | —              | no tooling detected           |
+   | Tests     | fail    | `pytest -q`    | 7/8 passed, 1 failed (exit 1) |
    ```
 
 7. Antworte auf Deutsch (per User-language policy), und gib eine rote Zusammenfassung aus, die `Tests` als gefallen benennt und auf den Output-Auszug unter der Tabelle verweist. Erwähne den `skipped`-Eintrag explizit, damit der Caller entscheiden kann, ob das akzeptabel ist (Step 6).

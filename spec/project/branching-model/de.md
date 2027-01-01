@@ -15,7 +15,7 @@ Leser: Beitragende und KI-Agenten, die den `develop`-/Feature-Branch-Fluss bearb
 - Branch-Rollen sind für Menschen und KI-Agenten, die das Repository lesen, eindeutig
 
 ## Nicht-Ziele
-- Tag-Namensschema (von der release-drafter-Konfiguration abgedeckt; die Portfolio-Konvention ist der `v`-präfixierte SemVer-Tag, zum Beispiel `v1.2.3`, zentral in `nolte/gh-plumbing:.github/commons-release-drafter.yml` gesetzt)
+- Tag-Namensschema (von der release-drafter-Konfiguration abgedeckt; die Portfolio-Konvention ist der `v`-präfixierte SemVer-Tag, zum Beispiel `v1.2.3`, zentral in `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml` gesetzt)
 - Changelog-Erzeugung (von release-drafter abgedeckt)
 - Veröffentlichung in externen Registries (HACS, PyPI, Container-Registries)
 - Inhalt projektweiter Taskfile-/CI-Targets (durch die project-structure-Spec abgedeckt)
@@ -25,15 +25,15 @@ Leser: Beitragende und KI-Agenten, die den `develop`-/Feature-Branch-Fluss bearb
 ### Branch-Rollen
 - **MUSS [MUST]** `develop` als Integrations-Branch festlegen, auf dem alle Feature-Arbeit per Pull Request landet
 - **MUSS [MUST]** `main` als Release-Präsentations-Branch festlegen, der das zuletzt veröffentlichte GitHub Release widerspiegelt
-- **DARF NICHT [MUST NOT]** manuelle Commits, Pushes oder Merges direkt auf `main` zulassen; der Branch wird ausschließlich durch die Release-Automatisierung beschrieben
+- **DARF NICHT [MUST NOT]** manuelle Commits, Pushes oder Merges direkt auf `main` zulassen; der Branch wird ausschließlich durch die Release-Automatisierung beschrieben; die einzige Ausnahme ist das manuelle Nachziehen in §Release-Flow
 - **MUSS [MUST]** Feature-Branches mit einem der Präfixe `feat/`, `fix/`, `chore/`, `docs/` oder `exp/` benennen und in ihrem Pull Request auf `develop` zielen; diese Präfixe sind identisch mit den in PR-Titeln verwendeten Conventional-Commits-Types, sodass Branch-Name und Commit-Type ohne Übersetzung zueinander passen; ein nach `spec/project/pull-request-workflow/` §PR-Rahmenbedingungen freigegebener Dependency-Bot legt Branches nach seinem eigenen Namensschema an und fällt nicht unter diese Regel
 - **SOLLTE [SHOULD]** den `exp/`-Präfix für experimentelle oder iterations-scoped Arbeit reservieren, die lose verwandte Exploration bündelt; ein `exp/`-Branch hat eine explizit begrenzte Lebensdauer, und sein Merge wird als Wegwerf-Integration behandelt, nicht als stabile Feature-, Fix-, Chore- oder Dokumentationsänderung
 - **SOLLTE [SHOULD]** `exp/`-Branches entweder mit einem Kalenderwochen-Marker (`exp/YYYY-WW-<thema>`, zum Beispiel `exp/2026-W17-skill-agent-split`) oder einem monoton steigenden Zähler (`exp/NNN-<thema>`, zum Beispiel `exp/003-skill-agent-split`) benennen, damit Iterationen sich chronologisch sortieren; der Thema-Teil folgt derselben Kebab-Case-Regel wie jeder andere Branch-Präfix
-- **SOLLTE [SHOULD]** `exp`-PR-Titel aus den benutzerseitigen Release Notes ausschließen — entweder durch Mapping auf eine versteckte Kategorie in `.github/release-drafter.yml` (direkt oder über die `nolte/gh-plumbing:.github/commons-release-drafter.yml`-Extension) oder indem der `exp`-Type komplett aus den konfigurierten Kategorien herausgehalten wird; experimentelle Arbeit ist kein ausgeliefertes Feature und darf nicht als solches erscheinen
+- **SOLLTE [SHOULD]** `exp`-PR-Titel aus den benutzerseitigen Release Notes ausschließen — entweder durch Mapping auf eine versteckte Kategorie in `.github/release-drafter.yml` (direkt oder über die `nolte/gh-plumbing:.github/commons-release-drafter-v8.yml`-Extension) oder indem der `exp`-Type komplett aus den konfigurierten Kategorien herausgehalten wird; experimentelle Arbeit ist kein ausgeliefertes Feature und darf nicht als solches erscheinen
 
 ### Branch-Protection
 - **MUSS [MUST]** alle Branch-Protection-Regeln als Code in `.github/settings.yml` deklarieren (direkt oder über `_extends: nolte/gh-plumbing:.github/commons-settings.yml`) und über die [Probot-Settings-App](https://probot.github.io/apps/settings/) synchronisieren; Protection-Regeln **DÜRFEN NICHT [MUST NOT]** ad-hoc über die GitHub-UI konfiguriert werden
-- **MUSS [MUST]** `main` so schützen, dass direkte Pushes von Menschen blockiert werden und nur der Release-Workflow (via `GITHUB_TOKEN`) ihn aktualisieren kann
+- **MUSS [MUST]** `main` so schützen, dass direkte Pushes von Menschen blockiert werden und nur der Release-Workflow ihn aktualisieren kann, abgesehen vom manuellen Nachziehen in §Release-Flow. Der Workflow authentifiziert sich mit `GITHUB_TOKEN` oder mit dem gemeinsamen Zugang, den das Reusable in `nolte/gh-plumbing` ausstellt; wann `GITHUB_TOKEN` nicht reicht, sagt `spec/project/workflow-health/` §Bekannte Plattform-Einschränkungen
 - **SOLLTE [SHOULD]** `develop` so schützen, dass Pull Requests vor dem Merge grüne CI voraussetzen
 - **SOLLTE [SHOULD]** lineare Historie auf `main` erzwingen, damit der Fast-Forward von Release-Tags sauber bleibt
 
@@ -41,13 +41,14 @@ Leser: Beitragende und KI-Agenten, die den `develop`-/Feature-Branch-Fluss bearb
 - **MUSS [MUST]** GitHub Releases aus Tags erzeugen, die auf dem `develop`-Branch entstehen — release-drafter hält den Entwurf aktuell, sobald PRs landen
 - **MUSS [MUST]** den Entwurf über `release-publish.yml` als primären Draft → Published-Pfad zu einem veröffentlichten GitHub Release flippen, gegated durch die in `spec/project/release-automation/` deklarierte Pre-Publish-Verifikation; ein direktes `gh release edit <tag> --draft=false` ist nur als dokumentierter Fallback für Incident-Response zulässig, wenn `release-publish.yml` selbst defekt ist
 - **KANN [MAY]** durch den Sprint-Abschluss ausgelöst werden: die Geschwister-Specs `release-artifact` §Dispatch-Grenze zur Release-Maschinerie und `release-skill-layer` definieren eine optionale, operator-opt-in-Kette, in der `sprint-review` die Skills `release-notes-curate` (Body-Curation) und `release-publish-trigger` (Dispatch des oben deklarierten Workflows) aufruft. Die Dispatch-Grenze ist einseitig — diese Spec regiert den Workflow selbst, die Sprint-Specs regieren die Trigger-Bedingungen — und die konsumierenden Specs **DÜRFEN NICHT [MUST NOT]** hier deklarierte Regeln neu definieren
-- **MUSS [MUST]** `main` ausschließlich über den Release-Workflow auf `release: [published]` aktualisieren
+- **MUSS [MUST]** `main` ausschließlich über den Release-Workflow auf `release: [published]` aktualisieren, abgesehen von der folgenden Ausnahme
+- **KANN [MAY]** `main` durch einen Maintainer von Hand nachziehen lassen, wenn ein veröffentlichtes Release dort nicht angekommen ist, weil `release-cd-refresh-master.yml` aus einem der Gründe in `spec/project/workflow-health/` §Bekannte Plattform-Einschränkungen fehlschlug oder nie startete. Der Push **MUSS [MUST]** `main` auf genau den Commit des Tags dieses Releases setzen, **DARF NICHT [MUST NOT]** einen Commit hinzufügen und **MUSS [MUST]** einen Vermerk im Repository hinterlassen, der den Tag und den fehlgeschlagenen oder fehlenden Lauf nennt. Die Ausnahme endet, sobald das Repository den gemeinsamen Zugang aus `nolte/gh-plumbing` nutzt, der beide Einschränkungen aufhebt
 - **MUSS [MUST]** den Inhalt von `main` mechanisch aus dem Release ableiten; direkte Datei-Änderungen auf `main` sind ein Fehler
 - **SOLLTE [SHOULD]** die Default-Pull-Request-Basis auf `develop` lassen, nicht auf `main`
 
 ### Hotfix-Flow
 - **MUSS [MUST]** einen Notfall-Hotfix als regulären `fix/`-Pull-Request gegen `develop` behandeln, gefolgt von einem neuen Patch-Release, das `main` über `release-cd-refresh-master.yml` wie jedes andere Release per Fast-Forward bringt
-- **DARF NICHT [MUST NOT]** ab `main` branchen oder einen Hotfix zurück nach `main` mergen; die Regel „keine manuellen Schreibzugriffe auf `main`“ aus §Branch-Rollen und §Release-Flow lässt keine Hotfix-Ausnahme zu
+- **DARF NICHT [MUST NOT]** ab `main` branchen oder einen Hotfix zurück nach `main` mergen; die Regel „keine manuellen Schreibzugriffe auf `main`“ aus §Branch-Rollen und §Release-Flow lässt keine Hotfix-Ausnahme zu, und das manuelle Nachziehen dort gilt nur für veröffentlichte Releases
 - **MUSS [MUST]** das resultierende Release als Out-of-Band-Artefakt unter `project/release-artifacts/out-of-band/<NNNN>-<slug>.md` gemäß `spec/project/release-artifact/` §out-of-band erfassen; Mid-Sprint-Hotfixes werden in den Sprint-Aufzeichnungen des Repositories auf dieselbe Weise nachgehalten, und `spec/project/release-automation/` §Nicht-Ziele delegiert den Hotfix-Flow an diesen Unterabschnitt
 
 ### Erforderliche GitHub-Workflows
@@ -67,19 +68,21 @@ Das Repository **SOLLTE [SHOULD]** außerdem enthalten, wo anwendbar:
 
 ### Workflow-Integrität
 - **MUSS [MUST]** die vier Pflicht-Workflows (`release-drafter.yml`, `release-publish.yml`, `release-cd-refresh-master.yml`, `automerge.yaml`) in jedem Repository halten, das diesem Branching-Modell folgt
-- **SOLLTE [SHOULD]** die Referenz auf die wiederverwendbaren `nolte/gh-plumbing`-Workflows auf einen Tag fixieren (zum Beispiel `@v1.1.12`) statt auf einen wandernden Branch, damit das Refresh-Verhalten von `main` reproduzierbar bleibt
-- Die Bump-Kadenz für den fixierten Tag wird von `spec/project/workflow-health/` §Upstream-Drift geregelt (Kandidaten-Bump über einen einzelnen gegateten PR, wobei Renovate-Automerge für `nolte/gh-plumbing`-Tag-Bumps verboten ist); jedes Repository fixiert den zuletzt validierten Tag, und portfolioweit ist keine einzelne feste Version vorgeschrieben
+- **MUSS [MUST]** die Referenz auf die wiederverwendbaren `nolte/gh-plumbing`-Workflows über einen vollständigen Commit-Digest mit einem nachgestellten Kommentar, der den Release-Tag nennt, auf ein Release fixieren (zum Beispiel `@<full-length commit digest> # v1.1.12`; die Pin-Form, die `spec/project/workflow-health/` verlangt), statt auf einen bloßen Tag oder einen wandernden Branch, damit das Refresh-Verhalten von `main` reproduzierbar bleibt
+- Die Bump-Kadenz für den Pin wird von `spec/project/workflow-health/` §Upstream-Drift geregelt (Kandidaten-Bump über einen einzelnen gegateten PR, wobei Renovate-Automerge für `nolte/gh-plumbing`-Pin-Bumps verboten ist); jedes Repository fixiert das zuletzt validierte Release, und portfolioweit ist keine einzelne feste Version vorgeschrieben
 
 ## Akzeptanzkriterien
 - [ ] `develop` existiert und ist die Default-Basis für Pull Requests
-- [ ] `main` existiert und ist per Branch-Protection so geschützt, dass Menschen nicht direkt pushen können
+- [ ] `main` existiert und ist per Branch-Protection so geschützt, dass Menschen nicht direkt pushen können; nur der Release-Workflow aktualisiert ihn, mit `GITHUB_TOKEN` oder dem gemeinsamen Zugang aus `nolte/gh-plumbing`, oder ein Maintainer im Rahmen der Nachzieh-Ausnahme
 - [ ] Branch-Protection-Regeln für `main` und `develop` sind in `.github/settings.yml` deklariert (direkt oder über die `nolte/gh-plumbing`-commons-Erweiterung), nicht ausschließlich über die GitHub-UI
 - [ ] `.github/workflows/release-drafter.yml` ist vorhanden und löst auf `push: [develop]` aus
 - [ ] `.github/workflows/release-publish.yml` ist vorhanden, deklariert ausschließlich `workflow_dispatch` als Trigger, fordert `contents: write` an und ruft `nolte/gh-plumbing/.github/workflows/reusable-release-publish.yml` auf
 - [ ] `.github/workflows/release-cd-refresh-master.yml` ist vorhanden, löst auf `release: [published]` aus und setzt `target_branch: main`
+- [ ] Jede Referenz auf einen wiederverwendbaren `nolte/gh-plumbing`-Workflow ist an einen vollständigen Commit-Digest mit einem nachgestellten Kommentar gepinnt, der den Release-Tag nennt, nie an einen bloßen Tag oder einen Branch
 - [ ] `.github/workflows/automerge.yaml` ist vorhanden und ruft den wiederverwendbaren Automerge-Workflow aus `nolte/gh-plumbing` auf
 - [ ] Der HEAD von `main` entspricht einem veröffentlichten GitHub-Release-Tag (`git tag --points-at main` liefert einen Release-Tag zurück)
 - [ ] Zwischen zwei aufeinanderfolgenden Releases gibt es keine menschlich erzeugten Commits auf `main` — nur Commits, die der Refresh-Workflow eingebracht hat
+- [ ] Jedes manuelle Nachziehen von `main` hat ihn auf den Commit eines veröffentlichten Release-Tags gesetzt, keinen Commit hinzugefügt und einen Vermerk, der den Tag und den fehlgeschlagenen oder fehlenden Workflow-Lauf nennt; keines geschah, nachdem der gemeinsame Zugang in Gebrauch war
 - [ ] Feature-Branches im Repository verwenden einen der Präfixe `feat/`, `fix/`, `chore/`, `docs/`, `exp/`, abgesehen von Branches, die ein freigegebener Dependency-Bot öffnet
 - [ ] Wenn `.github/release-drafter.yml` vorhanden ist, landet der `exp`-Type entweder in einer nicht benutzerseitigen Kategorie oder ist aus den konfigurierten Kategorien ausgeschlossen, sodass experimentelle PRs nicht als ausgelieferte Features erscheinen
 - [ ] Wenn MkDocs verwendet wird **und** `.github/workflows/release-cd-deliver-docs.yml` ausgeliefert ist, löst der Workflow auf `release: [published]` aus (der Workflow selbst ist SHOULD, gemäß Anforderungen §Erforderliche GitHub-Workflows; dieses AK prüft den Trigger im Vorhandenseinsfall, nicht das Vorhandensein selbst)

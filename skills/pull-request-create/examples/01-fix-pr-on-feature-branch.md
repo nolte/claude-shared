@@ -53,7 +53,7 @@ No open PR exists for this branch yet.
    `git diff origin/develop...HEAD`. The working tree is clean, so the
    skill proceeds without prompting for stash/commit/abort.
 3. **Branch freshness verified.** `git merge-base --is-ancestor
-   origin/develop HEAD` exits `0`; no rebase or merge is required and
+   origin/develop HEAD` exits `0`; no rebase is required and
    no force-push prompt is shown.
 4. **Title derived from the `fix/` prefix.** Conventional-Commits type
    `fix`, scope `pull-request-create` (well-known skill area), summary
@@ -78,6 +78,10 @@ No open PR exists for this branch yet.
    - **Testing** — names the command run (`task test -- pull-request-create`)
      and the manual smoke step.
    - **Risk / rollout notes** — `None` (allowed literal for this section).
+   - **Class sweep** — the sixth section, because the type is `fix`. Its
+     `Predicate:` is a `git grep` command the skill wrote itself. The skill
+     runs it once against the merge base; it executes and its match count
+     equals `Hits:`, so the run continues. Otherwise it would stop here.
 6. **Title and body presented for approval.** The skill renders the
    draft inline and waits. The operator approves verbatim.
 7. **Pre-push lint executed.** Because the repository ships a
@@ -85,8 +89,8 @@ No open PR exists for this branch yet.
    before any push. It exits clean.
 8. **Push and create.** Branch has no upstream, so the skill runs
    `git push -u origin HEAD`, then `gh pr create --base develop --draft
-   --title "<title>" --body "$(cat <<'EOF' … EOF)"` with the body passed
-   via HEREDOC so formatting is preserved. Draft mode is the default
+   --title '<title>' --body "$(cat <<'PR_BODY_EOF' … PR_BODY_EOF)"` with
+   the title single-quoted and the body passed via a quoted HEREDOC. Draft mode is the default
    because CI hasn't yet run on the branch.
 9. **PR URL reported back** in the operator's language; the skill
    reminds them they can flip draft → ready once the first CI pass is

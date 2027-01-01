@@ -81,26 +81,54 @@ MAX_PARTIAL_LINE = 1 << 16
 POLL_INTERVAL_S = 0.2  # condition polling while waiting for a report, not a fixed delay (§C)
 
 # §L reference profile.
-QEMU_TARGET = {"x86_64": "x86_64", "aarch64": "aarch64", "armv7l": "arm", "riscv64": "riscv64",
-               "ppc64le": "ppc64", "s390x": "s390x"}
-MACHINE_TYPE = {"x86_64": "q35", "aarch64": "virt", "armv7l": "virt", "riscv64": "virt",
-                "ppc64le": "pseries", "s390x": "s390-ccw-virtio"}
-QEMU_PACKAGE = {"x86_64": "qemu-system-x86", "aarch64": "qemu-system-arm", "armv7l": "qemu-system-arm",
-                "riscv64": "qemu-system-misc", "ppc64le": "qemu-system-ppc", "s390x": "qemu-system-s390x"}
+QEMU_TARGET = {
+    "x86_64": "x86_64",
+    "aarch64": "aarch64",
+    "armv7l": "arm",
+    "riscv64": "riscv64",
+    "ppc64le": "ppc64",
+    "s390x": "s390x",
+}
+MACHINE_TYPE = {
+    "x86_64": "q35",
+    "aarch64": "virt",
+    "armv7l": "virt",
+    "riscv64": "virt",
+    "ppc64le": "pseries",
+    "s390x": "s390-ccw-virtio",
+}
+QEMU_PACKAGE = {
+    "x86_64": "qemu-system-x86",
+    "aarch64": "qemu-system-arm",
+    "armv7l": "qemu-system-arm",
+    "riscv64": "qemu-system-misc",
+    "ppc64le": "qemu-system-ppc",
+    "s390x": "qemu-system-s390x",
+}
 UEFI_FIRMWARE = {  # (code, vars template) candidates, Debian/Ubuntu, Fedora, Arch layouts
-    "x86_64": [("/usr/share/OVMF/OVMF_CODE_4M.fd", "/usr/share/OVMF/OVMF_VARS_4M.fd"),
-               ("/usr/share/OVMF/OVMF_CODE.fd", "/usr/share/OVMF/OVMF_VARS.fd"),
-               ("/usr/share/edk2/ovmf/OVMF_CODE.fd", "/usr/share/edk2/ovmf/OVMF_VARS.fd"),
-               ("/usr/share/edk2/x64/OVMF_CODE.4m.fd", "/usr/share/edk2/x64/OVMF_VARS.4m.fd")],
-    "aarch64": [("/usr/share/AAVMF/AAVMF_CODE.fd", "/usr/share/AAVMF/AAVMF_VARS.fd"),
-                ("/usr/share/edk2/aarch64/QEMU_EFI-pflash.raw", "/usr/share/edk2/aarch64/vars-template-pflash.raw")],
+    "x86_64": [
+        ("/usr/share/OVMF/OVMF_CODE_4M.fd", "/usr/share/OVMF/OVMF_VARS_4M.fd"),
+        ("/usr/share/OVMF/OVMF_CODE.fd", "/usr/share/OVMF/OVMF_VARS.fd"),
+        ("/usr/share/edk2/ovmf/OVMF_CODE.fd", "/usr/share/edk2/ovmf/OVMF_VARS.fd"),
+        ("/usr/share/edk2/x64/OVMF_CODE.4m.fd", "/usr/share/edk2/x64/OVMF_VARS.4m.fd"),
+    ],
+    "aarch64": [
+        ("/usr/share/AAVMF/AAVMF_CODE.fd", "/usr/share/AAVMF/AAVMF_VARS.fd"),
+        ("/usr/share/edk2/aarch64/QEMU_EFI-pflash.raw", "/usr/share/edk2/aarch64/vars-template-pflash.raw"),
+    ],
     "armv7l": [("/usr/share/AAVMF/AAVMF32_CODE.fd", "/usr/share/AAVMF/AAVMF32_VARS.fd")],
     "riscv64": [("/usr/share/qemu-efi-riscv64/RISCV_VIRT_CODE.fd", "/usr/share/qemu-efi-riscv64/RISCV_VIRT_VARS.fd")],
 }
-UEFI_PACKAGE = {"x86_64": "ovmf", "aarch64": "qemu-efi-aarch64", "armv7l": "qemu-efi-arm",
-                "riscv64": "qemu-efi-riscv64"}
-UBOOT_FIRMWARE = {"aarch64": ["/usr/lib/u-boot/qemu_arm64/u-boot.bin"],
-                  "armv7l": ["/usr/lib/u-boot/qemu_arm/u-boot.bin"]}
+UEFI_PACKAGE = {
+    "x86_64": "ovmf",
+    "aarch64": "qemu-efi-aarch64",
+    "armv7l": "qemu-efi-arm",
+    "riscv64": "qemu-efi-riscv64",
+}
+UBOOT_FIRMWARE = {
+    "aarch64": ["/usr/lib/u-boot/qemu_arm64/u-boot.bin"],
+    "armv7l": ["/usr/lib/u-boot/qemu_arm/u-boot.bin"],
+}
 GUEST_FORWARD = ("10.0.2.100", 8080)
 DEFAULT_TIMEOUTS = {"readiness": 300.0, "update_installation": 600.0, "update_window": 600.0, "total_margin": 120.0}
 MIN_EMULATION_FACTOR = 5.0
@@ -116,11 +144,13 @@ INTERRUPT_SIGNALS = (signal.SIGTERM, signal.SIGHUP)
 _received_signals: list[int] = []  # filled by the signal handler, read at the polling points
 # §H switch-transport check 5: the QEMU fw_cfg transport is prepared but no real
 # run has confirmed it yet, so no verdict rests on it.
-SWITCH_UNVERIFIED_REASON = ("switch transport unverified until a real run confirms it (#728) "
-                            "(spec/project/image-boot-verification/ §H)")
+SWITCH_UNVERIFIED_REASON = (
+    "switch transport unverified until a real run confirms it (#728) (spec/project/image-boot-verification/ §H)"
+)
 UBOOT_SWITCH_REASON = SWITCH_UNVERIFIED_REASON
-UBOOT_UUID_REASON = ("no machine-UUID transport is established for u-boot firmware "
-                     "(spec/project/image-boot-verification/ §H, §I, #740)")
+UBOOT_UUID_REASON = (
+    "no machine-UUID transport is established for u-boot firmware (spec/project/image-boot-verification/ §H, §I, #740)"
+)
 NO_TOOL = "no tool closes the gap"
 # §H, §I: the not-run cases the update-security scenarios name, verbatim.
 NO_CONTROL_REASON = "no positive control: neither rollback nor positive passed"
@@ -177,7 +207,7 @@ def parse_report_line(line: str) -> Report | None:
     if len(line) > MAX_REPORT_CHARS:
         return Report(line[:MAX_REPORT_CHARS], {}, f"report line longer than {MAX_REPORT_CHARS} characters")
     fields: dict[str, str] = {}
-    for token in line[len(REPORT_PREFIX):].split():
+    for token in line[len(REPORT_PREFIX) :].split():
         key, sep, value = token.partition("=")
         if not sep or not key:
             return Report(line, fields, f"malformed token {token!r}")
@@ -202,9 +232,15 @@ def extract_reports(lines) -> list[Report]:
     return out
 
 
-def check_report(report: Report, *, image_name: str, expected_version: str,
-                 tolerated_units=(), framework_hook: bool = False,
-                 expect_status: str = "healthy") -> list[str]:
+def check_report(
+    report: Report,
+    *,
+    image_name: str,
+    expected_version: str,
+    tolerated_units=(),
+    framework_hook: bool = False,
+    expect_status: str = "healthy",
+) -> list[str]:
     """The §F assertions on one report; an empty list means they hold."""
     if report.error:
         return [f"malformed report: {report.error}"]
@@ -250,15 +286,19 @@ class Forward:
         return f"http://{self.guest_address}:{self.guest_port}/"
 
     def record(self) -> dict:
-        return {"protocol": "tcp", "guest_address": self.guest_address, "guest_port": self.guest_port,
-                "host_address": self.host_address, "host_port": self.host_port}
+        return {
+            "protocol": "tcp",
+            "guest_address": self.guest_address,
+            "guest_port": self.guest_port,
+            "host_address": self.host_address,
+            "host_port": self.host_port,
+        }
 
 
 def build_network_args(forward: Forward | None) -> list[str]:
     if forward is None:
         return ["-nic", "none"]
-    return ["-netdev", f"user,id=n0,restrict=on,guestfwd={forward.guestfwd}",
-            "-device", "virtio-net-pci,netdev=n0"]
+    return ["-netdev", f"user,id=n0,restrict=on,guestfwd={forward.guestfwd}", "-device", "virtio-net-pci,netdev=n0"]
 
 
 def _option_values(argv: list[str], name: str) -> list[str]:
@@ -350,8 +390,11 @@ def fw_cfg_switch_scenarios(decl: dict) -> tuple[str, ...]:
     """The scenarios that set a declared qemu-fw-cfg switch."""
     source = ((decl.get("update") or {}).get("source_switch") or {}).get("type") == "qemu-fw-cfg"
     failure = ((decl.get("health") or {}).get("failure_switch") or {}).get("type") == "qemu-fw-cfg"
-    return tuple(name for name in SWITCH_SCENARIOS
-                 if (source and name in SOURCE_SWITCH_SCENARIOS) or (failure and name in FAILURE_SWITCH_SCENARIOS))
+    return tuple(
+        name
+        for name in SWITCH_SCENARIOS
+        if (source and name in SOURCE_SWITCH_SCENARIOS) or (failure and name in FAILURE_SWITCH_SCENARIOS)
+    )
 
 
 def switch_value(switch: dict, value: str) -> str:
@@ -398,9 +441,23 @@ def build_qemu_command(spec: BootSpec) -> list[str]:
     x86_secure = spec.secure_boot and spec.arch == "x86_64" and spec.firmware_type == "uefi"
     if x86_secure:
         machine += ",smm=on"
-    argv = [spec.binary, "-nodefaults", "-no-user-config", "-machine", machine, "-accel", spec.accel,
-            "-cpu", "host" if spec.accel == "kvm" else "max", "-m", str(spec.memory_mb),
-            "-display", "none", "-serial", f"file:{spec.serial_log}"]
+    argv = [
+        spec.binary,
+        "-nodefaults",
+        "-no-user-config",
+        "-machine",
+        machine,
+        "-accel",
+        spec.accel,
+        "-cpu",
+        "host" if spec.accel == "kvm" else "max",
+        "-m",
+        str(spec.memory_mb),
+        "-display",
+        "none",
+        "-serial",
+        f"file:{spec.serial_log}",
+    ]
     if spec.qmp_socket:
         argv += ["-qmp", f"unix:{_qemu_escape(spec.qmp_socket)},server=on,wait=off"]
     if spec.firmware_type == "uefi":
@@ -420,16 +477,23 @@ def build_qemu_command(spec: BootSpec) -> list[str]:
         argv += ["-uuid", spec.machine_uuid]
     if spec.tpm_socket:
         device = "tpm-tis" if spec.arch == "x86_64" else "tpm-tis-device"
-        argv += ["-chardev", f"socket,id=chrtpm,path={_qemu_escape(spec.tpm_socket)}",
-                 "-tpmdev", "emulator,id=tpm0,chardev=chrtpm", "-device", f"{device},tpmdev=tpm0"]
+        argv += [
+            "-chardev",
+            f"socket,id=chrtpm,path={_qemu_escape(spec.tpm_socket)}",
+            "-tpmdev",
+            "emulator,id=tpm0,chardev=chrtpm",
+            "-device",
+            f"{device},tpmdev=tpm0",
+        ]
     return argv
 
 
 # --------------------------------------------------------------------------- #
 # Pure: timeouts (§J) and verdicts (§H)
 # --------------------------------------------------------------------------- #
-def compute_timeouts(overrides: dict, factor: float, max_boot_attempts: int | None,
-                     field_updated: bool) -> tuple[dict, dict]:
+def compute_timeouts(
+    overrides: dict, factor: float, max_boot_attempts: int | None, field_updated: bool
+) -> tuple[dict, dict]:
     """Return (protocol record, seconds) for the six §J timeouts after the factor."""
     record: dict = {}
     seconds: dict = {}
@@ -505,9 +569,17 @@ def compare_versions(a: str | None, b: str | None) -> int | None:
 
 
 def new_scenario(name: str, required: bool, trace_ids: list[str]) -> dict:
-    entry = {"name": name, "required": required, "verdict": "not-run", "flaky": False, "attempt": 1,
-             "network": unavailable("no boot was attempted"), "phases": [], "report_lines": [],
-             "trace_ids": trace_ids}
+    entry = {
+        "name": name,
+        "required": required,
+        "verdict": "not-run",
+        "flaky": False,
+        "attempt": 1,
+        "network": unavailable("no boot was attempted"),
+        "phases": [],
+        "report_lines": [],
+        "trace_ids": trace_ids,
+    }
     # The per-scenario fields of protocol v1.2, admitted only on their scenarios.
     if name in ("downgrade", "commit-boundary", "interrupted-update"):
         entry["observed_versions"] = unavailable("nothing booted")
@@ -526,8 +598,9 @@ def mark_not_run(entry: dict, causes: list[tuple[str, str | None]]) -> None:
     hints = [h for _, h in causes if h]
     entry["not_run_cause"] = {
         "reason": reasons,
-        "install_hint": " ".join(dict.fromkeys(hints)) if hints else unavailable(
-            f"{NO_TOOL}; the cause is an input, the declaration, or a missing transport"),
+        "install_hint": " ".join(dict.fromkeys(hints))
+        if hints
+        else unavailable(f"{NO_TOOL}; the cause is an input, the declaration, or a missing transport"),
     }
 
 
@@ -586,8 +659,13 @@ def inspect_drive(path: Path) -> tuple[str, str | None]:
 
 def run_validator(path: Path, kind: str = "declaration") -> tuple[int, dict]:
     try:
-        proc = subprocess.run([sys.executable, str(VALIDATOR), "--kind", kind, str(path)],
-                              capture_output=True, text=True, timeout=120, check=False)
+        proc = subprocess.run(
+            [sys.executable, str(VALIDATOR), "--kind", kind, str(path)],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return 2, {"result": "not-decidable", "cause": f"validator couldn't run: {exc}"}
     except UnicodeDecodeError as exc:
@@ -722,8 +800,9 @@ class Boot:
         # A session of its own, so it is stopped through its process group, and a
         # signal to the runner's group reaches only the runner, which then stops it.
         with self.hypervisor_log.open("wb") as log:
-            self.proc = subprocess.Popen(self.argv, stdin=subprocess.DEVNULL, stdout=log,
-                                         stderr=subprocess.STDOUT, start_new_session=True)
+            self.proc = subprocess.Popen(
+                self.argv, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True
+            )
 
     def next_report(self, deadline: float) -> Report | None:
         return self.serial.next_report(deadline, self.proc)
@@ -845,8 +924,9 @@ class Run:
                 self.causes[name].append((reason, hint))
 
     def read_declaration(self) -> dict:
-        record = {k: unavailable("no declaration path given") for k in
-                  ("path", "digest", "schema_version", "image_name")}
+        record = {
+            k: unavailable("no declaration path given") for k in ("path", "digest", "schema_version", "image_name")
+        }
         path = self.args.declaration
         if path is None:
             self._cause("missing input: --declaration")
@@ -860,8 +940,9 @@ class Run:
         except OSError as exc:
             reason = f"declaration unreadable: {exc}"
             self._cause(reason)
-            record.update(digest=unavailable(reason), schema_version=unavailable(reason),
-                          image_name=unavailable(reason))
+            record.update(
+                digest=unavailable(reason), schema_version=unavailable(reason), image_name=unavailable(reason)
+            )
             return record
         code, payload = run_validator(validated)
         violations = payload.get("violations", [])
@@ -878,12 +959,15 @@ class Run:
             self.decl = yaml.safe_load(content.decode("utf-8"))
             rules = {v.get("rule") for v in violations}
             if "conditional.field-updated-requires-update" in rules:
-                self._cause("declaration lacks the update block despite update_model field-updated",
-                            scenarios=("rollback", "positive", "downgrade", "signature-rejection",
-                                       "interrupted-update"))
+                self._cause(
+                    "declaration lacks the update block despite update_model field-updated",
+                    scenarios=("rollback", "positive", "downgrade", "signature-rejection", "interrupted-update"),
+                )
             if "conditional.field-updated-requires-failure-switch" in rules:
-                self._cause("declaration lacks health.failure_switch despite update_model field-updated",
-                            scenarios=("rollback", "commit-boundary"))
+                self._cause(
+                    "declaration lacks health.failure_switch despite update_model field-updated",
+                    scenarios=("rollback", "commit-boundary"),
+                )
         if self.decl is None:
             reason = "declaration not usable, so not read"
             record.update(schema_version=unavailable(reason), image_name=unavailable(reason))
@@ -913,25 +997,38 @@ class Run:
         """
         a = self.args
         if variant == "untrusted-key":
-            flag, path, version, production = ("--untrusted-payload", a.untrusted_payload,
-                                               a.untrusted_payload_version, a.untrusted_payload_production)
+            flag, path, version, production = (
+                "--untrusted-payload",
+                a.untrusted_payload,
+                a.untrusted_payload_version,
+                a.untrusted_payload_production,
+            )
             extra = (("--untrusted-key-id", a.untrusted_key_id),)
         else:
             if a.unsigned_not_producible:
                 mechanism = ((self.decl or {}).get("update") or {}).get("mechanism", "unknown")
-                reason = (f"not producible: the payload format of update.mechanism {mechanism} admits no "
-                          f"unsigned payload: {a.unsigned_not_producible}")
+                reason = (
+                    f"not producible: the payload format of update.mechanism {mechanism} admits no "
+                    f"unsigned payload: {a.unsigned_not_producible}"
+                )
                 self.payloads[variant] = {"not_producible": reason}
                 return unavailable(reason)
-            flag, path, version, production = ("--unsigned-payload", a.unsigned_payload,
-                                               a.unsigned_payload_version, a.unsigned_payload_production)
+            flag, path, version, production = (
+                "--unsigned-payload",
+                a.unsigned_payload,
+                a.unsigned_payload_version,
+                a.unsigned_payload_production,
+            )
             extra = ()
         if path is None:
             reason = f"missing input: {flag}" + (" or --unsigned-not-producible" if variant == "unsigned" else "")
             self.payloads[variant] = {"cause": reason}
             return unavailable(reason)
-        missing = [name for name, value in ((f"{flag}-version", version), (f"{flag}-production", production),
-                                            *extra) if not value]
+        missing = [
+            name
+            for name, value in ((f"{flag}-version", version), (f"{flag}-production", production), *extra)
+            if not value
+        ]
         if missing:
             reason = f"missing input: {', '.join(missing)}"
             self.payloads[variant] = {"cause": reason}
@@ -944,8 +1041,9 @@ class Run:
             self.payloads[variant] = {"cause": reason}
             return unavailable(reason)
         if refusal:
-            self.payloads[variant] = {"cause": f"{variant} test payload refused: {refusal}, which could reach a "
-                                               "host file or URL (§B)"}
+            self.payloads[variant] = {
+                "cause": f"{variant} test payload refused: {refusal}, which could reach a host file or URL (§B)"
+            }
         elif (cause := self._payload_version_problem(variant, version)) is not None:
             # An installed payload of a version that isn't newer couldn't be told apart from a
             # refusal, or would be refused for its version instead of its signature (§I).
@@ -953,8 +1051,10 @@ class Run:
         else:
             self.payloads[variant] = {"path": path, "digest": digest}
         if compare_versions(version, a.expected_version) is None and version != a.expected_version:
-            production = (f"{production} (versions {version} and {a.expected_version} aren't dotted numeric, so "
-                          "the runner can't compare them: newness over N rests on the operator)")
+            production = (
+                f"{production} (versions {version} and {a.expected_version} aren't dotted numeric, so "
+                "the runner can't compare them: newness over N rests on the operator)"
+            )
         record = {"path": str(path), "digest": digest, "expected_version": version}
         if variant == "untrusted-key":
             record["signing_key"] = a.untrusted_key_id
@@ -967,8 +1067,10 @@ class Run:
         if version == n:
             return f"the {variant} test payload offers N's version {version}; it must offer a newer one (§I)"
         if previous and (version == previous or compare_versions(version, previous) == 0):
-            return (f"the {variant} test payload offers the previous-version artifact's version {version}; it "
-                    "must offer one newer than N (§I)")
+            return (
+                f"the {variant} test payload offers the previous-version artifact's version {version}; it "
+                "must offer one newer than N (§I)"
+            )
         order = compare_versions(version, n)  # zero-padded, so 1.4 equals 1.4.0
         if order is not None and order <= 0:
             return f"the {variant} test payload's version {version} isn't newer than N's version {n} (§I)"
@@ -998,10 +1100,12 @@ class Run:
         if fw_type == "uefi":
             if secure:
                 if not (code and vars_):
-                    self._cause("secure_boot is implemented, so --firmware-code and --firmware-vars with only "
-                                "the image's own keys enrolled are required",
-                                "Prepare a variables file with only the image's keys (for example with "
-                                "virt-fw-vars) and pass --firmware-code and --firmware-vars.")
+                    self._cause(
+                        "secure_boot is implemented, so --firmware-code and --firmware-vars with only "
+                        "the image's own keys enrolled are required",
+                        "Prepare a variables file with only the image's keys (for example with "
+                        "virt-fw-vars) and pass --firmware-code and --firmware-vars.",
+                    )
                     return None, None
             elif not code:
                 for cand_code, cand_vars in UEFI_FIRMWARE.get(arch, []):
@@ -1009,17 +1113,21 @@ class Run:
                         code, vars_ = cand_code, cand_vars
                         break
             if not code:
-                self._cause(f"no UEFI firmware found for {arch}",
-                            f"Install {UEFI_PACKAGE.get(arch, 'UEFI firmware for ' + arch)} or pass "
-                            "--firmware-code and --firmware-vars.")
+                self._cause(
+                    f"no UEFI firmware found for {arch}",
+                    f"Install {UEFI_PACKAGE.get(arch, 'UEFI firmware for ' + arch)} or pass "
+                    "--firmware-code and --firmware-vars.",
+                )
                 return None, None
         else:
             if not code and not secure:
                 code = next((c for c in UBOOT_FIRMWARE.get(arch, []) if Path(c).is_file()), None)
             if not code:
-                self._cause(f"no U-Boot build for the {MACHINE_TYPE.get(arch)} machine type of {arch}"
-                            + (" trusting only the image's keys" if secure else ""),
-                            "Install u-boot-qemu or pass --firmware-code with a U-Boot build for the board.")
+                self._cause(
+                    f"no U-Boot build for the {MACHINE_TYPE.get(arch)} machine type of {arch}"
+                    + (" trusting only the image's keys" if secure else ""),
+                    "Install u-boot-qemu or pass --firmware-code with a U-Boot build for the board.",
+                )
                 return None, None
         for item in (code, vars_):
             if item and not Path(item).is_file():
@@ -1028,9 +1136,17 @@ class Run:
         return code, vars_
 
     # ---- scenarios --------------------------------------------------------
-    def _launch(self, entry: dict, name: str, *, forward: Forward | None = None,
-                smbios: list[str] | None = None, machine_uuid: str | None = None,
-                overlay: Path | None = None, state_from: str | None = None) -> Boot:
+    def _launch(
+        self,
+        entry: dict,
+        name: str,
+        *,
+        forward: Forward | None = None,
+        smbios: list[str] | None = None,
+        machine_uuid: str | None = None,
+        overlay: Path | None = None,
+        state_from: str | None = None,
+    ) -> Boot:
         """Start one boot. Every boot goes through here: build_qemu_command, then
         assert_network_isolation before the process starts (§B).
 
@@ -1050,28 +1166,54 @@ class Run:
         if self.need_tpm:
             state = self.sock_dir / f"{name}-tpm"
             if state_from:
-                shutil.copytree(self.sock_dir / f"{state_from}-tpm", state,
-                                ignore=shutil.ignore_patterns("*.sock"))
+                shutil.copytree(self.sock_dir / f"{state_from}-tpm", state, ignore=shutil.ignore_patterns("*.sock"))
             else:
                 state.mkdir()
             tpm_socket = str(state / "swtpm.sock")
             try:
-                extra.append(subprocess.Popen(
-                    ["swtpm", "socket", "--tpm2", "--tpmstate", f"dir={state}",
-                     "--ctrl", f"type=unixio,path={tpm_socket}", "--terminate"],
-                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                    start_new_session=True))
+                extra.append(
+                    subprocess.Popen(
+                        [
+                            "swtpm",
+                            "socket",
+                            "--tpm2",
+                            "--tpmstate",
+                            f"dir={state}",
+                            "--ctrl",
+                            f"type=unixio,path={tpm_socket}",
+                            "--terminate",
+                        ],
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        start_new_session=True,
+                    )
+                )
             except OSError as exc:
                 raise NotRun(f"TPM emulator couldn't start: {exc}", "Install swtpm.") from exc
         qmp_socket = str(self.sock_dir / f"{name}.qmp")
-        argv = build_qemu_command(BootSpec(
-            binary=self.hypervisor, arch=self.arch, machine_type=self.machine_type, accel=self.accel,
-            memory_mb=self.args.memory, firmware_type=self.fw_type, firmware_code=self.fw_code,
-            firmware_vars=str(vars_copy) if vars_copy else None, secure_boot=self.secure,
-            drive=str(overlay or self.args.artifact), drive_format="qcow2" if overlay else self.artifact_format,
-            serial_log=str(serial), qmp_socket=qmp_socket, network=build_network_args(forward),
-            smbios=smbios or [], machine_uuid=machine_uuid, tpm_socket=tpm_socket,
-            drive_snapshot=overlay is None))
+        argv = build_qemu_command(
+            BootSpec(
+                binary=self.hypervisor,
+                arch=self.arch,
+                machine_type=self.machine_type,
+                accel=self.accel,
+                memory_mb=self.args.memory,
+                firmware_type=self.fw_type,
+                firmware_code=self.fw_code,
+                firmware_vars=str(vars_copy) if vars_copy else None,
+                secure_boot=self.secure,
+                drive=str(overlay or self.args.artifact),
+                drive_format="qcow2" if overlay else self.artifact_format,
+                serial_log=str(serial),
+                qmp_socket=qmp_socket,
+                network=build_network_args(forward),
+                smbios=smbios or [],
+                machine_uuid=machine_uuid,
+                tpm_socket=tpm_socket,
+                drive_snapshot=overlay is None,
+            )
+        )
         ok, reason = assert_network_isolation(argv, forward)
         if not ok:
             for proc in extra:
@@ -1095,23 +1237,34 @@ class Run:
         start = time.monotonic()
         report = boot.next_report(min(start + timeout, total_deadline))
         duration = round(time.monotonic() - start, 3)
-        entry["phases"].append({"name": phase, "timeout_s": timeout,
-                                "duration_s": duration if report else unavailable("no report before the timeout")})
+        entry["phases"].append(
+            {
+                "name": phase,
+                "timeout_s": timeout,
+                "duration_s": duration if report else unavailable("no report before the timeout"),
+            }
+        )
         if report is not None:
             entry["report_lines"].append(report.line)
         return report
 
     def _check(self, report, version, expect_status="healthy") -> list[str]:
         health = self.decl["health"]
-        return check_report(report, image_name=self.decl["image"]["name"], expected_version=version,
-                            tolerated_units=health.get("tolerated_units") or [],
-                            framework_hook=health["definition"]["kind"] == "framework-hook",
-                            expect_status=expect_status)
+        return check_report(
+            report,
+            image_name=self.decl["image"]["name"],
+            expected_version=version,
+            tolerated_units=health.get("tolerated_units") or [],
+            framework_hook=health["definition"]["kind"] == "framework-hook",
+            expect_status=expect_status,
+        )
 
     def _total(self, *phases: str) -> float:
         return time.monotonic() + sum(self.t[p] for p in phases) + self.t["total_margin"]
 
-    def _boot_to_report(self, entry: dict, name: str, phase: str, version: str, **launch) -> tuple[Report | None, list[str]]:
+    def _boot_to_report(
+        self, entry: dict, name: str, phase: str, version: str, **launch
+    ) -> tuple[Report | None, list[str]]:
         boot = self._launch(entry, name, **launch)
         try:
             report = self._await(boot, entry, phase, self.t["readiness"], self._total("readiness"))
@@ -1129,15 +1282,22 @@ class Run:
         boots, problems = [], []
         for i, phase in ((1, "readiness"), (2, "second-readiness")):
             machine_uuid = str(uuid.uuid4())
-            report, issues = self._boot_to_report(entry, f"identity-{i}", phase, self.args.expected_version,
-                                                  machine_uuid=machine_uuid)
+            report, issues = self._boot_to_report(
+                entry, f"identity-{i}", phase, self.args.expected_version, machine_uuid=machine_uuid
+            )
             mid = report.get("machine_id_app") if report and not report.error else None
             if mid is not None and not MACHINE_ID_RE.fullmatch(mid):
-                issues = [*issues, f"malformed report: machine_id_app={mid!r} is neither 32 lowercase hex "
-                                   "characters nor -"]
+                issues = [
+                    *issues,
+                    f"malformed report: machine_id_app={mid!r} is neither 32 lowercase hex characters nor -",
+                ]
                 mid = None
-            boots.append({"machine_uuid": machine_uuid, "machine_id_app": mid or unavailable(
-                "no well-formed machine_id_app in this boot's report")})
+            boots.append(
+                {
+                    "machine_uuid": machine_uuid,
+                    "machine_id_app": mid or unavailable("no well-formed machine_id_app in this boot's report"),
+                }
+            )
             problems += [f"boot {i}: {p}" for p in issues]
         self.identity_boots = boots
         if problems:
@@ -1154,8 +1314,7 @@ class Run:
         try:
             fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
         except OSError as exc:
-            raise NotRun(f"{label} not served: {path} can't be opened without following a symlink "
-                         f"({exc})") from exc
+            raise NotRun(f"{label} not served: {path} can't be opened without following a symlink ({exc})") from exc
         try:
             hasher = hashlib.sha256()
             size = 0
@@ -1205,8 +1364,7 @@ class Run:
         os.close(server.served_fd)
         self._write_source_log(server, name)
 
-    def _update_flow(self, entry: dict, name: str, failure: bool,
-                     overlay: Path | None = None) -> tuple[str, list[str]]:
+    def _update_flow(self, entry: dict, name: str, failure: bool, overlay: Path | None = None) -> tuple[str, list[str]]:
         n, n1 = self.args.expected_version, self.args.next_expected_version
         update = self.decl["update"]
         forward, server = self._serve_next()
@@ -1239,8 +1397,13 @@ class Run:
         while True:  # §I step 2: wait for the first report of N+1
             report = boot.next_report(deadline)
             if report is None:
-                entry["phases"].append({"name": "update-installation", "timeout_s": self.t["update_installation"],
-                                        "duration_s": unavailable("no report of N+1 before the timeout")})
+                entry["phases"].append(
+                    {
+                        "name": "update-installation",
+                        "timeout_s": self.t["update_installation"],
+                        "duration_s": unavailable("no report of N+1 before the timeout"),
+                    }
+                )
                 return "fail", [f"no report of version {n1} before the update-installation timeout"]
             entry["report_lines"].append(report.line)
             versions.append(report.get("image_version") or "?")
@@ -1248,8 +1411,13 @@ class Run:
                 return "fail", [f"malformed report: {report.error}"]
             if report.get("image_version") != n:
                 break
-        entry["phases"].append({"name": "update-installation", "timeout_s": self.t["update_installation"],
-                                "duration_s": round(time.monotonic() - start, 3)})
+        entry["phases"].append(
+            {
+                "name": "update-installation",
+                "timeout_s": self.t["update_installation"],
+                "duration_s": round(time.monotonic() - start, 3),
+            }
+        )
         problems = self._check(report, n1, "unhealthy" if failure else "healthy")
         if problems:
             return "fail", [f"first report after the update: {p}" for p in problems]
@@ -1273,8 +1441,15 @@ class Run:
             report = boot.next_report(deadline)
             phase_done = report is not None and report.get("status") == "healthy"
             if report is None or phase_done:
-                entry["phases"].append({"name": "rollback", "timeout_s": self.t["rollback"], "duration_s": round(
-                    time.monotonic() - start, 3) if report else unavailable("no healthy report before the timeout")})
+                entry["phases"].append(
+                    {
+                        "name": "rollback",
+                        "timeout_s": self.t["rollback"],
+                        "duration_s": round(time.monotonic() - start, 3)
+                        if report
+                        else unavailable("no healthy report before the timeout"),
+                    }
+                )
             if report is None:
                 return "fail", [f"no healthy report of version {n} before the rollback timeout"]
             entry["report_lines"].append(report.line)
@@ -1289,8 +1464,11 @@ class Run:
                     return "fail", [f"{unhealthy} unhealthy reports of {n1} exceed max_boot_attempts={max_attempts}"]
                 continue
             problems = self._check(report, n)
-            return ("fail", [f"first healthy report after the update: {p}" for p in problems]) if problems \
+            return (
+                ("fail", [f"first healthy report after the update: {p}" for p in problems])
+                if problems
                 else ("pass", [])
+            )
 
     def run_rollback(self, entry: dict) -> tuple[str, list[str]]:
         return self._update_flow(entry, "rollback", failure=True)
@@ -1313,18 +1491,38 @@ class Run:
         """A copy-on-write overlay on the artifact, which QEMU opens read-only as its backing file."""
         overlay = self.sock_dir / f"{name}.overlay.qcow2"
         try:
-            proc = subprocess.run([self.qemu_img, "create", "-q", "-f", "qcow2", "-F", self.artifact_format,
-                                   "-b", str(Path(self.args.artifact).resolve()), str(overlay)],
-                                  capture_output=True, text=True, timeout=60, check=False)
+            proc = subprocess.run(
+                [
+                    self.qemu_img,
+                    "create",
+                    "-q",
+                    "-f",
+                    "qcow2",
+                    "-F",
+                    self.artifact_format,
+                    "-b",
+                    str(Path(self.args.artifact).resolve()),
+                    str(overlay),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
         except UnicodeDecodeError as exc:
             # qemu-img ran to its end; only its output is unreadable, so its result isn't known (#859).
-            raise NotRun(f"committed state can't be kept: {undecodable_output(self.qemu_img, 'create', exc)}, "
-                         "so whether the overlay was created isn't known", UNDECODABLE_HINT) from exc
+            raise NotRun(
+                f"committed state can't be kept: {undecodable_output(self.qemu_img, 'create', exc)}, "
+                "so whether the overlay was created isn't known",
+                UNDECODABLE_HINT,
+            ) from exc
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise NotRun(f"committed state can't be kept: the overlay couldn't be created ({exc})") from exc
         if proc.returncode != 0 or not overlay.is_file():
-            raise NotRun("committed state can't be kept: the overlay couldn't be created "
-                         f"({proc.stderr.strip() or f'qemu-img exit {proc.returncode}'})")
+            raise NotRun(
+                "committed state can't be kept: the overlay couldn't be created "
+                f"({proc.stderr.strip() or f'qemu-img exit {proc.returncode}'})"
+            )
         return overlay
 
     def _positive_control(self) -> bool:
@@ -1363,8 +1561,13 @@ class Run:
             if problems:
                 obs["requests"] = len(server.requests)
                 return "fail", problems
-        entry["phases"].append({"name": prefix + "update-window", "timeout_s": self.t["update_window"],
-                                "duration_s": round(time.monotonic() - start, 3)})
+        entry["phases"].append(
+            {
+                "name": prefix + "update-window",
+                "timeout_s": self.t["update_window"],
+                "duration_s": round(time.monotonic() - start, 3),
+            }
+        )
         obs["requests"] = len(server.requests)
         delivered = server.delivered.is_set()
         settle_console(boot)  # a report printed after the window but before the reset still counts
@@ -1386,8 +1589,9 @@ class Run:
             return "not-run", [NOT_CONTACTED_REASON]
         return "pass", []
 
-    def _refusal_boot(self, entry: dict, name: str, forward: Forward, server, obs: dict,
-                      prefix: str = "") -> tuple[str, list[str]]:
+    def _refusal_boot(
+        self, entry: dict, name: str, forward: Forward, server, obs: dict, prefix: str = ""
+    ) -> tuple[str, list[str]]:
         """Boot N from a fresh copy with the source switch only, no failure switch (§I)."""
         smbios = [switch_value(self.decl["update"]["source_switch"], forward.url)]
         boot = self._launch(entry, name, forward=forward, smbios=smbios)
@@ -1400,8 +1604,7 @@ class Run:
     def run_downgrade(self, entry: dict) -> tuple[str, list[str]]:
         """§I downgrade: the source serves the previous-version artifact, every report stays N."""
         obs: dict = {"versions": [], "requests": 0}
-        forward, server = self._start_source(self.args.previous_artifact, self.prev_digest,
-                                             "previous-version artifact")
+        forward, server = self._start_source(self.args.previous_artifact, self.prev_digest, "previous-version artifact")
         try:
             verdict, notes = self._refusal_boot(entry, "downgrade", forward, server, obs)
         finally:
@@ -1416,8 +1619,12 @@ class Run:
 
     def _signature_variant(self, entry: dict, variant: str, source: dict) -> dict:
         """One signature-rejection variant from its own fresh copy, behind the shared endpoint."""
-        record = {"name": variant, "verdict": "not-run", "observed_versions": unavailable("variant not booted"),
-                  "source_requests": unavailable("variant not booted")}
+        record = {
+            "name": variant,
+            "verdict": "not-run",
+            "observed_versions": unavailable("variant not booted"),
+            "source_requests": unavailable("variant not booted"),
+        }
         payload = self.payloads.get(variant) or {"cause": f"missing input: the {variant} test payload"}
         if "not_producible" in payload:
             record.update(verdict="not-producible", reason=payload["not_producible"])
@@ -1435,8 +1642,9 @@ class Run:
                 fd, size = self._open_source_file(payload["path"], payload["digest"], label)
                 self._point_source(source["server"], payload["path"], fd, size)
             try:
-                verdict, notes = self._refusal_boot(entry, name, source["forward"], source["server"], obs,
-                                                    prefix=f"{variant}/")
+                verdict, notes = self._refusal_boot(
+                    entry, name, source["forward"], source["server"], obs, prefix=f"{variant}/"
+                )
             finally:
                 self._write_source_log(source["server"], name)
         except Interrupted:
@@ -1445,8 +1653,10 @@ class Run:
             verdict, notes = "not-run", [exc.reason]
         except HypervisorExited as exc:
             verdict = "fail" if exc.console_output else "not-run"
-            notes = [f"hypervisor exited with status {exc.status}"
-                     + (" before a report" if exc.console_output else " before any console output")]
+            notes = [
+                f"hypervisor exited with status {exc.status}"
+                + (" before a report" if exc.console_output else " before any console output")
+            ]
         except Exception as exc:  # noqa: BLE001 - an infrastructure error verifies nothing
             verdict, notes = "not-run", [f"runner error: {type(exc).__name__}: {exc}"]
         if obs.get("launched"):
@@ -1478,8 +1688,10 @@ class Run:
         by_name = {v["name"]: v for v in variants}
         unsigned = by_name["unsigned"]
         if unsigned["verdict"] == "not-producible":
-            warning = (f"WARNING: signature-rejection unsigned variant is not-producible ({unsigned['reason']}); "
-                       "a pass rests on the untrusted-key variant alone and needs human review (§I).")
+            warning = (
+                f"WARNING: signature-rejection unsigned variant is not-producible ({unsigned['reason']}); "
+                "a pass rests on the untrusted-key variant alone and needs human review (§I)."
+            )
             print(warning, file=sys.stderr)
             self.notes.setdefault("warnings", []).append(warning)
         notes = self.notes.pop("signature-rejection", [])
@@ -1497,14 +1709,18 @@ class Run:
         if self.verdicts.get("positive") != "pass":
             raise NotRun(NO_COMMIT_REASON)
         if self.positive_state is None:
-            raise NotRun(self.state_cause or "committed state not kept: the positive scenario booted under "
-                                              "-snapshot, which discards its writes with the process (§L)")
+            raise NotRun(
+                self.state_cause
+                or "committed state not kept: the positive scenario booted under "
+                "-snapshot, which discards its writes with the process (§L)"
+            )
         n1 = self.args.next_expected_version
         smbios = [switch_value(self.decl["health"]["failure_switch"], n1)]
         versions: list[str] = []
         try:
-            boot = self._launch(entry, "commit-boundary", smbios=smbios, overlay=self.positive_state,
-                                state_from="positive")
+            boot = self._launch(
+                entry, "commit-boundary", smbios=smbios, overlay=self.positive_state, state_from="positive"
+            )
             try:
                 total = self._total("readiness", "readiness")
                 for phase in ("readiness", "reset-readiness"):
@@ -1567,15 +1783,27 @@ class Run:
         deadline = min(start + self.t["update_installation"], total)
         while not server.delivered.is_set():
             if time.monotonic() >= deadline:
-                entry["phases"].append({"name": "payload-delivery", "timeout_s": self.t["update_installation"],
-                                        "duration_s": unavailable("the payload wasn't delivered before the timeout")})
-                raise NotRun("the local source hadn't finished sending the next-version artifact within the "
-                              "update-installation timeout")
+                entry["phases"].append(
+                    {
+                        "name": "payload-delivery",
+                        "timeout_s": self.t["update_installation"],
+                        "duration_s": unavailable("the payload wasn't delivered before the timeout"),
+                    }
+                )
+                raise NotRun(
+                    "the local source hadn't finished sending the next-version artifact within the "
+                    "update-installation timeout"
+                )
             report = boot.next_report(min(time.monotonic() + POLL_INTERVAL_S, deadline))
             if report is not None and (problems := before_reset(report)):
                 return "fail", problems
-        entry["phases"].append({"name": "payload-delivery", "timeout_s": self.t["update_installation"],
-                                "duration_s": round(time.monotonic() - start, 3)})
+        entry["phases"].append(
+            {
+                "name": "payload-delivery",
+                "timeout_s": self.t["update_installation"],
+                "duration_s": round(time.monotonic() - start, 3),
+            }
+        )
         settle_console(boot)
         while boot.serial.pending:
             if problems := before_reset(boot.serial.pending.pop(0)):
@@ -1583,15 +1811,22 @@ class Run:
         if not qmp(boot.qmp_socket, "system_reset"):
             raise NotRun("the hypervisor didn't acknowledge the VM reset (QMP system_reset)")
         reset_at = time.monotonic()
-        entry["interruption"] = {"trigger": "payload-delivered",
-                                 "after_s": round(max(0.0, reset_at - server.delivered_at), 3)}
+        entry["interruption"] = {
+            "trigger": "payload-delivered",
+            "after_s": round(max(0.0, reset_at - server.delivered_at), 3),
+        }
         # Step 3: within the recovery timeout, a healthy report of N or N+1; unhealthy ones before it are allowed.
         deadline = min(reset_at + self.t["recovery"], total)
         while True:
             report = boot.next_report(deadline)
             if report is None:
-                entry["phases"].append({"name": "recovery", "timeout_s": self.t["recovery"],
-                                        "duration_s": unavailable("no healthy report before the timeout")})
+                entry["phases"].append(
+                    {
+                        "name": "recovery",
+                        "timeout_s": self.t["recovery"],
+                        "duration_s": unavailable("no healthy report before the timeout"),
+                    }
+                )
                 return "fail", [f"no healthy report of {n} or {n1} within the recovery timeout: a failed boot loop"]
             entry["report_lines"].append(report.line)
             version = report.get("image_version")
@@ -1605,8 +1840,13 @@ class Run:
                 if problems:
                     return "fail", [f"after the reset: {p}" for p in problems]
                 continue
-            entry["phases"].append({"name": "recovery", "timeout_s": self.t["recovery"],
-                                    "duration_s": round(time.monotonic() - reset_at, 3)})
+            entry["phases"].append(
+                {
+                    "name": "recovery",
+                    "timeout_s": self.t["recovery"],
+                    "duration_s": round(time.monotonic() - reset_at, 3),
+                }
+            )
             problems = self._check(report, version)
             return ("fail", [f"after the reset: {p}" for p in problems]) if problems else ("pass", [])
 
@@ -1623,8 +1863,16 @@ class Run:
                 entry["verdict"] = "fail"
                 self.notes[entry["name"]] = [f"the VM stopped (hypervisor status {exc.status}) before a report"]
             else:
-                mark_not_run(entry, [(f"hypervisor exited with status {exc.status} before any console output; "
-                                      f"see {entry['name']}*.hypervisor.log", self.qemu_hint)])
+                mark_not_run(
+                    entry,
+                    [
+                        (
+                            f"hypervisor exited with status {exc.status} before any console output; "
+                            f"see {entry['name']}*.hypervisor.log",
+                            self.qemu_hint,
+                        )
+                    ],
+                )
         except Exception as exc:  # noqa: BLE001 - an infrastructure error verifies nothing
             mark_not_run(entry, [(f"runner error: {type(exc).__name__}: {exc}", None)])
 
@@ -1644,14 +1892,20 @@ class Run:
             self._cause("--commit must be the full commit id of the image definition")
             commit = unavailable("the given commit isn't a full commit id")
         if field_updated:
-            next_artifact = self.artifact_record(args.next_artifact, args.next_expected_version, "next-artifact",
-                                                 scenarios=("rollback", "positive", "interrupted-update"))
-            previous_artifact = self.artifact_record(args.previous_artifact, args.previous_expected_version,
-                                                     "previous-artifact", scenarios=("downgrade",))
+            next_artifact = self.artifact_record(
+                args.next_artifact,
+                args.next_expected_version,
+                "next-artifact",
+                scenarios=("rollback", "positive", "interrupted-update"),
+            )
+            previous_artifact = self.artifact_record(
+                args.previous_artifact, args.previous_expected_version, "previous-artifact", scenarios=("downgrade",)
+            )
             test_payload, unsigned_payload = (self.payload_record(v) for v in SIGNATURE_VARIANTS)
         else:
             next_artifact = previous_artifact = test_payload = unsigned_payload = unavailable(
-                "update_model isn't field-updated" if self.decl else "declaration not usable")
+                "update_model isn't field-updated" if self.decl else "declaration not usable"
+            )
 
         arch_record = self.resolve_arch() if self.decl else unavailable("declaration not usable")
         self.arch = arch_record.get("name") if "name" in arch_record else None
@@ -1659,8 +1913,11 @@ class Run:
         hyp = {"name": unavailable("no guest architecture"), "version": unavailable("no hypervisor found")}
         machine_type: str | dict = unavailable("no hypervisor found")
         acceleration: dict = unavailable("no hypervisor found; acceleration wasn't probed")
-        firmware = {"type": fw_type or unavailable("declaration not usable"),
-                    "build": unavailable("no firmware was selected"), "secure_boot": unavailable("nothing booted")}
+        firmware = {
+            "type": fw_type or unavailable("declaration not usable"),
+            "build": unavailable("no firmware was selected"),
+            "secure_boot": unavailable("nothing booted"),
+        }
         self.secure = decl.get("boot_chain", {}).get("secure_boot") == "implemented"
         self.need_tpm = decl.get("boot_chain", {}).get("measured_boot") == "implemented"
         self.hypervisor = None
@@ -1671,7 +1928,9 @@ class Run:
             self._cause(f"firmware {fw_type} is out of scope of boot verification (§A)")
         elif self.arch:
             binary = f"qemu-system-{QEMU_TARGET[self.arch]}"
-            self.qemu_hint = f"Install the QEMU system emulator for {self.arch} (for example {QEMU_PACKAGE[self.arch]})."
+            self.qemu_hint = (
+                f"Install the QEMU system emulator for {self.arch} (for example {QEMU_PACKAGE[self.arch]})."
+            )
             self.hypervisor = shutil.which(binary)
             if fw_type == "u-boot":
                 self._cause(f"precondition failed: {UBOOT_SWITCH_REASON}", scenarios=SWITCH_SCENARIOS)
@@ -1679,16 +1938,20 @@ class Run:
             else:
                 # A qemu-fw-cfg switch under UEFI travels over the same unconfirmed fw_cfg (§H), which
                 # blocks only a scenario that sets that switch.
-                self._cause(f"precondition failed: {SWITCH_UNVERIFIED_REASON}",
-                            scenarios=fw_cfg_switch_scenarios(self.decl))
+                self._cause(
+                    f"precondition failed: {SWITCH_UNVERIFIED_REASON}", scenarios=fw_cfg_switch_scenarios(self.decl)
+                )
             if field_updated and "commit-boundary" in args.scenarios:
                 # §L: -snapshot discards the positive scenario's writes with its process, so the
                 # committed state needs an overlay file, which qemu-img creates.
                 self.qemu_img = shutil.which("qemu-img")
                 if self.qemu_img is None:
-                    self._cause("precondition failed: committed state can't be kept: qemu-img not found to create "
-                                "an overlay, and -snapshot discards the positive scenario's writes (§L)",
-                                "Install qemu-img (for example qemu-utils).", scenarios=("commit-boundary",))
+                    self._cause(
+                        "precondition failed: committed state can't be kept: qemu-img not found to create "
+                        "an overlay, and -snapshot discards the positive scenario's writes (§L)",
+                        "Install qemu-img (for example qemu-utils).",
+                        scenarios=("commit-boundary",),
+                    )
             if self.hypervisor is None:
                 hyp["name"] = unavailable(f"{binary} not found on PATH")
                 self._cause(f"precondition failed: hypervisor {binary} not found", self.qemu_hint)
@@ -1703,8 +1966,11 @@ class Run:
                 else:
                     factor = max(MIN_EMULATION_FACTOR, args.emulation_factor)
                     why = "cross-architecture guest" if self.arch != h_arch else "no usable /dev/kvm"
-                    acceleration = {"mode": "emulation", "timeout_factor": factor,
-                                    "warning": f"Emulated boot ({why}); every timeout scaled by {factor:g}."}
+                    acceleration = {
+                        "mode": "emulation",
+                        "timeout_factor": factor,
+                        "warning": f"Emulated boot ({why}); every timeout scaled by {factor:g}.",
+                    }
                     print(f"WARNING: {acceleration['warning']}", file=sys.stderr)
                 uuid_cause = self._uuid_cause() if "identity" in args.scenarios and fw_type == "uefi" else None
                 if uuid_cause:
@@ -1716,8 +1982,9 @@ class Run:
                 if self.fw_code:
                     firmware["build"] = " + ".join(p for p in (self.fw_code, self.fw_vars) if p)
             if self.need_tpm and shutil.which("swtpm") is None:
-                self._cause("precondition failed: TPM emulator swtpm not found (measured_boot implemented)",
-                            "Install swtpm.")
+                self._cause(
+                    "precondition failed: TPM emulator swtpm not found (measured_boot implemented)", "Install swtpm."
+                )
         if "digest" in artifact:
             self.artifact_format, refusal = inspect_drive(args.artifact)
             if refusal:
@@ -1726,32 +1993,47 @@ class Run:
             self.next_digest = next_artifact["digest"]
             _, refusal = inspect_drive(args.next_artifact)
             if refusal:
-                self._cause(f"next artifact refused: {refusal}, which could reach a host file or URL (§B)",
-                            scenarios=("rollback", "positive", "interrupted-update"))
+                self._cause(
+                    f"next artifact refused: {refusal}, which could reach a host file or URL (§B)",
+                    scenarios=("rollback", "positive", "interrupted-update"),
+                )
         if field_updated and "digest" in previous_artifact:
             self.prev_digest = previous_artifact["digest"]
             order = compare_versions(args.previous_expected_version, args.expected_version)  # zero-padded
             # The same digest also catches N's own path: an unreadable N makes the whole run not-run.
             same_file = previous_artifact["digest"] == artifact.get("digest")
             if (order or 0) > 0:
-                self._cause(f"precondition failed: the previous-version artifact's version "
-                            f"{args.previous_expected_version} is newer than N's version {args.expected_version}; "
-                            "the downgrade scenario needs one that is strictly older (§H)", scenarios=("downgrade",))
+                self._cause(
+                    f"precondition failed: the previous-version artifact's version "
+                    f"{args.previous_expected_version} is newer than N's version {args.expected_version}; "
+                    "the downgrade scenario needs one that is strictly older (§H)",
+                    scenarios=("downgrade",),
+                )
             elif order == 0 or args.previous_expected_version == args.expected_version or same_file:
                 # §H: an installation of the same version can't be told from a refusal; equal strings
                 # count even when they aren't dotted numeric, so compare_versions gives no order.
                 self._cause(NOT_OLDER_REASON, scenarios=("downgrade",))
             _, refusal = inspect_drive(args.previous_artifact)
             if refusal:
-                self._cause(f"previous-version artifact refused: {refusal}, which could reach a host file or URL "
-                            "(§B)", scenarios=("downgrade",))
+                self._cause(
+                    f"previous-version artifact refused: {refusal}, which could reach a host file or URL (§B)",
+                    scenarios=("downgrade",),
+                )
 
         update = decl.get("update") or {}
         timeouts, self.t = compute_timeouts(
-            {"readiness": args.timeout_readiness, "update_installation": args.timeout_update,
-             "rollback": args.timeout_rollback, "update_window": args.timeout_update_window,
-             "recovery": args.timeout_recovery, "total_margin": args.timeout_margin},
-            factor, update.get("max_boot_attempts"), bool(field_updated))
+            {
+                "readiness": args.timeout_readiness,
+                "update_installation": args.timeout_update,
+                "rollback": args.timeout_rollback,
+                "update_window": args.timeout_update_window,
+                "recovery": args.timeout_recovery,
+                "total_margin": args.timeout_margin,
+            },
+            factor,
+            update.get("max_boot_attempts"),
+            bool(field_updated),
+        )
         if field_updated and self.t["rollback"] is None:
             self._cause("no update.max_boot_attempts, so no rollback timeout", scenarios=("rollback",))
         if field_updated and self.t["recovery"] is None:
@@ -1789,8 +2071,11 @@ class Run:
             "schema_version": "1.2",
             "run_timestamp": self.started.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "outcome": {"overall_verdict": verdict, "exit_status": exit_status},
-            "host": {"os": host_os(), "kernel": platform.release() or unavailable("kernel release unknown"),
-                     "architecture": h_arch or unavailable("host architecture unknown")},
+            "host": {
+                "os": host_os(),
+                "kernel": platform.release() or unavailable("kernel release unknown"),
+                "architecture": h_arch or unavailable("host architecture unknown"),
+            },
             "artifact": artifact,
             "next_artifact": next_artifact,
             "previous_artifact": previous_artifact,
@@ -1801,23 +2086,28 @@ class Run:
             "firmware": firmware,
             "tpm_emulated": self.tpm_used if self.booted else unavailable("nothing booted"),
             "hypervisor": hyp,
-            "machine": {"architecture": arch_record, "machine_type": machine_type,
-                        "cross_architecture": (self.arch != h_arch) if self.arch else unavailable(
-                            "no guest architecture")},
+            "machine": {
+                "architecture": arch_record,
+                "machine_type": machine_type,
+                "cross_architecture": (self.arch != h_arch) if self.arch else unavailable("no guest architecture"),
+            },
             "acceleration": acceleration,
             "timeouts": timeouts,
             "scenarios": scenarios,
-            "rollback_observed_versions": self.rollback_versions or unavailable(
-                "rollback scenario didn't boot" if "rollback" in names else "rollback scenario not planned"),
-            "identity_boots": self.identity_boots or unavailable(
-                "identity scenario didn't boot" if "identity" in names else "identity scenario excluded by the operator"),
+            "rollback_observed_versions": self.rollback_versions
+            or unavailable("rollback scenario didn't boot" if "rollback" in names else "rollback scenario not planned"),
+            "identity_boots": self.identity_boots
+            or unavailable(
+                "identity scenario didn't boot" if "identity" in names else "identity scenario excluded by the operator"
+            ),
             "serial_logs": self.serial_logs or unavailable("no boot started"),
         }
 
     def _qemu_version(self) -> str | dict:
         try:
-            out = subprocess.run([self.hypervisor, "-version"], capture_output=True, text=True,
-                                 timeout=30, check=False).stdout
+            out = subprocess.run(
+                [self.hypervisor, "-version"], capture_output=True, text=True, timeout=30, check=False
+            ).stdout
         except UnicodeDecodeError as exc:
             return unavailable(undecodable_output(self.hypervisor, "-version", exc))
         except (OSError, subprocess.TimeoutExpired) as exc:
@@ -1829,8 +2119,9 @@ class Run:
         """None when the hypervisor lists -uuid; otherwise the identity precondition's (reason, hint)."""
         unknown = "so whether the hypervisor can assign a machine UUID (-uuid) isn't known"
         try:
-            out = subprocess.run([self.hypervisor, "-help"], capture_output=True, text=True,
-                                 timeout=30, check=False).stdout
+            out = subprocess.run(
+                [self.hypervisor, "-help"], capture_output=True, text=True, timeout=30, check=False
+            ).stdout
         except UnicodeDecodeError as exc:
             # The help text can't be read, which says nothing about -uuid itself (#859).
             return f"{undecodable_output(self.hypervisor, '-help', exc)}, {unknown}", UNDECODABLE_HINT
@@ -1845,49 +2136,84 @@ class Run:
 # CLI
 # --------------------------------------------------------------------------- #
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Non-interactive image boot verification "
-                                            "(spec/project/image-boot-verification/).")
+    p = argparse.ArgumentParser(
+        description="Non-interactive image boot verification (spec/project/image-boot-verification/)."
+    )
     p.add_argument("--declaration", type=Path, help="image-declaration.yaml of the image")
     p.add_argument("--artifact", type=Path, help="artifact under test (version N)")
     p.add_argument("--expected-version", help="image_version the artifact must report")
     p.add_argument("--commit", help="full commit id of the image definition the artifact was built from")
-    p.add_argument("--next-artifact", type=Path,
-                   help="next-version artifact (N+1) for rollback, positive, and interrupted-update")
+    p.add_argument(
+        "--next-artifact", type=Path, help="next-version artifact (N+1) for rollback, positive, and interrupted-update"
+    )
     p.add_argument("--next-expected-version", help="image_version N+1 must report")
-    p.add_argument("--previous-artifact", type=Path,
-                   help="artifact strictly older than N for the downgrade scenario, such as N-1")
+    p.add_argument(
+        "--previous-artifact", type=Path, help="artifact strictly older than N for the downgrade scenario, such as N-1"
+    )
     p.add_argument("--previous-expected-version", help="image_version of the previous-version artifact")
-    p.add_argument("--untrusted-payload", type=Path,
-                   help="signature-rejection test payload signed with a throwaway key the image doesn't trust")
+    p.add_argument(
+        "--untrusted-payload",
+        type=Path,
+        help="signature-rejection test payload signed with a throwaway key the image doesn't trust",
+    )
     p.add_argument("--untrusted-payload-version", help="the newer version the untrusted-key payload offers")
     p.add_argument("--untrusted-payload-production", help="how the untrusted-key payload was produced")
     p.add_argument("--untrusted-key-id", help="identifier or fingerprint of the throwaway key; never key material")
     p.add_argument("--unsigned-payload", type=Path, help="signature-rejection test payload with no signature")
     p.add_argument("--unsigned-payload-version", help="the newer version the unsigned payload offers")
     p.add_argument("--unsigned-payload-production", help="how the unsigned payload was produced")
-    p.add_argument("--unsigned-not-producible", metavar="REASON",
-                   help="why the update.mechanism's payload format can't carry an unsigned payload")
+    p.add_argument(
+        "--unsigned-not-producible",
+        metavar="REASON",
+        help="why the update.mechanism's payload format can't carry an unsigned payload",
+    )
     p.add_argument("--arch", choices=sorted(QEMU_TARGET), help="guest architecture (§A)")
-    p.add_argument("--scenarios", type=lambda s: [x.strip() for x in s.split(",") if x.strip()],
-                   default=list(SCENARIOS), help=f"comma-separated subset of {','.join(SCENARIOS)}")
-    p.add_argument("--trace-id", action="append", default=[], metavar="SCENARIO=ID",
-                   help="requirement or TC-ID per scenario (§E); repeatable")
-    p.add_argument("--out", type=Path, help="new or empty run directory (default .image-boot-verify/<YYYY-MM-DD-HHMM>/)")
+    p.add_argument(
+        "--scenarios",
+        type=lambda s: [x.strip() for x in s.split(",") if x.strip()],
+        default=list(SCENARIOS),
+        help=f"comma-separated subset of {','.join(SCENARIOS)}",
+    )
+    p.add_argument(
+        "--trace-id",
+        action="append",
+        default=[],
+        metavar="SCENARIO=ID",
+        help="requirement or TC-ID per scenario (§E); repeatable",
+    )
+    p.add_argument(
+        "--out", type=Path, help="new or empty run directory (default .image-boot-verify/<YYYY-MM-DD-HHMM>/)"
+    )
     p.add_argument("--firmware-code", help="firmware code image (UEFI) or U-Boot build (-bios)")
     p.add_argument("--firmware-vars", help="UEFI variables template; copied per boot")
     p.add_argument("--memory", type=int, default=2048, help="guest memory in MiB (default 2048)")
-    for name, dest in (("readiness", "timeout_readiness"), ("update", "timeout_update"),
-                       ("rollback", "timeout_rollback"), ("update-window", "timeout_update_window"),
-                       ("recovery", "timeout_recovery"), ("margin", "timeout_margin")):
+    for name, dest in (
+        ("readiness", "timeout_readiness"),
+        ("update", "timeout_update"),
+        ("rollback", "timeout_rollback"),
+        ("update-window", "timeout_update_window"),
+        ("recovery", "timeout_recovery"),
+        ("margin", "timeout_margin"),
+    ):
         p.add_argument(f"--timeout-{name}", dest=dest, type=float, help=f"override the §J {name} timeout (s)")
-    p.add_argument("--emulation-factor", type=float, default=MIN_EMULATION_FACTOR,
-                   help="timeout factor under emulation (§J, at least 5)")
+    p.add_argument(
+        "--emulation-factor",
+        type=float,
+        default=MIN_EMULATION_FACTOR,
+        help="timeout factor under emulation (§J, at least 5)",
+    )
     args = p.parse_args(argv)
     unknown = sorted(set(args.scenarios) - set(SCENARIOS))
     if unknown:
         p.error(f"unknown scenario(s): {', '.join(unknown)}")
-    for dest in ("timeout_readiness", "timeout_update", "timeout_rollback", "timeout_update_window",
-                 "timeout_recovery", "timeout_margin"):
+    for dest in (
+        "timeout_readiness",
+        "timeout_update",
+        "timeout_rollback",
+        "timeout_update_window",
+        "timeout_recovery",
+        "timeout_margin",
+    ):
         value = getattr(args, dest)
         if value is not None and value <= 0:
             p.error(f"--{dest.replace('_', '-')} must be positive")
@@ -1899,15 +2225,19 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         value = getattr(args, dest)
         if value is not None and looks_like_key_material(value, identifier=dest == "untrusted_key_id"):
             # The value isn't echoed: only an identifier may reach the protocol or any log (§I).
-            p.error(f"--{dest.replace('_', '-')} looks like key material; pass only the key's identifier or "
-                    "fingerprint and a description of how the payload was produced")
+            p.error(
+                f"--{dest.replace('_', '-')} looks like key material; pass only the key's identifier or "
+                "fingerprint and a description of how the payload was produced"
+            )
     return args
 
 
 _HEX_FINGERPRINT = re.compile(r"(?:[0-9A-Fa-f]{2}[:\s]?)+")
 # A digest-prefixed fingerprint as ssh-keygen -l prints it: SHA256:<base64 or hex>, MD5:<hex pairs>.
-_DIGEST_FINGERPRINT = re.compile(r"(?:SHA256|SHA384|SHA512):(?:[A-Za-z0-9+/]{43}|[A-Za-z0-9+/]{64}|"
-                                 r"[A-Za-z0-9+/]{86}|[0-9A-Fa-f]{40,128})=*|MD5:[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){15}")
+_DIGEST_FINGERPRINT = re.compile(
+    r"(?:SHA256|SHA384|SHA512):(?:[A-Za-z0-9+/]{43}|[A-Za-z0-9+/]{64}|"
+    r"[A-Za-z0-9+/]{86}|[0-9A-Fa-f]{40,128})=*|MD5:[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){15}"
+)
 _BASE64_BLOB = re.compile(r"[A-Za-z0-9+/=]{40,}")
 
 
@@ -1923,16 +2253,21 @@ def looks_like_key_material(value: str, identifier: bool = True) -> bool:
         return True
     if identifier and len(value) > 256:
         return True
-    return any(_BASE64_BLOB.fullmatch(part) and not _HEX_FINGERPRINT.fullmatch(part)
-               for token in value.split() if not _DIGEST_FINGERPRINT.fullmatch(token)
-               for part in token.split(":"))
+    return any(
+        _BASE64_BLOB.fullmatch(part) and not _HEX_FINGERPRINT.fullmatch(part)
+        for token in value.split()
+        if not _DIGEST_FINGERPRINT.fullmatch(token)
+        for part in token.split(":")
+    )
 
 
 def _run_dir(args: argparse.Namespace) -> Path:
     if args.out is not None:
         if args.out.is_dir() and any(args.out.iterdir()):
-            raise FileExistsError(f"--out {args.out} isn't empty; pass a new or empty directory so no earlier "
-                                  "protocol is taken for this run's")
+            raise FileExistsError(
+                f"--out {args.out} isn't empty; pass a new or empty directory so no earlier "
+                "protocol is taken for this run's"
+            )
         args.out.mkdir(parents=True, exist_ok=True)
         return args.out
     base = Path(".image-boot-verify") / dt.datetime.now().strftime("%Y-%m-%d-%H%M")
@@ -1944,8 +2279,9 @@ def _run_dir(args: argparse.Namespace) -> Path:
     if shutil.which("git"):
         ignored = subprocess.run(["git", "check-ignore", "-q", str(candidate)], capture_output=True, check=False)
         if ignored.returncode == 1:
-            print(f"WARNING: {candidate} isn't git-ignored; add .image-boot-verify/ to .gitignore (§G).",
-                  file=sys.stderr)
+            print(
+                f"WARNING: {candidate} isn't git-ignored; add .image-boot-verify/ to .gitignore (§G).", file=sys.stderr
+            )
     return candidate
 
 
@@ -1959,16 +2295,23 @@ def finalise(protocol: dict, out: Path, notes: dict) -> int:
         final = out / "protocol.json"
     else:
         final = out / ("protocol.invalid.json" if code == 1 else "protocol.unvalidated.json")
-        print(f"ERROR: the protocol {'failed validation' if code == 1 else 'could not be validated'}; "
-              f"kept as {final.name}, not handed on as evidence (§G): "
-              f"{json.dumps(payload.get('violations') or payload.get('cause'))}", file=sys.stderr)
+        print(
+            f"ERROR: the protocol {'failed validation' if code == 1 else 'could not be validated'}; "
+            f"kept as {final.name}, not handed on as evidence (§G): "
+            f"{json.dumps(payload.get('violations') or payload.get('cause'))}",
+            file=sys.stderr,
+        )
         if exit_status == 0:
             exit_status = 2  # never a green exit without a valid protocol
     candidate.replace(final)
-    summary = {"overall_verdict": verdict, "exit_status": exit_status, "protocol": str(final),
-               "protocol_valid": code == 0,
-               "scenarios": {s["name"]: s["verdict"] for s in protocol["scenarios"]},
-               "notes": {k: v for k, v in notes.items() if v}}
+    summary = {
+        "overall_verdict": verdict,
+        "exit_status": exit_status,
+        "protocol": str(final),
+        "protocol_valid": code == 0,
+        "scenarios": {s["name"]: s["verdict"] for s in protocol["scenarios"]},
+        "notes": {k: v for k, v in notes.items() if v},
+    }
     print(json.dumps(summary, indent=2))
     return exit_status
 

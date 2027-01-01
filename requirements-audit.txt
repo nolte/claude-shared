@@ -1,0 +1,6 @@
+# CVE scanner for the cve-scan job of .github/workflows/audit-gates.yml, per
+# spec/project/dependency-audit/. Compiled into requirements-audit.lock.txt with
+# --generate-hashes, so CI installs pip-audit and every transitive dependency
+# with --require-hashes (#904). Kept out of requirements-dev.txt: the scanner
+# isn't a development dependency and has its own install set.
+pip-audit>=2.10.1,<3

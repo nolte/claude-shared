@@ -7,6 +7,7 @@ the group-first / kind-second ordering, the four origin badges, the global-stack
 section preceding the per-repository inventory, the tech-stack-discovery §Benefits
 paraphrase with its backlink, and the determinism the committed pages rely on.
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -30,16 +31,11 @@ gp = _load_module()
 # --- fixtures --------------------------------------------------------------
 
 GLOBAL_ENTRIES = [
-    {"name": "mkdocs", "kind": "docs", "group": "documentation",
-     "role": "Docs generator.", "status": "active"},
-    {"name": "vale", "kind": "lint", "group": "documentation",
-     "role": "Prose linter.", "status": "active"},
-    {"name": "pre-commit", "kind": "lint", "group": "quality",
-     "role": "Hook framework.", "status": "active"},
-    {"name": "renovate", "kind": "dep-bot", "group": "automation",
-     "role": "Dependency bot.", "status": "experimental"},
-    {"name": "retired-bot", "kind": "other", "group": "automation",
-     "role": "Superseded bot.", "status": "deprecated"},
+    {"name": "mkdocs", "kind": "docs", "group": "documentation", "role": "Docs generator.", "status": "active"},
+    {"name": "vale", "kind": "lint", "group": "documentation", "role": "Prose linter.", "status": "active"},
+    {"name": "pre-commit", "kind": "lint", "group": "quality", "role": "Hook framework.", "status": "active"},
+    {"name": "renovate", "kind": "dep-bot", "group": "automation", "role": "Dependency bot.", "status": "experimental"},
+    {"name": "retired-bot", "kind": "other", "group": "automation", "role": "Superseded bot.", "status": "deprecated"},
 ]
 
 
@@ -52,15 +48,13 @@ def member():
         "peers": [],
         "tech_stack": {
             "additions": [
-                {"name": "astro", "kind": "framework", "group": "build-tooling",
-                 "status": "active"},
+                {"name": "astro", "kind": "framework", "group": "build-tooling", "status": "active"},
             ],
             "overrides": [
                 {"name": "mkdocs", "rationale": "ships an Astro site | not MkDocs"},
             ],
             "regroup": [
-                {"name": "pre-commit", "group": "documentation",
-                 "rationale": "runs against docs sources only"},
+                {"name": "pre-commit", "group": "documentation", "rationale": "runs against docs sources only"},
             ],
         },
     }
@@ -72,10 +66,42 @@ def _by_name(rows):
 
 # --- inheritance semantics -------------------------------------------------
 
-def test_only_active_and_experimental_global_entries_are_inherited(member):
+
+def test_active_experimental_and_deprecated_global_entries_are_inherited(member):
     rows = _by_name(gp.effective_stack(member, GLOBAL_ENTRIES))
-    assert "renovate" in rows, "an experimental global entry is inheritable"
-    assert "retired-bot" not in rows, "a deprecated global entry isn't inherited"
+    assert rows["vale"]["origin"] == "inherited", "an active global entry is inheritable"
+    assert rows["renovate"]["origin"] == "inherited", "an experimental global entry is inheritable"
+    assert rows["retired-bot"]["origin"] == "inherited", (
+        "a deprecated global entry stays inherited until the member overrides it"
+    )
+    assert rows["retired-bot"]["status"] == "deprecated"
+
+
+def test_a_planned_or_unknown_status_global_entry_is_not_inherited():
+    entries = GLOBAL_ENTRIES + [
+        {"name": "future-tool", "kind": "other", "group": "automation", "status": "planned"},
+    ]
+    assert "future-tool" not in _by_name(gp.effective_stack({"repo": "nolte/plain"}, entries))
+
+
+def test_an_override_suppresses_an_inherited_deprecated_entry(member):
+    member["tech_stack"]["overrides"].append(
+        {"name": "retired-bot", "inherit": False, "rationale": "migrated to renovate"},
+    )
+    row = _by_name(gp.effective_stack(member, GLOBAL_ENTRIES))["retired-bot"]
+    assert row["origin"] == "suppressed"
+    assert row["note"] == "migrated to renovate"
+
+
+def test_an_inherited_deprecated_entry_renders_the_deprecated_badge():
+    lines = gp.render_member_tech_stack(
+        {"repo": "nolte/plain", "tech_stack": {"additions": []}},
+        GLOBAL_ENTRIES,
+        gp.L["en"],
+    )
+    row = next(line for line in lines if line.startswith("| `retired-bot` |"))
+    assert gp.STATUS_BADGE["deprecated"] in row
+    assert gp.L["en"]["origin_badge"]["inherited"] in row
 
 
 def test_override_marks_the_entry_suppressed_and_keeps_its_rationale(member):
@@ -101,10 +127,11 @@ def test_additions_are_marked_repo_specific(member):
 def test_a_member_without_a_snapshot_yields_the_bare_inheritable_baseline():
     rows = gp.effective_stack({"repo": "nolte/plain"}, GLOBAL_ENTRIES)
     assert {r["origin"] for r in rows} == {"inherited"}
-    assert len(rows) == 4
+    assert len(rows) == 5
 
 
 # --- ordering --------------------------------------------------------------
+
 
 def test_groups_are_ordered_by_the_spec_group_enum():
     rows = [
@@ -113,7 +140,9 @@ def test_groups_are_ordered_by_the_spec_group_enum():
         {"name": "c", "kind": "x", "group": "automation"},
     ]
     assert [g for g, _ in gp._by_group(rows)] == [
-        "documentation", "automation", "plugin-platform",
+        "documentation",
+        "automation",
+        "plugin-platform",
     ]
 
 
@@ -137,6 +166,7 @@ def test_entries_are_ordered_by_kind_then_name_inside_a_group():
 
 # --- cell escaping ---------------------------------------------------------
 
+
 def test_table_cells_neutralise_pipes_and_angle_brackets_and_fold_line_breaks():
     assert gp._cell("a | b") == "a \\| b"
     assert gp._cell("skills/<name>/SKILL.md") == "skills/&lt;name&gt;/SKILL.md"
@@ -144,6 +174,7 @@ def test_table_cells_neutralise_pipes_and_angle_brackets_and_fold_line_breaks():
 
 
 # --- page composition ------------------------------------------------------
+
 
 @pytest.fixture()
 def snapshot(member):
@@ -196,6 +227,7 @@ def test_rendering_is_deterministic(snapshot):
 
 # --- #816: a config or snapshot of the wrong top-level shape names the file ---
 
+
 @pytest.mark.parametrize("text", ["- en\n", "just a string\n", "42\n"])
 def test_non_mapping_spec_config_raises_portfolio_error_naming_file(tmp_path, monkeypatch, text):
     cfg = tmp_path / ".spec-config.yml"
@@ -217,6 +249,7 @@ def test_non_mapping_snapshot_raises_portfolio_error_naming_file(tmp_path, monke
 
 
 # --- #819: a config or snapshot that isn't UTF-8 names the file (exit 1) -------
+
 
 def test_spec_config_that_is_not_utf8_raises_portfolio_error_naming_file(tmp_path, monkeypatch):
     cfg = tmp_path / ".spec-config.yml"

@@ -71,9 +71,13 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 - **DARF NICHT [MUST NOT]** **Geschäftslogik oder funktionale Korrektheit** eines der Services behaupten; das dupliziert die eigenen Unit-/Component-Stufen der Services und überkoppelt den Contract [R7].
 - **DARF NICHT [MUST NOT]** den Contract **über-spezifizieren**, indem auf Felder oder Verhalten geprüft wird, die der Consumer tatsächlich nicht nutzt: Über-Spezifikation erzeugt falsche Brüche, wenn der Provider etwas ändert, das für diesen Consumer irrelevant ist [R6], [R11].
 
+- **MUSS [MUST]** das **Interaktions-Agreement** als Gegenstand der Verifikation behandeln: Auf dieser Stufe wird Verhaltensverifikation erwartet, weil die Interaktion selbst der Vertrag ist [R1]. Der consumer-seitige Lauf bestätigt, dass der Consumer die Requests sendet, die der Contract aufzeichnet, und die Provider-Verifikation bestätigt, dass der Provider sie wie aufgezeichnet beantwortet. Was der Consumer aus einer Antwort macht, wird weiterhin per **Zustandsverifikation** geprüft, am Ergebnis, das sein Client-Code zurückgibt.
+- **DARF NICHT [MUST NOT]** Verhaltensverifikation über das aufgezeichnete Agreement hinaus ausdehnen. Aufrufe innerhalb eines der Services zu prüfen oder Aufrufzahlen und eine Reihenfolge, die der Contract nicht aufzeichnet, ist auf dieser Stufe der **Over-Mocking**-Geruch: Es koppelt den Test an die Implementierung und nicht an das Agreement.
+
 ### Isolation und Determinismus
 
 - **MUSS [MUST]** die Stufe **schnell und deterministisch** halten, indem **keine der echten Services live** hochgefahren wird: Der Consumer läuft gegen einen Contract-Mock und der Provider spielt aufgezeichnete Interaktionen ab, sodass es keine Netzwerk-Flakiness gibt, gemäß der Determinismus-Regel des Fundaments [R12].
+- **MUSS [MUST]** ein Geschwindigkeitsbudget in der Größenordnung von **Sekunden** für den consumer-seitigen Lauf einplanen und von Sekunden bis zu wenigen Minuten für die Provider-Verifikation, die die echte Provider-Implementierung ausführt. Beide bleiben kurz genug, um einen Pull Request zu gaten.
 - **DARF NICHT [MUST NOT]** zulassen, dass ein **Provider-State** Daten arrangiert, die der echte Provider selbst ablehnen würde, entlang keiner Dimension, auf die sich die Verifikation stützt. Dies ist die Ausprägung von `spec/project/test-pyramid-foundation/` §„Arrangement-Treue“ für diese Stufe; jene Spec verantwortet die Regel und ihre Ausnahme, und diese Anforderung **DARF NICHT [MUST NOT]** das eine oder das andere wiederholen. Spezifisch ist hier, **warum kein Mechanismus das fängt**: Die Provider-Verifikation spielt die vom Contract aufgezeichneten Interaktionen ab und prüft die Antworten dagegen, während der State-Aufbau *vor* der ersten aufgezeichneten Interaktion läuft und damit außerhalb von allem liegt, was das Replay bewertet. Ein Provider-State, der eine Zeile einfügt, die der Schreibpfad des Providers verweigern würde, erzeugt daher eine grüne Verifikation für einen Provider, der diesen Zustand nicht erreichen kann; der Contract ist dann gegen einen Provider zertifiziert, den es nicht gibt. Anders als beim consumer-seitigen Mock überlebt diese Exposition unter **jeder** Ausprägung, auch den replay-verifizierten, die der Non-Goals-Eintrag ausnimmt.
 - **SOLLTE [SHOULD]** einen Provider-State über den eigenen Schreibpfad des Providers herstellen statt durch direktes Schreiben in dessen Speicher, denn das ist der billigste Weg, die von der Regel oben geforderten Constraints zu erben, statt sie im Aufbau nachzubauen.
 
@@ -96,7 +100,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 ### Anti-Patterns
 
-- **MUSS [MUST]** als kanonische Anti-Patterns ablehnen: Geschäftslogik in Contracts testen; Contract-Tests als vollständige funktionale oder Integrationstests behandeln; Contract-Drift (kein Broker, kein `can-i-deploy`); den Contract über das hinaus über-spezifizieren, was der Consumer nutzt; und Consumer- und Provider-Versionen, die nie über den Broker abgeglichen werden.
+- **MUSS [MUST]** als kanonische Anti-Patterns ablehnen: Geschäftslogik in Contracts testen; Contract-Tests als vollständige funktionale oder Integrationstests behandeln; Contract-Drift (kein Broker, kein `can-i-deploy`); den Contract über das hinaus über-spezifizieren, was der Consumer nutzt; Over-Mocking über das aufgezeichnete Agreement hinaus; und Consumer- und Provider-Versionen, die nie über den Broker abgeglichen werden.
 
 ### Traceability
 
@@ -113,7 +117,8 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 - [ ] Die bi-direktionale Ausprägung trägt ihre eigene Anforderung, den consumer-seitigen Mock gegen die portfolioweite Treue-Regel zu prüfen, formuliert in den Requirements statt nur als Non-Goals-Nebenbemerkung, weil dort kein Provider-Code läuft
 - [ ] Die drei Ausprägungen (consumer-driven, provider-driven, bi-directional) sind mit ihrer Eignung beschrieben, und consumer-driven ist der festgehaltene Default
 - [ ] Assertions sind auf Agreement-Kompatibilität begrenzt (Form, Felder, Typen, Status-Codes, Protokoll), verboten für Geschäftslogik, und das Über-Spezifikations-Anti-Pattern ist benannt
-- [ ] Determinismus via keine-Seite-live (Consumer-Mock + Provider-Replay) ist gefordert
+- [ ] Das Interaktions-Agreement ist als Gegenstand der Verifikation benannt, Zustandsverifikation deckt ab, was der Consumer aus einer Antwort macht, und Verhaltensverifikation über das aufgezeichnete Agreement hinaus ist als Over-Mocking verboten
+- [ ] Determinismus via keine-Seite-live (Consumer-Mock + Provider-Replay) ist gefordert, mit einem Geschwindigkeitsbudget in der Größenordnung von Sekunden für die Consumer-Seite und Sekunden bis zu wenigen Minuten für die Provider-Verifikation
 - [ ] Ein Broker und ein `can-i-deploy`-artiges Deployment-Gate sind gefordert, und Contract-Drift (kein Broker / kein Gate) ist verboten
 - [ ] Die Ausführungs-Platzierung weist Consumer-Tests der Consumer-Pipeline (PR-Gate), Provider-Verifikation der Provider-Pipeline und can-i-deploy als Pre-Deploy-Gate zu
 - [ ] Die Wann-verwenden-/Wann-nicht-Regeln knüpfen an den Microservice-Fall (breite Integration ersetzen), schließen im Gleichschritt ausgelieferte Owned-Collaborator-Integration und vollständige funktionale Verifikation aus und schließen einen eigenen, aber unabhängig ausgelieferten Service über den Auslieferungsgrenzen-Unterscheider ein
@@ -121,7 +126,6 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 - [ ] Ein Provider-State darf keine Daten arrangieren, die der echte Provider ablehnen würde; die Anforderung benennt, warum die Replay-Verifikation das strukturell nicht fangen kann (der Aufbau geht der ersten aufgezeichneten Interaktion voraus), und sie gilt unter jeder Ausprägung statt nur der bi-direktionalen
 - [ ] Der Non-Goals-Ausschluss der portfolioweiten Treue-Regel ist auf den consumer-seitigen Mock unter replay-verifizierten Ausprägungen begrenzt und hält fest, dass ein Provider-State nicht davon abgedeckt ist
 - [ ] Traceability auf TC-ID ist gefordert, und ein optionales, klar degradiertes Referenzprofil (consumer-driven + Varianten) ist bereitgestellt, ohne ein Framework vorzuschreiben
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl, Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

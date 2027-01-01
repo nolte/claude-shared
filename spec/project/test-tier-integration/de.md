@@ -66,6 +66,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 - **MUSS [MUST]** genau **einen** externen Kollaborateur (den getesteten) **echt** halten und mit dem Meszaros-Vokabular des Fundaments jeden *anderen* Externen, den der Code berührt, **gedoubelt** halten, sodass der Test Fehler auf den einzelnen Seam lokalisiert, den er abdeckt [R1], [R6].
 - **MUSS [MUST]** für jeden Integrationstest nennen, welcher Kollaborateur echt und welche gedoubelt sind, damit ein Reviewer bestätigen kann, dass der Test schmal ist.
+- **MUSS [MUST]** **Zustandsverifikation** bevorzugen: den Zustand prüfen, der auf der anderen Seite des Seams entsteht, etwa die zurückgelesene Zeile, die empfangene Nachricht oder das zurückgegebene gemappte Ergebnis. **Verhaltensverifikation** (die Aufrufe prüfen, die ein Double erhalten hat) für einen gedoubelten Nachbarn reservieren, bei dem die Interaktion selbst der Vertrag ist [R1]. Aufrufe zu prüfen, wo sich der Zustand des echten Kollaborateurs lesen lässt, oder den getesteten Seam zu doubeln ist der **Over-Mocking**-Geruch: Der Test bestätigt dann seinen eigenen Aufbau und nicht die Integration.
 - **MUSS [MUST]** die Treue-Regel des Fundaments [R1] samt ihrer Ausnahme auf jene *anderen*, legitim gedoubelten Externen anwenden, statt sie zu wiederholen. Das ist etwas anderes als das In-Memory-Fake-Verbot oben, das den Seam des **einen echten Kollaborateurs** regelt und dort das Ersetzen der Produktionstechnologie überhaupt untersagt; hier sind die Kollaborateure korrekt gedoubelt, und die Anforderung lautet, dass jeder weiterhin **ablehnt**, was der echte ablehnt. Ein schmaler Test bezieht seine präzise Fehlerlokalisierung aus dem echten Seam, den er abdeckt, und hat nichts davon, wenn ein gedoubelter Nachbar einen Aufruf akzeptiert, den die Produktion ablehnen würde. Wo die Abweichung nicht geschlossen werden kann, **MUSS [MUST]** sie im Double selbst benannt werden [R1]; der resultierende Fehlermodus ist als `T9` gemäß [R13] zitierbar.
 
 ### Determinismus und Testdaten-Isolation
@@ -85,7 +86,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 
 ### Anti-Patterns
 
-- **MUSS [MUST]** als kanonische Anti-Patterns ablehnen: breite Integration als Default; eine geteilte veränderliche Staging-/Test-Datenbank, die alle Tests treffen; das Neu-Testen von Unit-Stufen-Geschäftslogik; In-Memory-Substitute, die nicht zur Produktionstechnologie passen (falsches Vertrauen); flaky Tests durch geteilten Zustand, Reihenfolge oder Container-Races; und das Treffen echter Dritt-Produktions-APIs.
+- **MUSS [MUST]** als kanonische Anti-Patterns ablehnen: breite Integration als Default; eine geteilte veränderliche Staging-/Test-Datenbank, die alle Tests treffen; das Neu-Testen von Unit-Stufen-Geschäftslogik; In-Memory-Substitute, die nicht zur Produktionstechnologie passen (falsches Vertrauen); flaky Tests durch geteilten Zustand, Reihenfolge oder Container-Races; Over-Mocking; und das Treffen echter Dritt-Produktions-APIs.
 
 ### Traceability
 
@@ -101,6 +102,7 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 - [ ] Assertions sind auf den Integrations-Seam begrenzt (Serialisierung, echte Queries/Schema, Mapping, Verbindung, Transaktionen, Migrationen) und verboten, Unit-Stufen-Geschäftslogik neu zu testen oder Ganz-System-Journeys zu treiben
 - [ ] Echte-aber-ephemere Kollaborateure sind gefordert, In-Memory-Fakes, die von der Produktionstechnologie abweichen, sind verboten (mit dem H2-vs-echte-Datenbank-Beispiel), und geteilte langlebige Testumgebungen sind verboten
 - [ ] Der Isolationsgrad ist genau ein echter externer Kollaborateur mit allen anderen gedoubelt, explizit kontrastiert mit der Component-Stufe (alle gedoubelt)
+- [ ] Zustandsverifikation am Seam wird bevorzugt, Verhaltensverifikation ist einem gedoubelten Nachbarn vorbehalten, dessen Interaktion selbst der Vertrag ist, und Over-Mocking ist als Anti-Pattern benannt
 - [ ] Die Treue-Regel des Fundaments wird per Verweis auf die gedoubelten Nachbarn angewandt statt wiederholt, und sie ist gegen das In-Memory-Fake-Verbot abgegrenzt, das den einen echten Seam regelt
 - [ ] Determinismus via ephemere Umgebungen + Per-Test-Datenisolation ist gefordert, die stufenspezifischen Flakiness-Quellen sind benannt, und Readiness-Bedingungs-Waits (keine Sleeps) sind gefordert
 - [ ] Die Stufe ist als langsamer/weniger platziert, mit schnellen schmalen Tests, die den PR gaten, und schwereren in einer dedizierten Stufe / Nightly
@@ -108,7 +110,6 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 - [ ] Die Grenze zu E2E (ein Seam vs. das ganze System) ist explizit
 - [ ] Traceability auf TC-ID ist gefordert
 - [ ] Ein optionales, klar degradiertes Referenzprofil (echte Abhängigkeit in einem Wegwerf-Container + Migrationen + Per-Test-Seed) ist bereitgestellt, ohne ein Werkzeug vorzuschreiben
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl, Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

@@ -1,7 +1,7 @@
 # See https://pre-commit.com for usage and config reference.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v6.0.0
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
       - id: trailing-whitespace
         exclude: '^\.audits/lektorat/.*\.diff$'
@@ -15,7 +15,7 @@ repos:
         args: [--fix=lf]
 
   - repo: https://github.com/adrienverge/yamllint
-    rev: v1.38.0
+    rev: cba56bcde1fdd01c1deb3f945e69764c291a6530  # frozen: v1.38.0
     hooks:
       - id: yamllint
         args: [-d, relaxed]
@@ -28,6 +28,43 @@ repos:
         language: system
         always_run: true
         pass_filenames: false
+
+      # Reports, never blocks: the finding belongs to the machine, not to the
+      # commit. `verbose` because pre-commit hides the output of a passing hook.
+      - id: report-nested-worktrees
+        name: report worktrees nested in the primary checkout
+        entry: scripts/report_nested_worktrees.sh
+        language: system
+        always_run: true
+        pass_filenames: false
+        verbose: true
+
+      # Python linter and formatter (spec/project/project-structure/ §Top-level
+      # files). `python3 -m ruff` comes from the hashed dev lock like every other
+      # hook here, so no remote hook installs it unhashed; Renovate bumps the pin
+      # in requirements-dev.txt.
+      - id: ruff-check
+        name: ruff (lint)
+        entry: python3 -m ruff check --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+
+      - id: ruff-format
+        name: ruff (format)
+        entry: python3 -m ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+
+      # Advisory (T8 of spec/project/test-falsifiability/): exits 0 on a finding.
+      - id: check-assertion-free-tests
+        name: tests without an assertion (advisory)
+        entry: python3 scripts/check_assertion_free_tests.py
+        language: system
+        files: '^tests/.*\.py$|^scripts/check_assertion_free_tests\.py$'
+        pass_filenames: false
+        verbose: true
 
       # `--yes` is load-bearing, not noise: without it `task` stops at the remote
       # include with `Taskfile … not trusted by user` and exits 104 — before the
@@ -69,19 +106,26 @@ repos:
         files: '^project/mission\.md$'
         pass_filenames: false
 
+      # `language: system` like validate-skills and validate-mission above: the
+      # hooks run the `python3` on PATH, which must be the dev venv built from
+      # the hashed requirements-dev.lock.txt, i.e. the activated `.venv` from
+      # `task install` locally and the lint job's interpreter in CI. The git
+      # hook only starts pre-commit itself from .venv; it doesn't put .venv on
+      # PATH. pre-commit installs `additional_dependencies` with plain pip and
+      # has no hash mode, so no hook here declares any (#911;
+      # tests/test_hashed_install_guard.py refuses them). Both scripts fail the
+      # gate, naming `task install`, when jsonschema or PyYAML is missing.
       - id: validate-schemas
         name: validate JSON schema files and governed data
-        entry: python scripts/validate_schemas.py
-        language: python
-        additional_dependencies: ["jsonschema>=4.20", "PyYAML>=6"]
+        entry: python3 scripts/validate_schemas.py
+        language: system
         always_run: true
         pass_filenames: false
 
       - id: check-spec-inheritance
         name: local-vs-inherited spec drift (portfolio-inherited-spec-layer)
-        entry: python scripts/check_spec_inheritance.py
-        language: python
-        additional_dependencies: ["PyYAML>=6"]
+        entry: python3 scripts/check_spec_inheritance.py
+        language: system
         always_run: true
         pass_filenames: false
 
@@ -111,7 +155,7 @@ repos:
         pass_filenames: false
 
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: v0.50.1
+    rev: bf6d1792b8bc7f6cc93f10cc27735a4cb0c38e47  # frozen: v0.50.1
     hooks:
       - id: markdownlint
         args:

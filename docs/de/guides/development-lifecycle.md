@@ -18,7 +18,7 @@ Jeder Skill und jeder Agent deklariert seine Phase im Frontmatter (`phase:`). De
 
 Welcher Skill oder Agent gehört zu welcher Zyklus-Phase, und wie kehrt der Kreislauf bei Sprint-Abschluss und bei MVP zurück?
 
-<!-- diagram-source: user-described — eight-phase lifecycle with skills and agents grouped per phase; agents are marked with a parenthetical (A) suffix; return edges from Close to Plan (next sprint) and from Close to Vision (MVP achieved) -->
+<!-- diagram-source: user-described—eight-phase lifecycle with skills and agents grouped per phase; agents are marked with a parenthetical (A) suffix; return edges from Close to Plan (next sprint) and from Close to Vision (MVP achieved) -->
 ```mermaid
 flowchart TD
   subgraph V["1 Vision"]
@@ -143,7 +143,7 @@ Design ist die Phase, in der Konventionen, Scaffolds und Spezifikationen geschri
 
 ### 4 Build
 
-Ein geplanter Sprint wird aktiv, sobald das erste Feature startet. `sprint-execute` ist der zentrale Alltags-Skill: Er steuert den Feature-Status und hält die Frontmatter der Sprint-Datei mit der Realität synchron.
+Ein geplanter Sprint wird aktiv, sobald das erste Feature startet, oder auf einen ausdrücklichen Start, wenn er nur Features listet, die aus einem früheren Sprint in Arbeit übertragen wurden. `sprint-execute` ist der zentrale Alltags-Skill: Er steuert den Feature-Status und hält die Frontmatter der Sprint-Datei mit der Realität synchron.
 
 | Artefakt | Typ | Wann einsetzen |
 |---|---|---|
@@ -172,7 +172,7 @@ Quality-Skills und -Agents laufen vorrangig in CI- und Pre-Push-Kontexten, einig
 | [`image-boot-verify`](../skills/nolte-linux/image-boot-verify.md) | Skill | Ein gebautes Image in einer UEFI- oder U-Boot-VM booten und Health-Report, Rollback, Update-Sicherheits-Szenarien und Identität verifizieren; nur `nolte-linux`. |
 | [`portfolio-audit`](../skills/nolte-shared/portfolio-audit.md) | Skill | Cross-Repository-Capability-Portfolio auf Duplikate und Lücken prüfen. |
 | [`vocab-drift-audit`](../skills/nolte-shared/vocab-drift-audit.md) | Skill | Lokales Vale-Vokabular gegen das gepinnte `nolte/vale-style`-Release diffen. |
-| [`workflow-health-triage`](../skills/nolte-shared/workflow-health-triage.md) | Skill | Einen failing-required-Workflow auf `develop` oder `main` triagen und in die passende Fix-Lane dispatchen. |
+| [`workflow-health-triage`](../skills/nolte-shared/workflow-health-triage.md) | Skill | Einen fehlschlagenden Workflow-Lauf auf `develop`, `main` oder einem Pull Request triagen und in die passende Fix-Lane dispatchen. |
 | [`docs-freshness-checker`](../agents/nolte-shared/docs-freshness-checker.md) | Agent | MkDocs-Docs auf Sprachen-Parität, tote Links, veraltete Spec-/Source-Referenzen, ADR-Hygiene und Mermaid-Drift prüfen. |
 | [`prose-vale-curator`](../agents/nolte-shared/prose-vale-curator.md) | Agent | Prosa Vale-konform kuratieren; in Vocabulary-Repos legitime technische Identifier in `accept.txt` ergänzen. |
 
@@ -197,7 +197,7 @@ Cross-cutting-Artefakte sind phasenagnostisch: Sie werden situativ gerufen, unab
 
 ## Rück-Kanten im Zyklus
 
-- **Close → Plan (nächster Sprint).** Wenn ein Sprint schließt, wird der nächste Sprint geplant (`sprint-plan`) und die Roadmap verfeinert (`roadmap-refine`) für Einträge, deren `target_sprint` jetzt auf den anstehenden Sprint zeigt.
+- **Close → Plan (nächster Sprint).** Wenn ein Sprint schließt, wird der nächste Sprint geplant (`sprint-plan`) und die Roadmap verfeinert (`roadmap-refine`) für Einträge, deren `target_sprint` jetzt auf den anstehenden Sprint zeigt. `sprint-plan` leert oder ändert außerdem die Zuordnung von Einträgen, die noch auf den geschlossenen Sprint zeigen, ohne dass er sie aufgenommen hat.
 - **Close → Vision (MVP erreicht).** Sobald das wertverifizierende Feature-Kriterium greift und der `mvp_status` der Mission bereit für den nächsten Schritt ist, schaltet `mission-revise` den Status entlang `defining → in_progress → achieved → stabilised` weiter.
 
 ## Nicht von dieser Seite abgedeckt

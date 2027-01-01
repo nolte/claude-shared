@@ -88,7 +88,8 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 ### Determinism, speed, and placement
 
 - **MUST** keep the tier **deterministic and fast**: a flaky or slow "unit" test is a defect; the usual cause is hidden I/O, time, randomness, or order dependence, all of which the tier forbids [R5], [R9].
-- **MUST** run the unit tier in **pre-commit and as a PR-gating CI check** (the fast-tier gate per `spec/project/pull-request-workflow/`, executed per `spec/project/quality-gate/`), because it's cheap enough to gate every change.
+- **MUST** run the unit tier as a **PR-gating CI check** (per `spec/project/pull-request-workflow/`, executed per `spec/project/quality-gate/`), because it's cheap enough to gate every change.
+- **MUST** additionally run it in **pre-commit** where the repository's verification policy is `local`. Under `remote`, `spec/portfolio/verification-policy/` counts every test suite as a heavy tier, and the unit tier runs only in CI.
 
 ### Coverage and suite quality
 
@@ -113,12 +114,11 @@ Readers: spec authors writing the sibling per-tier specs; skill and agent author
 - [ ] The foundation's fidelity rule is applied to this tier's doubles by reference rather than restated, the persistence boundary is named as the recurring offender here, and the exemption stays the foundation's two-part one
 - [ ] Assertions are required on observable behaviour through the public interface, with AAA, one-behaviour-per-test, intention-revealing names, and independence
 - [ ] Parameterized testing is recommended and property-based testing is permitted with a determinism (fixed-seed) constraint
-- [ ] Determinism and speed are required, the flaky/slow-unit causes are named, and the tier is placed in pre-commit + PR gate
+- [ ] Determinism and speed are required, the flaky/slow-unit causes are named, and the tier is placed in the PR gate, and in pre-commit too where the verification policy is `local`
 - [ ] Coverage is bound as a guide with mutation score as the stronger signal, and the lowest-tier-that-gives-confidence rule is referenced
 - [ ] Traceability to TC-ID is required for requirement-verifying units
 - [ ] The delimitation against static analysis (below), component/integration (above), and quality-gate (executes) is explicit
 - [ ] An optional, clearly-demoted reference profile is provided without mandating a toolchain
-- [ ] EN and DE versions are structurally identical (same headings, requirement count, acceptance-criteria count) and the spec index lists the new slug
 
 ## References
 

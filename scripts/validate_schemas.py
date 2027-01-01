@@ -49,7 +49,8 @@ EXCLUDED_PARTS = {".git", "site", "node_modules", ".audits"}
 
 INSTALL_HINT = (
     "yaml-json-schema gate: validator dependencies missing ({err}).\n"
-    "Install them with:  pip install jsonschema pyyaml\n"
+    "Run `task install` and activate the project venv (source .venv/bin/activate):\n"
+    "it installs them from the hashed requirements-dev.lock.txt.\n"
     "(per spec/project/yaml-json-schema/ §Validation contract: a missing "
     "validator MUST fail the gate, not skip it.)\n"
 )
@@ -140,28 +141,20 @@ def check_skeleton(schema: dict, rel: Path) -> list[str]:
     # -- Extra keys and key order.
     unknown = [k for k in keys if k not in SKELETON_SLOTS]
     for key in unknown:
-        problems.append(
-            f"{rel}: top-level key `{key}` is outside the §Document skeleton"
-        )
+        problems.append(f"{rel}: top-level key `{key}` is outside the §Document skeleton")
     slots = [SKELETON_SLOTS[k] for k in keys if k in SKELETON_SLOTS]
     if slots != sorted(slots):
-        problems.append(
-            f"{rel}: top-level keys out of §Document skeleton order: {keys}"
-        )
+        problems.append(f"{rel}: top-level keys out of §Document skeleton order: {keys}")
 
     # -- Required entries and their values.
     if keys[:1] != ["$schema"] or schema.get("$schema") != DIALECT_URI:
-        problems.append(
-            f"{rel}: first key must be `$schema: {DIALECT_URI}` (§Dialect)"
-        )
+        problems.append(f"{rel}: first key must be `$schema: {DIALECT_URI}` (§Dialect)")
     schema_id = schema.get("$id")
     if len(keys) < 2 or keys[1] != "$id" or not isinstance(schema_id, str):
         problems.append(f"{rel}: second key must be `$id` (§Identity)")
     else:
         if not schema_id.startswith(ID_PREFIX):
-            problems.append(
-                f"{rel}: $id must live under {ID_PREFIX} (§Identity)"
-            )
+            problems.append(f"{rel}: $id must live under {ID_PREFIX} (§Identity)")
         _, sep, id_path = schema_id.partition("/blob/main/")
         if not sep or id_path != rel.as_posix():
             problems.append(
@@ -177,26 +170,17 @@ def check_skeleton(schema: dict, rel: Path) -> list[str]:
             "`Refs spec/` traceability string (§Documentation and discovery)"
         )
     if not any(k in schema for k in ("type", "oneOf", "anyOf")):
-        problems.append(
-            f"{rel}: top level needs `type` or a `oneOf`/`anyOf` union "
-            "(§Document skeleton)"
-        )
+        problems.append(f"{rel}: top level needs `type` or a `oneOf`/`anyOf` union (§Document skeleton)")
     examples = schema.get("examples")
     if not isinstance(examples, list) or not examples:
-        problems.append(
-            f"{rel}: `examples` must list at least one valid example "
-            "(§Document skeleton)"
-        )
+        problems.append(f"{rel}: `examples` must list at least one valid example (§Document skeleton)")
 
     # -- $defs naming and property descriptions.
     defs = schema.get("$defs", {})
     if isinstance(defs, dict):
         for def_name in defs:
             if not PASCAL_CASE_RE.match(def_name):
-                problems.append(
-                    f"{rel}: $defs entry `{def_name}` is not PascalCase "
-                    "(§References)"
-                )
+                problems.append(f"{rel}: $defs entry `{def_name}` is not PascalCase (§References)")
     described_scopes = [("", schema)] + [
         (f"$defs/{name}/", sub)
         for name, sub in (defs.items() if isinstance(defs, dict) else [])
@@ -209,8 +193,7 @@ def check_skeleton(schema: dict, rel: Path) -> list[str]:
         for prop_name, sub in properties.items():
             if isinstance(sub, dict) and not _ref_description(schema, sub):
                 problems.append(
-                    f"{rel}: property `{prefix}properties/{prop_name}` carries "
-                    "no description (§Property sub-schemas)"
+                    f"{rel}: property `{prefix}properties/{prop_name}` carries no description (§Property sub-schemas)"
                 )
             if isinstance(sub, dict) and not any(k in sub for k in PROPERTY_SHAPE_KEYS):
                 problems.append(
@@ -221,17 +204,9 @@ def check_skeleton(schema: dict, rel: Path) -> list[str]:
     # -- Reference rules and allOf closed-shape rule, document-wide.
     for node in _iter_subschemas(schema):
         ref = node.get("$ref")
-        if isinstance(ref, str) and (
-            ref.startswith("..") or "../" in ref
-        ):
-            problems.append(
-                f"{rel}: relative-path $ref `{ref}` is forbidden (§References)"
-            )
-        if (
-            "allOf" in node
-            and node.get("additionalProperties") is False
-            and "unevaluatedProperties" not in node
-        ):
+        if isinstance(ref, str) and (ref.startswith("..") or "../" in ref):
+            problems.append(f"{rel}: relative-path $ref `{ref}` is forbidden (§References)")
+        if "allOf" in node and node.get("additionalProperties") is False and "unevaluatedProperties" not in node:
             problems.append(
                 f"{rel}: allOf-composed schema must close its shape with "
                 "`unevaluatedProperties: false`, not `additionalProperties: "
@@ -260,9 +235,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     failures: list[str] = []
-    schema_files = sorted(
-        p for p in root.glob(SCHEMA_GLOB) if not _excluded(p, root)
-    )
+    schema_files = sorted(p for p in root.glob(SCHEMA_GLOB) if not _excluded(p, root))
 
     # ---- Meta-validation: every *.schema.yaml against its 2020-12 meta-schema.
     loaded: dict[Path, dict] = {}
@@ -288,9 +261,7 @@ def main(argv: list[str] | None = None) -> int:
         for i, example in enumerate(schema.get("examples", []) or []):
             errs = sorted(validator.iter_errors(example), key=lambda e: e.path)
             for err in errs:
-                failures.append(
-                    f"{rel}: examples[{i}] does not validate — {err.message}"
-                )
+                failures.append(f"{rel}: examples[{i}] does not validate — {err.message}")
 
     # ---- Build the data-file -> schema binding map.
     bindings: list[tuple[Path, Path]] = []  # (data_file, schema_file)
@@ -334,14 +305,10 @@ def main(argv: list[str] | None = None) -> int:
     # Sidecar comments on any *.yaml / *.json (excluding the schemas themselves).
     for ext in ("**/*.yaml", "**/*.yml", "**/*.json"):
         for data_file in root.glob(ext):
-            if _excluded(data_file, root) or data_file.name.endswith(
-                ".schema.yaml"
-            ):
+            if _excluded(data_file, root) or data_file.name.endswith(".schema.yaml"):
                 continue
             try:
-                head = "\n".join(
-                    data_file.read_text(encoding="utf-8").splitlines()[:10]
-                )
+                head = "\n".join(data_file.read_text(encoding="utf-8").splitlines()[:10])
             except (UnicodeDecodeError, OSError):
                 continue
             m = SIDECAR_RE.search(head)
@@ -360,14 +327,9 @@ def main(argv: list[str] | None = None) -> int:
         if schema_file not in loaded:
             if schema_file.exists():
                 # Was excluded or failed meta-validation above; surface clearly.
-                failures.append(
-                    f"{rel_data}: bound schema {schema_file.name} did not pass "
-                    "meta-validation"
-                )
+                failures.append(f"{rel_data}: bound schema {schema_file.name} did not pass meta-validation")
             else:
-                failures.append(
-                    f"{rel_data}: bound schema {schema_file} does not exist"
-                )
+                failures.append(f"{rel_data}: bound schema {schema_file} does not exist")
             continue
         try:
             data = yaml.safe_load(data_file.read_text(encoding="utf-8"))

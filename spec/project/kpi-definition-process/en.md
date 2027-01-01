@@ -54,11 +54,11 @@ Readers: teams and repositories that need to determine the meaningful KPIs of th
   - `unit`: the unit of the result (%, count, seconds, currency, ratio)
   - `target` / `threshold`: the value or band that counts as success, with its time horizon
   - `type`: exactly one of `leading` or `lagging` (see §"Leading vs lagging")
-  - `owner`: the role accountable for the KPI (the SMART "Assignable" letter)
+  - `owner`: the role accountable for the KPI (a contract field of its own, outside the SMART letters)
   - `goal-linkage`: a reference back to the originating goal or requirement (for example a `project/requirements/<slug>.md` requirement id, a `goals.md` outcome id, or a mission `verifies_via` pointer)
   - `data-source-pointer`: a plain-language pointer to *where the underlying data would come from* (for example the orders table, or the auth service login events); it names provenance, **MUST NOT** define collection
   - `rationale`: why this KPI matters for the business goal, and why it earned selection over other candidates
-- Each defined KPI **MUST** pass a **SMART** gate (Specific, Measurable, Achievable, Relevant, Time-bound), and the definition **SHOULD** make each letter checkable: Measurable maps to `formula-intent` + `unit`, Relevant to `goal-linkage`, Assignable to `owner`, Time-bound to a `target` horizon. A candidate that fails any SMART letter **MUST** be recorded as a not-yet-defined open item, not published as a KPI
+- Each defined KPI **MUST** pass a **SMART** gate (Specific, Measurable, Achievable, Relevant, Time-bound), and the definition **SHOULD** make each letter checkable: Specific maps to `definition`, Measurable to `formula-intent` + `unit`, Achievable to the `target` / `threshold` value, Relevant to `goal-linkage`, Time-bound to the `target` horizon. A candidate that fails any SMART letter **MUST** be recorded as a not-yet-defined open item, not published as a KPI
 
 ### KPI vs metric, leading vs lagging
 

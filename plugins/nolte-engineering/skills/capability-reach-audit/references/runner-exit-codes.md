@@ -2,7 +2,7 @@
 
 Loaded by `capability-reach-audit` `run` step 2. The runner is `scripts/reach_audit.py` (invoked only as `python3 "${CLAUDE_PLUGIN_ROOT}/skills/capability-reach-audit/scripts/reach_audit.py" --repo <path>`); its exit codes and reason strings are the contract this file maps to an operator-facing next step. Nothing here re-derives a verdict: the report's classes and ratios are quoted, never recomputed.
 
-Contents: §Exit codes · §Findings (exit 4) · §Removed probes and retirement · §Not-probed reasons and their routing · §Derivation anchors · §Re-baseline rule · §First-parent rule
+Contents: §Exit codes · §Findings (exit 4) · §Removed probes and retirement · §Probe changes since the previous run · §Not-probed reasons and their routing · §Derivation anchors · §Re-baseline rule · §First-parent rule
 
 ## Exit codes
 
@@ -80,6 +80,18 @@ Provenance always states the retirement manifest, one of:
 - `` - Retired probe ids in `project/reach-probes/_retired.yml`: <n>, <k> of them new since the manifest's previous commit. ``, followed per retired id by `` - Retired `<id>` (<reason>)[, **new since the manifest's previous commit**]: <detail>; last existed at <sha12>; approved by <who> at <when>. ``
 
 Quote these lines; a record marked new is a retirement the current change adds, which the reviewer must see. With removed ids the audited-set line ends `…, plus <r> removed probe id(s) that no effective retirement record accounts for, …`, and the headline names them: `**Not probed: N of T probes, R of them removed.**` without a readable not-constructible manifest, `**Not probed: N of T entries, L of them not constructible, R removed.**` with one. Quote the headline as written.
+
+## Probe changes since the previous run
+
+Every report carries the section `Probe changes since the previous run`. The previous run is the newest `<YYYY-MM-DD>.md` under `.audits/capability-reach/` dated before today, so a second run on one day compares with the same report and keeps the list; only when there's no earlier report does it compare with today's, which it's about to replace. The section never adds a finding and never changes the exit code. The runner reads the revision that report names and compares the probe set step by step up to HEAD, along HEAD's first-parent line (§First-parent rule), so a merged change is listed under its merge. Each line names the probe id, what changed (`added`, `removed`, `edited`, `moved`, `moved and edited`, `file mode changed`, with `derivation anchor changed` when `derived_from` moved too), the commit, and the path. The list is a fact read from git, not a verdict: whether a change weakened a probe is the Findings section's answer. Uncommitted changes aren't in it; they withhold the probe instead.
+
+| Section says | Meaning | Next step |
+|---|---|---|
+| `No previous report under …` | first run, or the reports aren't kept in this working copy | nothing; say that no comparison was possible, never that no probe changed |
+| `No probe changed in the commits …` | the probe set is the same at both revisions and at every step between them | nothing |
+| `Not determined: its revision <sha> is not in the history of HEAD …`, `… names no commit in this repository`, `… names no single revision it ran at` | the previous run's commit was squash-merged, rebased, or belongs to another branch, or the report was edited. Usual after a squash merge, and no defect of any probe | no finding. State it with the revision, never as "no probe changed"; `git log -p -- project/reach-probes/` shows the history. The report just written names HEAD, so the next run compares again; running the audit on the default branch avoids it |
+| `Not determined: the previous report can't be read: …` | the previous report is unreadable or a symlink, which the runner never follows | no finding. Restore the report from git, or remove the link, to compare with it |
+| `Not determined: the history since its revision <sha> can't be read: …` | a git call failed or timed out; the probes of this run were executed and reported all the same | no finding. Relay the git error and run again |
 
 ## Not-probed reasons and their routing
 

@@ -39,7 +39,7 @@ Orchestrates the full Cookiecutter template lifecycle. The skill owns all mid-fl
 
 Before entering any operation, verify:
 
-1. **`cookiecutter` is importable** (`python3 -c 'import cookiecutter'`). If missing: stop and report `pip install cookiecutter` (or `pipx install cookiecutter`); do not install it yourself.
+1. **`cookiecutter` and `pytest-cookies` are importable** (`python3 -c 'import cookiecutter, pytest_cookies'`). If one is missing: stop and report `pip install cookiecutter pytest pytest-cookies`; do not install it yourself.
 2. **Bound spec corpus is reachable.** The agent reads the specs at runtime; confirm that `spec/project/cookiecutter-template-authoring/` is reachable in the caller's repository or at `${CLAUDE_PLUGIN_ROOT}/spec/project/cookiecutter-template-authoring/` (the installed `nolte-shared` plugin's copy). If neither is, stop and report the missing spec — the agent cannot run without it. The caller's copy is the source of truth; the agent reads the plugin copy only when the caller carries none, as a versioned portfolio baseline, per that spec's §Spec source.
 3. **Caller intent is unambiguous for every one-way decision** before dispatching the agent. Variable renames, new choice defaults, and hook additions that alter generated output are surfaced here, confirmed interactively, and locked into the dispatch payload. The agent receives a fully resolved set of decisions and never asks for approval itself.
 
@@ -53,7 +53,7 @@ Create a brand-new Cookiecutter template end-to-end.
 2. **Propose variable list** — derive an initial set of `cookiecutter.json` variables from the stated purpose. Present the proposed names and description, and wait for explicit user confirmation or edits. Iterate until the user approves the final variable list.
 3. **Propose choice defaults** — for every variable that is a choice list, show the proposed ordering (first item = default) and wait for explicit user confirmation. Apply Hard rule: never insert a new choice at position 0 on an existing list.
 4. **Lock decisions** — summarise the approved variable names, defaults, and any hook additions in a single confirmation message. Proceed only after the user replies affirmatively.
-5. **Dispatch `cookiecutter-template-author`** — pass the locked decisions as the explicit precondition payload. The agent runs in `scaffold` mode and returns a structured report (files created, anti-pattern audit, spec-conformance audit, local bake result).
+5. **Dispatch `cookiecutter-template-author`** — pass the locked decisions as the explicit precondition payload. The agent runs in `scaffold` mode and returns a structured report (files created, anti-pattern audit, spec-conformance audit, local bake result, test result). A new template always includes the `pytest-cookies` suite and its GitHub Actions matrix, per the governing spec's §Test harness; neither is offered as an option.
 6. **Surface follow-ups** — relay the agent's caller follow-ups (commit, PR, test-suite CI) to the user; do not perform them yourself.
 
 ### 2. refactor
@@ -69,9 +69,9 @@ Overhaul an existing Cookiecutter template to remove anti-patterns and close spe
 
 ### 3. update
 
-Add or harden a hook, extend the test harness, or add a CI matrix to an existing template without a full refactor.
+Add or harden a hook, extend the test harness, or add the CI matrix to an existing template without a full refactor.
 
-1. **Clarify scope** — determine whether the update is `hook` mode (author/harden `pre_prompt.py`, `pre_gen_project.py`, `post_gen_project.py`) or `tests` mode (add or extend pytest-cookies tests, optionally with a GitHub Actions matrix). If both are needed, run two sequential dispatches.
+1. **Clarify scope** — determine whether the update is `hook` mode (author/harden `pre_prompt.py`, `pre_gen_project.py`, `post_gen_project.py`) or `tests` mode (add or extend pytest-cookies tests, including the GitHub Actions matrix when the template has none). If both are needed, run two sequential dispatches.
 2. **Surface any one-way changes** — a new hook that alters generated output, or a test that changes existing default behaviour, requires user confirmation before dispatch.
 3. **Dispatch `cookiecutter-template-author`** in the appropriate mode (`hook` or `tests`).
 4. **Relay follow-ups** as above.
@@ -85,7 +85,7 @@ Add or harden a hook, extend the test harness, or add a CI matrix to an existing
 ## Gotchas
 
 - **The agent never asks for variable-name or choice-default approval** — that dialogue happens here, in this skill, before the dispatch. If the agent surfaces a question mid-run, it indicates a missing decision in the dispatch payload; stop, resolve it here, and re-dispatch.
-- **The spec corpus is read by the agent at runtime from the caller's repository, or from the installed `nolte-shared` plugin's copy only when the caller carries no governing spec** — the agent never mixes the two. When the caller carries the governing spec but lacks a bound-corpus topic, the agent stops and names the topic; resolve the gap in the caller's repository before retrying. Relay the agent's **Spec source** line (caller or plugin copy plus plugin version) to the user, so the rendered template stays traceable.
+- **The spec corpus is read by the agent at runtime from the caller's repository, or from the installed `nolte-shared` plugin's copy only when the caller carries no governing spec** — the agent never mixes the two. When the caller carries the governing spec but lacks a bound-corpus topic, or the `spec/project/taskfile/` that `scaffold` and `refactor` derive the rendered Taskfile from, the agent stops and names it; resolve the gap in the caller's repository before retrying. Relay the agent's **Spec source** line (caller or plugin copy plus plugin version) to the user, so the rendered template stays traceable.
 - **One-way decisions (variable rename, choice reorder, hook addition that alters output) are irreversible once the agent writes files** — the confirmation step in every operation is not optional; skipping it risks breaking existing `.cookiecutterrc` files and CI invocations in downstream consumers.
 - **`cookiecutter-template-author` is not a top-level entry point** — it is designed to receive a fully resolved preconditions payload from this skill. Invoking it directly from the main conversation bypasses the variable-name and choice-default approval flow and may produce a template that diverges from the caller's actual intent.
 - **Local bake verification is the agent's responsibility** — this skill does not re-run `cookiecutter --no-input` after the agent returns; trust the agent's bake result. If the agent reports a bake failure, relay the raw error to the user and do not mark the operation complete.

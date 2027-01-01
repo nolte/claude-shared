@@ -22,6 +22,11 @@ repository:
   allow_squash_merge: true
   allow_merge_commit: false
   allow_rebase_merge: false
+  # The pull-request title is what release-drafter reads, so a manual squash merge
+  # proposes it too, instead of the commit subject of a one-commit pull request
+  # (spec/project/pull-request-workflow/ §Merge strategy).
+  squash_merge_commit_title: PR_TITLE
+  squash_merge_commit_message: COMMIT_MESSAGES
   # Local override pending an upstream addition in
   # gh-plumbing:.github/commons-settings.yml. Without this, the platform
   # leaves merged feature branches behind, forcing a manual cleanup REST
@@ -40,15 +45,17 @@ branches:
         # spec/project/quality-gate/ §"Enforced lane per tier": every tier the
         # local gate runs needs at least one required lane here, and where a
         # context name doesn't say which tier it runs, the declaration says it.
-        # `task check` composes lint + test + check:links; `docs` and `pr-lint`
-        # are the additional declared categories.
+        # `task check` composes lint + test + check:links; `docs`, `pr-lint`, and
+        # the two audit gates are the additional declared categories.
         contexts:
           - lint # tier: lint — `task lint` (pre-commit across all files, incl. Vale prose and section references)
           - test # tier: tests — `task test` (skill/agent frontmatter validation + pytest under tests/)
           - docs # tier: docs build — `task docs` (mkdocs build --strict) + the portfolio-inventory freshness diff
-          - links # tier: link validation — `task check:links` (offline internal + cross-tree slice)
-          - pr-lint # tier: pull-request prose — scripts/check_prose.py (Vale on the title)
-          - pr-body / PR Lint # tier: pull-request structure — nolte/gh-plumbing reusable-pr-lint.yaml (five sections, class sweep on `fix`, spec anchor, audit traceability)
+          - links # tier: link validation — `task check:links` (offline internal + cross-tree slice); named after the ci.yml job id, because a job id can't contain the colon of `check:links`
+          - pr-lint # tier: pull-request prose — scripts/check_prose.py (Vale on the title); named after its job, because no Taskfile target runs it: it needs the pull-request event payload
+          - pr-body / PR Lint # tier: pull-request structure — nolte/gh-plumbing reusable-pr-lint.yaml (five sections, class sweep on `fix`, spec anchor, audit traceability); GitHub names a reusable workflow's check `<caller job> / <called job>`, and no Taskfile target runs it
+          - cve-scan # tier: supply-chain scan — audit-gates.yml (pip-audit); reports on every PR, scans when a dependency file changed
+          - license-drift # tier: supply-chain scan — audit-gates.yml (scripts/check_licenses.py); reports on every PR, scans when a relevant file changed
       enforce_admins: true
       restrictions: null
   # Release tags `v*` are protected by the repository ruleset
@@ -71,7 +78,8 @@ branches:
 # deletes every live label missing from the merged list (lib/plugins/diffable.js),
 # which would strip them from their issues: `audit` marks audit tracking issues
 # for the pr-body traceability rule (#616), `needs-triage` is set by the issue
-# templates, and `documentations` is kept until someone decides to retire it.
+# templates, `documentations` is kept until someone decides to retire it, and
+# `nolte-linux` marks the issues of that plugin.
 labels:
   - name: audit
     color: "ededed"
@@ -80,3 +88,6 @@ labels:
   - name: documentations
     color: "caa7e8"
     description: "Update documentation"
+  - name: nolte-linux
+    color: "1D76DB"
+    description: "nolte-linux plugin (Linux image and appliance development)"

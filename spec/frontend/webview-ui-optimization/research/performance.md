@@ -8,6 +8,7 @@
 - [Open questions / gaps](#open-questions--gaps)
 - [Spec-input summary](#spec-input-summary)
 - [Currency addendum (2026-07-24)](#currency-addendum-2026-07-24)
+- [Currency addendum (2026-12-12)](#currency-addendum-2026-12-12)
 
 ## Methodology
 
@@ -45,10 +46,14 @@ The exact stack under research:
 ### React Compiler automatic memoization (React 19)
 - **Practice:** Enable the React Compiler (stable, shipped as `babel-plugin-react-compiler` 1.0) so that components, hooks, and derived values are memoized automatically; treat `useMemo`, `useCallback`, and `React.memo` as escape hatches, not the default. Code must follow the Rules of React for the compiler to be sound.
 - **Why:** Eliminates re-render cascades that would otherwise demand hand-written memoization; the compiler's output is at least as precise as careful manual memoization in the typical case.
-- **Applies to:** Every component in `src/` once the compiler plugin is wired into the Vite/Babel pipeline; lint via `eslint-plugin-react-compiler` to keep code compiler-eligible.
+- **Applies to:** Every component in `src/` once the compiler plugin is wired into the Vite/Babel pipeline; lint via the `recommended` preset of `eslint-plugin-react-hooks` ≥ 7 (which supersedes `eslint-plugin-react-compiler`) to keep code compiler-eligible.
 - **Sources:**
   1. React Compiler — react.dev — <https://react.dev/learn/react-compiler>
   2. React Compiler — Introduction — react.dev — <https://react.dev/learn/react-compiler/introduction>
+  3. React Compiler v1.0 release and lint migration to `eslint-plugin-react-hooks` — react.dev blog, 2025-10-07 — <https://react.dev/blog/2025/10/07/react-compiler-1>
+  4. `eslint-plugin-react-hooks` 7.0.0 changelog (compiler rules in `recommended`) — github.com/facebook/react — <https://github.com/facebook/react/blob/main/packages/eslint-plugin-react-hooks/CHANGELOG.md>
+  5. `@vitejs/plugin-react` 6.0.0 changelog (inline Babel removed, `reactCompilerPreset`) — github.com/vitejs — <https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/CHANGELOG.md>
+  6. React Compiler 1.0 coverage — InfoQ, 2025-12-15 — <https://www.infoq.com/news/2025/12/react-compiler-meta>
 - **Confidence:** verified
 
 ### `useTransition` for non-urgent state updates
@@ -319,7 +324,7 @@ The exact stack under research:
 - **MUST** include `<meta name="viewport" content="width=device-width, initial-scale=1">` in `index.html`.
 - **MUST** set `font-display: swap` (or `optional`) on every `@font-face`.
 - **MUST** preload the LCP-critical WOFF2 font with `as="font"`, `type="font/woff2"`, and `crossorigin`.
-- **MUST** enable the React Compiler (`babel-plugin-react-compiler` 1.x) and configure `eslint-plugin-react-compiler`; treat `useMemo`/`useCallback`/`React.memo` as escape hatches.
+- **MUST** enable the React Compiler (`babel-plugin-react-compiler` 1.x) and configure the compiler lint rules of `eslint-plugin-react-hooks` ≥ 7 (`recommended`); treat `useMemo`/`useCallback`/`React.memo` as escape hatches.
 - **MUST** wrap state updates that drive expensive renders (filters, tab switches, chart inputs) in `startTransition` (or surface them via `useTransition`).
 - **SHOULD** apply `useDeferredValue` to props feeding `memo()`-wrapped slow children when the source setter cannot be moved inside a transition.
 - **MUST** code-split routes via React Router v7 lazy route modules.
@@ -349,3 +354,8 @@ The exact stack under research:
 - Recharts v3 restructured the package; the bundle-cost figures behind the lazy-load practice (P21) should be revalidated on the next refresh.
 - The side-effect dayjs locale import recommended here conflicts with the i18n research (default-export imports); the spec resolves the conflict in favor of default-export imports because some bundlers drop bare side-effect imports.
 - Styling-engine caveat: the `sx`-runtime-cost and Emotion-cache rationales hold only while Emotion is the styling engine; MUI's migration path toward Pigment CSS (zero-runtime extraction) would weaken them. The spec's Context pins Emotion for the reference stack, so the rules stay valid as written; revisit on an MUI major bump.
+
+## Currency addendum (2026-12-12)
+
+- `eslint-plugin-react-compiler` never left release-candidate status and is superseded: since `eslint-plugin-react-hooks` 7.0.0 (2025-10-08) the compiler lint rules ship in its `recommended` preset (react.dev React Compiler v1.0 post, facebook/react changelog, npm registry, InfoQ). `@vitejs/plugin-react` 6.0.0 (released with Vite 8) removed the inline `babel` option; the compiler is wired through `@rolldown/plugin-babel` with `reactCompilerPreset` (vite-plugin-react changelog, react.dev installation guide). The spec rule and the practice above were updated accordingly.
+- Vite 8 drops the object form of `manualChunks` and deprecates its function form; `advancedChunks` is deprecated too (vite.dev migration guide, rolldown.rs, rolldown typings).

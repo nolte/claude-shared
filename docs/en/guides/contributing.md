@@ -27,16 +27,27 @@ You also need a GitHub account with fork/PR access; no other external accounts a
 First-time bootstrap sequence, run once after cloning:
 
 ```bash
-task setup                              # installs the pre-commit hooks
-pip install -r evals/requirements-dev.txt   # test-suite dependencies (pytest)
+task setup   # creates .venv from the hashed locks, then installs the pre-commit hooks
 ```
 
-After bootstrap, the day-to-day checks are:
+`task setup` runs `task install`, which builds the project-local `.venv` from the hashed locks with `--require-hashes`: `requirements-dev.lock.txt` brings the test-suite dependencies (pytest) and the Python linter (`ruff`), `docs/requirements.lock.txt` the MkDocs toolchain; no separate `pip install` step is needed.
+
+The tasks call `python3` and `pre-commit` from `PATH`, so activate the venv in each new shell before running them:
+
+```bash
+source .venv/bin/activate
+```
+
+Every worktree has its own `.venv`; never activate the one of the primary checkout there. `task worktree:add -- <branch> [slug]` builds it by running `task install` inside the new worktree. If only that step fails, the worktree stays usable and the command prints how to retry. For a worktree you created with plain `git worktree add`, run `task install` in it yourself.
+
+The pre-commit hook is shared by all worktrees. Install it with `task setup` in the primary checkout; in a linked worktree, `task setup` builds the `.venv` and skips the hook.
+
+After bootstrap, the day-to-day checks, run inside the activated venv, are:
 
 ```bash
 task lint     # pre-commit across all files
 task test     # skill/agent frontmatter validation + the eval-harness unit tests
-task check    # the develop quality gate locally: lint + test
+task check    # the develop quality gate locally: lint + test + offline link check
 task docs     # build the bilingual MkDocs site (mkdocs build --strict)
 ```
 

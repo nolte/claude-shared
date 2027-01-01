@@ -27,16 +27,27 @@ Außerdem brauchst du ein GitHub-Konto mit Zugriff für Forks und Pull Requests 
 Erstmalige Bootstrap-Sequenz, einmal nach dem Klonen auszuführen:
 
 ```bash
-task setup                              # installiert die pre-commit-Hooks
-pip install -r evals/requirements-dev.txt   # Test-Suite-Abhängigkeiten (pytest)
+task setup   # legt .venv aus den gehashten Locks an, installiert dann die pre-commit-Hooks
 ```
 
-Nach dem Bootstrap sind die alltäglichen Checks:
+`task setup` ruft `task install` auf, das die projektlokale `.venv` mit `--require-hashes` aus den gehashten Locks aufbaut: `requirements-dev.lock.txt` bringt die Test-Suite-Abhängigkeiten (pytest) und den Python-Linter (`ruff`), `docs/requirements.lock.txt` die MkDocs-Toolchain; ein separater `pip install`-Schritt ist nicht nötig.
+
+Die Tasks rufen `python3` und `pre-commit` aus dem `PATH` auf; aktiviere die venv deshalb in jeder neuen Shell, bevor du sie ausführst:
+
+```bash
+source .venv/bin/activate
+```
+
+Jeder Worktree hat seine eigene `.venv`; aktiviere dort nie die des Hauptordners. `task worktree:add -- <branch> [slug]` baut sie auf, indem es `task install` im neuen Worktree ausführt. Schlägt nur dieser Schritt fehl, bleibt der Worktree nutzbar, und das Kommando gibt aus, wie du ihn wiederholst. In einem Worktree, den du mit einfachem `git worktree add` angelegt hast, führst du `task install` selbst aus.
+
+Den Pre-commit-Hook teilen sich alle Worktrees. Installiere ihn mit `task setup` im Hauptordner; in einem verknüpften Worktree baut `task setup` die `.venv` auf und überspringt den Hook.
+
+Nach dem Bootstrap sind die alltäglichen Checks, ausgeführt in der aktivierten venv:
 
 ```bash
 task lint     # pre-commit über alle Dateien
 task test     # Skill-/Agent-Frontmatter-Validierung + Eval-Harness-Unit-Tests
-task check    # das develop-Quality-Gate lokal: lint + test
+task check    # das develop-Quality-Gate lokal: lint + test + Offline-Link-Check
 task docs     # baut die zweisprachige MkDocs-Site (mkdocs build --strict)
 ```
 

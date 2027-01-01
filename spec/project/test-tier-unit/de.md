@@ -88,7 +88,8 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 ### Determinismus, Geschwindigkeit und Platzierung
 
 - **MUSS [MUST]** die Stufe **deterministisch und schnell** halten: Ein flaky oder langsamer „Unit"-Test ist ein Defekt; die übliche Ursache ist verstecktes I/O, Zeit, Zufall oder Reihenfolgeabhängigkeit, die diese Stufe alle verbietet [R5], [R9].
-- **MUSS [MUST]** die Unit-Stufe in **Pre-Commit und als PR-gatenden CI-Check** ausführen (das Fast-Tier-Gate gemäß `spec/project/pull-request-workflow/`, ausgeführt gemäß `spec/project/quality-gate/`), weil sie billig genug ist, um jede Änderung zu gaten.
+- **MUSS [MUST]** die Unit-Stufe als **PR-gatenden CI-Check** ausführen (gemäß `spec/project/pull-request-workflow/`, ausgeführt gemäß `spec/project/quality-gate/`), weil sie billig genug ist, um jede Änderung zu gaten.
+- **MUSS [MUST]** sie zusätzlich in **Pre-Commit** ausführen, wo die Verification-Policy des Repositorys `local` ist. Unter `remote` zählt `spec/portfolio/verification-policy/` jede Testsuite zu den schweren Stufen, und die Unit-Stufe läuft nur in der CI.
 
 ### Coverage und Suite-Qualität
 
@@ -113,12 +114,11 @@ Leser: Spec-Autor:innen, die die Geschwister-Stufen-Specs schreiben; Skill- und 
 - [ ] Die Treue-Regel des Fundaments wird per Verweis auf die Doubles dieser Stufe angewandt statt wiederholt, die Persistenzgrenze ist als wiederkehrender Übeltäter benannt, und die Ausnahme bleibt die zweiteilige des Fundaments
 - [ ] Assertions sind auf beobachtbares Verhalten über die öffentliche Schnittstelle gefordert, mit AAA, ein-Verhalten-pro-Test, absichtsoffenbarenden Namen und Unabhängigkeit
 - [ ] Parametrisiertes Testen ist empfohlen und Property-based Testing erlaubt mit einer Determinismus-(fester-Seed)-Bedingung
-- [ ] Determinismus und Geschwindigkeit sind gefordert, die flaky/langsam-Unit-Ursachen benannt, und die Stufe in Pre-Commit + PR-Gate platziert
+- [ ] Determinismus und Geschwindigkeit sind gefordert, die flaky/langsam-Unit-Ursachen benannt, und die Stufe im PR-Gate platziert, bei der Verification-Policy `local` zusätzlich in Pre-Commit
 - [ ] Coverage ist als Leitlinie mit Mutationsscore als stärkerem Signal gebunden, und die Regel niedrigste-Stufe-die-Vertrauen-gibt referenziert
 - [ ] Traceability auf TC-ID ist für anforderungsverifizierende Einheiten gefordert
 - [ ] Die Abgrenzung gegen Static Analysis (darunter), Component/Integration (darüber) und quality-gate (führt aus) ist explizit
 - [ ] Ein optionales, klar degradiertes Referenzprofil ist bereitgestellt, ohne eine Toolchain vorzuschreiben
-- [ ] Die EN- und DE-Versionen sind strukturell identisch (gleiche Überschriften, Anforderungszahl, Akzeptanzkriterien-Zahl) und der Spec-Index listet den neuen Slug
 
 ## Referenzen
 

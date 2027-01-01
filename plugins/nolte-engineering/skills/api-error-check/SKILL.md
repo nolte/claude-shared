@@ -99,10 +99,22 @@ raise HTTPException(detail=traceback.format_exc())
 raise HTTPException(detail=str(db_exception))
 # ❌ rendered query or internal config in the response
 raise HTTPException(detail=f"query failed: {sql_query}")
-# ❌ bare framework default — no error handler, falls through and leaks
+# ❌ internal host or path in the response
+raise HTTPException(detail=f"cannot reach {settings.DB_HOST}, see {log_path}")
+# ❌ secret in the response (token, password, API key, connection string with credentials)
+raise HTTPException(detail=f"login to {settings.DATABASE_URL} failed")
+# ❌ bare framework default — no error handler, falls through to a default that leaks
 ```
 
-Each hit is **critical**, attributed to file:line, and flagged as a pointer into `spec/project/code-security-audit/` (this skill is not a substitute for the whole-codebase security audit). Also report handlers whose **error paths have no coverage** at all — an unhandled path falls through to the framework default, which commonly leaks a stack trace.
+Check every error path against each class: raw exception or driver message, stack trace, rendered query, internal host, internal path, internal config value, and secret. Name the class in the finding, and never copy a secret's value into the report.
+
+Each hit is **critical**, attributed to file:line, and flagged as a pointer into `spec/project/code-security-audit/` (this skill is not a substitute for the whole-codebase security audit).
+
+Also report handlers whose **error paths have no coverage** at all (no failure branch and no framework-level exception handler). An unhandled path falls through to the framework default, so the level follows what that default returns under the configuration the source shows:
+
+- **critical** when it leaks internal detail, for example Flask with `debug=True`, Django with `DEBUG = True`, or Express where nothing sets `NODE_ENV=production`.
+- When it returns a generic body: **warning** if a declared contract's required fields are then missing, **info** if no contract is declared (body-shape drift).
+- **info**, as `dynamic, not statically verifiable`, when the source doesn't settle which default applies.
 
 Treat statically-undecidable error paths (status or body assembled from an unresolvable runtime variable) as `dynamic, not statically verifiable` — neither conforming nor diverging.
 
@@ -128,10 +140,10 @@ Severity floor: <level>
 - **<METHOD> <path>** (file:line): <internal-detail leakage | unhandled error path falling through to a leaking default> → see spec/project/code-security-audit/
 
 ### warning — <count>
-- **<METHOD> <path>** (file:line): <wrong status code (got X, expected Y) | missing required contract field <field> | static error id>
+- **<METHOD> <path>** (file:line): <wrong status code (got X, expected Y) | missing required contract field <field> | unhandled error path, generic default misses contract field <field> | static error id>
 
 ### info — <count>
-- **<METHOD> <path>** (file:line): <body-shape drift (no contract declared) | dynamic, not statically verifiable>
+- **<METHOD> <path>** (file:line): <body-shape drift (no contract declared) | unhandled error path, generic default | dynamic, not statically verifiable>
 
 ## Verdict
 - ✅ Conformant / ❌ <n> findings (<c> critical, <w> warning, <i> info)
@@ -143,14 +155,14 @@ Cap each category at the first N entries and summarise the remainder as "… and
 
 - **The error contract is project-specific, not the Kamerplanter NFR-006 model.** Don't assume an `error_id` / `error_code` / `details[]` shape — discover the project's actual contract first and check against that. Falling back to a fixed schema produces false "missing field" findings on a project that legitimately uses a different shape.
 - **A clean happy-path test suite says nothing about error paths.** The whole point of this check is the branch the tests don't cover; never infer conformance from "tests pass."
-- **A missing error handler is worse than a wrong one.** A handler with no failure branch falls through to the framework default, which in most frameworks renders a stack trace in non-production mode and a generic 500 in production — report the absence as critical, not as "no findings."
+- **A missing error handler is a finding, not "no findings."** A handler with no failure branch falls through to the framework default. Many defaults render a stack trace only in debug mode and a generic 500 otherwise, so take the level from step 4 instead of reporting every absence as critical.
 - **Status `422` vs `400` is framework-convention, not a defect.** FastAPI/Starlette uses `422` for request validation; many other stacks use `400`. Read the project's convention from existing handlers before flagging a status code.
 - **This skill is static.** It reads source; it does not call the running API. A leakage path guarded by a runtime debug flag is still reported (the flag can be misconfigured in production), but mark it as conditional.
 
 ## Examples
 
 - Read `examples/01-fastapi-conformant-pass.md` when you expect a clean surface and need the ✅ Conformant path: framework detection, contract discovery, dynamic correlation id, correct status codes, no leakage.
-- Read `examples/02-leak-finding.md` when checking for internal-detail leakage — a raw driver message in the body and an unhandled path falling through to the framework default, both **critical** with file:line and a security-audit pointer.
+- Read `examples/02-leak-finding.md` when checking for internal-detail leakage — a raw driver message in the body and an unhandled path falling through to a framework default that leaks, both **critical** with file:line and a security-audit pointer.
 - Read `examples/03-missing-correlation-id.md` when the body shape is fine but you must flag **warning** findings: a static (non-dynamic) error id and a wrong HTTP status against the situation table, resolved from a requirement id.
 
 ## Hard rules
