@@ -43,10 +43,10 @@ Limits:
 
 pip-audit reports no severity, and the spec treats `unknown` as `high`. The GitHub advisories behind both entries rate them low. The difference has no effect here, because both are fixed.
 
-| ID | Package | Aliases | Fixed in | Summary |
-| --- | --- | --- | --- | --- |
-| `PYSEC-2026-3855` | `kas 4.7` | CVE-2026-54548, GHSA-mv8m-v9v6-5f94 | 5.4 | kas can write `StrictHostKeyChecking no` into `~/.ssh/config` |
-| `PYSEC-2026-2544` | `kas 4.7` | CVE-2026-47191, GHSA-qjwp-hrq6-r26r | 5.3 | a checkout qualified only by commit ID can be fooled by a branch of the same name |
+| ID | Package | Severity | Aliases | Fixed in | Response | Summary |
+| --- | --- | --- | --- | --- | --- | --- |
+| `PYSEC-2026-3855` | `kas 4.7` (direct) | unknown → high (GHSA: low) | CVE-2026-54548, GHSA-mv8m-v9v6-5f94 | 5.4 | upgrade | kas can write `StrictHostKeyChecking no` into `~/.ssh/config` |
+| `PYSEC-2026-2544` | `kas 4.7` (direct) | unknown → high (GHSA: low) | CVE-2026-47191, GHSA-qjwp-hrq6-r26r | 5.3 | upgrade | a checkout qualified only by commit ID can be fooled by a branch of the same name |
 
 ## Responses
 

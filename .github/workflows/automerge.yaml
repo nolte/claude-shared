@@ -76,6 +76,7 @@ jobs:
     # also finds fork pull requests. Their `pull_request` runs get no secrets, but
     # a `check_suite` run does, so a push after the `automerge` label could merge
     # unreviewed. A suite of a branch in this repository carries `head_branch`.
+    # Consequence: a labelled fork pull request is merged by hand.
     if: github.event_name != 'check_suite' || github.event.check_suite.head_branch
     uses: nolte/gh-plumbing/.github/workflows/reusable-automerge.yaml@94c5df1f51f86827506525832da86a8ff89a2877 # v4.0.0
     with:

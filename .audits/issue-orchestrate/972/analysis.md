@@ -127,6 +127,7 @@ P1, P2, P3, P4, P5, P6 (parallel) → P7
 | 8 contradictions, 6 external statements, similarity step | spec-readiness-reviewer, license-check-scanner | deferred | rules read in place, `gh` field run | #973 |
 | other security items | code-security-reviewer | deferred | n/a | #974 |
 | no license file in gh-plumbing | license-check-scanner | deferred (operator decision: MIT) | license API and tree at the pin | nolte/gh-plumbing#690 |
+| diff review at `3f1535d5` (general + security): 0 Critical, 4 Warning, 12 Suggestion, 4 Info | Explore (2 runs) | fixed, except `MERGE_FORKS` upstream (asked) and `lektorat/de.md:206` (out of scope) | per finding in the follow-up commit | n/a |
 
 ## Dispatch log
 

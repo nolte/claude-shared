@@ -1152,6 +1152,32 @@ def test_walk_recognises_the_existing_hashed_installs():
     assert len(sites) >= 11, sites
 
 
+def source_build_findings(rel: str, text: str) -> list[str]:
+    """Hashed installs that still allow an sdist, whose build backend carries no hash (#972)."""
+    return [
+        f"{rel}:{number}: {' '.join(tokens)}"
+        for node in command_scalars(text)
+        for number, line in logical_lines(_scalar_lines(node))
+        for tokens in simple_commands(line)
+        if "--require-hashes" in tokens and recognised(tokens) and "--only-binary :all:" not in " ".join(tokens)
+    ]
+
+
+def test_hashed_installs_accept_wheels_only():
+    """spec/project/project-structure/ §Python; raised by the 2027-Q1 code-security audit (#972)."""
+    problems: list[str] = []
+    for rel in selected_files():
+        problems += source_build_findings(rel, (ROOT / rel).read_text(encoding="utf-8"))
+    assert problems == [], "add --only-binary :all: to these installs:\n" + "\n".join(problems)
+
+
+def test_a_hashed_install_that_allows_source_builds_is_flagged():
+    text = (ROOT / ".github/workflows/audit-gates.yml").read_text(encoding="utf-8")
+    broken = text.replace(" --only-binary :all:", "")
+    assert source_build_findings("x.yml", text) == []
+    assert len(source_build_findings("x.yml", broken)) == 2
+
+
 # --- the predicate, on synthetic inputs -------------------------------------------
 
 # Verbatim shape of develop's install task before #908 (ad2f4e12, lines 45-59).
