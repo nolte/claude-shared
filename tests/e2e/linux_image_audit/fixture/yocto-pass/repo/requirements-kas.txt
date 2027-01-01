@@ -1,2 +1,3 @@
-kas==4.7 \
-    --hash=sha256:0f7a5e3d2c1b0a9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f
+kas==5.5 \
+    --hash=sha256:93e5f49295fa3c6f3348d66ff2189dc7a13638c5fc1669aad7db001cf4fc254d \
+    --hash=sha256:ae6b7be8d4396dabcbbef9f7d4fb3d4516b9f5038920cc7914d86e3ebe2ef687

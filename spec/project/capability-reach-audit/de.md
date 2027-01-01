@@ -165,4 +165,4 @@ Die entfernte Schicht scheiterte an allen dreien. Sie maß Existenz, sie vertrau
 - Die fünf Defekte und die entfernte statische Audit-Schicht: `nolte/kamerplanter#1645`, `#1609`, `#1607`, `#1622`, `#1614`, festgehalten in `nolte/claude-shared#660`.
 - Achse A als Urteilseingabe: der Abschnitt §"Machine-derivable vs. judgement inputs" in `spec/project/capability-maturity-assessment/en.md`.
 - Der lesende Vertrag und die Überprüfbarkeitsgrenze, die dieser Spec übernimmt: die Abschnitte §"Read-only contract" und §"Code-verifiable versus legal-review boundary" in `spec/project/gdpr-audit-process/en.md`.
-- Schweregrad-Vokabular: der Abschnitt §"Severity scale" in `spec/claude/review-plan/`.
+- Schweregrad-Vokabular: der Abschnitt §"Schweregrad-Skala" in `spec/claude/review-plan/`.

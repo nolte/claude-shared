@@ -97,9 +97,9 @@ Leser: Maintainer von `nolte/*`-Repositories, der Claude-Code-Skill / -Agent, de
 
 ### MkDocs-Extension-Hook-Deklaration
 
-Das gerenderte Portfolio-Inventar erweitert das Dokumentations-Skelett von `spec/project/mkdocs-structure/` über dessen deklarierte Extension-Hooks (§Extension-Hooks), sodass die hinzugefügte Nav-Oberfläche reviewbar und additiv ist, nie ein stiller Fork:
+Das gerenderte Portfolio-Inventar erweitert das Dokumentations-Skelett von `spec/project/mkdocs-structure/` über dessen deklarierte Extension-Hooks (§Erweiterungs-Hooks), sodass die hinzugefügte Nav-Oberfläche reviewbar und additiv ist, nie ein stiller Fork:
 
-- **Section-Extension** (gemäß `spec/project/mkdocs-structure/` §Extension-Hooks → Section-Extension):
+- **Section-Extension** (gemäß `spec/project/mkdocs-structure/` §Erweiterungs-Hooks → Sektions-Erweiterung):
   - **Fügt hinzu**: eine Top-Level-Nav-Sektion, **Portfolio**.
   - **Einfügeposition**: unmittelbar nach der Standard-Sektion **Projekt** (und vor den von `spec/claude/skill-agent-catalog/` beigesteuerten Sektionen **Skills**/**Agents**, wenn beide Extensions aktiv sind).
   - **Primäre Audience**: `maintainer` (der `developer-docs`-Track); die gerenderten Seiten sind generator-fixiert auf `track: developer-docs`.

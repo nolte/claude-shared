@@ -6,7 +6,7 @@ This policy describes what counts as a security issue for this repository, how t
 
 ## Supported versions
 
-The plugin does not yet cut tagged releases — an automated release process is pending. Until then, only the current `develop` and `main` tip commits are considered supported. Fixes land forward on `develop`; no backports are issued.
+Only the latest [release](https://github.com/nolte/claude-shared/releases) and the current `develop` tip are supported. Fixes land forward on `develop` and ship with the next release; no backports are issued.
 
 ## Reporting a vulnerability
 
