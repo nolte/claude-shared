@@ -65,7 +65,7 @@ jobs:
           # The scanner and its transitive dependencies come from a hashed lock
           # (#904), so nothing reaches the runner unverified.
           python -m venv .audit-venv
-          .audit-venv/bin/pip install --quiet --require-hashes -r requirements-audit.lock.txt
+          .audit-venv/bin/pip install --quiet --require-hashes --only-binary :all: -r requirements-audit.lock.txt
           # Separate runs: pip-audit installs all -r files in one pip call, and a
           # single hashed file switches that call into hash-checking mode, which
           # rejects the unpinned, unhashed source manifests. The tool manifests
@@ -119,7 +119,7 @@ jobs:
           # compiled with the project locks as constraints, so a package
           # they share carries the same pin and hashes in each file. Same venv,
           # so cyclonedx-bom and its dependencies stay in the SBOM.
-          .sbom-venv/bin/pip install --quiet --require-hashes \
+          .sbom-venv/bin/pip install --quiet --require-hashes --only-binary :all: \
             -r requirements.lock.txt \
             -r docs/requirements.lock.txt \
             -r evals/requirements-dev.lock.txt \

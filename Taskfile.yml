@@ -190,7 +190,7 @@ tasks:
       - defer: rm -rf .audit-venv
       - uv venv --clear --python 3.14 .audit-venv
       # The scanner and its transitive dependencies come from a hashed lock (#904).
-      - uv pip install --python .audit-venv --require-hashes -r requirements-audit.lock.txt
+      - 'uv pip install --python .audit-venv --require-hashes --only-binary :all: -r requirements-audit.lock.txt'
       # Source manifests, unhashed, in their own run: pip-audit installs all -r files
       # in one pip call, and a hashed file would switch it into hash-checking mode.
       # The tool manifests requirements-audit.txt and requirements-sbom.txt stay out;
@@ -221,7 +221,7 @@ tasks:
       # generator's own dependencies would report CI-valid entries as stale.
       # requirements-sbom.lock.txt (cyclonedx-bom) is compiled against the
       # project locks, so one hashed install takes them all.
-      - uv pip install --python .sbom-venv --require-hashes -r requirements.lock.txt -r docs/requirements.lock.txt -r evals/requirements-dev.lock.txt -r requirements-dev.lock.txt -r requirements-sbom.lock.txt
+      - 'uv pip install --python .sbom-venv --require-hashes --only-binary :all: -r requirements.lock.txt -r docs/requirements.lock.txt -r evals/requirements-dev.lock.txt -r requirements-dev.lock.txt -r requirements-sbom.lock.txt'
       - .sbom-venv/bin/cyclonedx-py environment .sbom-venv -o sbom.cdx.json
       - 'echo "CycloneDX SBOM (with licenses) written to sbom.cdx.json"'
 
