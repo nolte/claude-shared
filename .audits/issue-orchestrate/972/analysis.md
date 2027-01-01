@@ -15,7 +15,7 @@ created: "2027-01-01"
 
 - **Repository**: nolte/claude-shared
 - **Issue**: #972 — Quarterly dependency & license audit — 2027 Q1
-- **URL**: https://github.com/nolte/claude-shared/issues/972
+- **URL**: <https://github.com/nolte/claude-shared/issues/972>
 - **Labels**: audit
 - **Linked items**: none
 - **Prior art checked**: #677 / PR #884 (the 2026-Q4 run); `.audits/` records of 2026-Q3 and Q4; open PR #970 (new specs, unrelated to the audits)
@@ -120,5 +120,15 @@ P1, P2, P3, P4, P5, P6 (parallel) → P7
 
 | Finding | Source | Outcome | Reproduction | Issue |
 |---|---|---|---|---|
+| 19 section references without a target heading | spec-readiness-reviewer (8 runs) | fixed | read against the target headings | n/a |
+| 2 advisories in the kas fixtures | dependency-audit-scanner | fixed | pip-audit before and after | n/a |
+| fork check suites reach the merge job | code-security-reviewer | fixed with a guard (operator decision) | read in the action's source, not run end to end | n/a |
+| source builds allowed, supported versions outdated | code-security-reviewer | fixed | both lock sets installed wheel-only | n/a |
+| 8 contradictions, 6 external statements, similarity step | spec-readiness-reviewer, license-check-scanner | deferred | rules read in place, `gh` field run | #973 |
+| other security items | code-security-reviewer | deferred | n/a | #974 |
+| no license file in gh-plumbing | license-check-scanner | deferred (operator decision: MIT) | license API and tree at the pin | nolte/gh-plumbing#690 |
 
 ## Dispatch log
+
+- P1 dependency-audit-scanner, P2 license-check-scanner, P3 docs-freshness-checker, P4 link-rot-scanner, P5 spec-readiness-reviewer (8 groups), P6 code-security-reviewer: done at `631121e8`
+- P7 records and small fixes: no matching specialised agent — generalist remediation
