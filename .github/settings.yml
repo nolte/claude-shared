@@ -1,3 +1,6 @@
+# Renovate raises this version with each gh-plumbing release. The change makes
+# the Settings App apply the shared settings again.
+# gh-plumbing-commons: v4.1.0
 # Last propagation: 2026-09-13 — re-apply this file after the Probot Settings App
 # was re-authorized. Live develop protection had enforced only lint/test/docs with
 # enforce_admins and strict false. Verify through the API, not the settings page:
