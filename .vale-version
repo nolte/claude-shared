@@ -8,5 +8,5 @@
 # release's vale_<version>_checksums.txt: tests/test_vale_version.py fails while
 # the file name in that line names another version, and both installers fail
 # closed on a checksum mismatch.
-VALE_VERSION=3.33.2
+VALE_VERSION=3.34.0
 VALE_SHA256=ef04b950da574cc8eda6bc51293e49efae84026a6a8df7928a7f8ca0333af706  vale_3.33.2_Linux_64-bit.tar.gz
