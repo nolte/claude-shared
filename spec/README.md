@@ -52,6 +52,7 @@ Canonical language: `en` · Translations: `de`
 | project | blog-author | Blog author | Blog-Autor | accepted | local | unversioned |
 | project | blog-author-trigger | Blog author trigger | Blog-Autor-Trigger | draft | local | unversioned |
 | project | branching-model | Branching Model | Branching-Modell | draft | portfolio | 2026-04-23 |
+| project | business-criticality-assessment | Business Criticality Assessment | Bewertung der fachlichen Kritikalität | draft | portfolio | unversioned |
 | project | capability-maturity-assessment | Capability Maturity Assessment | Reifegrad-Bewertung fachlicher Funktionen | draft | portfolio | unversioned |
 | project | capability-reach-audit | Capability Reach Audit | Audit der tatsächlichen Reichweite von Fähigkeiten | draft | local | unversioned |
 | project | code-security-audit | Whole-Codebase Security Audit | Whole-Codebase-Security-Audit | draft | local | unversioned |
@@ -59,6 +60,7 @@ Canonical language: `en` · Translations: `de`
 | project | continuous-improvement | Continuous Improvement | Kontinuierliche Weiterentwicklung | draft | local | 2026-04-23 |
 | project | continuous-integration | Continuous Integration Pipeline Design | Continuous-Integration-Pipeline-Design | draft | portfolio | unversioned |
 | project | cookiecutter-template-authoring | Cookiecutter Template Authoring | Cookiecutter-Template-Autorenschaft | draft | local | unversioned |
+| project | core-function-identification | Core Function Identification | Identifikation der Kernfunktionen | draft | portfolio | unversioned |
 | project | dependency-audit | Dependency Audit | Dependency-Audit | draft | local | unversioned |
 | project | defect-class-guards | Defect-Class Guards | Defektklassen-Guards | draft | portfolio | 2026-09-19 |
 | project | dockerfile-best-practices | Dockerfile Best Practices | Dockerfile-Best-Practices | draft | local | unversioned |
