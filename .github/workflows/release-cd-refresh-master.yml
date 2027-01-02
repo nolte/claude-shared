@@ -41,7 +41,7 @@ concurrency:
 
 jobs:
   refresh_presentation_branch:
-    uses: nolte/gh-plumbing/.github/workflows/reusable-release-cd-refresh-master.yml@94c5df1f51f86827506525832da86a8ff89a2877 # v4.0.0
+    uses: nolte/gh-plumbing/.github/workflows/reusable-release-cd-refresh-master.yml@fdb5f6073c92d2622debadc0ea9da2c088aa5412 # v4.1.0
     # Recorded per spec/project/workflow-health/ (#586):
     # - GITHUB_TOKEN can't write under .github/workflows/, and refresh diffs do
     #   touch workflow files, so the push uses the portfolio App's token. The App
